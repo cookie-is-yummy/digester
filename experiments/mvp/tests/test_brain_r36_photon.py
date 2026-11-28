@@ -71,3 +71,54 @@ def test_the_consent_on_photon_names_anthropic_for_a_switched_on_person(phone):
     wired["clock"][0] += timedelta(minutes=1)
     say(wired, bot, calls, "I agree")
     assert bot.store.person(H)["consent_version"] == "mvp-consent-v1+anthropic"
+
+
+def test_a_person_on_the_older_consent_is_asked_again_once_a_founder_clears_it(phone):
+    """The way in for a phone tester who agreed before the switch named them: a founder clears the stored consent
+    (README, the chat core behind a switch). The next text shows the text that names Anthropic, "I agree" stores
+    the new version and opens the setup again. The setup ends on an offer; once that is answered, a history question
+    is the chat core's."""
+    wired, bot, calls = phone
+    bot.store.x("UPDATE people SET consent_version=?, consent_at=NULL WHERE handle=?", ("mvp-consent-v1", H))
+    out, d = say(wired, bot, calls, OCT_Q, good())
+    assert not d or d.get("decision") != "sent", d                # the older consent: today's bot answers
+    bot.store.x("UPDATE people SET consent_version=NULL, consent_at=NULL WHERE handle=?", (H,))
+    wired["clock"][0] += timedelta(minutes=1)
+    out, _d = say(wired, bot, calls, "hi there")
+    assert "Anthropic" in "\n".join(out)
+    wired["clock"][0] += timedelta(minutes=1)
+    say(wired, bot, calls, "I agree")
+    assert bot.store.person(H)["consent_version"] == "mvp-consent-v1+anthropic"
+    for _ in range(8):                                            # the setup, skipped question by question
+        if (bot._onboard(H) or {}).get("step") in (None, "done"):
+            break
+        wired["clock"][0] += timedelta(minutes=1)
+        say(wired, bot, calls, "skip")
+    assert (bot._onboard(H) or {}).get("step") in (None, "done")
+    now = wired["clock"][0]
+    assert bot._live_pending(H, now)["kind"] == "confirm_rule"    # the setup ends on its offer of export reminders
+    out, d = say(wired, bot, calls, OCT_Q, good())
+    assert d["decision"] == "not_eligible" and d["reason"] == "open" and out, d   # an open offer: today's bot answers
+    wired["clock"][0] += timedelta(minutes=1)
+    say(wired, bot, calls, "no")
+    assert bot._live_pending(H, wired["clock"][0]) is None
+    wired["clock"][0] += timedelta(minutes=1)
+    out, d = say(wired, bot, calls, OCT_Q, good())
+    assert d["site"] == "H1" and d["decision"] == "sent" and "Clip Factory" in "\n".join(out), d
+
+
+def test_delete_my_data_is_not_a_way_back_in(wired, tmp_path):
+    """people.json is read at start and skips anyone on this store's deletion list (core.load_people, PRIV-3), so on
+    the real store "delete my data" does not lead to a second consent. (On the console channel: the route of a
+    Photon person is deleted before the last line is sent, which is the channel's own open point, DESIGN 35.9.)"""
+    import json
+    from mvp.tests.test_brain_r36_wire import send
+    bot = wired["bot"]
+    lib = bot.store.person(H)["library"]
+    send(wired, "delete my data", form={"intent": "delete_data"})
+    wired["clock"][0] += timedelta(minutes=1)
+    send(wired, "YES")
+    assert bot.store.person(H) is None and H in bot.store.deleted_handles()
+    p = tmp_path / "people.json"
+    p.write_text(json.dumps({H: {"name": "Sam", "library": lib, "timezone": "America/New_York"}}))
+    assert bot.load_people(str(p)) == 0 and bot.store.person(H) is None

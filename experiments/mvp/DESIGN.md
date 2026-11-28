@@ -9948,3 +9948,15 @@ merged into this branch with no conflict. `tests/test_brain_r36_photon.py` drive
 
 Known for a test from a phone: the sign-up page's own text still says requests go to OpenAI only. The consent in
 the thread is the one that counts, and it names Anthropic for a switched-on person. Photon has no tapbacks.
+
+Found while checking the way in for a phone tester who agreed before the switch named them (two more tests):
+
+- The test page keeps its own store, so "Start over" there changes nothing for a phone. On the real store a founder
+  clears the stored consent (README). The next text shows the text that names Anthropic, "I agree" stores
+  "+anthropic" and opens the setup again. The setup ends on its offer of export reminders, and until that offer is
+  answered the turn is not eligible (reason `open`) and today's bot answers.
+- "delete my data" is not a way back in. `core.load_people` skips anyone on the store's deletion list. The README
+  said otherwise until this commit.
+- Open, in the channel and not changed here: on Photon, "delete my data" then "YES" deletes the person's route with
+  their other state, so the closing line ("Done: ...") has no conversation to go into and `send` raises
+  `PhotonNoRoute`. The data is deleted; the person is not told. The channel's owner decides the fix.

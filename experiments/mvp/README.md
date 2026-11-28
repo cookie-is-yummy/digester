@@ -64,9 +64,15 @@ answer code cannot see is a history answer, stays today's bot. With the switch o
   `+anthropic` version; "what leaves this computer" says their messages and the history rows read (titles, channel
   names, dates, counts) go to Anthropic, once their stored consent holds `+anthropic`. The chat core answers only such
   a person. A person shown the older text who agrees after the switch names them gets the new text again and agrees
-  to that one (fix2, 35.6). Someone who agreed to the older text gets the new one only by today's own ways: on the
-  test page, "Start over" (the button that starts again from the welcome), or "delete my data" and agreeing again.
-  There is no new command.
+  to that one (fix2, 35.6). Someone who agreed to the older text gets the new one this way, and there is
+  no new command:
+  - On the test page (its own store, `webtest.sqlite`): "Start over", the button that starts again from the welcome.
+  - On a phone (the real store): a founder clears the stored consent, and the person's next text shows the new text.
+    `sqlite3 data/mvp/mvp.sqlite "SELECT handle, consent_version FROM people"` shows what each person holds;
+    `sqlite3 data/mvp/mvp.sqlite "UPDATE people SET consent_version=NULL, consent_at=NULL WHERE handle='+15551234567'"`
+    clears one. "I agree" then opens the setup again ("skip" passes each question). The setup ends on an offer of
+    export reminders: answer it ("yes" or "no") first, because while an offer is open today's bot answers.
+  - "delete my data" is not a way back in: a deleted person is not added back from `people.json` (the deletion list).
 - Only on the made-up library in this session (DECISIONS.md, step 2). Not in this slice: searches of saves, "what
   have I learned about", the trends ask, proposals, memory, web lookups (today's bot answers these).
 

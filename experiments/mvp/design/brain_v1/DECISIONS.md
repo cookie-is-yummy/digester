@@ -1294,3 +1294,10 @@ sign-up page and the Takeout answer. Three new tests drive the chat core through
 caller (DESIGN 35.9). On the merged code, with every API key unset: 6,987 passed, 2 skipped, 0 failed (four shards), the demo's 12
 pass, and the dry self-test is 164 of 164 steps at no spend. The sign-up page still
 names OpenAI only; the consent in the thread names Anthropic for a switched-on person.
+
+**The way in from a phone, checked after the merge (28 Nov 2026).** The record and the README said "delete my data"
+and agreeing again leads to the new consent. That was wrong for the real store: a deleted person is never added back
+from `people.json`. The README now gives the real way (a founder clears the stored consent), with a test. Two more
+findings are in DESIGN 35.9: an open offer at the end of the setup keeps the chat core out until it is answered, and
+on Photon the closing line of "delete my data" is not delivered. The second is the co-founder's channel; it is not
+changed here.
