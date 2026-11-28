@@ -1287,3 +1287,9 @@ the search backend, a new freeze, four runs with blind marks, and the gate on ha
 **After the merge: the test page's route (28 Nov 2026).** The tests before used the console channel only. Three
 new tests drive the test page's channel with the switch on: "Start over", the consent that names Anthropic,
 "I agree", a history question and its follow-up. All pass with no code change (DESIGN 35.8).
+
+**The co-founder's channel branch merged in (28 Nov 2026).** The founder asked for it, to test from a phone.
+`intake/photon-channel` merged into `experiments/search-loop` with no conflict: the Photon iMessage channel, the
+sign-up page and the Takeout answer. Three new tests drive the chat core through the Photon channel with a fake
+caller (DESIGN 35.9). The merged suite's result is in the commit that follows this one. The sign-up page still
+names OpenAI only; the consent in the thread names Anthropic for a switched-on person.

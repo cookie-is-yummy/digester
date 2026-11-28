@@ -9934,3 +9934,17 @@ route a tester takes, through `channels/web.py` with the fake provider and the f
   renders both. The other "start over" button clears `brain:<h>` with the rest.
 
 No code changed: 3 passed. The page has no view of a run's trace, so there was none to drive.
+
+### 35.9 The Photon channel merged in, and the chat core driven through it (tests only)
+
+`intake/photon-channel` (the co-founder's branch: the Photon iMessage channel, the sign-up page, the Takeout answer)
+merged into this branch with no conflict. `tests/test_brain_r36_photon.py` drives the wired chat core through
+`channels/photon.py` with a fake Photon caller.
+
+- A chat-core answer goes out as plain text into the person's conversation; no cite mark reaches the phone. Its
+  follow-up is answered at H2.
+- A declined turn gets today's history answer on the same channel.
+- A switched-on person with no consent yet is shown the text that names Anthropic, and "I agree" stores "+anthropic".
+
+Known for a test from a phone: the sign-up page's own text still says requests go to OpenAI only. The consent in
+the thread is the one that counts, and it names Anthropic for a switched-on person. Photon has no tapbacks.

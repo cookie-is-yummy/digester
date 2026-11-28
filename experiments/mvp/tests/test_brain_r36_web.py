@@ -23,7 +23,7 @@ def page(wired):
 
 
 def say(wired, bot, web, text, script=None, form=NO_MODEL):
-    bot.brain_provider = P().FakeProvider([list(s) for s in (script or [])])
+    bot.brain_provider = P().FakeProvider([list(s) if isinstance(s, list) else s for s in (script or [])])
     wired["state"]["answers"]["mvp_interpret"] = lambda u: form
     n = len(web.state(H)["messages"])
     bot.on_message(H, text)
