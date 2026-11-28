@@ -1291,5 +1291,6 @@ new tests drive the test page's channel with the switch on: "Start over", the co
 **The co-founder's channel branch merged in (28 Nov 2026).** The founder asked for it, to test from a phone.
 `intake/photon-channel` merged into `experiments/search-loop` with no conflict: the Photon iMessage channel, the
 sign-up page and the Takeout answer. Three new tests drive the chat core through the Photon channel with a fake
-caller (DESIGN 35.9). The merged suite's result is in the commit that follows this one. The sign-up page still
+caller (DESIGN 35.9). On the merged code, with every API key unset: 6,987 passed, 2 skipped, 0 failed (four shards), the demo's 12
+pass, and the dry self-test is 164 of 164 steps at no spend. The sign-up page still
 names OpenAI only; the consent in the thread names Anthropic for a switched-on person.
