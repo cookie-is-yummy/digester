@@ -262,6 +262,53 @@ def chat_json(system, user, purpose, prompt_version, person=None, max_tokens=120
         _run_release(hold)
 
 
+# ---------- mvp36, after a founder's first run on their own machine: why a model call failed, said in the terminal -----
+KEY_NAMES = ("OPENAI_API_KEY", "GEMINI_API_KEY", "DIGESTER_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY", "YOUTUBE_API_KEY")
+STATUS_HINTS = {401: "the key was refused", 403: "the key may not use this", 404: "the model was not found for this key",
+                429: "rate limit, or the account has no credit left"}
+
+
+def failure_line(what, e):
+    """One line for whoever runs the bot: the error's type, an HTTP status when it has one, the name of a missing key.
+    Never the error's own text: it can hold a message, a title or part of a key."""
+    parts = [type(e).__name__]
+    code = next((c for c in (getattr(e, k, None) for k in ("code", "status_code", "status")) if isinstance(c, int)), None)
+    if code is not None:
+        parts.append(f"HTTP {code}" + (f" ({STATUS_HINTS[code]})" if code in STATUS_HINTS else ""))
+    if isinstance(getattr(e, "reason", None), BaseException):   # urllib's URLError: the type under it, not its text
+        parts.append(type(e.reason).__name__)
+        if type(e.reason).__name__ == "SSLCertVerificationError":
+            parts.append("this Python cannot check the server's certificate (on a Mac with Python from python.org, "
+                         'run "Install Certificates.command" in its Applications folder, then start the bot again)')
+    if isinstance(e, KeyError) and e.args and e.args[0] in KEY_NAMES:
+        parts.append(f"{e.args[0]} is not set in the terminal that runs the bot (use export)")
+    return f"error: {what} failed: " + ", ".join(parts)
+
+
+def start_warnings(environ=None):
+    """What the bot says at start when a key it needs is not in its environment (names only, never a value)."""
+    env = os.environ if environ is None else environ
+    lines = []
+    if not (env.get("OPENAI_API_KEY") or "").strip() and not config.is_claude(env.get("MVP_MODEL") or config.MODEL):
+        lines.append('WARNING: OPENAI_API_KEY is not set in this terminal (use export): the bot cannot read a message, '
+                     'and every reply will be "Something went wrong on my side".')
+    # a key in the wrong variable, told by its first letters only (nothing of a value is printed)
+    if (env.get("OPENAI_API_KEY") or "").strip().startswith("sk-ant-"):
+        lines.append("WARNING: OPENAI_API_KEY holds a key that starts like an Anthropic one: OpenAI will refuse it.")
+    for k in ("DIGESTER_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY"):
+        v = (env.get(k) or "").strip()
+        if v and not v.startswith("sk-ant-"):
+            lines.append(f"WARNING: {k} does not start like an Anthropic key (sk-ant-): Anthropic will refuse it.")
+    if (env.get("MVP_BRAIN") or "").strip() == "1":
+        if not any((env.get(k) or "").strip() for k in ("DIGESTER_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY")):
+            lines.append("WARNING: MVP_BRAIN=1 but no Claude key is set (DIGESTER_ANTHROPIC_API_KEY): the chat core "
+                         "is never asked and today's bot answers.")
+        if not [x for x in (env.get("MVP_BRAIN_PEOPLE") or "").split(",") if x.strip()]:
+            lines.append("WARNING: MVP_BRAIN=1 but MVP_BRAIN_PEOPLE names nobody: the chat core is never asked.")
+    return lines
+# ---------- end mvp36 ----------
+
+
 def budget_stop(e):
     """review fix X6: True for ai.py's refusal of a call that would pass the total budget (nothing was sent)."""
     return isinstance(e, RuntimeError) and str(e).startswith("budget stop")

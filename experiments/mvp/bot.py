@@ -60,6 +60,9 @@ def main():
     print(f"MVP bot: {n} people, channel {a.channel}, store {store.path}, build {config.BUILD}", file=sys.stderr)
     if a.channel == "web":
         print(f"Open http://{a.host}:{channel.port} in a browser on this computer.", file=sys.stderr)
+    from .llm import start_warnings   # mvp36: a key the bot needs is not in this terminal (names only)
+    for line in start_warnings():
+        print(line, file=sys.stderr)
     libs = [r["library"] for r in store.q("SELECT DISTINCT library FROM people")][:bot.pool.max_resident]
 
     def _load():  # read each library and start its search engine now, so the first reply is not a minute late

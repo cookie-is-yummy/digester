@@ -3,6 +3,7 @@ follow-ups (BRIEF-10 section 4). The interpreter fills forms (AGENTS.md rule 6);
 """
 import json
 import re
+import sys
 import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -12,7 +13,7 @@ from . import profile as P
 from . import texts as T
 from .followup import for_interpreter, recap_rule
 from .interpret import change_guard, chat_guard, interpret, names_rule, profile_guard
-from .llm import budget_stop
+from .llm import budget_stop, failure_line
 from .schedule import describe, next_run, resolve_until, say_time, t12
 from .schema import RuleSpec
 from .store import by_number, now_iso, numbered
@@ -398,6 +399,7 @@ class HandlerMixin:
             if budget_stop(e):   # review fix X6: ai.py's budget guard refused the call: never a false "try again"
                 self.note(intent="over_cap")
                 return self._limit_notice(person, "total")
+            print(failure_line("reading a message", e), file=sys.stderr)   # mvp36: the operator sees why (type only)
             return self.send(handle, T.INTERPRET_ERROR)
         if screened is not None:   # round 10, slice W (W6)
             return screened

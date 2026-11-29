@@ -22,6 +22,7 @@ key (`brain:<handle>`, cleared by "delete my data"), never on the screen the mod
 import json
 import os
 import re
+import sys
 import threading
 import time
 from datetime import datetime, timedelta
@@ -410,6 +411,7 @@ def at_h2(bot, person, it, text, now):
         return None
     if why is not None:
         bot._tl.brain_last = {"site": "H2", "intent": intent, "decision": "not_eligible", "reason": why}
+        tell(bot._tl.brain_last)
         return None
     ref = try_turn(bot, person, text, now, "H2", intent)
     if ref is None and intent == "follow_up":
@@ -453,6 +455,7 @@ def try_turn(bot, person, text, now, site, intent=None):
         why = "raised:" + type(e).__name__
     if why is not None:
         bot._tl.brain_last = {"site": site, "intent": intent, "decision": "not_eligible", "reason": why}
+        tell(bot._tl.brain_last)
         return None
     bot._tl.brain_tried = True
     t0 = time.monotonic()
@@ -473,6 +476,7 @@ def try_turn(bot, person, text, now, site, intent=None):
                 "at": time.monotonic(), "seconds": round(time.monotonic() - t0, 3),
                 "stopped_at": getattr(prov, "stopped_at", None), "shapes": shapes(rec) if rec else None}
     bot._tl.brain_last = dict(decision, rec=rec, turn=turn)
+    tell(decision, rec)
     if reason:
         return None
     return send(bot, person, rec, turn, last, reply, ids, now, decision, text)
@@ -537,6 +541,21 @@ def _counts_nothing(rec):
         if (env.get("tool") == "items" or c.get("name") == "items") and sheet.get("items") == []:
             return True
     return False
+
+
+def tell(decision, rec=None):
+    """mvp36 (35.10): one terminal line per message of a switched-on person, for whoever runs the bot: whether the
+    chat core answered, and if not why, in code's words (a reason, a provider's error kind). No handle, no text."""
+    why = decision.get("reason")
+    if why in ("switch", "tried"):   # nobody switched on, or the second site of the same message
+        return
+    if decision.get("decision") == "sent":
+        line = f"chat core: answered ({decision.get('site')})"
+    else:
+        kind = rec.get("error") if why == "provider" and isinstance(rec, dict) else None
+        word = "not asked" if decision.get("decision") == "not_eligible" else "declined"
+        line = f"chat core: {word} ({why}{': ' + str(kind)[:60] if kind else ''}); today's bot answers"
+    print(line, file=sys.stderr)
 
 
 def decide(rec, turn, site, intent=None):

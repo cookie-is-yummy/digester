@@ -9960,3 +9960,37 @@ Found while checking the way in for a phone tester who agreed before the switch 
 - Open, in the channel and not changed here: on Photon, "delete my data" then "YES" deletes the person's route with
   their other state, so the closing line ("Done: ...") has no conversation to go into and `send` raises
   `PhotonNoRoute`. The data is deleted; the person is not told. The channel's owner decides the fix.
+
+### 35.10 A failed model call says why in the terminal (after a founder's first run on their own machine)
+
+A founder ran the test page on their own machine and got "Something went wrong on my side" to "hi". The terminal
+said nothing. Reproduced here on the made-up library: a set-up person's message goes to the interpreter, and when
+that request fails the person gets that line and only the `runs` row holds the error's type.
+
+| Cause | Row in `runs` | Terminal before | Terminal now |
+| --- | --- | --- | --- |
+| The OpenAI key is not in the bot's terminal | `interpret error KeyError` | nothing | a WARNING at start, and the key's name on each failed message |
+| OpenAI refuses the request (key, credit, model) | `interpret error HTTPError` | nothing | the type and the HTTP status, with a short reason for 401, 403, 404, 429 |
+| The network or a certificate fails | `interpret error URLError` | nothing | the type, the type of the error under it, and for a certificate the Mac fix |
+| `MVP_BRAIN=1` with no Claude key, or nobody named | none (today's bot answers) | nothing | a WARNING at start |
+| A key sits in the other maker's variable | as a refused key | nothing | a WARNING at start, told by the key's first letters only |
+| Anthropic refuses the chat core's request | none (today's bot answers) | nothing | `chat core: declined (provider: http 401 ...)` |
+
+`llm.failure_line` prints the error's type, an HTTP status and the name of a missing key. It never prints the
+error's own text, which can hold a message, a title or part of a key. `llm.start_warnings` reads names only.
+The person's reply is unchanged. Tests: `tests/test_brain_r36_operator.py`.
+
+`brainwire.tell` prints one line for each message of a switched-on person: `chat core: answered (H1)`, or
+`chat core: declined (<reason>)` or `chat core: not asked (<reason>)` with "today's bot answers". The reasons are
+the wiring's own words (35.2), and a provider failure adds the provider's error kind. No handle and no text is
+printed. Nothing is printed for a person the switch does not name. Until now a declined turn looked the same as
+an answer from today's bot, and `mvp.trace` showed only the turns that were sent.
+
+Checks: the whole suite with every API key unset, 6,997 passed, 2 skipped, 0 failed, and the dry self-test 164 of
+164. The certificate hint and its test were added after that run and were run with the three channel test files.
+Run by hand on the made-up library through the real test page: a refused key and a missing key each print their
+line, and the person's reply is the same sentence.
+
+Not run for this commit: the scan of added lines against the real library's names. The scanner and its lists
+lived in the session's scratch folder and were lost when the container was replaced. The added lines are code,
+made-up test text and this section.

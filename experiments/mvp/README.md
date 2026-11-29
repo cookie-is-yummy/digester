@@ -73,6 +73,9 @@ answer code cannot see is a history answer, stays today's bot. With the switch o
     clears one. "I agree" then opens the setup again ("skip" passes each question). The setup ends on an offer of
     export reminders: answer it ("yes" or "no") first, because while an offer is open today's bot answers.
   - "delete my data" is not a way back in: a deleted person is not added back from `people.json` (the deletion list).
+- Who answered: the terminal prints one line for each message of a switched-on person, `chat core: answered (H1)`
+  or `chat core: declined (<reason>); today's bot answers` (no handle, no text). `python3 -m mvp.trace` shows intent
+  `brain` for the turns the chat core answered.
 - Only on the made-up library in this session (DECISIONS.md, step 2). Not in this slice: searches of saves, "what
   have I learned about", the trends ask, proposals, memory, web lookups (today's bot answers these).
 
@@ -83,6 +86,10 @@ From `experiments/`:
 ```bash
 python3 -m mvp.bot --channel web
 ```
+
+If every reply is "Something went wrong on my side", look at the terminal that runs the bot: it names the cause
+(a key that is not set there, or the HTTP status of a request the model's maker refused). Keys are set with `export`
+in that same terminal.
 
 Then open `http://127.0.0.1:8765`. It is a message thread with the bot, on this computer only:
 
