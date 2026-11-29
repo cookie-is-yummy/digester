@@ -1301,3 +1301,51 @@ from `people.json`. The README now gives the real way (a founder clears the stor
 findings are in DESIGN 35.9: an open offer at the end of the setup keeps the chat core out until it is answered, and
 on Photon the closing line of "delete my data" is not delivered. The second is the co-founder's channel; it is not
 changed here.
+
+## The founder's first run on their own library (29 Nov 2026): what it showed, and what is not fixed
+
+The founder ran the test page on their own machine with the switch on, after the terminal lines of DESIGN 35.10
+found the failing key. Nothing from that run is in this repository. What it showed, in general words:
+
+**1. Context is lost after an answer of today's bot (not fixed).**
+The sequence: a search of the saves on one subject, answered by today's bot with items. Then a message that leans
+on that answer ("based on these ... suggest others"). Then "show some examples" after the reply's own offer.
+The second message was answered from the whole history, and the examples were of all saves, not of the subject.
+
+- Cause, reproduced offline with the fake provider: the chat core's screen is built only from its own last answer
+  (`brainwire.fresh_state`). After an answer of today's bot the model is handed the time and the message, nothing
+  else. With the interpreter's form `unsupported`, the turn is tried at H2, answers, and the screen in the first
+  request holds only `{"now": ...}`.
+- The third message then followed the chat core's own answer faithfully (all saves). The fault starts at the second.
+- Which intent the real interpreter gave the second message is not known. It was `chat`, `unsupported` or a plain
+  `ask`, since the chat core was tried. The founder was asked for the `chat core:` terminal lines and the rows of
+  `python3 -m mvp.trace --web`, which hold no text.
+
+Two ways to fix it, not chosen yet:
+
+| | Route | Carry |
+| --- | --- | --- |
+| What | While a fresh answer of today's bot that showed items is on screen, the chat core is not tried at H2 | The last answer of today's bot (the request's words, the rows shown) goes on the chat core's screen |
+| Needs | Code only. A measured switch-off baseline for this sequence, to know today's bot does better | A changed model input: an eval before and after, with a Claude key. The rows pass the private-topic filter and `R.clean`, as tool results do |
+| Gives | Whatever today's bot does with the message | The model knows the subject. `find` reads words in titles into a ref and `items` takes a scope, so examples of the subject can be reached with no themes build |
+| Cost | Fewer turns for the chat core; recall drops by an unmeasured amount | A paid request and a wait when the model then calls `search` and the turn is declined |
+
+Neither is built. No key works in the cloud container (see below), so neither the baseline nor the eval can run
+there. A carry behind its own switch was considered and not built before the facts above are known.
+
+**2. Two answers led with what the bot cannot do (not fixed; for the next prompt version).**
+A message asking for suggestions from outside the saves, and one asking for kinds of interest to take up, each
+got a lead that says what cannot be done, then a count. The founder's rule is the opposite. The second of these
+also comes from the library having no themes build (the bot said so at start); with themes the model can name
+them. Both are real-data findings for the prompt work that is held (a "not a history question" hand-back).
+
+**3. What worked.** The consent, the setup, a search of the saves and a recipe pick by today's bot, and the chat
+core's own answers and offers went out as built. A declined turn and an answered one are now told apart in the
+terminal.
+
+**The cloud container was replaced on 29 Nov.** Lost with it: the scratch folder (the Claude key file, the
+privacy scanner and its lists, the recall script, the reviews' evidence), the cloud copy of `data/` (the real
+library, the search router file, the ledgers). Carried by hand from the last ledgers: about $26.93 of OpenAI and
+$9.25 of Claude spent. The OpenAI key stored on the environment is now refused (HTTP 401). The live self-test
+cannot run there even with a key until a router file exists again (`demo/engine.py`: a library with both
+platforms needs `r7/router.npz`). Half B of the fresh eval set is still locked and has not been run.
