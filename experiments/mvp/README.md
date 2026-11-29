@@ -73,6 +73,9 @@ answer code cannot see is a history answer, stays today's bot. With the switch o
     clears one. "I agree" then opens the setup again ("skip" passes each question). The setup ends on an offer of
     export reminders: answer it ("yes" or "no") first, because while an offer is open today's bot answers.
   - "delete my data" is not a way back in: a deleted person is not added back from `people.json` (the deletion list).
+- After an answer of today's bot that showed items (a search of the saves, picks), messages in the next 30 minutes
+  that are not plainly history questions stay with today's bot, which knows that answer (reason `todays_screen`,
+  DESIGN 35.11). The chat core does not yet see answers it did not write.
 - Who answered: the terminal prints one line for each message of a switched-on person, `chat core: answered (H1)`
   or `chat core: declined (<reason>); today's bot answers` (no handle, no text). `python3 -m mvp.trace` shows intent
   `brain` for the turns the chat core answered.

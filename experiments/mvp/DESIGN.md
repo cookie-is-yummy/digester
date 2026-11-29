@@ -9994,3 +9994,40 @@ line, and the person's reply is the same sentence.
 Not run for this commit: the scan of added lines against the real library's names. The scanner and its lists
 lived in the session's scratch folder and were lost when the container was replaced. The added lines are code,
 made-up test text and this section.
+
+### 35.11 After an answer of today's bot that showed items, the next messages are today's (mvp37)
+
+Found on a founder's first run on their own library (DECISIONS.md, 29 Nov). A message that leaned on a search
+answer of today's bot was answered by the chat core from the whole history, and the examples that followed were
+of all saves. The chat core's screen holds only its own answers; after an answer of today's bot the model is
+handed the time and the message.
+
+**What changed.** `brainwire.todays_screen`: when the answer on screen is today's bot's own, showed items and was
+sent within 30 minutes (`LEAN_MINUTES`), a message that reaches H2 is not tried (reason `todays_screen`). Today's
+interpreter is handed that answer and reads the message against it. Not changed: H1 (a history question by
+today's own parse), a follow-up of the chat core's own answer, an answer that showed no item, an older answer.
+
+**Why this and not a carry.** Putting the last answer on the chat core's screen changes the model's input and
+needs an eval before and after with a Claude key; no Claude key reaches the cloud container. This rule is code
+only. Code cannot tell a message that leans on the answer from one that does not, so for those 30 minutes every
+message that reaches H2 is today's. The 30 minutes are a judgment, not a measurement.
+
+**Measured, on the made-up library of the self-test, live interpreter, word-match search, outside finds off.**
+Three conversations: a search of the saves, a message leaning on it that asks for more or for things not saved,
+then a short yes to examples.
+
+| | Switch off | Switch on, after this change |
+| --- | --- | --- |
+| Second message keeps the subject | 2 of 3 (the third says it cannot look outside the saves) | the same replies in kind; the chat core is not asked |
+| Third message keeps the subject | 1 of 3 (one repeats the outside line, one finds no waiting yes) | the same |
+
+So the subject is no longer lost to the chat core, and what remains weak is today's bot's own: a request for
+things outside the saves when outside finds are off, and a bare yes to an offer it did not make. The run with
+the switch on used a Claude key that cannot work, so it shows only who was asked, not a chat-core answer.
+
+**Not measured.** Recall of the chat core (the share of history questions it takes) drops for messages sent within
+30 minutes of such an answer; the recall script was lost with the container. Nothing was run on real data here.
+
+**Checks.** `tests/test_brain_r37_lean.py` (7 tests). The whole suite with every API key unset: 7,004 passed,
+2 skipped, 0 failed; the demo's 12 pass. The scan against the real library's names could not be run (35.10).
+

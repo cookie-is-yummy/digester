@@ -1307,7 +1307,7 @@ changed here.
 The founder ran the test page on their own machine with the switch on, after the terminal lines of DESIGN 35.10
 found the failing key. Nothing from that run is in this repository. What it showed, in general words:
 
-**1. Context is lost after an answer of today's bot (not fixed).**
+**1. Context is lost after an answer of today's bot (routed to today's bot the same day; a carry is owed).**
 The sequence: a search of the saves on one subject, answered by today's bot with items. Then a message that leans
 on that answer ("based on these ... suggest others"). Then "show some examples" after the reply's own offer.
 The second message was answered from the whole history, and the examples were of all saves, not of the subject.
@@ -1330,8 +1330,11 @@ Two ways to fix it, not chosen yet:
 | Gives | Whatever today's bot does with the message | The model knows the subject. `find` reads words in titles into a ref and `items` takes a scope, so examples of the subject can be reached with no themes build |
 | Cost | Fewer turns for the chat core; recall drops by an unmeasured amount | A paid request and a wait when the model then calls `search` and the turn is declined |
 
-Neither is built. No key works in the cloud container (see below), so neither the baseline nor the eval can run
-there. A carry behind its own switch was considered and not built before the facts above are known.
+Later the same day the founder replaced the OpenAI key on the environment, and the baseline was measured on
+made-up conversations (DESIGN 35.11): today's bot keeps the subject in 2 of 3 second messages. **The route is
+built** (`brainwire.todays_screen`, 30 minutes). The carry is still the better end state and is owed with its
+eval once a Claude key reaches a session: the environment holds one under a name that does not reach the
+process, and the founder was told the name the code reads.
 
 **2. Two answers led with what the bot cannot do (not fixed; for the next prompt version).**
 A message asking for suggestions from outside the saves, and one asking for kinds of interest to take up, each
@@ -1346,6 +1349,6 @@ terminal.
 **The cloud container was replaced on 29 Nov.** Lost with it: the scratch folder (the Claude key file, the
 privacy scanner and its lists, the recall script, the reviews' evidence), the cloud copy of `data/` (the real
 library, the search router file, the ledgers). Carried by hand from the last ledgers: about $26.93 of OpenAI and
-$9.25 of Claude spent. The OpenAI key stored on the environment is now refused (HTTP 401). The live self-test
+$9.25 of Claude spent. The OpenAI key stored on the environment was refused (HTTP 401) until the founder replaced it. The live self-test
 cannot run there even with a key until a router file exists again (`demo/engine.py`: a library with both
 platforms needs `r7/router.npz`). Half B of the fresh eval set is still locked and has not been run.

@@ -374,6 +374,26 @@ def courtesy(text):
     return bool(COURTESY.match(text or ""))
 
 
+LEAN_MINUTES = 30   # mvp37: how long an answer of today's bot that showed items keeps the next messages (a judgment)
+
+
+def todays_screen(bot, h, now):
+    """mvp37 (DESIGN 35.11): the answer on screen is today's bot's own and showed items (a search of the saves, picks,
+    a timed send), sent within LEAN_MINUTES. A message that leans on it ("more like these", "show some examples") is
+    read by today's bot, whose interpreter is handed that answer; the chat core's screen holds only its own answers,
+    so it would answer from the whole history. Code cannot tell a message that leans from one that does not, so for
+    this short while every message that reaches H2 is today's. H1 (a history question by today's own parse) is not
+    changed."""
+    last = bot.store.last_answer(h) or {}
+    if not last.get("items") or last.get("goal") == GOAL:
+        return False
+    try:
+        at = datetime.fromisoformat(last["at"])
+        return now - at <= timedelta(minutes=LEAN_MINUTES)
+    except (KeyError, TypeError, ValueError):   # no time, or one with no zone: not known to be fresh
+        return False
+
+
 def h2_refusal(bot, person, it, text, now):
     """Why the chat core is not tried at H2 for this interpretation: "skip" (an intent it never takes, or a second
     intent: nothing recorded, as before), a reason (recorded as not eligible), or None (tried)."""
@@ -387,6 +407,8 @@ def h2_refusal(bot, person, it, text, now):
         return "skip"
     if courtesy(text):
         return "courtesy"
+    if todays_screen(bot, person["handle"], now):
+        return "todays_screen"
     if intent == "ask" and not plain_ask(getattr(it, "spec", None)):
         return "ask_does_more"
     if intent == "clarify" and getattr(it, "draft", None) is not None:
