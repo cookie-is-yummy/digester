@@ -32,6 +32,20 @@
 .sd-response__paragraph + .sd-response__status {
   margin-top: 14.8px;
 }
+/*
+ * A card stands apart from the words around it: 36.03px from its bottom to
+ * the next baseline (a paragraph's or a status line's), as in chat2.svg, and
+ * the same margin above it.
+ */
+.sd-response__media {
+  margin-top: 23.04px;
+}
+.sd-response__media + * {
+  margin-top: 23.04px;
+}
+.sd-response > .sd-response__media:first-child {
+  margin-top: 14px;
+}
 .sd-response > .sd-response__paragraph:first-child {
   margin-top: var(--sd-response-lead);
 }

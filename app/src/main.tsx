@@ -325,6 +325,11 @@ function Playground() {
                       onCitationOpen={(sources) =>
                         setLog(`Open ${sources.length} source${sources.length === 1 ? '' : 's'} (the side panel comes later).`)
                       }
+                      onFeedback={(id, value) => {
+                        chat.rate(id, value);
+                        setLog(value ? `Rated the answer: ${value}.` : 'Took the rating back.');
+                      }}
+                      onSourcesOpen={() => setTab('sources')}
                     />
                   ),
                 },

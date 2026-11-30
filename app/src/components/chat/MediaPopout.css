@@ -1,0 +1,126 @@
+/* A video or reel's player over the page, on a dimmed backdrop. */
+.sd-popout {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 56px 24px 32px;
+}
+.sd-popout__body {
+  --sd-popout-room: calc(100vh - 56px - 32px - 52px); /* height left for the player over its caption */
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* As wide as fits: the window's width, or its height at the player's shape. */
+  width: min(100%, 960px, var(--sd-popout-room) * var(--sd-popout-aspect));
+}
+.sd-popout__frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--sd-popout-aspect);
+  background: rgb(43 31 24);
+  box-shadow: 0 18px 60px rgb(30 20 14 / 0.35);
+}
+.sd-popout__poster,
+.sd-popout__player {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.sd-popout__poster {
+  object-fit: cover;
+}
+/* The player shows once it has loaded, over the thumbnail. */
+.sd-popout__player {
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.sd-popout__player--loaded {
+  opacity: 1;
+}
+
+.sd-popout__caption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px 9px 14px;
+  border-radius: 12px;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+}
+.sd-popout__logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--sd-icon);
+}
+.sd-popout__logo img {
+  max-width: 16px;
+  max-height: 16px;
+}
+.sd-popout__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.sd-popout__title {
+  overflow: hidden;
+  font-size: 11.72px;
+  line-height: 14.19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sd-popout__by {
+  color: var(--sd-icon);
+  font-size: 9.08px;
+  line-height: 12px;
+}
+.sd-popout__open {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 7.33px;
+  color: var(--sd-ink);
+  font-size: 10.98px;
+  text-decoration: none;
+  transition: background-color var(--sd-fade);
+}
+.sd-popout__open:hover {
+  background: var(--sd-hover);
+}
+.sd-popout__open:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+.sd-popout__close {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--sd-ink);
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+.sd-popout__close:hover {
+  background: rgb(255 255 255 / 1);
+}
+.sd-popout__close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}

@@ -1,12 +1,13 @@
 import { Fragment, type ReactNode } from 'react';
 import { Citation } from './Citation';
+import { MediaCard } from './MediaCard';
 import { StatusLine } from './StatusLine';
-import type { CitationSource, ResponseBlock, ResponseInline, ResponseStatus } from './types';
+import type { CitationSource, ResponseBlock, ResponseInline } from './types';
 import { useWordReveal } from './useWordReveal';
 import './ResponseText.css';
 
 export type ResponseTextProps = {
-  /** Paragraphs and status lines, in order. */
+  /** Paragraphs, status lines and media cards, in order. */
   blocks: ResponseBlock[];
   /**
    * True while the response is still arriving. Words and status lines then
@@ -18,17 +19,17 @@ export type ResponseTextProps = {
   onCitationOpen?: (sources: CitationSource[]) => void;
 };
 
-/** A word with the space after it, a group of citation chips, or a status line. */
+/** A word with the space after it, a group of citation chips, or a whole block (status line, card). */
 type Unit =
   | { kind: 'word'; text: string }
   | { kind: 'cite'; inline: Extract<ResponseInline, { type: 'cite' }> }
-  | { kind: 'status'; status: ResponseStatus };
+  | { kind: 'block' };
 
 /** Each block as the units it reveals in, in reading order. */
 function toUnits(blocks: ResponseBlock[]): Unit[][] {
   return blocks.map((b) =>
-    b.type === 'status'
-      ? [{ kind: 'status', status: b }]
+    b.type === 'status' || b.type === 'media'
+      ? [{ kind: 'block' }]
       : b.inlines.flatMap((inline): Unit[] =>
           inline.type === 'cite'
             ? [{ kind: 'cite', inline }]
@@ -39,9 +40,9 @@ function toUnits(blocks: ResponseBlock[]): Unit[][] {
 
 /**
  * The assistant's answer: status lines ("Thinking 3s") on lines of their own,
- * and FS Brabo-style serif paragraphs (Petrona stands in) with citation chips
- * after the sentences they back. While it streams, each word and each status
- * line fades in as it arrives.
+ * FS Brabo-style serif paragraphs (Petrona stands in) with citation chips
+ * after the sentences they back, and links shown as cards. While it streams,
+ * each word, status line and card fades in as it arrives.
  */
 export function ResponseText({ blocks, streaming = false, onCitationOpen }: ResponseTextProps) {
   const units = toUnits(blocks);
@@ -62,6 +63,15 @@ export function ResponseText({ blocks, streaming = false, onCitationOpen }: Resp
     if (block.type === 'status') {
       index++;
       rendered.push(<StatusLine key={key} status={block} className="sd-response__word sd-response__status" />);
+      continue;
+    }
+    if (block.type === 'media') {
+      index++;
+      rendered.push(
+        <div key={key} className="sd-response__word sd-response__media">
+          <MediaCard media={block.media} />
+        </div>,
+      );
       continue;
     }
     const words: ReactNode[] = [];

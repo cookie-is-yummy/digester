@@ -97,10 +97,16 @@ export function createMockTransport({
     for (const block of answer(request)) {
       if (signal.aborted) return;
       if (block.type === 'status') {
-        yield { type: 'status', id: block.id, label: block.label };
+        yield { type: 'status', id: block.id, label: block.label, integration: block.integration };
         await sleep((block.seconds ?? 1) * 1000, signal);
         yield { type: 'status', id: block.id, label: block.label, done: true };
         previous = 'status';
+        continue;
+      }
+      if (block.type === 'media') {
+        await sleep(pieceMs * 4, signal);
+        yield { type: 'media', id: block.id, media: block.media };
+        previous = 'media';
         continue;
       }
       if (previous === 'paragraph') yield { type: 'paragraph' };

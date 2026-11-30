@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ResponseBlock } from '../components/chat/types';
+import type { ResponseBlock, ResponseFeedback } from '../components/chat/types';
 import { applyResponseEvent, responseText, settleStatuses, type ChatOptions, type ChatTransport } from './protocol';
 
 export type ChatTurn = {
@@ -10,6 +10,8 @@ export type ChatTurn = {
   /** waiting: sent, nothing back yet. streaming: words arriving. */
   status: 'waiting' | 'streaming' | 'done' | 'stopped' | 'error';
   error?: string;
+  /** How the person rated the answer, if they did. */
+  feedback?: ResponseFeedback | null;
 };
 
 export type Chat = {
@@ -23,6 +25,11 @@ export type Chat = {
   stop: () => void;
   /** Forgets this chat (e.g. "New"). */
   reset: () => void;
+  /**
+   * Rates an answer (or takes the rating back). Kept with the turn for now;
+   * the backend has no endpoint for it yet.
+   */
+  rate: (turnId: string, feedback: ResponseFeedback | null) => void;
 };
 
 let turnCount = 0;
@@ -93,9 +100,13 @@ export function useChat(transport: ChatTransport): Chat {
     setTurns([]);
   }, [stop]);
 
+  const rate = useCallback((turnId: string, feedback: ResponseFeedback | null) => {
+    setTurns((all) => all.map((t) => (t.id === turnId ? { ...t, feedback } : t)));
+  }, []);
+
   useEffect(() => stop, [stop]); // stop streaming when the chat goes away
 
   const last = turns[turns.length - 1];
   const busy = last?.status === 'waiting' || last?.status === 'streaming';
-  return { chatId, title, turns, busy, send, stop, reset };
+  return { chatId, title, turns, busy, send, stop, reset, rate };
 }

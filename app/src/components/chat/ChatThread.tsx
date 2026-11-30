@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { ChatTurn } from '../../chat/useChat';
+import { ResponseFooter } from './ResponseFooter';
 import { ResponseText } from './ResponseText';
 import { SentPrompt } from './SentPrompt';
-import type { CitationSource } from './types';
+import type { CitationSource, ResponseFeedback } from './types';
 import './ChatThread.css';
 
 export type ChatThreadProps = {
@@ -11,6 +12,10 @@ export type ChatThreadProps = {
   onCitationOpen?: (sources: CitationSource[]) => void;
   /** Delay before the first prompt's bubble rises in, so it follows the prompt box's move. */
   firstEntranceDelay?: number;
+  /** An answer was rated from its footer. */
+  onFeedback?: (turnId: string, feedback: ResponseFeedback | null) => void;
+  /** "N sources" under an answer was clicked. */
+  onSourcesOpen?: (turnId: string) => void;
 };
 
 const EASE = [0.32, 0.72, 0, 1] as const;
@@ -31,7 +36,7 @@ function ArrowDownGlyph() {
  * When there's more below than fits, a round button above the prompt box
  * scrolls to the end.
  */
-export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0 }: ChatThreadProps) {
+export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0, onFeedback, onSourcesOpen }: ChatThreadProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const lastRef = useRef<HTMLDivElement>(null);
   const [below, setBelow] = useState(false);
@@ -114,6 +119,21 @@ export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0 }: Ch
                     />
                     {turn.status === 'error' && (
                       <p className="sd-turn__note" role="alert">Something went wrong{turn.error ? `: ${turn.error}` : '.'}</p>
+                    )}
+                    {/* Once the answer is in, what it drew on and what to do with it. */}
+                    {turn.status === 'done' && (
+                      <motion.div
+                        initial={enter ? { opacity: 0 } : false}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.3, ease: 'easeOut', delay: 0.15 }}
+                      >
+                        <ResponseFooter
+                          blocks={turn.blocks}
+                          feedback={turn.feedback}
+                          onFeedback={(value) => onFeedback?.(turn.id, value)}
+                          onSourcesOpen={() => onSourcesOpen?.(turn.id)}
+                        />
+                      </motion.div>
                     )}
                   </motion.div>
                 </div>

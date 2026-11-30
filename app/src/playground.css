@@ -32,9 +32,10 @@
 
 /* Narrow windows: the sidebar keeps its width; the notes area gets less room. */
 @media (max-width: 640px) {
-  .pg__main .sd-home--ask,
-  .pg__main .sd-thread__scroller,
-  .pg__main .sd-home--chat .sd-home__composer {
+  .pg__main .sd-home {
+    --sd-home-gutter: 13.51px;
+  }
+  .pg__main .sd-thread__scroller {
     padding-right: 13.51px;
     padding-left: 13.51px;
   }

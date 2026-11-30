@@ -17,15 +17,23 @@ import { Citation } from './components/chat/Citation';
 import { collectSources } from './components/chat/sources';
 import { SourcesList } from './components/chat/SourcesList';
 import { AnswerIcon, SourcesIcon } from './components/chat/tabIcons';
+import { MediaCard } from './components/chat/MediaCard';
+import { ResponseFooter } from './components/chat/ResponseFooter';
 import { ResponseText } from './components/chat/ResponseText';
 import { SentPrompt } from './components/chat/SentPrompt';
 import { StatusLine } from './components/chat/StatusLine';
-import type { CitationData } from './components/chat/types';
+import type { CitationData, ResponseBlock, ResponseFeedback } from './components/chat/types';
 import { createMockTransport } from './chat/transports';
 import { useChat } from './chat/useChat';
-import { RECIPE_ANSWER as RESPONSE, link, recipe, reels } from './mock/recipeAnswer';
+import { RECIPE_ANSWER as RESPONSE, RECIPE_CARD, REEL_CARD, VIDEO_CARD, link, recipe, reels } from './mock/recipeAnswer';
 
 const STARTED = Date.now();
+
+// The recipe answer as chat2.svg has it: after the calendar, Gmail too.
+const WITH_GMAIL: ResponseBlock[] = [
+  ...RESPONSE,
+  { type: 'status', id: 'mail', label: 'Reading your inbox', done: true, seconds: 2, integration: 'gmail' },
+];
 
 const GALLERY: { note: string; citation: CitationData }[] = [
   { note: 'one link', citation: { sources: [recipe] } },
@@ -52,6 +60,7 @@ function Preview() {
   const chat = useChat(TRANSPORT);
   const [opened, setOpened] = useState<string>('');
   const [tab, setTab] = useState('sources');
+  const [rating, setRating] = useState<ResponseFeedback | null>(null);
   const turn = chat.turns[chat.turns.length - 1];
   const { send, reset } = chat;
   const restart = () => {
@@ -80,8 +89,30 @@ function Preview() {
               onCitationOpen={(sources) => setOpened(`Opened ${sources.length} source${sources.length === 1 ? '' : 's'}: ${sources.map((s) => (s.kind === 'link' ? s.url : 'personal context')).join(', ')}`)}
             />
           )}
+          {turn?.status === 'done' && (
+            <ResponseFooter
+              blocks={turn.blocks}
+              feedback={turn.feedback}
+              onFeedback={(value) => chat.rate(turn.id, value)}
+              onSourcesOpen={() => setOpened('"Sources" opens the Sources tab in the chat.')}
+            />
+          )}
         </div>
         <p className="cp__log" aria-live="polite">{opened || 'Click a chip in the response: the chat page will open it in the side panel.'}</p>
+      </section>
+
+      <section className="cp__section" aria-labelledby="cp-media">
+        <h2 id="cp-media" className="cp__heading">Media cards: an article (opens it), a video and a reel (click the picture to pop the player out; these links are placeholders, so the players find nothing)</h2>
+        <div className="cp__media">
+          <MediaCard media={RECIPE_CARD} />
+          <MediaCard media={VIDEO_CARD} />
+          <MediaCard media={REEL_CARD} />
+        </div>
+      </section>
+
+      <section className="cp__section" aria-labelledby="cp-foot">
+        <h2 id="cp-foot" className="cp__heading">Answer footer, with two integrations as in chat2.svg (hover for the tooltips)</h2>
+        <ResponseFooter blocks={WITH_GMAIL} feedback={rating} onFeedback={setRating} onSourcesOpen={() => setOpened('"Sources" opens the Sources tab in the chat.')} />
       </section>
 
       <section className="cp__section" aria-labelledby="cp-status">

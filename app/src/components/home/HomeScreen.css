@@ -5,6 +5,7 @@
  * bottom, its top 169.96px above the window's bottom edge, as in chat1.svg.
  */
 .sd-home {
+  --sd-home-gutter: 27.03px; /* window edge to the prompt box when the window is narrow */
   position: relative; /* fading pieces are laid over it while they leave */
   display: flex;
   flex-direction: column;
@@ -13,7 +14,7 @@
 }
 .sd-home--ask {
   overflow-y: auto;
-  padding: max(20.27px, calc(42.86vh - 130.29px)) 27.03px 40.54px;
+  padding: max(20.27px, calc(42.86vh - 130.29px)) var(--sd-home-gutter) 40.54px;
 }
 .sd-home--chat {
   overflow: hidden;
@@ -38,9 +39,15 @@
 .sd-home--ask .sd-home__composer {
   max-width: var(--sd-prompt-width);
 }
-/* Box 102.4 + options row 37.21 + 30.35 = 169.96px. */
+/*
+ * Box 102.4 + options row 37.21 + 30.35 = 169.96px. The box keeps the ask
+ * screen's width and place across, so the glide down is straight down (a
+ * wider box would put its centred content off to the right as it starts).
+ */
 .sd-home--chat .sd-home__composer {
-  padding: 0 27.03px 30.35px;
+  width: calc(100% - 2 * var(--sd-home-gutter));
+  max-width: var(--sd-prompt-width);
+  padding-bottom: 30.35px;
 }
 .sd-home__top {
   flex: none;

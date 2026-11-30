@@ -1,0 +1,285 @@
+/*
+ * Media card, as in chat2.svg: the column's width, 17.5px corners, on the
+ * chip colour. An article is 215.74px tall: its words on white over the
+ * left 39.6%, its picture on the rest. The "Site ↗" corner is white at 54%
+ * over a blur, 33.5px tall with an 8.9px top-left corner, flush with the
+ * card's bottom right: Inter 8.23px, 12.18px in from its left, the arrow
+ * 7.94px in from its right.
+ */
+.sd-media {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  margin: 0;
+  border-radius: 17.5px;
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+  font-family: var(--sd-font); /* not the answer's serif: only the article's title is set in it */
+  text-decoration: none;
+  isolation: isolate; /* keeps the corners round over the blurred layers */
+}
+.sd-media:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+/* ---------- Article ---------- */
+
+.sd-media--article {
+  display: flex;
+  height: 215.74px;
+}
+.sd-media__text {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  width: 39.6%;
+  padding: 0 16px 6px;
+  background: var(--sd-surface);
+}
+.sd-media__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--sd-font-response);
+  font-size: 22px;
+  line-height: 22.5px;
+  letter-spacing: -0.01em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.sd-media__byline {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 11px;
+  font-size: 8px;
+  font-weight: 600;
+}
+.sd-media__author {
+  text-decoration: underline;
+  text-underline-offset: 1.5px;
+}
+.sd-media__date {
+  margin-top: 8px;
+  color: var(--sd-icon);
+  font-size: 7.6px;
+}
+.sd-media__picture {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.sd-media--article .sd-media__image {
+  width: 100%;
+  height: 100%;
+}
+
+/* A creator's picture or initial. */
+.sd-media__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: 18.5px;
+  height: 18.5px;
+  border-radius: 50%;
+  background: var(--sd-chip-hover);
+  color: var(--sd-ink);
+  font-size: 8px;
+  font-weight: 600;
+}
+.sd-media__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sd-media__image {
+  display: block;
+  object-fit: cover;
+}
+/* No picture (or it won't load): the site's logo on the chip colour. */
+.sd-media__blank {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--sd-chip);
+  color: var(--sd-icon);
+}
+.sd-media__blank img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+/* ---------- The corner link ---------- */
+
+.sd-media__link {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 3.28px; /* the button is 84.5px wide for "NYT Cooking" */
+  height: 33.5px;
+  padding: 0 7.94px 0 12.18px;
+  border-top-left-radius: 8.9px;
+  background: rgb(255 255 255 / 0.54);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 8.23px;
+  line-height: 10px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--sd-fade);
+}
+.sd-media__link-label {
+  position: relative;
+  top: 1.14px; /* baseline 20.88px down, as drawn */
+}
+.sd-media__link-arrow {
+  display: grid;
+  transition: transform var(--sd-fade);
+}
+.sd-media__link-arrow svg {
+  display: block;
+}
+a.sd-media__link:hover,
+.sd-media--article:hover .sd-media__link {
+  background: rgb(255 255 255 / 0.8);
+}
+a.sd-media__link:hover .sd-media__link-arrow,
+.sd-media--article:hover .sd-media__link-arrow {
+  transform: translate(0.8px, -0.8px);
+}
+a.sd-media__link:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--sd-focus);
+}
+
+/* ---------- Video and reel ---------- */
+
+/* The thumbnail at 16:9; a reel's portrait one stands in the middle, on a blur of itself. */
+.sd-media__stage {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: rgb(43 31 24);
+}
+.sd-media__frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.sd-media--reel .sd-media__frame {
+  --sd-reel-width: calc((100% * 9 / 16 - 24px) * 9 / 16);
+  top: 12px;
+  right: auto;
+  bottom: 12px;
+  left: calc(50% - var(--sd-reel-width) / 2);
+  width: var(--sd-reel-width);
+}
+.sd-media__frame .sd-media__image {
+  width: 100%;
+  height: 100%;
+}
+.sd-media__backdrop {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  object-fit: cover;
+  filter: blur(22px) brightness(0.72);
+}
+
+/* The whole thumbnail plays it; the disc in the middle says so. */
+.sd-media__play {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.sd-media__play-disc {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding-left: 2px; /* the triangle's weight sits left of its box */
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgb(30 20 14 / 0.22); /* stays visible on a light thumbnail */
+  color: var(--sd-ink);
+  transition: background-color var(--sd-fade);
+}
+.sd-media__play:hover .sd-media__play-disc {
+  background: rgb(255 255 255 / 0.95);
+}
+.sd-media__play:focus-visible {
+  outline: none;
+}
+.sd-media__play:focus-visible .sd-media__play-disc {
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+/* Under the thumbnail: the platform, the title, and who made it. */
+.sd-media__credit {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 48px;
+  padding: 9px 16px 10px;
+}
+.sd-media__credit-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--sd-icon);
+}
+.sd-media__credit-logo img {
+  max-width: 16px;
+  max-height: 16px;
+}
+.sd-media__credit-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.sd-media__credit-title {
+  overflow: hidden;
+  font-size: 11.72px;
+  line-height: 14.19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sd-media__credit-by {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--sd-icon);
+  font-size: 9.08px;
+  line-height: 12px;
+  white-space: nowrap;
+}
+.sd-media__credit-by .sd-media__avatar {
+  width: 12px;
+  height: 12px;
+  font-size: 6.5px;
+}
+.sd-media__credit-date {
+  color: var(--sd-ink-muted);
+}

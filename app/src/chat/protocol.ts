@@ -7,7 +7,7 @@
  * Draft: the backend's chat endpoint is not in docs/03-data-contract.md yet.
  * When it is defined there, these shapes follow it.
  */
-import type { CitationData, ResponseBlock, ResponseParagraph } from '../components/chat/types';
+import type { CitationData, MediaPreview, ResponseBlock, ResponseParagraph } from '../components/chat/types';
 
 export type ChatRequest = {
   /** Null for a new chat: the backend answers with a `chat` event naming it. */
@@ -33,7 +33,9 @@ export type ResponseEvent =
    * A status line. The first event with an id adds the line; later ones with
    * the same id update it in place (new label, done, how long it took).
    */
-  | { type: 'status'; id: string; label: string; done?: boolean; seconds?: number }
+  | { type: 'status'; id: string; label: string; done?: boolean; seconds?: number; /** The integration it used. */ integration?: string }
+  /** A link shown as a card, on its own between paragraphs. */
+  | { type: 'media'; id: string; media: MediaPreview }
   /** More text for the current paragraph. Any length: a token, a word, a sentence. */
   | { type: 'text'; text: string }
   /** Start a new paragraph. */
@@ -55,7 +57,7 @@ export function applyResponseEvent(blocks: ResponseBlock[], event: ResponseEvent
     if (at === -1) {
       return [...blocks, {
         type: 'status', id: event.id, label: event.label, done: !!event.done,
-        seconds: event.seconds, startedAt: now,
+        seconds: event.seconds, startedAt: now, integration: event.integration,
       }];
     }
     const old = blocks[at];
@@ -66,16 +68,19 @@ export function applyResponseEvent(blocks: ResponseBlock[], event: ResponseEvent
       ...old,
       label: event.label,
       done,
+      integration: event.integration ?? old.integration,
       seconds: event.seconds ?? (done && !old.done ? elapsed(old.startedAt, now) : old.seconds),
     };
     return next;
   }
+  if (event.type === 'media') return [...blocks, { type: 'media', id: event.id, media: event.media }];
   if (event.type === 'paragraph') return [...blocks, { type: 'paragraph', inlines: [] }];
   if (event.type !== 'text' && event.type !== 'cite') return blocks;
 
-  // Text and chips go into the last paragraph, or a new one after a status line.
+  // Text and chips go into the last paragraph, or a new one after a status line or card.
   const lastBlock = blocks[blocks.length - 1];
-  const next = lastBlock && lastBlock.type !== 'status' ? [...blocks] : [...blocks, { type: 'paragraph' as const, inlines: [] }];
+  const inParagraph = lastBlock && lastBlock.type !== 'status' && lastBlock.type !== 'media';
+  const next = inParagraph ? [...blocks] : [...blocks, { type: 'paragraph' as const, inlines: [] }];
   const last = next[next.length - 1] as ResponseParagraph;
   const inlines = [...last.inlines];
   const tail = inlines[inlines.length - 1];
@@ -94,10 +99,14 @@ export function settleStatuses(blocks: ResponseBlock[], now = Date.now()): Respo
   return blocks.map((b) => (b.type === 'status' && !b.done ? { ...b, done: true, seconds: b.seconds ?? elapsed(b.startedAt, now) } : b));
 }
 
-/** A response as plain text, for the history sent with later turns. */
-export function responseText(blocks: ResponseBlock[]): string {
+/** A response as plain text: for the history sent with later turns, and for copying. */
+export function responseText(blocks: readonly ResponseBlock[]): string {
   return blocks
-    .flatMap((b) => (b.type === 'status' ? [] : [b.inlines.map((i) => (i.type === 'text' ? i.text : '')).join('').trim()]))
+    .flatMap((b) => {
+      if (b.type === 'status') return [];
+      if (b.type === 'media') return [`${b.media.title} (${b.media.url})`];
+      return [b.inlines.map((i) => (i.type === 'text' ? i.text : '')).join('').trim()];
+    })
     .filter(Boolean)
     .join('\n\n');
 }

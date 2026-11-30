@@ -1,0 +1,152 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { responseText } from '../../chat/protocol';
+import { useRowEngagement } from '../sidebar/useRowEngagement';
+import { Tooltip } from '../tooltip/Tooltip';
+import { CheckGlyph, CopyGlyph, PersonGlyph, ThumbGlyph } from './glyphs';
+import { collectIntegrations } from './integrations';
+import { SiteLogo } from './SiteLogo';
+import { collectSources, sourceOrigins } from './sources';
+import type { ResponseBlock, ResponseFeedback } from './types';
+import './ResponseFooter.css';
+
+export type ResponseFooterProps = {
+  blocks: readonly ResponseBlock[];
+  feedback?: ResponseFeedback | null;
+  /** The person rated the answer, or took a rating back (null). */
+  onFeedback?: (value: ResponseFeedback | null) => void;
+  /** "N sources" was clicked: show them. */
+  onSourcesOpen?: () => void;
+};
+
+/** Logos shown in a summary before the rest are counted ("+2"). */
+const MAX_LOGOS = 3;
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** Hovering or keyboard focus shows the prompt box's tooltip above the element. */
+function useHint<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const { engaged, rowHandlers, focusHandlers } = useRowEngagement();
+  return { ref, engaged, handlers: { ...rowHandlers, ...focusHandlers } };
+}
+
+/** A small round icon button with a tooltip, as in the prompt box. */
+function ActionButton({ label, pressed, onClick, children }: { label: string; pressed?: boolean; onClick: () => void; children: ReactNode }) {
+  const hint = useHint<HTMLButtonElement>();
+  return (
+    <>
+      <button
+        ref={hint.ref}
+        type="button"
+        className="sd-answer-foot__action"
+        aria-label={label}
+        aria-pressed={pressed}
+        data-engaged={hint.engaged || undefined}
+        onClick={onClick}
+        {...hint.handlers}
+      >
+        {children}
+      </button>
+      <Tooltip anchorRef={hint.ref} engaged={hint.engaged} label={label} />
+    </>
+  );
+}
+
+/** Up to three logos on the chip colour, then how many more ("+2"). */
+function LogoChip({ logos, more, small }: { logos: ReactNode[]; more: number; small?: boolean }) {
+  return (
+    <span className={`sd-answer-foot__chip${small ? ' sd-answer-foot__chip--small' : ''}`} aria-hidden="true">
+      {logos}
+      {more > 0 && <span className="sd-answer-foot__more">+{more}</span>}
+    </span>
+  );
+}
+
+/**
+ * Under a finished answer, as in chat2.svg: copy, good and bad response,
+ * then what it drew on: the sites it cites ("3 sources", which opens the
+ * Sources tab) and the apps it used ("2 integrations").
+ */
+export function ResponseFooter({ blocks, feedback = null, onFeedback, onSourcesOpen }: ResponseFooterProps) {
+  const sources = useMemo(() => collectSources(blocks), [blocks]);
+  const origins = useMemo(() => sourceOrigins(sources), [sources]);
+  const integrations = useMemo(() => collectIntegrations(blocks), [blocks]);
+  const [copied, setCopied] = useState(false);
+  const sourcesHint = useHint<HTMLButtonElement>();
+  const integrationsHint = useHint<HTMLSpanElement>();
+
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(id);
+  }, [copied]);
+
+  const copy = () => {
+    void navigator.clipboard?.writeText(responseText(blocks)).then(() => setCopied(true), () => undefined);
+  };
+  const rate = (value: ResponseFeedback) => onFeedback?.(feedback === value ? null : value);
+
+  const sourceLogos = origins.slice(0, MAX_LOGOS).map((o) => (
+    <span key={o.key} className="sd-answer-foot__logo">
+      {o.kind === 'personal' ? <PersonGlyph size={9.5} /> : <SiteLogo src={o.icon} fallbackSize={9.5} />}
+    </span>
+  ));
+  const integrationLogos = integrations.slice(0, MAX_LOGOS).map((i) => (
+    <span key={i.id} className="sd-answer-foot__logo">
+      <SiteLogo src={i.icon} fallbackSize={8} />
+    </span>
+  ));
+  const integrationNames = integrations.map((i) => i.name).join(', ');
+
+  return (
+    <div className="sd-answer-foot">
+      <div className="sd-answer-foot__actions">
+        <ActionButton label={copied ? 'Copied' : 'Copy'} onClick={copy}>
+          <span className="sd-answer-foot__swap" data-copied={copied || undefined}>
+            <CopyGlyph />
+            <CheckGlyph />
+          </span>
+        </ActionButton>
+        <ActionButton label="Good response" pressed={feedback === 'good'} onClick={() => rate('good')}>
+          <ThumbGlyph />
+        </ActionButton>
+        <ActionButton label="Bad response" pressed={feedback === 'bad'} onClick={() => rate('bad')}>
+          <ThumbGlyph down />
+        </ActionButton>
+      </div>
+
+      {sources.length > 0 && (
+        <>
+          <button
+            ref={sourcesHint.ref}
+            type="button"
+            className="sd-answer-foot__summary sd-answer-foot__summary--sources"
+            data-engaged={sourcesHint.engaged || undefined}
+            onClick={onSourcesOpen}
+            {...sourcesHint.handlers}
+          >
+            <LogoChip logos={sourceLogos} more={origins.length - sourceLogos.length} />
+            <span className="sd-answer-foot__label">{plural(sources.length, 'source')}</span>
+          </button>
+          <Tooltip anchorRef={sourcesHint.ref} engaged={sourcesHint.engaged} label="View sources" />
+        </>
+      )}
+
+      {integrations.length > 0 && (
+        <>
+          <span
+            ref={integrationsHint.ref}
+            className="sd-answer-foot__summary"
+            role="img"
+            aria-label={`Used ${integrationNames}`}
+            {...integrationsHint.handlers}
+          >
+            <LogoChip logos={integrationLogos} more={integrations.length - integrationLogos.length} small />
+            <span className="sd-answer-foot__label">{plural(integrations.length, 'integration')}</span>
+          </span>
+          <Tooltip anchorRef={integrationsHint.ref} engaged={integrationsHint.engaged} label={integrationNames} />
+        </>
+      )}
+    </div>
+  );
+}

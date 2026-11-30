@@ -1,3 +1,4 @@
+import { PersonGlyph } from './glyphs';
 import { SiteLogo } from './SiteLogo';
 import { siteFor } from './sites';
 import type { CitationSource } from './types';
@@ -25,15 +26,6 @@ function shortUrl(url: string): string {
   } catch {
     return url;
   }
-}
-
-function PersonGlyph() {
-  return (
-    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.3} strokeLinecap="round" aria-hidden="true">
-      <circle cx="8" cy="5.5" r="2.75" />
-      <path d="M2.75 14c.6-2.75 2.75-4.25 5.25-4.25s4.65 1.5 5.25 4.25" />
-    </svg>
-  );
 }
 
 function SourceRow({ source }: { source: CitationSource }) {

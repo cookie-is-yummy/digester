@@ -2,12 +2,48 @@
  * A hard-coded answer, from the design (chat1.svg, chat2.svg), for the mock
  * chat backend and the previews. Links are placeholders.
  */
-import type { CitationSource, ResponseBlock } from '../components/chat/types';
+import type { CitationSource, MediaPreview, ResponseBlock } from '../components/chat/types';
+import mushroomVideo from './media/mushroom-video.svg';
+import pastaBowl from './media/pasta-bowl.svg';
+import pastaReel from './media/pasta-reel.svg';
 
 export const link = (url: string, title?: string): CitationSource => ({ kind: 'link', url, title });
 export const reels = Array.from({ length: 6 }, (_, i) => link(`https://www.instagram.com/reel/example-${i + 1}/`, `Saved pasta reel ${i + 1}`));
 const videos = Array.from({ length: 3 }, (_, i) => link(`https://www.youtube.com/watch?v=example${i + 1}`, `Watched mushroom video ${i + 1}`));
-export const recipe = link('https://cooking.nytimes.com/recipes/lemony-roasted-mushroom-pasta', 'Lemony Roasted Mushroom Pasta');
+const RECIPE_URL = 'https://cooking.nytimes.com/recipes/lemony-roasted-mushroom-pasta';
+export const recipe = link(RECIPE_URL, 'Lemony Roasted Mushroom Pasta');
+
+/*
+ * Link previews. The pictures are made-up drawings (src/mock/media), and the
+ * video and reel are placeholders: their players won't find anything.
+ */
+export const RECIPE_CARD: MediaPreview = {
+  kind: 'article',
+  url: RECIPE_URL,
+  title: 'Lemony Roasted Mushroom Pasta',
+  image: pastaBowl,
+  creator: { name: 'Hetty Lui McKinnon' },
+  date: 'Updated April 9, 2025',
+  siteName: 'NYT Cooking',
+};
+export const VIDEO_CARD: MediaPreview = {
+  kind: 'video',
+  url: 'https://www.youtube.com/watch?v=example1',
+  title: 'Roasting mushrooms, three ways',
+  image: mushroomVideo,
+  creator: { name: 'Field Kitchen' },
+  date: '2 weeks ago',
+  siteName: 'YouTube',
+};
+export const REEL_CARD: MediaPreview = {
+  kind: 'reel',
+  url: 'https://www.instagram.com/reel/example-1/',
+  title: '10-minute garlic parmesan pasta',
+  image: pastaReel,
+  creator: { name: 'weeknightpasta' },
+  date: 'April 12',
+  siteName: 'Instagram',
+};
 
 /*
  * Status blocks play as steps in the mock: under way for `seconds`, then done.
@@ -26,7 +62,8 @@ export const RECIPE_ANSWER: ResponseBlock[] = [
       { type: 'cite', citations: [{ sources: [recipe] }, { sources: [{ kind: 'personal', title: 'Your cooking level, from what you save and watch' }] }] },
     ],
   },
-  { type: 'status', id: 'calendar', label: 'Checking your calendar', done: false, seconds: 1.6 },
+  { type: 'media', id: 'recipe-card', media: RECIPE_CARD },
+  { type: 'status', id: 'calendar', label: 'Checking your calendar', done: false, seconds: 1.6, integration: 'google-calendar' },
   { type: 'status', id: 'think-2', label: 'Thinking', done: false, seconds: 2.4 },
   {
     inlines: [

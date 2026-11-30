@@ -28,21 +28,27 @@ src/
 │  ├─ ChatPanels.tsx            one view per tab, stacked so each keeps its scroll; switching fades between them
 │  ├─ ChatThread.tsx            the conversation: turns, a new prompt scrolled to the top, fade above the prompt box, "scroll to the end" button
 │  ├─ SourcesList.tsx           the Sources tab: every source the answer cites, once each, with its logo, title and address
-│  ├─ sources.ts                collects an answer's sources from its citations, without repeats
+│  ├─ sources.ts                collects an answer's sources (citations and cards) without repeats, and the sites behind them
+│  ├─ MediaCard.tsx             a link shown as a card: an article beside its picture, or a video/reel thumbnail with its credit; "Site ↗" corner
+│  ├─ MediaPopout.tsx           a video or reel's own player over the page; the card's thumbnail grows into it
+│  ├─ embeds.ts                 the one place that reads YouTube and Instagram links: their players and YouTube thumbnails
+│  ├─ ResponseFooter.tsx        under a finished answer: copy, good/bad response, "N sources" (opens the Sources tab), "N integrations"
+│  ├─ integrations.ts           apps the assistant acts in (Gmail, Google Calendar): names and logos; which an answer used
+│  ├─ glyphs.tsx                the cards' and footer's icons (arrow, play, copy, thumbs from chat2.svg)
 │  ├─ SentPrompt.tsx            the prompt that was sent: a light grey bubble at the right
-│  ├─ ResponseText.tsx          the answer: serif paragraphs with citation chips, and status lines; words fade in as it streams
+│  ├─ ResponseText.tsx          the answer: serif paragraphs with citation chips, status lines and media cards; words fade in as it streams
 │  ├─ StatusLine.tsx            "Thinking 3s": its own line; a highlight glosses over it every few seconds while it's under way
 │  ├─ useWordReveal.ts          lets streamed words out at an even pace so each can fade in
 │  ├─ Citation.tsx              chip: site logo and short name ("instagram +5"), or "personal context"
 │  ├─ SiteLogo.tsx              a site's logo, or a globe if it won't load
 │  ├─ sites.ts                  a link's site: short name ("nyt"), bundled logo, else the site's favicon
-│  ├─ site-icons/               logos from chat1.svg (Instagram, YouTube, NYT)
-│  └─ types.ts                  response paragraphs, status lines, citations and their sources
+│  ├─ site-icons/               logos from chat1.svg and chat2.svg (Instagram, YouTube, NYT, Gmail, Google Calendar)
+│  └─ types.ts                  response paragraphs, status lines, media cards, citations and their sources
 ├─ components/home/HomeScreen.tsx  the ask screen turning into a chat: heading and recent sessions fade, the prompt box glides to the bottom
 ├─ chat/                        talking to whatever answers (no UI)
 │  ├─ protocol.ts               ChatRequest out, a stream of ResponseEvents back; builds the response from events
 │  ├─ transports.ts             HTTP backend (SSE or newline-delimited JSON) and a local mock
-│  └─ useChat.ts                one chat's turns, send, stop, reset
+│  └─ useChat.ts                one chat's turns, send, stop, reset, rate
 ├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
 ├─ components/sessions/          "Recent sessions" on the ask screen
@@ -86,11 +92,16 @@ The playground answers every prompt with a hard-coded response through a mock tr
 {"type":"text","text":"You've recently watched"}
 {"type":"cite","citations":[{"sources":[{"kind":"link","url":"https://…"}]}]}
 {"type":"paragraph"}
+{"type":"media","id":"m1","media":{"kind":"article","url":"https://…","title":"Lemony Roasted Mushroom Pasta","image":"https://…","creator":{"name":"…"},"date":"Updated April 9, 2025","siteName":"NYT Cooking"}}
+{"type":"status","id":"cal","label":"Checking your calendar","integration":"google-calendar"}
+{"type":"status","id":"cal","label":"Checking your calendar","done":true}
 {"type":"status","id":"run","label":"Finished","done":true,"seconds":6}
 {"type":"done"}
 ```
 
-A `status` event adds a status line, or updates the one with the same `id` (send it again with `done: true` when the step ends; `seconds` is optional, the app counts it otherwise). Text after a status line starts a new paragraph.
+A `status` event adds a status line, or updates the one with the same `id` (send it again with `done: true` when the step ends; `seconds` is optional, the app counts it otherwise). Its `integration` names the app the step used (`integrations.ts`); the answer's footer counts them. A `media` event shows a link as a card (`kind` is `article`, `video` or `reel`); for YouTube and Instagram links the app finds the player itself, or the backend can send `embedUrl`. Text after a status line or a card starts a new paragraph.
+
+Ratings from the footer (good, bad) stay with the turn in `useChat`; there is no endpoint for them yet.
 
 This format is a draft: the backend's chat endpoint isn't in `docs/03-data-contract.md` yet, and these shapes should follow it once it is.
 

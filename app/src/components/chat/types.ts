@@ -32,7 +32,39 @@ export type ResponseStatus = {
   seconds?: number;
   /** When the app first saw it (ms since epoch), to count while under way. */
   startedAt?: number;
+  /** The integration this step used (see integrations.ts), e.g. "google-calendar". */
+  integration?: string;
 };
 
-/** A response is a run of paragraphs and status lines, in order. */
-export type ResponseBlock = ResponseParagraph | ResponseStatus;
+/**
+ * A link the answer shows as a card rather than a chip.
+ * article: words beside a picture (NYT Cooking in chat2.svg).
+ * video: a landscape player with its title and creator under it (YouTube).
+ * reel: a portrait player, likewise (Instagram).
+ */
+export type MediaPreview = {
+  url: string;
+  kind: 'article' | 'video' | 'reel';
+  title: string;
+  /** The article's lead picture, or the video's thumbnail. */
+  image?: string;
+  /** Who made it. */
+  creator?: { name: string; avatar?: string };
+  /** Shown under the byline, e.g. "Updated April 9, 2025". */
+  date?: string;
+  /** Names the link button, e.g. "NYT Cooking". Defaults to the site's name. */
+  siteName?: string;
+  /**
+   * The player to pop out when the card is clicked. Worked out from the URL
+   * for YouTube and Instagram (embeds.ts) when it isn't given.
+   */
+  embedUrl?: string;
+};
+
+export type ResponseMedia = { type: 'media'; id: string; media: MediaPreview };
+
+/** A response is a run of paragraphs, status lines and media cards, in order. */
+export type ResponseBlock = ResponseParagraph | ResponseStatus | ResponseMedia;
+
+/** How the person rated an answer. */
+export type ResponseFeedback = 'good' | 'bad';
