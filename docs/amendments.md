@@ -105,7 +105,7 @@ Most people have never seen this data. It lets them notice how much they consume
 The doc's objection was estimating "as if measured". Labelled estimates, replaced by measured data from the app, keep the honesty rule's intent.
 
 **Costs and risks**
-Instagram exports hold views for about the last 7–11 days only, and Takeout has start times without durations. A platform-share chart built from exports reflects what the exports contain, not what the user watched. Contract change: a sessions table with an `estimated` flag. Browser history is among the most sensitive data a person has; a filtered import must do the filtering on the device, so unrelated history never reaches us.
+Instagram exports hold views for about the last 7–11 days only, and Takeout has start times without durations. A platform-share chart built from exports reflects what the exports contain, not what the user watched. Contract change: a sessions table with an `estimated` flag. Browser history is among the most sensitive data a person has; a filtered import must do the filtering on the device, so unrelated history never reaches us (accepted by Derrick, 30 Nov).
 
 **Agent's assessment**
 Agree with changes: every estimated figure is marked as estimated in the data, not only in the UI; the platform-share chart states its basis ("from your exports") until measured data exists.
@@ -163,7 +163,7 @@ A scheduled agent runs with nobody watching, so "confirm before acting" has no o
 **Agent's assessment**
 Agree with changes: an agent task may call only actions in the action registry; its destinations are fixed and confirmed when the task is created; anything outside that list becomes a proposal the user confirms; each task has a credit cap per run and per month.
 
-On auto mode: agree with limits. A verifier lowers the risk but is itself an LLM reading the same material, so it can be fooled the same way. Recommended limits: the verifier sees the proposed action and the task's confirmed scope, not the raw third-party text; auto mode covers only actions we can undo (tracked placements); deleting things and sending to other people still ask the user; every auto-approved action is logged where the user can see and reverse it.
+On auto mode: agree with limits. A verifier lowers the risk but is itself an LLM reading the same material, so it can be fooled the same way. Recommended limits: the verifier sees the proposed action and the task's confirmed scope, not the raw third-party text; auto mode covers only actions we can undo (tracked placements); deleting things and sending to other people still ask the user; every auto-approved action is logged where the user can see and reverse it. Derrick accepted these limits on 30 Nov.
 
 **Affected**
 Docs: 01, 03, 06, 10, glossary · Contract change: yes · Needs both founders: yes
