@@ -865,7 +865,7 @@ def _ask_one(bot, person, it, question, now):
     libs = [p["library"] for p in bot.store.q("SELECT library FROM people")]
     if llm.spent_total(libs) + est + config.TOTAL_CAP_MARGIN_USD >= config.TOTAL_CAP_USD:
         return {"line": TOTAL_ROOM, "stop": True}
-    if llm.spent_today(h, person["library"]) + est > config.DAILY_CAP_USD:
+    if llm.spent_today(h, person["library"]) + est > config.daily_cap():
         return {"line": DAILY_ROOM.format(cents=max(1, round(est * 100))), "stop": True}
     req = request_for(question, vid, clip)
     try:

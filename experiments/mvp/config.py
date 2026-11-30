@@ -50,6 +50,17 @@ MAX_PICKS = 5
 MAX_SCHEDULED_PER_DAY = 5
 QUIET_START, QUIET_END = 22, 8   # local hours; scheduled sends are held in this window unless the rule's time is in it
 DAILY_CAP_USD = float(os.environ.get("MVP_DAILY_CAP_USD", "1.00"))     # per person (rule 8)
+DAILY_CAP_SMART_USD = 5.00   # mvp46: a turn of the chat core on the larger model costs far more than an older one
+
+
+def daily_cap():
+    """The per-person daily cap now. MVP_DAILY_CAP_USD wins when set; under MVP_SMART the default is $5.00, because
+    $1.00 ended a day of testing after a few asks (the founder's own run, 30 Nov). The total caps still hold."""
+    if (os.environ.get("MVP_DAILY_CAP_USD") or "").strip():
+        return DAILY_CAP_USD
+    return DAILY_CAP_SMART_USD if os.environ.get("MVP_SMART", "0") == "1" else DAILY_CAP_USD
+
+
 TOTAL_CAP_USD = float(os.environ.get("MVP_TOTAL_CAP_USD", "10.00"))    # whole build and test (section 14)
 # review fix X6: more than the worst case of the largest single call (a full compose: about $0.03)
 TOTAL_CAP_MARGIN_USD = float(os.environ.get("MVP_TOTAL_CAP_MARGIN_USD", "0.05"))

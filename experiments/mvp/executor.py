@@ -326,7 +326,7 @@ class ExecutorMixin:
         # the room of one large call is kept, so that window reads as "the budget is used up", not "try again"
         if llm.cap_reached(libs):   # section 20: the OpenAI+Gemini cap, or the Claude cap while a Claude model is set
             return "total"
-        if llm.spent_today(person["handle"], person["library"]) >= config.DAILY_CAP_USD:
+        if llm.spent_today(person["handle"], person["library"]) >= config.daily_cap():
             return "daily"
         return None
 
