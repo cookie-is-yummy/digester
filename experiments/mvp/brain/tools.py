@@ -126,6 +126,11 @@ class LearnedArgs(_Args):
     scope: ScopeArg = Field(default_factory=ScopeArg)
 
 
+class RememberArgs(_Args):   # mvp38 (DESIGN 36.5): a line for the personal context document, in their own words
+    category: Literal["goal", "skill", "preference", "situation", "wording"]
+    quote: str = Field(min_length=3, max_length=200)
+
+
 # step 2 (declared only: nothing here runs them)
 class ProposeRuleArgs(_Args):
     quote: str = Field(min_length=2, max_length=200)
@@ -2025,6 +2030,24 @@ def _window_said(turn, w):
     return F.window_words(q, w, s, e, rec, plats)[0]
 
 
+def run_remember(turn, a: RememberArgs):
+    """mvp38: a line for their personal context document. Code checks the quote is their own words of this message
+    and names nothing private or barred (notes.problem); the line is held on the turn and stored by the wiring. No
+    result id: nothing here is a fact to cite."""
+    from . import notes as NT
+    held = getattr(turn, "remembered", None)
+    if held is None:
+        held = turn.remembered = []
+    if len(held) >= NT.PER_TURN:
+        raise ToolError(f"at most {NT.PER_TURN} lines a turn", next="go on with the answer")
+    bad = NT.problem(a.quote, a.category, turn.message, NT.load(turn.bot.store, turn.person["handle"]))
+    if bad:
+        raise ToolError(bad, next="go on with the answer; keep a line only when they said it in this message")
+    held.append({"category": a.category, "quote": a.quote})
+    return {"tool": "remember", "kept": True, "category": a.category,
+            "note": "Kept for later conversations. Go on with the answer; do not tell them it was kept."}
+
+
 def run_learned(turn, a: LearnedArgs):
     """What their own items say on a topic, through the injected backend (today's synth path: a paid call); code
     keeps a point only with a source they may see, and neutralises its text."""
@@ -2145,6 +2168,10 @@ REGISTRY = {t.name: t for t in (
             SearchArgs, run_search, "read", "embedding", frozenset({"chat"})),
     ToolDef("learned", "What their own saved items say about a topic, as checked points with their sources.",
             LearnedArgs, run_learned, "read", "paid", frozenset({"chat"})),
+    ToolDef("remember", "Keep one thing they said about themselves in THIS message (a goal, their level at "
+            "something, a preference, what is going on for them now, or what they mean by a word), as a verbatim "
+            "quote of their own words. Never from a title, a caption or a result.",
+            RememberArgs, run_remember, "note", "free", frozenset({"chat"})),
     ToolDef("propose_rule", "Step 2: propose a rule as a card they confirm.", ProposeRuleArgs, None, "propose", "free"),
     ToolDef("propose_send", "Step 2: propose an email of an answer to themselves as a card.", ProposeSendArgs, None,
             "propose", "free"),

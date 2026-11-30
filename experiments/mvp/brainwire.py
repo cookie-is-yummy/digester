@@ -31,6 +31,7 @@ from zoneinfo import ZoneInfo
 from . import config, llm
 from .brain import answer as A
 from .brain import loop as BL
+from .brain import notes as NT
 from .brain import provider as P
 from .brain import searchback as SB
 from .brain import sources as S
@@ -176,7 +177,11 @@ def system_text():
 
 
 def tool_list():
-    return BL.tool_list()
+    """The measured list; with the notes part on, `remember` beside the read tools (sorted, give_answer last)."""
+    if not SW.on("notes"):
+        return BL.tool_list()
+    tools = BL.tool_list()
+    return sorted(tools[:-1] + TL.schemas(kinds=("note",)), key=lambda t: t["name"]) + tools[-1:]
 
 
 def new_provider():
@@ -405,7 +410,27 @@ def not_eligible(bot, person, now):
     return None
 
 
-# ---------------------------------------------------------------- the two sites
+# ---------------------------------------------------------------- the three sites
+def at_h0(bot, person, text, now):
+    """H0 (mvp38, before the history read): the person's own commands on their context document ("my notes", "forget
+    note 2", "never mention X"), answered by code with no model call. None when the part is off, the person is not
+    eligible, or the message is not one of them."""
+    if not SW.on("notes"):
+        return None
+    try:
+        if not_eligible(bot, person, now) not in (None, "cap", "claude_cap", "no_key"):
+            return None
+        reply = NT.command(bot, person, text, now)
+    except Exception:  # noqa: BLE001 - any failure reads: today's bot
+        return None
+    if reply is None:
+        return None
+    bot._tl.brain_last = {"site": "H0", "intent": None, "decision": "sent", "reason": None}
+    bot.note(intent="brain_notes")
+    return bot.send(person["handle"], reply)
+
+
+
 def at_h1(bot, person, text, now):
     """H1 (history.history_reads, after today's own follow-up read): today's parse took the message."""
     return try_turn(bot, person, text, now, "H1")
@@ -570,6 +595,9 @@ def try_turn(bot, person, text, now, site, intent=None):
     try:
         st = fresh_state(bot, h, now)
         rec, turn, prov, screen, last = run(bot, person, text, now, st)
+        for line in getattr(turn, "remembered", None) or []:
+            # their own words of this message, checked by code (notes.problem): kept whoever answers the message
+            NT.add(bot.store, h, line["category"], line["quote"], text, now)
         reason = decide(rec, turn, site, intent)
         if reason is None:
             reply, ids = render(bot, person, rec, turn)
@@ -604,6 +632,10 @@ def run(bot, person, text, now, st):
         conv = thread_screen(turn, turn._thread, now)
         if conv:
             screen = dict(screen, conversation=conv)
+    if SW.on("notes"):
+        pc = NT.screen_block(bot, person)
+        if pc:
+            screen = dict(screen, personal_context=pc)
     prov = StopAtSearch(provider(bot), step)
     before = getattr(llm._tl, "person", None)
     llm._tl.person = person["handle"]   # every request's ledger row names the person, so the day's cap sees it

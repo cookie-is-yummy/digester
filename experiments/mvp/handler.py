@@ -349,6 +349,10 @@ class HandlerMixin:
         # ---------- round 11, slice H (hook 8h): a history question, read and answered by code (history.py) -------
         from . import history
         bw = self._brainwire() if config.brain_on(handle) else None
+        if bw is not None:   # mvp38 (DESIGN 36.5, H0): their own commands on the context document, by code
+            ref = bw.at_h0(self, person, text, now)
+            if ref is not None:
+                return ref
         if bw is not None:   # mvp36 (DESIGN 35, H1): the chat core first for what today's parse takes
             ref = history.history_reads(self, person, text, now,
                                         chat_core=lambda: bw.at_h1(self, person, text, now))
