@@ -3,6 +3,9 @@
  * bar's top 29.57px below the top of the page, the switch 11.73px under the
  * bar and 17.6px in, both sized with the bar (chrome scale). The column is the
  * prompt box's width, less a gutter each side when the window is narrow.
+ * Under the head, the body (results, or the status while searching) fills the
+ * page; the ask box sits over its bottom, its box's bottom edge 51.33px above
+ * the page's (the options row under it, then 14.12px).
  */
 .sd-feed-screen {
   position: relative;
@@ -15,13 +18,17 @@
 }
 .sd-feed {
   --sd-feed-gutter: 27.03px;
-  overflow-y: auto;
-  padding: calc(29.57px * var(--sd-chrome-scale)) var(--sd-feed-gutter) 40px;
+  display: flex;
+  flex-direction: column;
 }
 .sd-feed__column {
   width: 100%;
   max-width: var(--sd-prompt-width);
   margin: 0 auto;
+}
+.sd-feed__top {
+  flex: none;
+  padding: calc(29.57px * var(--sd-chrome-scale)) var(--sd-feed-gutter) 0;
 }
 .sd-feed__head {
   display: flex;
@@ -34,6 +41,37 @@
 .sd-feed__scope {
   margin: calc(11.73px * var(--sd-chrome-scale)) 0 0 calc(17.6px * var(--sd-chrome-scale));
 }
+
+.sd-feed__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--sd-feed-gutter);
+}
 .sd-feed__results {
-  margin-top: 40px;
+  padding: 40px 0;
+}
+/* While searching: the status in the middle of the empty page. */
+.sd-feed__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 var(--sd-feed-gutter);
+  pointer-events: none;
+}
+
+.sd-feed__composer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(100% - 2 * var(--sd-feed-gutter));
+  max-width: var(--sd-prompt-width);
+  margin: 0 auto;
+  padding-bottom: calc(14.12px * var(--sd-chrome-scale));
 }

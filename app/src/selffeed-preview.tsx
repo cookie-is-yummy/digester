@@ -95,6 +95,7 @@ function Preview() {
             setOutside(value);
             if (feed.current) feed.search(feed.current.query, { includeOutside: value });
           }}
+          askComposer={<PromptBox placeholder="Ask a question about what’s going on" onSubmit={() => {}} />}
         />
       </div>
 

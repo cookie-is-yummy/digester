@@ -8,10 +8,11 @@ function countFor(query: string): number {
 }
 
 /**
- * Pretends to search the self-feed: a couple of seconds, then a count. A
+ * Pretends to search the self-feed: several seconds (long enough to see the
+ * loading messages swap), then a count. A
  * query with "fail" in it fails, to show that state.
  */
-export function createMockFeedSearch({ minMs = 1800, maxMs = 3600 } = {}): FeedSearchRunner {
+export function createMockFeedSearch({ minMs = 6000, maxMs = 10000 } = {}): FeedSearchRunner {
   return (query) =>
     new Promise((resolve, reject) => {
       const ms = minMs + Math.random() * (maxMs - minMs);

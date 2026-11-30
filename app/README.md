@@ -46,7 +46,8 @@ src/
 │  ├─ site-icons/               logos from chat1.svg and chat2.svg (Instagram, YouTube, NYT, Gmail, Google Calendar)
 │  └─ types.ts                  response paragraphs, status lines, media cards, citations and their sources
 ├─ components/selffeed/          the self-feed (selffeed.svg): searching what you've watched and saved
-│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it
+│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it; while searching, a status in the middle of the page; once done, an ask box rises from the bottom (`askComposer`)
+│  ├─ FeedLoadingStatus.tsx     the status while a search runs: "Processing your request", "Browsing your library", "Searching for good fits", swapping through a blur, in the chat's status style
 │  ├─ FeedQuery.tsx             the query bar over the results: greyed and read-only while searching ("Searching 2s"); then "1028 results 3s" beside the edit button, and editable in place (the button turns into search)
 │  ├─ useFeedSearch.ts          the current search: search(query, options) runs one (a newer one replaces it), status goes searching → done or failed
 │  ├─ glyphs.tsx                the edit button's pen from selffeed.svg
@@ -63,7 +64,7 @@ src/
 │  ├─ transports.ts             HTTP backend (SSE or newline-delimited JSON) and a local mock
 │  └─ useChat.ts                one chat's turns, send, stop, reset, rate
 ├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
-├─ mock/feedSearch.ts           a stand-in self-feed search: a couple of seconds, then a count
+├─ mock/feedSearch.ts           a stand-in self-feed search: 6–10 seconds, then a count
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date

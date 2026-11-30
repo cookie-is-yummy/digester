@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { AnimatePresence, animate, motion, type AnimationPlaybackControls } from 'motion/react';
 import { HomeScreen, HOME_MOVE } from '../home/HomeScreen';
 import { Switch } from '../switch/Switch';
+import { FeedLoadingStatus } from './FeedLoadingStatus';
 import { FeedQuery } from './FeedQuery';
 import type { FeedSearch, FeedSearchOptions } from './types';
 import './SelfFeedScreen.css';
@@ -22,9 +23,15 @@ export type SelfFeedScreenProps = {
   onIncludeOutsideChange: (includeOutside: boolean) => void;
   /** What the search found, under the bar. */
   results?: ReactNode;
+  /** What to say, in turn, while a search is under way (FeedLoadingStatus has defaults). */
+  loadingMessages?: readonly string[];
+  /** A prompt box for asking about what was found; it rises from the bottom once a search is done. */
+  askComposer?: ReactNode;
 };
 
 const FADE = { duration: 0.22, ease: 'easeOut' } as const;
+/** As a streamed word arrives (--sd-word-in). */
+const WORD_IN = { duration: 0.42, ease: [0.2, 0.6, 0.3, 1] as const };
 
 /** Where the first line of a text box's text sits: the middle of its first line, from the top of `box`. */
 function firstLineMiddle(text: HTMLElement, box: DOMRect): number {
@@ -41,8 +48,13 @@ function firstLineMiddle(text: HTMLElement, box: DOMRect): number {
  * and shrinks to the bar's height (its width and left edge are already the
  * same), its text riding along, while the rest of the start screen fades
  * away. It keeps the prompt box's white on the way and greys once it lands,
- * as a search under way does; then the switch under it fades in. Going back
- * to the start screen fades.
+ * as a search under way does; then the switch under it fades in.
+ *
+ * While the search runs, a status in the middle of the empty page says what
+ * it's doing ("Browsing your library"), the messages swapping through a blur.
+ * Once it's done, the status blurs away and a second prompt box, for asking
+ * about what was found, rises from the bottom. Going back to the start screen
+ * fades.
  */
 export function SelfFeedScreen({
   search,
@@ -53,6 +65,8 @@ export function SelfFeedScreen({
   includeOutside,
   onIncludeOutsideChange,
   results,
+  loadingMessages,
+  askComposer,
 }: SelfFeedScreenProps) {
   const searched = search !== null;
   const startRef = useRef<HTMLDivElement>(null);
@@ -96,6 +110,9 @@ export function SelfFeedScreen({
 
   useEffect(() => () => moves.current.forEach((m) => m.stop()), []);
 
+  const status = search?.status;
+  const loading = status?.state === 'searching' && !arriving;
+
   return (
     <div className="sd-feed-screen">
       <AnimatePresence initial={false}>
@@ -115,8 +132,8 @@ export function SelfFeedScreen({
 
       {search && (
         <div className="sd-feed">
-          <div className="sd-feed__column">
-            <div className="sd-feed__head">
+          <div className="sd-feed__top">
+            <div className="sd-feed__column sd-feed__head">
               <div ref={barRef} className="sd-feed__bar">
                 <FeedQuery query={search.query} status={search.status} arriving={arriving} onSubmit={(query) => onSearch(query, { includeOutside })} />
               </div>
@@ -128,8 +145,38 @@ export function SelfFeedScreen({
                 <Switch checked={includeOutside} onChange={onIncludeOutsideChange} label="Include results outside of my watches and saves" />
               </motion.div>
             </div>
-            {results && <div className="sd-feed__results">{results}</div>}
           </div>
+
+          <div className="sd-feed__body">
+            {results && status?.state === 'done' && <div className="sd-feed__column sd-feed__results">{results}</div>}
+            <AnimatePresence>
+              {loading && (
+                <motion.div
+                  key={status.startedAt} /* a new search starts from the first message */
+                  className="sd-feed__loading"
+                  initial={{ opacity: 0, filter: 'blur(3px)' }}
+                  animate={{ opacity: 1, filter: 'blur(0px)', transition: WORD_IN }}
+                  exit={{ opacity: 0, filter: 'blur(3px)', transition: WORD_IN }}
+                >
+                  <FeedLoadingStatus messages={loadingMessages} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <AnimatePresence>
+            {askComposer && status?.state === 'done' && (
+              <motion.div
+                key="ask"
+                className="sd-feed__composer"
+                initial={{ opacity: 0, y: 56 }}
+                animate={{ opacity: 1, y: 0, transition: { ...HOME_MOVE, delay: 0.12 } }}
+                exit={{ opacity: 0, y: 56, transition: { duration: 0.24, ease: 'easeIn' } }}
+              >
+                {askComposer}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
     </div>

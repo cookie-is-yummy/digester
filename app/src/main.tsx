@@ -364,6 +364,10 @@ function Playground() {
                 setFeedOutside(value);
                 if (feed.current) feed.search(feed.current.query, { includeOutside: value });
               }}
+              askComposer={composerFor({
+                placeholder: 'Ask a question about what’s going on',
+                onSubmit: (text) => setLog(`Asked about the results: “${text}”`),
+              })}
             />
           ) : (
             <HomeScreen
