@@ -364,6 +364,8 @@ def code_lead(ledger, verdict=None, turn=None, cited=None):
         # (mvp24: code's own template is checked with every rule, "full", whatever mode the model's answer was checked
         # in: code words it, and B03.0 was a false code lead)
         v = V.check_answer({"lead": t, "points": []}, ledger, turn or V.Turn(), mode="full")
+        if v.lead_ok and not items and t.lower().endswith("here are the videos."):
+            continue   # mvp43: "Here are the videos." with no card under it shows nothing (the founder's screenshot)
         if v.lead_ok:
             return {"lead": " ".join(o.sent for o in v.lead), "how": "template", "rid": res.rid, "items": items,
                     "private_line": v.private_line, "marked": t}

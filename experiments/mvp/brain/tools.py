@@ -2289,6 +2289,8 @@ def _history_names(turn):
 
 def _outside_note(turn, status, line):
     """mvp43: why an outside search brought nothing, in code's words, kept on the turn for the page (never a query)."""
+    if getattr(turn, "outside_ok", False):
+        return   # an earlier search of this turn brought finds: the answer has them, there is nothing to explain
     notes = getattr(turn, "outside_notes", None)
     if notes is None:
         notes = turn.outside_notes = []
@@ -2362,6 +2364,7 @@ def run_outside_search(turn, a: OutsideSearchArgs):
     if not rows:
         _outside_note(turn, "none", "the outside search found only videos already in their library")
         raise ToolError("the outside search found nothing that passed the checks", next=OUTSIDE_NEXT["none"])
+    turn.outside_ok = True
     turn.outside_notes = []   # a search that worked: the earlier misses are not what the person needs to hear
     env = R.envelope(rid, "outside_search", {"notes": [OUTSIDE_NOTE], "outside": True, "query_sent": q,
                                              "site": a.site}, {"items": rows},

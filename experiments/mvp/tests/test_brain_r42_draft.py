@@ -236,14 +236,35 @@ def test_an_outside_search_that_brings_nothing_says_why_and_what_to_do_next(brai
     from mvp.tests.test_brain_tools import turn
     t = turn(brain, "anything new to try")
     t.outside = lambda s, q, limit, opts=None: {"status": status, "line": "why it stopped"}
-    r = TL.call(t, "outside_search", {"query": "motion design inspiration", "site": site})
+    r = TL.call(t, "outside_search", {"query": "watercolor ideas", "site": site})
     assert r.get("is_error") and word in json.dumps(r), r
     notes = t.outside_notes
-    assert len(notes) == 1 and notes[0]["status"] in BW.OUTSIDE_WHY and "motion" not in json.dumps(notes)
+    assert len(notes) == 1 and notes[0]["status"] in BW.OUTSIDE_WHY and "watercolor" not in json.dumps(notes)
     t.outside = lambda s, q, limit, opts=None: {"status": "ok", "rows": [{"title": "A", "channel": "B",
                                                                            "video_id": "vidNEW00001"}]}
-    TL.call(t, "outside_search", {"query": "motion design showreel"})
+    TL.call(t, "outside_search", {"query": "watercolor skies tutorial"})
     assert t.outside_notes == []                                # a later search that worked: nothing to explain
+    t.outside = lambda s, q, limit, opts=None: {"status": "limit", "line": "used up"}
+    TL.call(t, "outside_search", {"query": "watercolor washes"})
+    assert t.outside_notes == []                                # nor after it: the answer has the finds
+
+
+def test_the_reason_reaches_the_page_under_the_answer_and_never_the_query(smart, monkeypatch):
+    from mvp.brain import outsideweb as OW
+    from mvp.tests.test_brain_r41_doc import NEW_FINDS
+    from mvp.tests.test_brain_r38_search import backend
+    backend(smart)
+    send(smart, "allow web search")
+    monkeypatch.setattr(OW, "youtube", lambda store, h, q, limit, http=None, now=None, opts=None: {
+        "status": "limit", "line": "the day's outside searches are used up; none can be made until tomorrow"})
+    metas = []
+    smart["ch"].send_meta = lambda h, meta: metas.append(meta)
+    r1 = [tu("search", {"query": "watercolor ideas", "limit": 6}),
+          tu("outside_search", {"query": "loose watercolor skies tutorial", "limit": 1})]
+    lead = 'You saved "Watercolor portrait lesson 1"[r1.items[0]] on 3 October 2026[r1.items[0].when].'
+    _o, _c, d = send(smart, "find me new watercolor videos", [r1, [ga(lead)]], NEW_FINDS)
+    assert d["decision"] == "sent", d
+    assert metas and metas[-1]["outside_notes"] == ["Today's outside searches are used up."]
 
 
 def test_the_one_switch_gives_more_outside_searches_a_turn_and_a_day_and_the_small_model_more_time(brain, monkeypatch):
@@ -257,7 +278,7 @@ def test_the_one_switch_gives_more_outside_searches_a_turn_and_a_day_and_the_sma
     assert config.outside_per_person() == 12
     t = turn(brain, "anything new to try")
     t.outside = lambda s, q, limit, opts=None: {"status": "none", "line": "nothing"}
-    errs = [TL.call(t, "outside_search", {"query": f"motion design idea {w}"}) for w in "abcde"]
+    errs = [TL.call(t, "outside_search", {"query": f"watercolor idea {w}"}) for w in "abcde"]
     assert "at most 4" in json.dumps(errs[4]) and "at most" not in json.dumps(errs[3])
 
 
