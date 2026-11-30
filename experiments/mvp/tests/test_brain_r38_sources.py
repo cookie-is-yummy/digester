@@ -68,7 +68,7 @@ def test_a_channel_that_draws_them_gets_the_steps_and_the_footer(nxt):
         send(nxt, SAVES_Q, SEARCH, ASK)
     finally:
         del ch.step, ch.send_meta
-    assert got["steps"] == ["Thinking", "Searching your items", "Thinking"], got["steps"]
+    assert got["steps"] == ["Thinking", "Searching your items", "Searched your items · reading the result"], got["steps"]
     assert len(got["meta"]) == 1 and got["meta"][0]["counts"]["items"] == 1 and "seconds" in got["meta"][0]
 
 

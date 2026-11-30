@@ -266,6 +266,12 @@ STEP_WORDS = {"thinking": "Thinking", "search": "Searching your items", "items":
               "compare": "Comparing two periods", "timeline": "Reading your history over time",
               "first_last": "Finding the first and last", "find": "Looking up a name", "learned": "Reading your saves",
               "notes": "Reading your notes", "give_answer": "Writing the answer"}
+# what the line says while the model reads a tool's result (the tools themselves take milliseconds, so a line that
+# only named the running tool would never be seen)
+STEP_DONE = {"search": "Searched your items", "items": "Listed from your history", "breakdown": "Counted your history",
+             "changes": "Looked at what changed", "compare": "Compared two periods",
+             "timeline": "Read your history over time", "first_last": "Found the first and last",
+             "find": "Looked up a name", "learned": "Read your saves"}
 
 
 def stepper(bot, h):
@@ -275,9 +281,16 @@ def stepper(bot, h):
     if not SW.on("steps") or not hasattr(ch, "step"):
         return None
 
+    last = [None]
+
     def step(name):
+        words = STEP_WORDS.get(name, "Working")
+        if name == "thinking" and last[0] in STEP_DONE:
+            words = STEP_DONE[last[0]] + " · reading the result"
+        elif name in STEP_DONE:
+            last[0] = name
         try:
-            ch.step(h, STEP_WORDS.get(name, "Working"))
+            ch.step(h, words)
         except Exception:  # noqa: BLE001
             pass
     return step

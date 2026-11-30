@@ -10133,3 +10133,19 @@ it measures the model's use of the tools, not ranking.
   it needs a sentence before a tester has this part on.
 - The privacy scan against the real library's names could not be run (35.10); every name in the new files is
   made up.
+
+### 36.9 After a review of the slice (30 Nov 2026)
+
+| What the review found | What changed |
+| --- | --- |
+| `found` counted rows that only rank near by meaning, so "at least 8" could be true of the cell and false of the library | `found` counts only rows that hold a word of the query. `found.has_weak_rows` is a flag, not a number. When it is true, the check no longer reads the length of the row list as a figure (`verify._Pool`). |
+| "You said ..." could report words the person never said | The values check already refuses a quoted span that no result or message holds. It now also finds a quote in a kept line or the setup profile (`verify.Turn.own_words`). Reported words with no quote are refused by the wiring (`brainwire.said_backed`): a point is taken out, a lead declines the turn (`unbacked_quote`). |
+| A count of a search cited a result, not the items | A `rN.found...` citation expands to the matching rows as sources and chips (`via: "found"`); they are not cards. |
+| The carried request of today's bot was labelled as the person's own words | The screen's note says a `saves_search` exchange holds the request that answer was made for, and the prompt says never to quote it. |
+| A held line could be stored with the notes part off | The store is gated by the part's switch. |
+| The live eval wrote its spend to a ledger of its own | A live run uses the ledger in use, so the caps count. `--max-usd` covers the chat core's spend only; today's bot's calls are outside it. |
+| A step line named the running tool, which takes milliseconds | While the model reads a result the line says what was done ("Searched your items · reading the result"). |
+| The first eval conversation's opening line was close to a mockup's | It was reworded. The earlier wording is in one pushed commit. |
+
+The real test page was driven once in a browser with a scripted model and every part on (made-up library): the step
+lines, the answer, the cards and the footer drew, with no page error of ours.

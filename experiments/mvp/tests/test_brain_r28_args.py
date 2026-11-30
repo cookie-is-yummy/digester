@@ -66,7 +66,9 @@ def _with(args, path, value, drop=False):
 # ================================================================ 1. inside the schema: exactly as before
 def test_every_full_call_is_inside_the_schema_and_runs_as_before(brain):
     from mvp.brain import tools as TL
-    assert sorted(FULL) == sorted(n for n in TL.REGISTRY if TL.REGISTRY[n].run is not None)
+    # every tool that reads (mvp38's `remember` holds a line and reads nothing; its form has tests of its own)
+    assert sorted(FULL) == sorted(n for n in TL.REGISTRY if TL.REGISTRY[n].run is not None
+                                  and TL.REGISTRY[n].kind != "note")
     for name, args in FULL.items():
         assert TL.sent_problems(name, args) == [], name
         assert _call(brain, name, args, sent=True) == _call(brain, name, args, sent=False), name

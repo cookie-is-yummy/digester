@@ -66,7 +66,8 @@ answer code cannot see is a history answer, stays today's bot. With the switch o
   ("my notes", "forget note 2", "never mention X"), step lines, and the prompt `brain_v5`. Each part also has its
   own switch (`brain/switches.py`). To compare it with the measured build on made-up data:
   `python3 -m mvp.eval_next --out data/mvp/eval_next` from `experiments/` (about 34 short model turns; it needs the
-  OpenAI and Claude keys, and sends only made-up rows and messages); `--dry` runs it with no model.
+  OpenAI and Claude keys, and sends only made-up rows and messages); `--dry` runs it with no model. `--max-usd`
+  stops an arm on the chat core's Claude spend only; today's bot's OpenAI calls are outside it.
 - Consent: a person the switch names is shown a consent text that names Anthropic, and agreeing stores the
   `+anthropic` version; "what leaves this computer" says their messages and the history rows read (titles, channel
   names, dates, counts) go to Anthropic, once their stored consent holds `+anthropic`. The chat core answers only such
