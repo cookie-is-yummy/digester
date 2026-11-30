@@ -110,8 +110,8 @@ def run_arm(arm, out_dir, dry, only, max_usd):
     convs = load(only=only)
     for k, sub in (("MVP_HOME", "home"), ("MVP_INBOX", "inbox"), ("MVP_DERIVED_HOME", "derived")):
         os.environ[k] = os.path.join(base, sub)
-    if dry or not os.environ.get("MVP_LEDGER_HOME"):
-        os.environ["MVP_LEDGER_HOME"] = os.path.join(base if dry else out_dir, "ledger")
+    if dry:
+        os.environ["MVP_LEDGER_HOME"] = os.path.join(base, "ledger")   # live: the ledger in use, so the caps count
     os.environ.update(ARMS[arm])
     os.environ["MVP_BRAIN"] = "1"
     os.environ["MVP_BRAIN_PEOPLE"] = ",".join(handle_of(k) for k in range(len(convs)))
@@ -220,7 +220,8 @@ def main(argv=None):
     ap.add_argument("--arm", choices=("base", "next", "both"), default="both")
     ap.add_argument("--out", default=None, help="a folder outside git (default: a temporary folder)")
     ap.add_argument("--only", default="", help="conversation ids, comma separated")
-    ap.add_argument("--max-usd", type=float, default=1.50, help="per arm: no new message once the chat core spent this")
+    ap.add_argument("--max-usd", type=float, default=1.50, help="per arm: no new message once the chat core (Claude) spent this; "
+                         "today's bot's OpenAI calls are outside it and draw on the day's cap")
     ap.add_argument("--child", default=None, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     out = os.path.abspath(a.out or tempfile.mkdtemp(prefix="eval_next_out_"))

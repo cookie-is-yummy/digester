@@ -93,3 +93,19 @@ def test_an_item_named_by_its_title_alone_is_a_source(nxt):
     _out, _c, d = send(nxt, SAVES_Q, [[tu("search", {"query": "watercolor ideas"})], [ga(lead)]], ASK)
     src = d["rec"]["sources"]
     assert [s["item_id"] for s in src["sources"]] == ["rsave0"] and src["sentences"][0]["refs"] == [1]
+
+
+def test_a_count_of_a_search_is_cited_to_the_rows_it_counted(nxt):
+    """The overview's number rests on the matching rows: each is a source and counts in the chips, none is a card."""
+    r1 = [tu("search", {"query": "watercolor ideas", "limit": 6})]
+    lead = "You have at least {n}[r1.found.items] watercolor items in your saves."
+    _o, _c, d0 = send(nxt, SAVES_Q, [r1, [ga("x")], [ga("x")]], ASK)
+    found = d0["rec"]["calls"][0]["result"]["sheet"]["found"]
+    assert found["items"] >= 2
+    out, _c, d = send(nxt, SAVES_Q, [r1, [ga(lead.format(n=found["items"]))]], ASK)
+    assert d["decision"] == "sent", d["reason"]
+    src = d["rec"]["sources"]
+    assert [s["kind"] for s in src["sources"]] == ["item"] * found["items"]
+    assert all(s["via"] == "found" for s in src["sources"])
+    assert sum(c["items"] for c in src["chips"]) == found["items"] and "•" not in out
+    assert src["sentences"][0]["refs"] == list(range(1, found["items"] + 1))

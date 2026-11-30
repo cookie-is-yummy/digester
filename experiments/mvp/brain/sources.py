@@ -19,6 +19,7 @@ from . import verify as V
 
 ITEM = re.compile(r"^(r\d+)\.(items\[\d+\])(?:\.\w+)?$")
 RID = re.compile(r"^(r\d+|ctx\d)\.")
+FOUND = re.compile(r"^(r\d+)\.found(?:\.|$)")
 SOURCES_MAX = 12
 TOOL_WORDS = {"breakdown": "a count of your history", "changes": "what changed in your history",
               "compare": "two periods of your history compared", "timeline": "your history over time",
@@ -27,7 +28,7 @@ TOOL_WORDS = {"breakdown": "a count of your history", "changes": "what changed i
               "ctx1": "your last four weeks", "ctx2": "your last year"}
 
 
-def _item(ledger, ref, links):
+def _item(ledger, ref, links, via=None):
     row = A._row(ledger, ref) or {}
     title = R.title_shown(row.get("title"))
     if not isinstance(title, str) or not title.strip():
@@ -37,7 +38,13 @@ def _item(ledger, ref, links):
             "channel": row.get("channel") if isinstance(row.get("channel"), str) else None,
             "platform": row.get("platform") if isinstance(row.get("platform"), str) else None,
             "url": links(iid) if (links and iid) else None,
-            "event": row.get("how") if isinstance(row.get("how"), str) else None, "when": row.get("when")}
+            "event": row.get("how") if isinstance(row.get("how"), str) else None, "when": row.get("when"), "via": via}
+
+
+def _found_rows(ledger, rid):
+    r = ledger.get(rid)
+    rows = (r.sheet.get("items") or []) if r is not None and isinstance(r.sheet, dict) else []
+    return [x["ref"] for x in rows if isinstance(x, dict) and isinstance(x.get("ref"), str) and x.get("fit") != "weak"]
 
 
 def _count(ledger, rid):
@@ -72,6 +79,14 @@ def build(ledger, cited, links=None, cards=()):
     for c in cited or []:
         refs = []
         for path in c.get("paths") or []:
+            f = FOUND.match(path)
+            if f:
+                # a count of a search's matching rows rests on those rows: each is a source (never a card of its own)
+                for ref in _found_rows(ledger, f.group(1)):
+                    n = add(ref, lambda ref=ref: _item(ledger, ref, links, via="found"))
+                    if n and n not in refs:
+                        refs.append(n)
+                continue
             m = ITEM.match(path)
             if m:
                 ref = f"{m.group(1)}.{m.group(2)}"
@@ -97,4 +112,5 @@ def build(ledger, cited, links=None, cards=()):
 
 
 def item_refs(src):
-    return [s["ref"] for s in (src or {}).get("sources") or [] if s["kind"] == "item"]
+    """The items a sentence names (each becomes a card); the rows behind a cited count are sources only."""
+    return [s["ref"] for s in (src or {}).get("sources") or [] if s["kind"] == "item" and s.get("via") != "found"]

@@ -158,6 +158,16 @@ def guess_part(bot, person, never_list=()):
     return [r for r in rows if not _blocked(r["name"], never_list)]
 
 
+def own_words(bot, person):
+    """What they said before this message, word for word: the told lines and what they said at setup (minus the
+    never list). The values check may find a quoted span in one of these (verify.Turn.own_words)."""
+    doc = load(bot.store, person["handle"])
+    prof = profile_part(bot, person, doc["never"])
+    out = [x.get("quote") for x in doc["told"]] + [i.get("topic") for i in prof["interests"]] + \
+        [prof.get("working_toward")] + list(prof["preferences"])
+    return [w for w in out if isinstance(w, str) and w.strip()]
+
+
 # ---------------------------------------------------------------- the two readings of the document
 def screen_block(bot, person):
     """What the model reads (the wiring puts it on the screen, where every string is neutralised again)."""

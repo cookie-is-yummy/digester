@@ -40,8 +40,9 @@ def test_the_whole_answer_goes_out_with_its_sources_and_the_line_is_kept(wired, 
     assert 'you said you are "still a beginner at painting"' in out and "not opened since" in out
     assert out.count("https://www.youtube.com/watch?v=") == 2
     src = d["rec"]["sources"]
-    assert src["counts"] == {"items": 2, "results": 1} and src["chips"] == [{"platform": "youtube", "items": 2}]
-    assert [x["refs"] for x in src["sentences"]] == [[1], [2], [3]]      # every sentence has a source
+    assert src["counts"] == {"items": 3, "results": 0} and src["chips"] == [{"platform": "youtube", "items": 3}]
+    assert all(x["refs"] for x in src["sentences"]) and len(src["sentences"]) == 3   # every sentence has a source
+    assert [s["via"] for s in src["sources"]].count("found") >= 1
     assert [x["quote"] for x in NT.load(wired["bot"].store, H)["told"]] == ["i'm still a beginner at painting"]
 
 

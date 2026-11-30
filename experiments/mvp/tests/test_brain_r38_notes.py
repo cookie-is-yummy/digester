@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 from mvp.tests.test_mvp import env  # noqa: E402,F401  (fixtures)
 from mvp.tests.test_brain_tools import NOW, brain, built, call, no_real_keys  # noqa: E402,F401
 from mvp.tests.test_slice2 import H  # noqa: E402
-from mvp.tests.test_brain_r36_wire import OCT, OCT_Q, TRUE_LEAD, ga, requests_sent, send, tu, wired  # noqa: E402,F401
+from mvp.tests.test_brain_r36_wire import OCT, OCT_Q, TRUE_LEAD, TRUE_POINT, ga, requests_sent, send, tu, wired  # noqa: E402,F401
 from mvp.tests.test_brain_r38_thread import screen_of  # noqa: E402
 
 SAID = "i'm a beginner at watercolor, top channels i watched during october?"
@@ -113,3 +113,52 @@ def test_delete_my_data_clears_the_document(nxt):
     assert told(nxt)
     keys = [r["key"] for r in nxt["bot"].store.q("SELECT key FROM state")]
     assert NT.STATE.format(h=H) in keys and NT.STATE.format(h=H).endswith(":" + H)
+
+
+# ---------------------------------------------------------------- "you said ..." is checked (advisor's review)
+FALSE_POINT = "You said you are \"an advanced oil painter\", so Pan Theory[r1.channels[1]] suits you."
+TRUE_QUOTE = "You said \"i'm a beginner at watercolor\", and Pan Theory[r1.channels[1]] came next."
+NO_QUOTE = "You told me you paint every day, and Pan Theory[r1.channels[1]] came next."
+
+
+def test_a_point_that_quotes_words_they_never_said_is_taken_out(nxt):
+    out, _c, d = send(nxt, SAID, [[tu("breakdown", OCT)], [ga(TRUE_LEAD, [FALSE_POINT, TRUE_QUOTE])]])
+    assert d["decision"] == "sent", d["reason"]
+    assert d["rec"]["lead_source"] == "model" and "oil painter" not in out and "beginner at watercolor" in out
+
+
+def test_reported_words_with_no_quote_are_taken_out(nxt):
+    out, _c, d = send(nxt, SAID, [[tu("breakdown", OCT)], [ga(TRUE_LEAD, [NO_QUOTE, TRUE_POINT])]])
+    assert d["decision"] == "sent" and "paint every day" not in out and d["rec"]["unbacked_quotes"] == 1
+    assert "Pan Theory came next with 32 videos" in out
+    assert [c["index"] for c in d["rec"]["cited"] if c["where"] == "point"] == [0]
+
+
+def test_a_lead_that_quotes_words_they_never_said_is_not_sent(nxt):
+    lead = "You said you are \"an advanced oil painter\", and Clip Factory[r1.channels[0]] led October."
+    out, _c, d = send(nxt, SAID, [[tu("breakdown", OCT)], [ga(lead)], [ga(lead)]])
+    assert "oil painter" not in (out or "") and d["rec"]["lead_source"] != "model"       # the values check
+    lead = "You told me you paint every day, and Clip Factory[r1.channels[0]] led with 61[r1.channels[0].items] videos."
+    nxt["bot"].store.set_state(f"brain:{H}", None)
+    out, _c, d = send(nxt, SAID, [[tu("breakdown", OCT)], [ga(lead)], [ga(lead)]])
+    assert d["reason"] == "unbacked_quote" and "paint every day" not in (out or "")
+
+
+def test_a_quote_of_a_kept_line_passes_on_a_later_message(nxt):
+    send(nxt, SAID, KEEP)
+    out, _c, d = send(nxt, OCT_Q, [[tu("breakdown", OCT)], [ga(TRUE_LEAD, [TRUE_QUOTE])]])
+    assert d["decision"] == "sent" and "beginner at watercolor" in out and "unbacked_quotes" not in d["rec"]
+
+
+def test_with_the_part_off_a_held_line_is_not_stored(wired, monkeypatch):
+    from mvp import brainwire as bw
+    from mvp.brain import tools as TL
+    real = bw.run
+
+    def run(bot, person, text, now, st):
+        out = real(bot, person, text, now, st)
+        out[1].remembered = [{"category": "skill", "quote": QUOTE}]
+        return out
+    monkeypatch.setattr(bw, "run", run)
+    send(wired, SAID, [[tu("breakdown", OCT)], [ga(TRUE_LEAD)]])
+    assert told(wired) == []

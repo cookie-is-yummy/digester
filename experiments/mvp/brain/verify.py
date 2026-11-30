@@ -471,6 +471,9 @@ class Turn:
     today: Optional[date] = None
     names: list[str] = field(default_factory=list)
     sensitive_names: list[str] = field(default_factory=list)
+    # mvp38: lines the person said before this message (their context document, kept word for word): a quoted span
+    # may be found in one of them as it may be found in the message. Empty unless the wiring's notes part is on.
+    own_words: list[str] = field(default_factory=list)
 
     @classmethod
     def of(cls, tturn):
@@ -491,7 +494,9 @@ class Turn:
         return cls(message=getattr(tturn, "message", "") or "", unlock=getattr(tturn, "unlock", None),
                    screen=getattr(tturn, "screen", "") or "", today=getattr(tturn, "today", None),
                    names=[n for n in names if isinstance(n, str) and len(n) >= 2],
-                   sensitive_names=[n for n in sens if isinstance(n, str) and len(n) >= 2])
+                   sensitive_names=[n for n in sens if isinstance(n, str) and len(n) >= 2],
+                   own_words=[" ".join(w.lower().split()) for w in getattr(tturn, "own_words", None) or []
+                              if isinstance(w, str) and w.strip()])
 
 
 @dataclass
@@ -4858,7 +4863,15 @@ class _Pool:
                         self.hours.add(h)
                         self.times.add((h, int(m.group(5))))
             elif isinstance(o, dict):
+                near = o.get("kind") == "search" and isinstance(o.get("found"), dict) and \
+                    o["found"].get("has_weak_rows") is True and isinstance(o.get("items"), list)
                 for k, v in o.items():
+                    if near and k == "items":
+                        # mvp38: some rows of this search are near by meaning only, so how many rows it lists is no
+                        # count of anything: the rows' own cells are read, the list's length is not
+                        for row in v:
+                            walk(row, k)
+                        continue
                     walk(v, k)
             elif isinstance(o, (list, tuple)):
                 if key in ONE_ROW_KEYS:   # mvp32: a holder of one named row, as the dict it was; no figure
@@ -5856,7 +5869,10 @@ def _values_unmarked(raw, markers, ledger, turn, pool, nw_refuse, cm_rules=None)
     for m in list(_V_QUOTE.finditer(t)):
         q = re.sub(r"(?:\.\.\.|…)\s*$", "", m.group(1)).strip()
         q2 = re.sub(r"\s*#\s*\d+\s*$", "", q)
-        if not (pool.has_text(q) or pool.has_text(q2) or _low(q2) in pool.text):
+        said = " ".join(q.lower().split())
+        if not (pool.has_text(q) or pool.has_text(q2) or _low(q2) in pool.text or
+                (said and any(re.search(r"(?<![\w@])" + re.escape(said) + r"(?![\w])", w)
+                              for w in getattr(turn, "own_words", None) or ()))):
             out.append(("unfound_name", "a quoted title that no result of this turn holds"))
         t = _blank(t, m.start(), m.end())
     # links are the safety check's; handles are names

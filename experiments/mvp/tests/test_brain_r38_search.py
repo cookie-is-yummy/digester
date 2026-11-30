@@ -74,8 +74,28 @@ def test_a_playlist_save_says_whether_it_was_ever_opened_and_the_result_counts_i
     assert rows[0]["item_id"] == "rsave0" and rows[0]["never_opened"] is True and rows[0]["last_opened"] is None
     assert all("never_opened" not in i for i in rows if i["platform"] == "instagram")   # a feed save was seen
     found = r["sheet"]["found"]
-    assert found["items"] == len(rows) and sum(found["by_platform"].values()) == len(rows)
-    assert found["never_opened"] == sum(1 for i in rows if i.get("never_opened"))
+    hit = [i for i in rows if i["fit"] != "weak"]
+    assert hit and found["items"] == len(hit) and sum(found["by_platform"].values()) == len(hit)
+    assert found["has_weak_rows"] is (len(rows) > len(hit))
+    assert found["never_opened"] == sum(1 for i in hit if i.get("never_opened"))
+
+
+def near_only(e, n=8):
+    """An engine that ranks by meaning alone: the first rows of the library, whatever the query's words."""
+    def search(turn, query, how, start, end, limit):
+        from mvp.brain import searchback as SB
+        ids = sorted(turn.lib.view.items)[:n * 3]
+        return {"items": [{"item_id": i, "fit": SB.fit_of(turn.lib.view.items[i].caption, SB.words_of(query)),
+                           "why": None} for i in ids], "cost_usd": 0.0}
+    search.opens = True
+    return search
+
+
+def test_rows_near_by_meaning_only_are_in_no_count(brain):
+    r, _t = call(brain, "search", {"query": "woodworking", "how": "any"}, message="x", search=near_only(brain))
+    rows = items(r)
+    assert rows and {i["fit"] for i in rows} == {"weak"}
+    assert r["sheet"]["found"] == {"items": 0, "by_platform": {}, "never_opened": 0, "has_weak_rows": True}
 
 
 def test_the_eval_engines_results_keep_their_shape(brain):
@@ -104,3 +124,17 @@ def test_with_the_switch_on_learned_still_declines_the_turn(wired, monkeypatch):
     monkeypatch.setenv("MVP_BRAIN_SEARCH", "1")
     _out, _c, d = send(wired, OCT_Q, [[tu("learned", {"topic": "october"})], [ga(PLAIN_LEAD)]])
     assert d["reason"] == "search_or_learned" and requests_sent(wired["bot"]) == 1
+
+
+def test_a_count_of_rows_that_only_rank_near_is_refused(wired, monkeypatch):
+    """ "At least 8 woodworking videos" over rows that never name woodworking: no cell holds the number, so the lead
+    does not go out as the model's."""
+    from mvp import brainwire as bw
+    monkeypatch.setenv("MVP_BRAIN_SEARCH", "1")
+    monkeypatch.setattr(bw.SB, "engine_search", lambda bot: near_only(None))
+    lead2 = "You have at least 8 woodworking videos[r1.found.items] in your saves."
+    ask = {"intent": "ask", "spec": {"when": {"type": "now"}, "content": {"goal": "woodworking",
+                                                                           "searches": ["woodworking"], "count": 3}}}
+    out, _c, d = send(wired, "any woodworking in my saves?",
+                      [[tu("search", {"query": "woodworking", "how": "any", "limit": 8})], [ga(lead2)], [ga(lead2)]], ask)
+    assert "at least 8" not in (out or "") and d.get("rec", {}).get("lead_source") != "model", (out, d["reason"])
