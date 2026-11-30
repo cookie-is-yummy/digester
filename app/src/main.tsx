@@ -287,6 +287,7 @@ function Playground() {
                 <PromptBox
                   placeholder={mode === 'chat' ? 'Ask a follow up' : undefined}
                   onSubmit={(text) => {
+                    if (mode === 'ask') browser.setOpen(false); // a new chat starts with the browser closed
                     chat.send(text, { projectId: project, model, effort, permission });
                     setTab('answer'); // a new prompt shows its answer
                     setLog(`Sent: “${text}”`);

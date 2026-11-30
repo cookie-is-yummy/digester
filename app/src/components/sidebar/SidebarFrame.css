@@ -1,21 +1,28 @@
 /*
  * The sidebar and the page. --sd-nav-inset is the room the sidebar takes in
- * the row (its width, or 0 while hidden); it eases with the sidebar's slide.
- * --sd-nav-clear is how much of the page's top-left the corner icons cover
- * while the sidebar is hidden, so a top bar can keep its tabs clear of them.
+ * the row (its width, or 0 while hidden); it is a registered length, so it
+ * eases itself with the sidebar's slide and everything reading it moves in
+ * step. --sd-nav-clear is how much of the page's top-left the corner icons
+ * cover at that moment, so a top bar can keep its tabs clear of them: none
+ * while the sidebar is out, growing only as its edge passes under the icons.
  */
+@property --sd-nav-inset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
 .sd-frame {
   --sd-nav-move: 0.45s cubic-bezier(0.32, 0.72, 0, 1);
   --sd-nav-inset: var(--sd-sidebar-width);
-  --sd-nav-clear: 0px;
+  /* Toggle, back and forward, then a little room: forward ends 94.7px in. */
+  --sd-nav-clear: max(0px, 108.5px - var(--sd-nav-inset));
   position: relative;
   display: flex;
   overflow: hidden;
+  transition: --sd-nav-inset var(--sd-nav-move);
 }
 .sd-frame[data-collapsed] {
   --sd-nav-inset: 0px;
-  /* Toggle, back and forward, then a little room: forward ends 94.7px in. */
-  --sd-nav-clear: 108.5px;
 }
 
 .sd-frame__nav {
@@ -23,7 +30,6 @@
   z-index: 3;
   flex: none;
   width: var(--sd-nav-inset);
-  transition: width var(--sd-nav-move);
 }
 .sd-frame__panel {
   position: absolute;
@@ -75,7 +81,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sd-frame__nav,
+  .sd-frame,
   .sd-frame__panel {
     transition: none;
   }
