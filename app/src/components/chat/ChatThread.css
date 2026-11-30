@@ -1,0 +1,78 @@
+/*
+ * The conversation, as in chat1.svg. The column is the prompt box's width,
+ * centred on it. The first bubble's top is 68.21px down (18.28px under the
+ * 49.93px top bar still to come); the answer's first baseline is 55.32px under
+ * the bubble, leaving the line for "Finished 6s" (status lines come later).
+ */
+.sd-thread {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.sd-thread__scroller {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--sd-chat-top) 27.03px var(--sd-chat-bottom);
+}
+.sd-thread__column {
+  width: 100%;
+  max-width: var(--sd-prompt-width);
+  margin: 0 auto;
+}
+
+.sd-turn + .sd-turn {
+  margin-top: 48px;
+}
+/* The last turn is at least as tall as the view, so a new prompt can sit at
+   the top with room for its answer below. */
+.sd-turn--last {
+  min-height: calc(var(--sd-thread-view, 100%) - var(--sd-chat-top) - var(--sd-chat-bottom));
+}
+.sd-turn__response {
+  margin-top: 42.32px; /* first baseline 55.32px under the bubble */
+}
+.sd-turn__note {
+  margin: 8px 0 0;
+  color: var(--sd-ink-muted);
+  font-size: 11.82px;
+}
+
+/* Words slide under a soft fade just above the prompt box. */
+.sd-thread::after {
+  content: '';
+  position: absolute;
+  right: 8px; /* clear of the scrollbar */
+  bottom: 0;
+  left: 0;
+  height: 28px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--sd-bg) 0%, transparent), var(--sd-bg));
+  pointer-events: none;
+}
+
+/* Round "scroll to the end" button, 27.45px, 14.98px above the prompt box. */
+.sd-thread__to-end {
+  position: absolute;
+  z-index: 1;
+  bottom: 14.98px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 27.45px;
+  height: 27.45px;
+  margin-left: -13.73px;
+  padding: 0;
+  border: var(--sd-prompt-border-width) solid var(--sd-prompt-border);
+  border-radius: 50%;
+  background: var(--sd-surface);
+  box-shadow: 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha));
+  color: var(--sd-heading);
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+.sd-thread__to-end:hover {
+  background: var(--sd-chip);
+}
+.sd-thread__to-end:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}

@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ResponseParagraph } from '../components/chat/types';
+import { applyResponseEvent, responseText, type ChatOptions, type ChatTransport } from './protocol';
+
+export type ChatTurn = {
+  id: string;
+  prompt: string;
+  paragraphs: ResponseParagraph[];
+  /** waiting: sent, nothing back yet. streaming: words arriving. */
+  status: 'waiting' | 'streaming' | 'done' | 'stopped' | 'error';
+  error?: string;
+};
+
+export type Chat = {
+  chatId: string | null;
+  title: string | null;
+  turns: ChatTurn[];
+  /** True while a response is on its way. */
+  busy: boolean;
+  send: (prompt: string, options: ChatOptions) => void;
+  /** Stops the response that is arriving. */
+  stop: () => void;
+  /** Forgets this chat (e.g. "New"). */
+  reset: () => void;
+};
+
+let turnCount = 0;
+
+/** One chat: the turns so far, and sending a new prompt through `transport`. */
+export function useChat(transport: ChatTransport): Chat {
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [title, setTitle] = useState<string | null>(null);
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
+  // Read inside send() without making it change on every word.
+  const stateRef = useRef({ chatId, turns });
+  stateRef.current = { chatId, turns };
+
+  const update = (id: string, change: (turn: ChatTurn) => ChatTurn) =>
+    setTurns((all) => all.map((t) => (t.id === id ? change(t) : t)));
+
+  const stop = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+  }, []);
+
+  const send = useCallback(
+    (prompt: string, options: ChatOptions) => {
+      stop(); // a new prompt replaces an answer still arriving
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const id = `turn-${++turnCount}`;
+      const { chatId: currentId, turns: earlier } = stateRef.current;
+      const history = earlier.flatMap((t) => [
+        { role: 'user' as const, text: t.prompt },
+        { role: 'assistant' as const, text: responseText(t.paragraphs) },
+      ]);
+      setTurns((all) => [...all, { id, prompt, paragraphs: [], status: 'waiting' }]);
+
+      void (async () => {
+        try {
+          for await (const event of transport({ chatId: currentId, prompt, history, options }, controller.signal)) {
+            if (controller.signal.aborted) break;
+            if (event.type === 'chat') {
+              setChatId(event.chatId);
+              if (event.title) setTitle(event.title);
+            } else if (event.type === 'done') {
+              break;
+            } else if (event.type === 'error') {
+              update(id, (t) => ({ ...t, status: 'error', error: event.message }));
+              return;
+            } else {
+              update(id, (t) => ({ ...t, status: 'streaming', paragraphs: applyResponseEvent(t.paragraphs, event) }));
+            }
+          }
+          update(id, (t) => ({ ...t, status: controller.signal.aborted ? 'stopped' : 'done' }));
+        } catch (err) {
+          if (controller.signal.aborted) update(id, (t) => ({ ...t, status: 'stopped' }));
+          else update(id, (t) => ({ ...t, status: 'error', error: err instanceof Error ? err.message : String(err) }));
+        } finally {
+          if (abortRef.current === controller) abortRef.current = null;
+        }
+      })();
+    },
+    [transport, stop],
+  );
+
+  const reset = useCallback(() => {
+    stop();
+    setChatId(null);
+    setTitle(null);
+    setTurns([]);
+  }, [stop]);
+
+  useEffect(() => stop, [stop]); // stop streaming when the chat goes away
+
+  const last = turns[turns.length - 1];
+  const busy = last?.status === 'waiting' || last?.status === 'streaming';
+  return { chatId, title, turns, busy, send, stop, reset };
+}

@@ -134,6 +134,8 @@
   --sd-citation-height: 14.75px;
   --sd-citation-radius: 5.5px;
   --sd-cites-gap: 3.1px;          /* after the space that follows a sentence */
+  --sd-chat-top: 68.21px;         /* first bubble's top (18.28px under the top bar to come) */
+  --sd-chat-bottom: 40px;         /* room under the last answer */
   --sd-word-in: 420ms cubic-bezier(0.2, 0.6, 0.3, 1);
 }
 

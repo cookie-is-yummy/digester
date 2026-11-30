@@ -1,0 +1,47 @@
+/*
+ * Ask: the prompt box's top sits 42.86% down the screen, as in home.svg, with
+ * the logo and heading (130.29px tall) above it; the whole page scrolls.
+ * Chat: the conversation fills the space and the prompt box sits at the
+ * bottom, its top 169.96px above the window's bottom edge, as in chat1.svg.
+ */
+.sd-home {
+  position: relative; /* fading pieces are laid over it while they leave */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+.sd-home--ask {
+  overflow-y: auto;
+  padding: max(20.27px, calc(42.86vh - 130.29px)) 27.03px 40.54px;
+}
+.sd-home--chat {
+  overflow: hidden;
+}
+
+.sd-home__hero,
+.sd-home__below {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: var(--sd-prompt-width);
+}
+
+.sd-home__composer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.sd-home--ask .sd-home__composer {
+  max-width: var(--sd-prompt-width);
+}
+/* Box 102.4 + options row 37.21 + 30.35 = 169.96px. */
+.sd-home--chat .sd-home__composer {
+  padding: 0 27.03px 30.35px;
+}
+.sd-home--chat .sd-thread {
+  align-self: stretch;
+}

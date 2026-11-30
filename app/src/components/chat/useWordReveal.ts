@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
 /** Time between reveal steps. One word a step, more when the stream has run ahead. */
-const STEP_MS = 30;
+const STEP_MS = 45;
 /** When behind, each step shows 1/CATCH_UP of the words still waiting. */
-const CATCH_UP = 8;
+const CATCH_UP = 12;
 
 /**
  * How many of `total` words to show. While a response streams in, words are
- * let out at an even pace (about 33 a second, faster when the stream bursts
+ * let out at an even pace (about 22 a second, faster when the stream bursts
  * ahead) so each one can fade in, rather than arriving in network-sized
  * clumps. A response that mounts already finished shows at once.
  *

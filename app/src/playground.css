@@ -13,30 +13,29 @@
   flex-direction: column;
 }
 .pg__main {
+  position: relative;
   flex: 1;
   min-width: 0;
-  overflow-y: auto;
-  padding: 0 27.03px;
+  overflow: hidden;
   background: var(--sd-bg);
 }
-/* The prompt box sits where the design has it, 42.86% down the page, as in home.svg; the
-   logo and heading (130.06px tall) sit above it. */
-.pg__ask {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: max(20.27px, calc(42.86vh - 130.29px));
-  padding-bottom: 40.54px;
-}
+/* Playground notes, out of the way in the bottom-left corner. */
 .pg__log {
-  margin: 23.65px 0 0;
+  position: absolute;
+  bottom: 8px;
+  left: 12px;
+  margin: 0;
   color: var(--sd-ink-muted);
   font-size: 10.98px;
+  pointer-events: none;
 }
 
 /* Narrow windows: the sidebar keeps its width; the notes area gets less room. */
 @media (max-width: 640px) {
-  .pg__main {
-    padding: 0 13.51px;
+  .pg__main .sd-home--ask,
+  .pg__main .sd-thread__scroller,
+  .pg__main .sd-home--chat .sd-home__composer {
+    padding-right: 13.51px;
+    padding-left: 13.51px;
   }
 }

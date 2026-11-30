@@ -4,8 +4,15 @@ import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/figtree';
 import './styles/tokens.css';
+import '@fontsource-variable/petrona';
+import '@fontsource/pt-mono';
 import './playground.css';
 import { AskHero } from './components/ask/AskHero';
+import { ChatThread } from './components/chat/ChatThread';
+import { HomeScreen, HOME_MOVE } from './components/home/HomeScreen';
+import { createHttpTransport, createMockTransport } from './chat/transports';
+import { useChat } from './chat/useChat';
+import { RECIPE_ANSWER } from './mock/recipeAnswer';
 import { PromptBox } from './components/ask/PromptBox';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -108,6 +115,14 @@ const SESSIONS: SessionCardData[] = [
   { id: 's2', title: 'Upcoming Opportunities', updatedAt: new Date(2026, 10, 22), flags: ['calendar'] },
 ];
 
+// Where chats are answered. Set VITE_CHAT_URL (e.g. in .env.local) to a
+// backend that streams ResponseEvents (src/chat/protocol.ts); without it, a
+// mock answers every prompt with the design's recipe answer.
+const CHAT_URL: string | undefined = import.meta.env.VITE_CHAT_URL;
+const TRANSPORT = CHAT_URL
+  ? createHttpTransport({ url: CHAT_URL })
+  : createMockTransport({ answer: () => RECIPE_ANSWER });
+
 /** Component playground. Not the app shell; just somewhere to see the parts. */
 function Playground() {
   // One selection and one open menu for the whole sidebar.
@@ -120,6 +135,8 @@ function Playground() {
   const [effort, setEffort] = useState('low');
   const [permission, setPermission] = useState('auto');
   const mod = modKey();
+  const chat = useChat(TRANSPORT);
+  const mode = chat.turns.length > 0 ? 'chat' : 'ask';
 
   // Playground stand-in for the app's shortcuts. Browsers keep ⌘N/Ctrl+N for
   // a new window, so only ⌘K works here; the desktop app can take both.
@@ -166,7 +183,10 @@ function Playground() {
               icon={item.icon}
               label={item.label}
               active={active === item.id}
-              onSelect={() => setActive(item.id)}
+              onSelect={() => {
+                setActive(item.id);
+                if (item.id === 'new') chat.reset(); // back to the ask screen
+              }}
               shortcut={item.shortcutKey ? [mod, item.shortcutKey] : undefined}
               action={
                 item.action
@@ -221,47 +241,68 @@ function Playground() {
         </SidebarSection>
       </Sidebar>
       <main className="pg__main">
-        <div className="pg__ask">
-          <AskHero heading="What you want, when you want it." />
-          <PromptBox
-            onSubmit={(text) => setLog(`Sent: “${text}”`)}
-            onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
-            onDictate={() => setLog('Dictation')}
-            onVoiceMode={() => setLog('Voice mode')}
-          />
-          <PromptOptions
-            start={
-              <ProjectPicker
-                groups={PROJECT_GROUPS}
-                value={project}
-                onChange={setProject}
-                onNewProject={() => setLog('New project')}
-                onAddFolder={() => setLog('Add folder')}
-                onFilter={() => setLog('Filter projects (the menu comes later).')}
+        <HomeScreen
+          mode={mode}
+          hero={<AskHero heading="What you want, when you want it." />}
+          composer={
+            <>
+              <PromptBox
+                placeholder={mode === 'chat' ? 'Ask a follow up' : undefined}
+                onSubmit={(text) => {
+                  chat.send(text, { projectId: project, model, effort, permission });
+                  setLog(`Sent: “${text}”`);
+                }}
+                onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
+                onDictate={() => setLog('Dictation')}
+                onVoiceMode={() => setLog('Voice mode')}
               />
-            }
-            end={
-              <>
-                <ModelPicker
-                  models={MODELS}
-                  moreModels={MORE_MODELS}
-                  value={model}
-                  onChange={setModel}
-                  efforts={EFFORTS}
-                  effort={effort}
-                  onEffortChange={setEffort}
-                />
-                <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
-              </>
-            }
-          />
-          <RecentSessions
-            sessions={SESSIONS}
-            onOpen={(id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`)}
-            onViewAll={() => setLog('View all sessions')}
-          />
-          <p className="pg__log">{log}</p>
-        </div>
+              <PromptOptions
+                start={
+                  <ProjectPicker
+                    groups={PROJECT_GROUPS}
+                    value={project}
+                    onChange={setProject}
+                    onNewProject={() => setLog('New project')}
+                    onAddFolder={() => setLog('Add folder')}
+                    onFilter={() => setLog('Filter projects (the menu comes later).')}
+                  />
+                }
+                end={
+                  <>
+                    <ModelPicker
+                      models={MODELS}
+                      moreModels={MORE_MODELS}
+                      value={model}
+                      onChange={setModel}
+                      efforts={EFFORTS}
+                      effort={effort}
+                      onEffortChange={setEffort}
+                    />
+                    <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
+                  </>
+                }
+              />
+            </>
+          }
+          below={
+            <RecentSessions
+              sessions={SESSIONS}
+              onOpen={(id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`)}
+              onViewAll={() => setLog('View all sessions')}
+            />
+          }
+          thread={
+            <ChatThread
+              key={chat.chatId ?? 'new'}
+              turns={chat.turns}
+              firstEntranceDelay={HOME_MOVE.duration * 0.45} /* once the heading has faded */
+              onCitationOpen={(sources) =>
+                setLog(`Open ${sources.length} source${sources.length === 1 ? '' : 's'} (the side panel comes later).`)
+              }
+            />
+          }
+        />
+        <p className="pg__log" aria-live="polite">{log}</p>
       </main>
     </div>
   );

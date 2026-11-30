@@ -23,6 +23,7 @@ src/
 │  ├─ pickers.tsx               project (searchable, the sidebar's projects), model + effort, permission mode; all from data
 │  └─ glyphs.tsx                "+", microphone and voice-mode icons copied from ask.svg; send arrow
 ├─ components/chat/              pieces of the chat (chat1.svg, chat2.svg)
+│  ├─ ChatThread.tsx            the conversation: turns, a new prompt scrolled to the top, fade above the prompt box, "scroll to the end" button
 │  ├─ SentPrompt.tsx            the prompt that was sent: a light grey bubble at the right
 │  ├─ ResponseText.tsx          the answer: serif paragraphs with citation chips; words fade in as it streams
 │  ├─ useWordReveal.ts          lets streamed words out at an even pace so each can fade in
@@ -30,6 +31,12 @@ src/
 │  ├─ sites.ts                  a link's site: short name ("nyt"), bundled logo, else the site's favicon
 │  ├─ site-icons/               logos from chat1.svg (Instagram, YouTube, NYT)
 │  └─ types.ts                  response paragraphs, citations and their sources
+├─ components/home/HomeScreen.tsx  the ask screen turning into a chat: heading and recent sessions fade, the prompt box glides to the bottom
+├─ chat/                        talking to whatever answers (no UI)
+│  ├─ protocol.ts               ChatRequest out, a stream of ResponseEvents back; builds the response from events
+│  ├─ transports.ts             HTTP backend (SSE or newline-delimited JSON) and a local mock
+│  └─ useChat.ts                one chat's turns, send, stop, reset
+├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
@@ -61,6 +68,20 @@ src/
    ├─ SidebarViewAll.tsx        the muted "View all" row
    └─ SidebarTooltip.tsx        that card, rendered beside the sidebar (`data-sd-sidebar`)
 ```
+
+## Chat backend
+
+The playground answers every prompt with a hard-coded response through a mock transport. To use a real backend, set `VITE_CHAT_URL` (for example in `app/.env.local`) to an endpoint that takes a `ChatRequest` as a JSON POST and streams `ResponseEvent`s back, as Server-Sent Events or one JSON object per line (`src/chat/protocol.ts`):
+
+```
+{"type":"chat","chatId":"c_123","title":"Pasta recipes"}
+{"type":"text","text":"You've recently watched"}
+{"type":"cite","citations":[{"sources":[{"kind":"link","url":"https://…"}]}]}
+{"type":"paragraph"}
+{"type":"done"}
+```
+
+This format is a draft: the backend's chat endpoint isn't in `docs/03-data-contract.md` yet, and these shapes should follow it once it is.
 
 ## Conventions
 
