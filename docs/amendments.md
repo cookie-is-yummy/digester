@@ -84,7 +84,7 @@ A board of bare links is not a vision board. The backend groundwork (`similar`, 
 Storing thumbnails and paywalled excerpts on our server is redistribution of third-party media. Contract change: board items gain excerpt, note, position and thumbnail reference fields.
 
 **Agent's assessment**
-Agree with changes: thumbnails are cached on the device or loaded from the platform's own URL, never copied to our server; excerpts are stored only when the user selected them, as user data; the server holds links, titles and the user's notes.
+Agree with changes: thumbnails are cached on the device or loaded from the platform's own URL, never copied to our server; excerpts are stored only when the user selected them, as user data; the server holds links, titles and the user's notes. Derrick agreed to these conditions on 30 Nov.
 
 **Affected**
 Docs: 00, 03, 07 · Code: none yet · Contract change: yes · Needs both founders: yes
@@ -96,7 +96,7 @@ Docs: 00, 03, 07 · Code: none yet · Contract change: yes · Needs both founder
 - **Conflicts with:** `07-privacy-and-safety.md` › Honesty in outputs ("'Time spent' requires on-device data (later native app) and must not be estimated as if measured") and `00-vision.md` › Out of scope ("habits, screen-time measurement")
 
 **What is requested**
-Group consumption into sessions with a digest per session, and show a consumption history (activity heatmap, topics, share by platform). Before the app measures anything, sessions are estimated from export timestamps and shown as approximate ("~1h"), with the basis on hover. Once the user scrolls inside the app, sessions are measured. Sources: exports, connectors, what is viewed in the in-app browser, optionally a screen-time import.
+Group consumption into sessions with a digest per session, and show a consumption history (activity heatmap, topics, share by platform). Before the app measures anything, sessions are estimated from export timestamps and shown as approximate ("~1h"), with the basis on hover. Once the user scrolls inside the app, sessions are measured. Sources: exports, connectors, what is viewed in the in-app browser, optionally a screen-time import. For reading history specifically (unverified, to be checked per publisher): the publisher's privacy data export, saved-article lists, integrations with read-later apps, and an optional browser-history import filtered to a list of media sites.
 
 **Why the requester wants it**
 Most people have never seen this data. It lets them notice how much they consume and from where, and shows them what we do with their data.
@@ -105,7 +105,7 @@ Most people have never seen this data. It lets them notice how much they consume
 The doc's objection was estimating "as if measured". Labelled estimates, replaced by measured data from the app, keep the honesty rule's intent.
 
 **Costs and risks**
-Instagram exports hold views for about the last 7–11 days only, and Takeout has start times without durations. A platform-share chart built from exports reflects what the exports contain, not what the user watched. Contract change: a sessions table with an `estimated` flag.
+Instagram exports hold views for about the last 7–11 days only, and Takeout has start times without durations. A platform-share chart built from exports reflects what the exports contain, not what the user watched. Contract change: a sessions table with an `estimated` flag. Browser history is among the most sensitive data a person has; a filtered import must do the filtering on the device, so unrelated history never reaches us.
 
 **Agent's assessment**
 Agree with changes: every estimated figure is marked as estimated in the data, not only in the UI; the platform-share chart states its basis ("from your exports") until measured data exists.
@@ -123,7 +123,7 @@ Docs: 00, 03, 07 · Contract change: yes · Needs both founders: yes
 1. A **personal context** document (Markdown) that the AI writes automatically about what the user is working on and toward. The user opens it from the sidebar and can add and delete.
 2. A **never-mention** document written by the user. Anything listed there must not appear in the context. A deleted line may be written back by the AI unless the never-mention document covers it.
 3. **Projects** and sub-projects, created by the user to group chats, boards and self-scrolls, and usable as a filter and a signal of direction.
-4. The **theme check is removed**. Themes are tested by showing content in the self-scroll and using the like/dislike feedback, and by reading the user's questions and prompts.
+4. The **theme check screen is removed**. Themes and their relations are still stored, but the user never sees a check. They are inferred from what the user prompts and says in chat, and tested by showing content in the self-scroll and using the like/dislike feedback.
 
 **Why the requester wants it**
 Context should follow what is happening now (a trip next week matters when they ask about Europe). A form is slower than learning from use.
@@ -135,7 +135,7 @@ Feedback on real content is continuous and costs the user nothing extra. A reada
 The context is derived (rebuildable); the never-mention document, projects and manual additions are user data (never regenerated). These must be stored separately or rule 2 breaks. Liking a video says "more of this", not whether a theme is *pursue*, *enjoy* or *someday*, so "watching is not wanting" loses its main input. Inferred lines (for example a skill level) need the inferred label that `07` requires.
 
 **Agent's assessment**
-Agree with changes: keep the two-store split above; keep the relation labels and let the user set them on a project or on a line in the context, without the one-screen check; auto-written lines carry their evidence.
+Agree with changes: keep the two-store split above; relations are kept in the data and inferred from chat (confirmed by Derrick, 30 Nov); an inferred relation is stored as inferred, is visible in the context document, and can be corrected there; auto-written lines carry their evidence.
 
 **Affected**
 Docs: 00, 03, 05, 10, glossary · Contract change: yes · Needs both founders: yes
@@ -149,6 +149,8 @@ Docs: 00, 03, 05, 10, glossary · Contract change: yes · Needs both founders: y
 **What is requested**
 A second kind of rule. Processor rules stay as RuleSpecs. **Agent tasks** are prompts ("You are Derrick's history librarian…") run on a schedule or on an event (every Sunday, every calendar change, random times a week) with tools. The chat proposes them when useful; some are created by default (context manager, theme and focus updater). Each states where its output goes. Limits by plan: Free has one, Pro and Max more, all bounded by usage credits.
 
+An opt-in **auto mode** per user: instead of asking the user, a separate verifier agent checks each action a task wants to take and lets it run if it finds no problem.
+
 **Why the requester wants it**
 RuleSpecs cover "send me X on a schedule". They cannot express open-ended helpers that maintain context or look for inspiration.
 
@@ -160,6 +162,8 @@ A scheduled agent runs with nobody watching, so "confirm before acting" has no o
 
 **Agent's assessment**
 Agree with changes: an agent task may call only actions in the action registry; its destinations are fixed and confirmed when the task is created; anything outside that list becomes a proposal the user confirms; each task has a credit cap per run and per month.
+
+On auto mode: agree with limits. A verifier lowers the risk but is itself an LLM reading the same material, so it can be fooled the same way. Recommended limits: the verifier sees the proposed action and the task's confirmed scope, not the raw third-party text; auto mode covers only actions we can undo (tracked placements); deleting things and sending to other people still ask the user; every auto-approved action is logged where the user can see and reverse it.
 
 **Affected**
 Docs: 01, 03, 06, 10, glossary · Contract change: yes · Needs both founders: yes
@@ -213,6 +217,8 @@ Embedding gives no permission: platforms do not grant a host app rights over wha
 **Agent's assessment**
 Agree with parts 1 to 3. **Disagree with part 5:** an account of ours searching Instagram is the logged-in bot account rule 7 forbids, and it risks the product account that DM capture depends on; use web search or a paid provider behind the enricher interface. **Part 4 needs narrowing:** official OAuth tokens (Google, YouTube) on the server are already in the docs; session cookies for Instagram or a news site should never leave the device, whatever the user consents to.
 
+**Update, 30 Nov:** Derrick withdrew part 5 as written and accepted device-only session cookies for now. Open: a compliant way for agents to search sites that have no search API (official APIs where they exist, web search, paid providers with clear terms).
+
 **Affected**
 Docs: 01, 04, 07, 10 · Contract change: yes (new capture source) · Needs both founders: yes
 
@@ -220,10 +226,12 @@ Docs: 01, 04, 07, 10 · Contract change: yes (new capture source) · Needs both 
 - **Date:** 2026-11-30
 - **Requested by:** Derrick
 - **Status:** Proposed
-- **Conflicts with:** `10-decisions.md` 28 Oct ("Backend first; frontend deferred"; "Local database / desktop app (Electron) is a future direction, not MVP") and `00-vision.md` › Business model
+- **Conflicts with:** `10-decisions.md` 28 Oct ("Backend first; frontend deferred"; "Local database / desktop app (Electron) is a future direction, not MVP"), `00-vision.md` › Business model, and `09-roadmap-and-ownership.md` › Ownership
 
 **What is requested**
-A desktop app first, phone later, whose home screen is an AI chat. Answers cite the user's own reels, videos and articles and use the personal context. Plugins (calendar first, email later) are read for context and acted on with confirmation. Free users get a cheap model; paid tiers get better models within a credit quota. MCP remains the paid core. Some data stays on the device; data needed for scheduled work and MCP lives on the server, and the app always says which.
+A desktop app first, phone later, whose home screen is an AI chat. Answers cite the user's own reels, videos and articles and use the personal context. Plugins (calendar first, email later) are read for context and acted on with confirmation. Free users get a cheap model; paid tiers get better models within a credit quota. MCP remains the paid core. Some data stays on the device; data needed for scheduled work and MCP lives on the server, and the app always says which. Which data sits where is deferred until the stored data is defined.
+
+Ownership loosens: Derrick owns the app and the more technical work; Eason owns more of the frontend and works on the app's frontend. The strict per-layer split in `09` no longer applies.
 
 **Why the requester wants it**
 People are used to AI chat and will start working at once in a familiar interface. The earlier shape (reports and emailed rules) is "fine" but smaller than the vision.
