@@ -1,27 +1,23 @@
 import { motion } from 'motion/react';
-import { IconFrame, type AnimatedIconProps } from './IconFrame';
+import { IconFrame, iconSpring, iconViewBox, type AnimatedIconProps } from './IconFrame';
 
-/** A plug on the diagonal. Hover: it pushes in towards the top right. */
+const PRONG = 'M-420.484,351.524L-416.166,347.206';
+
+/** A plug on the diagonal. Hover: the plug pushes in towards the top right. */
 export function PluginsIcon(props: AnimatedIconProps) {
   return (
-    <IconFrame {...props}>
-      <motion.g
-        variants={{
-          rest: { x: 0, y: 0, transition: { type: 'spring', stiffness: 400, damping: 24 } },
-          hover: {
-            x: [0, 1.9, 1.3],
-            y: [0, -1.9, -1.3],
-            transition: { duration: 0.38, ease: 'easeOut' },
-          },
-        }}
-      >
-        {/* Drawn upright, then turned so the prongs point to the top right. */}
-        <g transform="rotate(45 12 12)">
-          <path d="M9.75 7.5V4.25M14.25 7.5V4.25" />
-          <path d="M6.5 7.5h11v3.5a5.5 5.5 0 0 1-11 0z" />
-          <path d="M12 16.5v4.25" />
-        </g>
-      </motion.g>
+    <IconFrame {...props} viewBox={iconViewBox(506.19)}>
+      <g strokeWidth={2.5}>
+        <motion.g variants={{ rest: { x: 0, y: 0, transition: iconSpring }, hover: { x: 1.2, y: -1.2, transition: iconSpring } }}>
+          <path transform="matrix(1,0,0,0.999999,479.812531,143.704885)" d={PRONG} />
+          <path transform="matrix(1,0,0,0.999999,484.130437,148.022787)" d={PRONG} />
+          <path
+            transform="matrix(1,0,0,0.999999,479.812531,143.704885)"
+            d="M-422.442,349.485L-413.603,358.324C-413.603,358.324 -415.984,360.705 -418.07,362.791C-419.769,364.489 -422.523,364.489 -424.221,362.791C-425.092,361.921 -426.039,360.973 -426.909,360.103C-428.608,358.404 -428.608,355.65 -426.909,353.952C-424.823,351.866 -422.442,349.485 -422.442,349.485"
+          />
+        </motion.g>
+        <path transform="matrix(1,0,0,0.999999,470.311854,158.04783)" d={PRONG} />
+      </g>
     </IconFrame>
   );
 }

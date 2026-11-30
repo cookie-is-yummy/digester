@@ -23,9 +23,11 @@ src/
 
 ## Conventions
 
+- **Icons are copied from the design file** (`Sidebar.svg`): each shape keeps its original path and transform, and `iconViewBox()` crops the design around the icon, keeping its offset from the label as drawn. Don't redraw them by hand.
 - **Animated icons** don't listen for hover. Each defines motion variants named `rest` and `hover`; the parent sets `animate="hover"` or `"rest"` and the variants propagate. To add an icon, copy one, keep `IconFrame`, and animate parts with `variants`.
-- To rotate or scale a group about the icon's centre, include `<FullBox />` in the group so its bounding box is the whole 24×24 icon.
-- **Selection** is one shared pill (`layoutId`) per sidebar, so only one item is active and the pill slides between items. Wrap each sidebar in its own `LayoutGroup`.
-- Colours and sizes come from `tokens.css`; components don't hard-code them.
+- To rotate or scale a group about a point, include `<Pivot cx cy />` in the group so its bounding box is centred there.
+- Keep animation small: one move in while hovered, the same move back. Hover and selection are background-colour fades in CSS.
+- **Selection:** the sidebar owns which item is active (one at a time) and passes `active` to each row.
+- Colours and sizes come from `tokens.css` (taken from the design file, scaled 15/22); components don't hard-code them.
 - Animations respect the system's reduced-motion setting (`MotionConfig reducedMotion="user"`).
 - Versions are pinned exactly in `package.json`.

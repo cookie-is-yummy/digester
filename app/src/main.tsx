@@ -1,6 +1,6 @@
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { LayoutGroup, MotionConfig } from 'motion/react';
+import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
 import './styles/tokens.css';
 import './playground.css';
@@ -29,24 +29,22 @@ function Playground() {
   return (
     <div className="pg">
       <aside className="pg__sidebar">
-        <LayoutGroup id="playground-sidebar">
-          <nav className="pg__nav" aria-label="Main">
-            {NAV.map((item) => (
-              <SidebarButton
-                key={item.id}
-                icon={item.icon}
-                label={item.label}
-                active={active === item.id}
-                onSelect={() => setActive(item.id)}
-                action={
-                  item.action
-                    ? { label: item.action, onClick: () => setLog(`"${item.action}" clicked.`) }
-                    : undefined
-                }
-              />
-            ))}
-          </nav>
-        </LayoutGroup>
+        <nav className="pg__nav" aria-label="Main">
+          {NAV.map((item) => (
+            <SidebarButton
+              key={item.id}
+              icon={item.icon}
+              label={item.label}
+              active={active === item.id}
+              onSelect={() => setActive(item.id)}
+              action={
+                item.action
+                  ? { label: item.action, onClick: () => setLog(`"${item.action}" clicked.`) }
+                  : undefined
+              }
+            />
+          ))}
+        </nav>
       </aside>
       <main className="pg__main">
         <h1>SidebarButton</h1>

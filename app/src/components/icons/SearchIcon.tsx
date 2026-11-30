@@ -1,24 +1,21 @@
 import { motion } from 'motion/react';
-import { FullBox, IconFrame, type AnimatedIconProps } from './IconFrame';
+import { IconFrame, Pivot, iconSpring, iconViewBox, type AnimatedIconProps } from './IconFrame';
 
-/** Magnifier. Hover: a quick "looking around" wiggle about the lens. */
+/** Magnifier. Hover: tilts slightly about the lens. */
 export function SearchIcon(props: AnimatedIconProps) {
   return (
-    <IconFrame {...props}>
+    <IconFrame {...props} viewBox={iconViewBox(183.59)}>
       <motion.g
-        style={{ originX: 11 / 24, originY: 11 / 24 }}
         variants={{
-          rest: { rotate: 0, scale: 1, transition: { duration: 0.25 } },
-          hover: {
-            rotate: [0, -18, 12, -5, 0],
-            scale: [1, 1.08, 1.08, 1.04, 1.04],
-            transition: { duration: 0.6, ease: 'easeInOut' },
-          },
+          rest: { rotate: 0, scale: 1, transition: iconSpring },
+          hover: { rotate: -12, scale: 1.05, transition: iconSpring },
         }}
       >
-        <FullBox />
-        <circle cx="11" cy="11" r="6.5" />
-        <path d="M16 16l4 4" />
+        <Pivot cx={57.69} cy={174.2} />
+        <g transform="matrix(1,0,0,0.999999,480.071076,24.980911)" strokeWidth={2.5}>
+          <circle cx={-422.383} cy={149.218} r={8.433} />
+          <path d="M-410.878,160.48L-416.304,155.055" />
+        </g>
       </motion.g>
     </IconFrame>
   );

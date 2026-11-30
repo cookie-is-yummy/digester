@@ -3,34 +3,55 @@ import type { ReactNode } from 'react';
 /**
  * Shared shell for the animated sidebar icons.
  *
+ * The icon geometry is copied from the design file (Sidebar.svg) unchanged:
+ * each shape keeps its original path and transform, and the <svg> viewBox
+ * crops the design to a square around the icon. 22 design units = 15px label,
+ * so a 29.33-unit box renders at 20px and the 2.5-unit strokes at about 1.7px.
+ *
  * Icons animate through motion variants named "rest" and "hover". They do not
  * listen for hover themselves: the parent (e.g. SidebarButton) sets
  * `animate="hover"` or `animate="rest"` and the variants propagate down.
  */
 export type AnimatedIconProps = {
   size?: number;
-  strokeWidth?: number;
   className?: string;
 };
 
 export type AnimatedIcon = (props: AnimatedIconProps) => ReactNode;
 
+/** Side of the square crop, in design units. */
+export const ICON_BOX = 29.333;
+/** Horizontal centre shared by every sidebar icon in the design. */
+export const ICON_CENTER_X = 58.6;
+
+/**
+ * viewBox for an icon whose row label has its baseline at `labelBaseline`
+ * (design units). The box is centred on the label's cap height, which keeps
+ * each icon's vertical offset from its label exactly as drawn.
+ */
+export function iconViewBox(labelBaseline: number): string {
+  const capCenter = labelBaseline - 0.7275 * 22 / 2; // Inter cap height is 0.7275em
+  const x = ICON_CENTER_X - ICON_BOX / 2;
+  const y = capCenter - ICON_BOX / 2;
+  return `${x.toFixed(3)} ${y.toFixed(3)} ${ICON_BOX} ${ICON_BOX}`;
+}
+
 export function IconFrame({
   size = 20,
-  strokeWidth = 1.6,
   className,
+  viewBox,
   children,
-}: AnimatedIconProps & { children: ReactNode }) {
+}: AnimatedIconProps & { viewBox: string; children: ReactNode }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox={viewBox}
       fill="none"
       stroke="currentColor"
-      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
+      strokeMiterlimit={1.5}
       className={className}
       aria-hidden="true"
       focusable="false"
@@ -42,13 +63,14 @@ export function IconFrame({
 }
 
 /**
- * Invisible 24x24 box. Put it inside an animated <g> so the group's bounding
- * box is the whole icon, which makes rotate/scale pivot on the icon's centre
- * (12, 12) instead of the centre of whatever the group happens to draw.
+ * Invisible square centred on (cx, cy). Put it inside an animated <g> so the
+ * group's bounding box is centred there, which makes rotate/scale pivot on
+ * that point instead of on the centre of whatever the group draws.
  */
-export function FullBox() {
-  return <rect x="0" y="0" width="24" height="24" fill="none" stroke="none" />;
+export function Pivot({ cx, cy }: { cx: number; cy: number }) {
+  const s = ICON_BOX;
+  return <rect x={cx - s / 2} y={cy - s / 2} width={s} height={s} fill="none" stroke="none" />;
 }
 
-/** A gentle spring shared by most icons. */
-export const softSpring = { type: 'spring', stiffness: 380, damping: 22, mass: 0.7 } as const;
+/** One soft spring for every icon: a small move in, the same move back. */
+export const iconSpring = { type: 'spring', stiffness: 300, damping: 24, mass: 0.6 } as const;

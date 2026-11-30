@@ -4,40 +4,32 @@
   align-items: center;
   height: var(--sd-row-height);
   border-radius: var(--sd-radius-row);
+  background-color: transparent;
   color: var(--sd-ink);
+  transition: background-color var(--sd-fade);
 }
-
-/* Background layers sit under the content. */
-.sd-sidebar-button__pill,
-.sd-sidebar-button__hover {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
+.sd-sidebar-button[data-engaged] {
+  background-color: var(--sd-hover);
 }
-.sd-sidebar-button__pill {
-  background: var(--sd-active);
-}
-.sd-sidebar-button__hover {
-  background: var(--sd-hover);
+.sd-sidebar-button[data-active] {
+  background-color: var(--sd-active);
 }
 
 .sd-sidebar-button__main {
-  position: relative;
   flex: 1;
   min-width: 0;
   height: 100%;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 0 12px;
+  gap: var(--sd-icon-gap);
+  padding: 0 0 0 var(--sd-row-inset);
   border: 0;
   border-radius: inherit;
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 15px;
-  letter-spacing: -0.005em;
+  font-size: var(--sd-label-size);
+  font-weight: var(--sd-label-weight);
   text-align: left;
   cursor: pointer;
   outline: none;
@@ -54,21 +46,14 @@
   flex: none;
   color: var(--sd-icon);
 }
-.sd-sidebar-button[data-active] .sd-sidebar-button__icon {
-  color: var(--sd-ink);
-}
 
 .sd-sidebar-button__label {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.sd-sidebar-button[data-active] .sd-sidebar-button__label {
-  color: var(--sd-ink-strong);
-}
 
 .sd-sidebar-button__action {
-  position: relative;
   display: grid;
   place-items: center;
   width: 26px;
@@ -79,9 +64,15 @@
   background: none;
   color: var(--sd-icon);
   cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--sd-fade), background-color var(--sd-fade);
+}
+.sd-sidebar-button[data-engaged] .sd-sidebar-button__action,
+.sd-sidebar-button[data-active] .sd-sidebar-button__action {
+  opacity: 1;
 }
 .sd-sidebar-button__action:hover {
-  background: var(--sd-hover);
+  background-color: var(--sd-hover);
 }
 .sd-sidebar-button__action:focus-visible {
   outline: none;

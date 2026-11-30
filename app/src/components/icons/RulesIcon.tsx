@@ -1,21 +1,25 @@
-import { motion, type Variants } from 'motion/react';
-import { IconFrame, type AnimatedIconProps } from './IconFrame';
+import { motion } from 'motion/react';
+import { IconFrame, iconSpring, iconViewBox, type AnimatedIconProps } from './IconFrame';
 
-const hop = (height: number, delay: number): Variants => ({
-  rest: { y: 0, transition: { duration: 0.2 } },
-  hover: {
-    y: [0, -height, 0],
-    transition: { duration: 0.42, delay, ease: 'easeInOut' },
-  },
-});
+const M = 'matrix(0.032001,0,0,0.032001,48.917699,438.424914)';
+const TRIANGLE =
+  'M320,-29.747C331.2,-29.747 341.7,-23.847 347.4,-14.247L443.4,145.753C449.3,155.653 449.5,167.953 443.8,177.953C438.1,187.953 427.5,194.253 416,194.253L224,194.253C212.5,194.253 201.8,188.053 196.2,178.053C190.6,168.053 190.7,155.753 196.6,145.853L292.6,-14.147C298.3,-23.847 308.8,-29.747 320,-29.747Z';
+const CIRCLE =
+  'M129.502,336C191.402,336 241.502,386.1 241.502,448C241.502,509.9 191.402,560 129.502,560C67.602,560 17.502,509.9 17.502,448C17.502,386.1 67.602,336 129.502,336Z';
+const SQUARE =
+  'M454.498,352L566.498,352C588.598,352 606.498,369.9 606.498,392L606.498,504C606.498,526.1 588.598,544 566.498,544L454.498,544C432.398,544 414.498,526.1 414.498,504L414.498,392C414.498,369.9 432.398,352 454.498,352Z';
 
-/** A triangle over a circle and a rounded square. Hover: the shapes hop in turn. */
+/** A triangle over a circle and a rounded square. Hover: the triangle lifts. */
 export function RulesIcon(props: AnimatedIconProps) {
   return (
-    <IconFrame {...props}>
-      <motion.path d="M12 4.25l3.25 5.5h-6.5z" variants={hop(2.4, 0)} />
-      <motion.circle cx="7.75" cy="16.25" r="3" variants={hop(1.8, 0.09)} />
-      <motion.rect x="13.25" y="13.25" width="6" height="6" rx="1.6" variants={hop(1.8, 0.18)} />
+    <IconFrame {...props} viewBox={iconViewBox(454.79)}>
+      <g strokeWidth={78.12} strokeLinecap="butt" strokeMiterlimit={2}>
+        <motion.g variants={{ rest: { y: 0, transition: iconSpring }, hover: { y: -1.6, transition: iconSpring } }}>
+          <path transform={M} d={TRIANGLE} />
+        </motion.g>
+        <path transform={M} d={CIRCLE} />
+        <path transform={M} d={SQUARE} />
+      </g>
     </IconFrame>
   );
 }
