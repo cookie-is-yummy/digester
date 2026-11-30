@@ -1,4 +1,4 @@
-import type { ResponseParagraph } from '../components/chat/types';
+import type { ResponseBlock } from '../components/chat/types';
 import type { ChatRequest, ChatTransport, ResponseEvent } from './protocol';
 
 /* ---------- HTTP backend ---------- */
@@ -60,8 +60,13 @@ async function* readLines(body: ReadableStream<Uint8Array>, signal: AbortSignal)
 /* ---------- Local mock ---------- */
 
 export type MockTransportOptions = {
-  /** The answer to give, from the request. */
-  answer: (request: ChatRequest) => ResponseParagraph[];
+  /**
+   * The answer to give, from the request. A status block in it plays as a
+   * step: shown under way for its `seconds`, then done.
+   */
+  answer: (request: ChatRequest) => ResponseBlock[];
+  /** A status line over the whole answer: `label` while it runs, `doneLabel` after. */
+  run?: { label: string; doneLabel: string };
   /** Pause before the first word, as if thinking. */
   thinkMs?: number;
   /** Pause between pieces. Text comes in 2-9 character pieces, like model tokens. */
@@ -78,16 +83,29 @@ const sleep = (ms: number, signal: AbortSignal) =>
   });
 
 /** Answers every request with a fixed response, streamed in token-sized pieces. */
-export function createMockTransport({ answer, thinkMs = 700, pieceMs = 45 }: MockTransportOptions): ChatTransport {
+export function createMockTransport({
+  answer, run = { label: 'Thinking', doneLabel: 'Finished' }, thinkMs = 1800, pieceMs = 45,
+}: MockTransportOptions): ChatTransport {
   let chats = 0;
   return async function* send(request, signal) {
     if (!request.chatId) yield { type: 'chat', chatId: `mock-${++chats}` };
+    yield { type: 'status', id: 'run', label: run.label };
     await sleep(thinkMs, signal);
     let seed = 7;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (const [p, para] of answer(request).entries()) {
-      if (p > 0) yield { type: 'paragraph' };
-      for (const inline of para.inlines) {
+    let previous: ResponseBlock['type'] | null = null;
+    for (const block of answer(request)) {
+      if (signal.aborted) return;
+      if (block.type === 'status') {
+        yield { type: 'status', id: block.id, label: block.label };
+        await sleep((block.seconds ?? 1) * 1000, signal);
+        yield { type: 'status', id: block.id, label: block.label, done: true };
+        previous = 'status';
+        continue;
+      }
+      if (previous === 'paragraph') yield { type: 'paragraph' };
+      previous = 'paragraph';
+      for (const inline of block.inlines) {
         if (signal.aborted) return;
         if (inline.type === 'cite') {
           yield { type: 'cite', citations: inline.citations };
@@ -102,6 +120,7 @@ export function createMockTransport({ answer, thinkMs = 700, pieceMs = 45 }: Moc
         }
       }
     }
+    yield { type: 'status', id: 'run', label: run.doneLabel, done: true };
     yield { type: 'done' };
   };
 }

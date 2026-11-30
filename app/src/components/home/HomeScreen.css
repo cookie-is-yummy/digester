@@ -42,6 +42,14 @@
 .sd-home--chat .sd-home__composer {
   padding: 0 27.03px 30.35px;
 }
-.sd-home--chat .sd-thread {
+.sd-home__top {
+  flex: none;
   align-self: stretch;
+}
+.sd-home__thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
 }

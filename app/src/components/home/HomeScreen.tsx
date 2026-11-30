@@ -13,6 +13,8 @@ export type HomeScreenProps = {
   composer: ReactNode;
   /** Under the prompt box on the ask screen (recent sessions). */
   below?: ReactNode;
+  /** The bar across the top of a chat (its tabs). */
+  top?: ReactNode;
   /** The conversation (chat). */
   thread?: ReactNode;
 };
@@ -23,11 +25,26 @@ export const HOME_MOVE = { duration: 0.55, ease: [0.32, 0.72, 0, 1] as const };
 /**
  * The home screen and the chat it turns into. Sending the first prompt fades
  * the heading and recent sessions away while the prompt box glides down to
- * the bottom, and the conversation opens above it. Going back reverses it.
+ * the bottom, and the conversation opens above it under the chat's top bar.
+ * Going back reverses it.
  */
-export function HomeScreen({ mode, hero, composer, below, thread }: HomeScreenProps) {
+export function HomeScreen({ mode, hero, composer, below, top, thread }: HomeScreenProps) {
   return (
     <div className={`sd-home sd-home--${mode}`}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        {mode === 'chat' && top && (
+          <motion.div
+            key="top"
+            className="sd-home__top"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.3, ease: 'easeOut', delay: HOME_MOVE.duration * 0.45 } }}
+            exit={{ opacity: 0, transition: { duration: 0.18, ease: 'easeOut' } }}
+          >
+            {top}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <AnimatePresence mode="popLayout" initial={false}>
         {mode === 'ask' && (
           <motion.div
@@ -42,7 +59,7 @@ export function HomeScreen({ mode, hero, composer, below, thread }: HomeScreenPr
         )}
       </AnimatePresence>
 
-      {mode === 'chat' && thread}
+      {mode === 'chat' && <div className="sd-home__thread">{thread}</div>}
 
       <motion.div layout="position" transition={HOME_MOVE} className="sd-home__composer">
         {composer}

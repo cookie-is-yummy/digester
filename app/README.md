@@ -23,14 +23,21 @@ src/
 │  ├─ pickers.tsx               project (searchable, the sidebar's projects), model + effort, permission mode; all from data
 │  └─ glyphs.tsx                "+", microphone and voice-mode icons copied from ask.svg; send arrow
 ├─ components/chat/              pieces of the chat (chat1.svg, chat2.svg)
+│  ├─ ChatTopBar.tsx            the bar over a chat: Answer and Sources tabs (data-driven; arrow keys move between them)
+│  ├─ tabIcons.tsx              the tabs' icons from chat1.svg (books, globe)
+│  ├─ ChatPanels.tsx            one view per tab, stacked so each keeps its scroll; switching fades between them
 │  ├─ ChatThread.tsx            the conversation: turns, a new prompt scrolled to the top, fade above the prompt box, "scroll to the end" button
+│  ├─ SourcesList.tsx           the Sources tab: every source the answer cites, once each, with its logo, title and address
+│  ├─ sources.ts                collects an answer's sources from its citations, without repeats
 │  ├─ SentPrompt.tsx            the prompt that was sent: a light grey bubble at the right
-│  ├─ ResponseText.tsx          the answer: serif paragraphs with citation chips; words fade in as it streams
+│  ├─ ResponseText.tsx          the answer: serif paragraphs with citation chips, and status lines; words fade in as it streams
+│  ├─ StatusLine.tsx            "Thinking 3s": its own line; a highlight glosses over it every few seconds while it's under way
 │  ├─ useWordReveal.ts          lets streamed words out at an even pace so each can fade in
 │  ├─ Citation.tsx              chip: site logo and short name ("instagram +5"), or "personal context"
+│  ├─ SiteLogo.tsx              a site's logo, or a globe if it won't load
 │  ├─ sites.ts                  a link's site: short name ("nyt"), bundled logo, else the site's favicon
 │  ├─ site-icons/               logos from chat1.svg (Instagram, YouTube, NYT)
-│  └─ types.ts                  response paragraphs, citations and their sources
+│  └─ types.ts                  response paragraphs, status lines, citations and their sources
 ├─ components/home/HomeScreen.tsx  the ask screen turning into a chat: heading and recent sessions fade, the prompt box glides to the bottom
 ├─ chat/                        talking to whatever answers (no UI)
 │  ├─ protocol.ts               ChatRequest out, a stream of ResponseEvents back; builds the response from events
@@ -75,11 +82,15 @@ The playground answers every prompt with a hard-coded response through a mock tr
 
 ```
 {"type":"chat","chatId":"c_123","title":"Pasta recipes"}
+{"type":"status","id":"run","label":"Thinking"}
 {"type":"text","text":"You've recently watched"}
 {"type":"cite","citations":[{"sources":[{"kind":"link","url":"https://…"}]}]}
 {"type":"paragraph"}
+{"type":"status","id":"run","label":"Finished","done":true,"seconds":6}
 {"type":"done"}
 ```
+
+A `status` event adds a status line, or updates the one with the same `id` (send it again with `done: true` when the step ends; `seconds` is optional, the app counts it otherwise). Text after a status line starts a new paragraph.
 
 This format is a draft: the backend's chat endpoint isn't in `docs/03-data-contract.md` yet, and these shapes should follow it once it is.
 

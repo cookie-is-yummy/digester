@@ -1,0 +1,47 @@
+/*
+ * Status line, as in chat1.svg and chat2.svg: Inter 12px, the label in ink and
+ * the seconds muted, 6.87px after it.
+ */
+.sd-status {
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 12px;
+  line-height: var(--sd-status-line);
+  white-space: nowrap;
+}
+.sd-status__body {
+  display: inline-block; /* masks need a box of their own */
+}
+.sd-status__time {
+  margin-left: 6.87px;
+  color: var(--sd-ink-muted);
+}
+
+/*
+ * Under way: a lighter band sweeps across the line from left to right, then
+ * rests, so it glints every few seconds rather than flickering. The band is a
+ * mask, so it lightens the label and the seconds alike.
+ */
+.sd-status--active .sd-status__body {
+  -webkit-mask-image: linear-gradient(100deg, #000 40%, rgb(0 0 0 / 0.28) 50%, #000 60%);
+  mask-image: linear-gradient(100deg, #000 40%, rgb(0 0 0 / 0.28) 50%, #000 60%);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  animation: sd-gloss var(--sd-gloss-period) ease-in-out infinite;
+}
+@keyframes sd-gloss {
+  0% {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+  45%,
+  100% {
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-status--active .sd-status__body {
+    animation: none;
+  }
+}

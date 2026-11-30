@@ -134,8 +134,11 @@
   --sd-citation-height: 14.75px;
   --sd-citation-radius: 5.5px;
   --sd-cites-gap: 3.1px;          /* after the space that follows a sentence */
-  --sd-chat-top: 68.21px;         /* first bubble's top (18.28px under the top bar to come) */
+  --sd-chat-top: 17.96px;         /* first bubble's top under the 50.25px top bar (68.21px down the window) */
   --sd-chat-bottom: 40px;         /* room under the last answer */
+  --sd-status-line: 18.58px;
+  --sd-response-lead: 30.95px;    /* a paragraph first in a response: as if under a status line */
+  --sd-gloss-period: 2.8s;        /* status line highlight: sweep, then rest */
   --sd-word-in: 420ms cubic-bezier(0.2, 0.6, 0.3, 1);
 }
 

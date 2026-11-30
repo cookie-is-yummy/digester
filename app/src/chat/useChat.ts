@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ResponseParagraph } from '../components/chat/types';
-import { applyResponseEvent, responseText, type ChatOptions, type ChatTransport } from './protocol';
+import type { ResponseBlock } from '../components/chat/types';
+import { applyResponseEvent, responseText, settleStatuses, type ChatOptions, type ChatTransport } from './protocol';
 
 export type ChatTurn = {
   id: string;
   prompt: string;
-  paragraphs: ResponseParagraph[];
+  /** The answer so far: paragraphs and status lines. */
+  blocks: ResponseBlock[];
   /** waiting: sent, nothing back yet. streaming: words arriving. */
   status: 'waiting' | 'streaming' | 'done' | 'stopped' | 'error';
   error?: string;
@@ -53,9 +54,9 @@ export function useChat(transport: ChatTransport): Chat {
       const { chatId: currentId, turns: earlier } = stateRef.current;
       const history = earlier.flatMap((t) => [
         { role: 'user' as const, text: t.prompt },
-        { role: 'assistant' as const, text: responseText(t.paragraphs) },
+        { role: 'assistant' as const, text: responseText(t.blocks) },
       ]);
-      setTurns((all) => [...all, { id, prompt, paragraphs: [], status: 'waiting' }]);
+      setTurns((all) => [...all, { id, prompt, blocks: [], status: 'waiting' }]);
 
       void (async () => {
         try {
@@ -67,16 +68,16 @@ export function useChat(transport: ChatTransport): Chat {
             } else if (event.type === 'done') {
               break;
             } else if (event.type === 'error') {
-              update(id, (t) => ({ ...t, status: 'error', error: event.message }));
+              update(id, (t) => ({ ...t, status: 'error', error: event.message, blocks: settleStatuses(t.blocks) }));
               return;
             } else {
-              update(id, (t) => ({ ...t, status: 'streaming', paragraphs: applyResponseEvent(t.paragraphs, event) }));
+              update(id, (t) => ({ ...t, status: 'streaming', blocks: applyResponseEvent(t.blocks, event) }));
             }
           }
-          update(id, (t) => ({ ...t, status: controller.signal.aborted ? 'stopped' : 'done' }));
+          update(id, (t) => ({ ...t, status: controller.signal.aborted ? 'stopped' : 'done', blocks: settleStatuses(t.blocks) }));
         } catch (err) {
-          if (controller.signal.aborted) update(id, (t) => ({ ...t, status: 'stopped' }));
-          else update(id, (t) => ({ ...t, status: 'error', error: err instanceof Error ? err.message : String(err) }));
+          if (controller.signal.aborted) update(id, (t) => ({ ...t, status: 'stopped', blocks: settleStatuses(t.blocks) }));
+          else update(id, (t) => ({ ...t, status: 'error', error: err instanceof Error ? err.message : String(err), blocks: settleStatuses(t.blocks) }));
         } finally {
           if (abortRef.current === controller) abortRef.current = null;
         }

@@ -35,10 +35,13 @@
   color: var(--sd-ink-muted);
   font-size: 11px;
 }
-/* Sent prompt bottom (109.2) to response's first line top, as in chat1.svg. */
 .cp__response {
-  margin-top: 40px;
-  min-height: 200px;
+  margin-top: 12.17px; /* as in the chat */
+  min-height: 320px;
+}
+.cp__statuses {
+  display: grid;
+  gap: 10.63px;
 }
 .cp__log {
   margin: 20px 0 0;
@@ -68,4 +71,26 @@
 }
 .cp__chips .sd-citation {
   vertical-align: baseline;
+}
+
+/* The top bar over a short window onto each tab. */
+.cp__tabs {
+  --sd-chat-top: 14px;
+  --sd-chat-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  height: 380px;
+  border: 1px solid var(--sd-guide);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.cp__tabs .sd-chat-top,
+.cp__tabs .sd-sources__scroller {
+  padding-right: 14px;
+  padding-left: 14px;
+}
+.cp__answer {
+  height: 100%;
+  overflow-y: auto;
+  padding: 0 14px 14px;
 }

@@ -1,65 +1,79 @@
 import { Fragment, type ReactNode } from 'react';
 import { Citation } from './Citation';
-import type { CitationSource, ResponseParagraph } from './types';
+import { StatusLine } from './StatusLine';
+import type { CitationSource, ResponseBlock, ResponseInline, ResponseStatus } from './types';
 import { useWordReveal } from './useWordReveal';
 import './ResponseText.css';
 
 export type ResponseTextProps = {
-  paragraphs: ResponseParagraph[];
+  /** Paragraphs and status lines, in order. */
+  blocks: ResponseBlock[];
   /**
-   * True while the response is still arriving. Words then fade in one by one
-   * as they come; a word still being typed waits until it is whole.
+   * True while the response is still arriving. Words and status lines then
+   * fade in one by one as they come; a word still being typed waits until it
+   * is whole.
    */
   streaming?: boolean;
   /** Passed to every citation chip. */
   onCitationOpen?: (sources: CitationSource[]) => void;
 };
 
-/** A word with the space after it, or a group of citation chips. */
+/** A word with the space after it, a group of citation chips, or a status line. */
 type Unit =
   | { kind: 'word'; text: string }
-  | { kind: 'cite'; inline: Extract<ResponseParagraph['inlines'][number], { type: 'cite' }> };
+  | { kind: 'cite'; inline: Extract<ResponseInline, { type: 'cite' }> }
+  | { kind: 'status'; status: ResponseStatus };
 
-/** Each paragraph as words and chip groups, in reading order. */
-function toUnits(paragraphs: ResponseParagraph[]): Unit[][] {
-  return paragraphs.map((p) =>
-    p.inlines.flatMap((inline): Unit[] =>
-      inline.type === 'cite'
-        ? [{ kind: 'cite', inline }]
-        : (inline.text.match(/\s+|\S+\s*/g) ?? []).map((text) => ({ kind: 'word' as const, text })),
-    ),
+/** Each block as the units it reveals in, in reading order. */
+function toUnits(blocks: ResponseBlock[]): Unit[][] {
+  return blocks.map((b) =>
+    b.type === 'status'
+      ? [{ kind: 'status', status: b }]
+      : b.inlines.flatMap((inline): Unit[] =>
+          inline.type === 'cite'
+            ? [{ kind: 'cite', inline }]
+            : (inline.text.match(/\s+|\S+\s*/g) ?? []).map((text) => ({ kind: 'word' as const, text })),
+        ),
   );
 }
 
 /**
- * The assistant's answer: FS Brabo-style serif text (Petrona stands in), with
- * citation chips after the sentences they back. While it streams, each word
- * fades in as it arrives.
+ * The assistant's answer: status lines ("Thinking 3s") on lines of their own,
+ * and FS Brabo-style serif paragraphs (Petrona stands in) with citation chips
+ * after the sentences they back. While it streams, each word and each status
+ * line fades in as it arrives.
  */
-export function ResponseText({ paragraphs, streaming = false, onCitationOpen }: ResponseTextProps) {
-  const units = toUnits(paragraphs);
+export function ResponseText({ blocks, streaming = false, onCitationOpen }: ResponseTextProps) {
+  const units = toUnits(blocks);
 
   // While streaming, the last word may be cut mid-way ("recip"): hold it back.
   let total = units.reduce((n, p) => n + p.length, 0);
-  const lastPara = units[units.length - 1];
-  const last = lastPara?.[lastPara.length - 1];
+  const lastBlock = units[units.length - 1];
+  const last = lastBlock?.[lastBlock.length - 1];
   if (streaming && last?.kind === 'word' && !/\s$/.test(last.text)) total -= 1;
 
   const { shown, animate } = useWordReveal(total, streaming);
 
   let index = 0;
   const rendered: ReactNode[] = [];
-  for (let p = 0; p < units.length && index < shown; p++) {
+  for (let b = 0; b < units.length && index < shown; b++) {
+    const block = blocks[b];
+    const key = block.id ?? `b${b}`;
+    if (block.type === 'status') {
+      index++;
+      rendered.push(<StatusLine key={key} status={block} className="sd-response__word sd-response__status" />);
+      continue;
+    }
     const words: ReactNode[] = [];
-    for (const unit of units[p]) {
+    for (const unit of units[b]) {
       if (index >= shown) break;
-      const key = index++;
+      const k = index++;
       if (unit.kind === 'word') {
-        words.push(<span key={key} className="sd-response__word">{unit.text}</span>);
-      } else {
+        words.push(<span key={k} className="sd-response__word">{unit.text}</span>);
+      } else if (unit.kind === 'cite') {
         // A space first, so the line can break before the chips.
         words.push(
-          <Fragment key={key}>
+          <Fragment key={k}>
             {' '}
             <span className="sd-response__word sd-response__cites">
               {unit.inline.citations.map((c, i) => (
@@ -70,7 +84,7 @@ export function ResponseText({ paragraphs, streaming = false, onCitationOpen }: 
         );
       }
     }
-    rendered.push(<p key={paragraphs[p].id ?? p} className="sd-response__paragraph">{words}</p>);
+    rendered.push(<p key={key} className="sd-response__paragraph">{words}</p>);
   }
 
   return (

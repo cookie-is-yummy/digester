@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
@@ -8,7 +8,12 @@ import '@fontsource-variable/petrona';
 import '@fontsource/pt-mono';
 import './playground.css';
 import { AskHero } from './components/ask/AskHero';
+import { ChatPanels } from './components/chat/ChatPanels';
 import { ChatThread } from './components/chat/ChatThread';
+import { ChatTopBar, type ChatTabData } from './components/chat/ChatTopBar';
+import { collectSources } from './components/chat/sources';
+import { SourcesList } from './components/chat/SourcesList';
+import { AnswerIcon, SourcesIcon } from './components/chat/tabIcons';
 import { HomeScreen, HOME_MOVE } from './components/home/HomeScreen';
 import { createHttpTransport, createMockTransport } from './chat/transports';
 import { useChat } from './chat/useChat';
@@ -109,6 +114,12 @@ const PERMISSION_MODES: PermissionModeChoice[] = [
   { id: 'auto', name: 'Auto', description: 'Runs on its own and pauses to ask if anything looks unsafe.' },
 ];
 
+// The chat's views, under its top bar.
+const CHAT_TABS: ChatTabData[] = [
+  { id: 'answer', label: 'Answer', icon: AnswerIcon },
+  { id: 'sources', label: 'Sources', icon: SourcesIcon },
+];
+
 // Recent sessions, as in the design. The flag picks each card's illustration.
 const SESSIONS: SessionCardData[] = [
   { id: 's1', title: 'Monet Moodboard', updatedAt: new Date(2026, 10, 24), flags: ['board'] },
@@ -137,6 +148,11 @@ function Playground() {
   const mod = modKey();
   const chat = useChat(TRANSPORT);
   const mode = chat.turns.length > 0 ? 'chat' : 'ask';
+  const [tab, setTab] = useState('answer');
+  const sourceGroups = useMemo(
+    () => chat.turns.map((t) => ({ id: t.id, title: t.prompt, sources: collectSources(t.blocks) })),
+    [chat.turns],
+  );
 
   // Playground stand-in for the app's shortcuts. Browsers keep ⌘N/Ctrl+N for
   // a new window, so only ⌘K works here; the desktop app can take both.
@@ -185,7 +201,10 @@ function Playground() {
               active={active === item.id}
               onSelect={() => {
                 setActive(item.id);
-                if (item.id === 'new') chat.reset(); // back to the ask screen
+                if (item.id === 'new') {
+                  chat.reset(); // back to the ask screen
+                  setTab('answer');
+                }
               }}
               shortcut={item.shortcutKey ? [mod, item.shortcutKey] : undefined}
               action={
@@ -250,6 +269,7 @@ function Playground() {
                 placeholder={mode === 'chat' ? 'Ask a follow up' : undefined}
                 onSubmit={(text) => {
                   chat.send(text, { projectId: project, model, effort, permission });
+                  setTab('answer'); // a new prompt shows its answer
                   setLog(`Sent: “${text}”`);
                 }}
                 onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
@@ -291,14 +311,28 @@ function Playground() {
               onViewAll={() => setLog('View all sessions')}
             />
           }
+          top={<ChatTopBar tabs={CHAT_TABS} value={tab} onChange={setTab} />}
           thread={
-            <ChatThread
-              key={chat.chatId ?? 'new'}
-              turns={chat.turns}
-              firstEntranceDelay={HOME_MOVE.duration * 0.45} /* once the heading has faded */
-              onCitationOpen={(sources) =>
-                setLog(`Open ${sources.length} source${sources.length === 1 ? '' : 's'} (the side panel comes later).`)
-              }
+            <ChatPanels
+              value={tab}
+              panels={[
+                {
+                  id: 'answer',
+                  content: (
+                    <ChatThread
+                      turns={chat.turns}
+                      firstEntranceDelay={HOME_MOVE.duration * 0.45} /* once the heading has faded */
+                      onCitationOpen={(sources) =>
+                        setLog(`Open ${sources.length} source${sources.length === 1 ? '' : 's'} (the side panel comes later).`)
+                      }
+                    />
+                  ),
+                },
+                {
+                  id: 'sources',
+                  content: <SourcesList groups={sourceGroups} empty={chat.busy ? 'Sources show up here as the answer cites them.' : 'Nothing cited yet.'} />,
+                },
+              ]}
             />
           }
         />

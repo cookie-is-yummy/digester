@@ -1,6 +1,7 @@
 /*
  * Preview of the chat components on their own: a sent prompt, a response
- * that streams in, and citation chips. Content is the design's (chat1.svg,
+ * that streams in (with status lines), citation chips, and the top bar with
+ * the Sources list. Content is the design's (chat1.svg,
  * chat2.svg); links are placeholders.
  */
 import { StrictMode, useEffect, useState } from 'react';
@@ -10,11 +11,21 @@ import '@fontsource-variable/petrona';
 import '@fontsource/pt-mono';
 import './styles/tokens.css';
 import './chat-preview.css';
+import { ChatPanels } from './components/chat/ChatPanels';
+import { ChatTopBar, type ChatTabData } from './components/chat/ChatTopBar';
 import { Citation } from './components/chat/Citation';
+import { collectSources } from './components/chat/sources';
+import { SourcesList } from './components/chat/SourcesList';
+import { AnswerIcon, SourcesIcon } from './components/chat/tabIcons';
 import { ResponseText } from './components/chat/ResponseText';
 import { SentPrompt } from './components/chat/SentPrompt';
-import type { CitationData, ResponseParagraph } from './components/chat/types';
+import { StatusLine } from './components/chat/StatusLine';
+import type { CitationData } from './components/chat/types';
+import { createMockTransport } from './chat/transports';
+import { useChat } from './chat/useChat';
 import { RECIPE_ANSWER as RESPONSE, link, recipe, reels } from './mock/recipeAnswer';
+
+const STARTED = Date.now();
 
 const GALLERY: { note: string; citation: CitationData }[] = [
   { note: 'one link', citation: { sources: [recipe] } },
@@ -26,78 +37,73 @@ const GALLERY: { note: string; citation: CitationData }[] = [
   { note: 'what the app knows', citation: { sources: [{ kind: 'personal' }] } },
 ];
 
-/* ---------- A fake stream: the response in token-sized pieces ---------- */
+const TABS: ChatTabData[] = [
+  { id: 'answer', label: 'Answer', icon: AnswerIcon },
+  { id: 'sources', label: 'Sources', icon: SourcesIcon },
+];
+const RECIPE_SOURCES = [{ id: 'recipe', sources: collectSources(RESPONSE) }];
 
-type Piece = { p: number; i: number; upto?: number };
-
-/** Break the text into 2-9 character pieces, like model tokens; chips come whole. */
-function toPieces(paragraphs: ResponseParagraph[]): Piece[] {
-  let seed = 7;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const pieces: Piece[] = [];
-  paragraphs.forEach((para, p) =>
-    para.inlines.forEach((inline, i) => {
-      if (inline.type === 'cite') return void pieces.push({ p, i });
-      for (let at = 0; at < inline.text.length; ) {
-        at = Math.min(inline.text.length, at + 2 + Math.floor(rand() * 8));
-        pieces.push({ p, i, upto: at });
-      }
-    }),
-  );
-  return pieces;
-}
-
-/** The response as it stands once the first `n` pieces have arrived. */
-function snapshot(paragraphs: ResponseParagraph[], pieces: Piece[], n: number): ResponseParagraph[] {
-  if (n === 0) return [];
-  const last = pieces[n - 1];
-  return paragraphs.slice(0, last.p + 1).map((para, p) => {
-    if (p < last.p) return para;
-    const inlines = para.inlines.slice(0, last.i + 1);
-    const tail = inlines[last.i];
-    if (tail.type === 'text' && last.upto != null) inlines[last.i] = { type: 'text', text: tail.text.slice(0, last.upto) };
-    return { ...para, inlines };
-  });
-}
-
-const PIECES = toPieces(RESPONSE);
-const PIECE_MS = 45;
+// The same mock the playground uses: the design's answer in token-sized pieces.
+const TRANSPORT = createMockTransport({ answer: () => RESPONSE });
+const PROMPT = 'what are some cool recipes i can make rn';
+const OPTIONS = { projectId: null, model: 'haiku-5.5', effort: 'low', permission: 'auto' };
 
 function Preview() {
-  const [run, setRun] = useState(0);
-  const [arrived, setArrived] = useState(0);
+  const chat = useChat(TRANSPORT);
   const [opened, setOpened] = useState<string>('');
-  const streaming = arrived < PIECES.length;
-
-  useEffect(() => {
-    if (!streaming) return;
-    const id = window.setTimeout(() => setArrived((n) => n + 1), PIECE_MS);
-    return () => window.clearTimeout(id);
-  }, [arrived, streaming]);
-
+  const [tab, setTab] = useState('sources');
+  const turn = chat.turns[chat.turns.length - 1];
+  const { send, reset } = chat;
   const restart = () => {
-    setRun((r) => r + 1);
-    setArrived(0);
+    reset();
+    send(PROMPT, OPTIONS);
   };
+  useEffect(() => {
+    send(PROMPT, OPTIONS);
+  }, [send]);
 
   return (
     <main className="cp">
       <div className="cp__bar">
         <button type="button" className="cp__button" onClick={restart}>Stream again</button>
-        <span className="cp__status">{streaming ? 'Streaming…' : 'Finished'}</span>
+        <span className="cp__status">{chat.busy ? 'Streaming…' : 'Finished'}</span>
       </div>
 
       <section className="cp__chat" aria-label="Chat">
-        <SentPrompt text="what are some cool recipes i can make rn" />
+        <SentPrompt text={PROMPT} />
         <div className="cp__response">
-          <ResponseText
-            key={run}
-            paragraphs={snapshot(RESPONSE, PIECES, arrived)}
-            streaming={streaming}
-            onCitationOpen={(sources) => setOpened(`Opened ${sources.length} source${sources.length === 1 ? '' : 's'}: ${sources.map((s) => (s.kind === 'link' ? s.url : 'personal context')).join(', ')}`)}
-          />
+          {turn && (
+            <ResponseText
+              key={turn.id}
+              blocks={turn.blocks}
+              streaming={turn.status === 'waiting' || turn.status === 'streaming'}
+              onCitationOpen={(sources) => setOpened(`Opened ${sources.length} source${sources.length === 1 ? '' : 's'}: ${sources.map((s) => (s.kind === 'link' ? s.url : 'personal context')).join(', ')}`)}
+            />
+          )}
         </div>
         <p className="cp__log" aria-live="polite">{opened || 'Click a chip in the response: the chat page will open it in the side panel.'}</p>
+      </section>
+
+      <section className="cp__section" aria-labelledby="cp-status">
+        <h2 id="cp-status" className="cp__heading">Status lines: under way, and done</h2>
+        <div className="cp__statuses">
+          <StatusLine status={{ type: 'status', id: 'a', label: 'Removing event from calendar', done: false, startedAt: STARTED }} />
+          <StatusLine status={{ type: 'status', id: 'b', label: 'Thinking', done: true, seconds: 3 }} />
+        </div>
+      </section>
+
+      <section className="cp__section" aria-labelledby="cp-top">
+        <h2 id="cp-top" className="cp__heading">Top bar: Answer and Sources (the sources the answer cites, each once)</h2>
+        <div className="cp__tabs">
+          <ChatTopBar tabs={TABS} value={tab} onChange={setTab} />
+          <ChatPanels
+            value={tab}
+            panels={[
+              { id: 'answer', content: <div className="cp__answer"><ResponseText blocks={RESPONSE.filter((b) => b.type !== 'status')} /></div> },
+              { id: 'sources', content: <SourcesList groups={RECIPE_SOURCES} /> },
+            ]}
+          />
+        </div>
       </section>
 
       <section className="cp__section" aria-labelledby="cp-long">

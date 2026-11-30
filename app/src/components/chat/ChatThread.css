@@ -1,8 +1,8 @@
 /*
  * The conversation, as in chat1.svg. The column is the prompt box's width,
- * centred on it. The first bubble's top is 68.21px down (18.28px under the
- * 49.93px top bar still to come); the answer's first baseline is 55.32px under
- * the bubble, leaving the line for "Finished 6s" (status lines come later).
+ * centred on it. The first bubble's top is 68.21px down the window (17.96px
+ * under the 50.25px top bar); the answer opens with its status line, whose
+ * baseline is 25.16px under the bubble.
  */
 .sd-thread {
   position: relative;
@@ -29,7 +29,7 @@
   min-height: calc(var(--sd-thread-view, 100%) - var(--sd-chat-top) - var(--sd-chat-bottom));
 }
 .sd-turn__response {
-  margin-top: 42.32px; /* first baseline 55.32px under the bubble */
+  margin-top: 12.17px; /* a first status line's baseline 25.16px under the bubble */
 }
 .sd-turn__note {
   margin: 8px 0 0;

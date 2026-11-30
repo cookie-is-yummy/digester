@@ -35,8 +35,11 @@ export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0 }: Ch
   const scrollerRef = useRef<HTMLDivElement>(null);
   const lastRef = useRef<HTMLDivElement>(null);
   const [below, setBelow] = useState(false);
-  // Turns that were already there when the thread opened don't animate in.
-  const [initialIds] = useState(() => new Set(turns.map((t) => t.id)));
+  // Turns already answered when the thread opened (an earlier chat) don't
+  // animate in. The prompt that opened it is still under way, so it does.
+  const [initialIds] = useState(
+    () => new Set(turns.filter((t) => t.status !== 'waiting' && t.status !== 'streaming').map((t) => t.id)),
+  );
   const lastId = turns[turns.length - 1]?.id;
 
   /** How far the end of the last answer is past the bottom of the view. */
@@ -97,16 +100,22 @@ export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0 }: Ch
                   >
                     <SentPrompt text={turn.prompt} />
                   </motion.div>
-                  <div className="sd-turn__response">
+                  {/* The answer opens once its bubble has risen in. */}
+                  <motion.div
+                    className="sd-turn__response"
+                    initial={enter ? { opacity: 0 } : false}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.3, ease: 'easeOut', delay: (i === 0 ? firstEntranceDelay : 0) + 0.3 }}
+                  >
                     <ResponseText
-                      paragraphs={turn.paragraphs}
+                      blocks={turn.blocks}
                       streaming={turn.status === 'waiting' || turn.status === 'streaming'}
                       onCitationOpen={onCitationOpen}
                     />
                     {turn.status === 'error' && (
                       <p className="sd-turn__note" role="alert">Something went wrong{turn.error ? `: ${turn.error}` : '.'}</p>
                     )}
-                  </div>
+                  </motion.div>
                 </div>
               </article>
             );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { SiteLogo } from './SiteLogo';
 import { siteFor } from './sites';
 import type { CitationData, CitationSource } from './types';
 import './Citation.css';
@@ -11,22 +11,6 @@ export type CitationProps = {
    */
   onOpen?: (sources: CitationSource[]) => void;
 };
-
-/** Globe, shown when a site's logo can't be loaded. */
-function GlobeGlyph() {
-  return (
-    <svg width="7.37" height="7.37" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.4} aria-hidden="true">
-      <circle cx="8" cy="8" r="6.5" />
-      <path d="M1.5 8h13M8 1.5c-3.6 3.6-3.6 9.4 0 13M8 1.5c3.6 3.6 3.6 9.4 0 13" />
-    </svg>
-  );
-}
-
-function SiteLogo({ src }: { src: string }) {
-  const [failed, setFailed] = useState<string | null>(null);
-  if (failed === src) return <GlobeGlyph />;
-  return <img src={src} alt="" onError={() => setFailed(src)} />;
-}
 
 /**
  * A small chip after a sentence saying where it came from: the site's logo and
@@ -47,7 +31,7 @@ export function Citation({ citation, onOpen }: CitationProps) {
     <>
       {first.kind === 'link' && (
         <span className="sd-citation__logo" aria-hidden="true">
-          <SiteLogo src={first.icon ?? site?.icon ?? ''} />
+          <SiteLogo src={first.icon ?? site?.icon ?? ''} fallbackSize={7.37} />
         </span>
       )}
       <span className="sd-citation__name">{name}</span>

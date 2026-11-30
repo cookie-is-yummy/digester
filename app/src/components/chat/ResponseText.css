@@ -13,8 +13,27 @@
 .sd-response__paragraph {
   margin: 0;
 }
+
+/*
+ * Spacing between blocks, baseline to baseline, from chat1.svg and
+ * chat2.svg: paragraph to paragraph 34.25px, status to status 29.21px,
+ * status to paragraph 30.16px; paragraph to status uses the paragraph rhythm.
+ * A paragraph with nothing above it sits where it would under a status line.
+ */
 .sd-response__paragraph + .sd-response__paragraph {
   margin-top: var(--sd-response-gap);
+}
+.sd-response__status + .sd-response__status {
+  margin-top: 10.63px;
+}
+.sd-response__status + .sd-response__paragraph {
+  margin-top: 11.59px;
+}
+.sd-response__paragraph + .sd-response__status {
+  margin-top: 14.8px;
+}
+.sd-response > .sd-response__paragraph:first-child {
+  margin-top: var(--sd-response-lead);
 }
 
 /* Chips after a sentence: 6.4px from its full stop, 3.8px apart. */
@@ -25,7 +44,7 @@
   margin-left: 3.8px;
 }
 
-/* Streaming: each word fades in from a slight blur as it arrives. */
+/* Streaming: each word (and status line) fades in from a slight blur as it arrives. */
 .sd-response--streamed .sd-response__word {
   animation: sd-word-in var(--sd-word-in) both;
 }
