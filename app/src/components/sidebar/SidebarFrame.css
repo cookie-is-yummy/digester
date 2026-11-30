@@ -1,0 +1,78 @@
+/*
+ * The sidebar and the page. --sd-nav-inset is the room the sidebar takes in
+ * the row (its width, or 0 while hidden); it eases with the sidebar's slide.
+ * --sd-nav-clear is how much of the page's top-left the corner icons cover
+ * while the sidebar is hidden, so a top bar can keep its tabs clear of them.
+ */
+.sd-frame {
+  --sd-nav-move: 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+  --sd-nav-inset: var(--sd-sidebar-width);
+  --sd-nav-clear: 0px;
+  position: relative;
+  display: flex;
+  overflow: hidden;
+}
+.sd-frame[data-collapsed] {
+  --sd-nav-inset: 0px;
+  /* Toggle, back and forward, then a little room: forward ends 94.7px in. */
+  --sd-nav-clear: 108.5px;
+}
+
+.sd-frame__nav {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  width: var(--sd-nav-inset);
+  transition: width var(--sd-nav-move);
+}
+.sd-frame__panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--sd-sidebar-width);
+  border-right: 1px solid var(--sd-guide);
+  background: var(--sd-sidebar-bg);
+  box-shadow: 0 0 0 rgb(174 102 73 / 0);
+  transition: transform var(--sd-nav-move), box-shadow var(--sd-nav-move);
+}
+.sd-frame[data-collapsed] .sd-frame__panel {
+  transform: translateX(-100%);
+}
+/* Floating over the page: the prompt box's shadow, turned to fall to the right. */
+.sd-frame[data-peek] .sd-frame__panel {
+  transform: none;
+  box-shadow: var(--sd-prompt-shadow-y) 0 var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha));
+}
+
+/* Pointing at the window's left edge brings the hidden sidebar out. */
+.sd-frame__edge {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+}
+
+/* The toggle, back and forward, where the sidebar's top bar has them. */
+.sd-frame__corner {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  padding: 0 var(--sd-sidebar-pad);
+}
+
+.sd-frame__main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-frame__nav,
+  .sd-frame__panel {
+    transition: none;
+  }
+}

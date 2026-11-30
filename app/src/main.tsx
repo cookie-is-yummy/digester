@@ -33,7 +33,8 @@ import {
 import { Sidebar } from './components/sidebar/Sidebar';
 import { SidebarAccount } from './components/sidebar/SidebarAccount';
 import { SidebarButton, modKey } from './components/sidebar/SidebarButton';
-import { SidebarTopBar } from './components/sidebar/SidebarTopBar';
+import { SidebarFrame } from './components/sidebar/SidebarFrame';
+import { SidebarTopBar, SidebarTopBarSpace } from './components/sidebar/SidebarTopBar';
 import { SidebarChatList } from './components/sidebar/SidebarChatList';
 import { SidebarProject } from './components/sidebar/SidebarProject';
 import { SidebarSection } from './components/sidebar/SidebarSection';
@@ -157,6 +158,7 @@ function Playground() {
   const mode = chat.turns.length > 0 ? 'chat' : 'ask';
   const [tab, setTab] = useState('answer');
   const browser = useInAppBrowser();
+  const [sidebarHidden, setSidebarHidden] = useState(false);
   const sourceGroups = useMemo(
     () => chat.turns.map((t) => ({ id: t.id, title: t.prompt, sources: collectSources(t.blocks) })),
     [chat.turns],
@@ -178,57 +180,89 @@ function Playground() {
   }, [mod]);
 
   return (
-    <div className="pg">
-      <Sidebar
-        top={
-          <SidebarTopBar
-            onToggleSidebar={() => setLog('Hide sidebar (comes with the app shell).')}
-            onBack={() => setLog('Back')}
-            canGoBack
-            canGoForward={false}
-          />
-        }
-        footer={
-          <SidebarAccount
-            name="Derrick"
-            plan="Max"
-            open={menuFor === 'account'}
-            onOpen={() => {
-              setMenuFor(menuFor === 'account' ? null : 'account');
-              setLog('Account settings (the menu itself comes later).');
-            }}
-          />
-        }
-      >
-        <nav className="pg__nav" aria-label="Main">
-          {NAV.map((item) => (
-            <SidebarButton
-              key={item.id}
-              icon={item.icon}
-              label={item.label}
-              active={active === item.id}
-              onSelect={() => {
-                setActive(item.id);
-                if (item.id === 'new') {
-                  chat.reset(); // back to the ask screen
-                  setTab('answer');
-                }
+    <SidebarFrame
+      className="pg"
+      collapsed={sidebarHidden}
+      corner={
+        <SidebarTopBar
+          sidebarOpen={!sidebarHidden}
+          onToggleSidebar={() => setSidebarHidden((hidden) => !hidden)}
+          onBack={() => setLog('Back')}
+          canGoBack
+          canGoForward={false}
+        />
+      }
+      sidebar={
+        <Sidebar
+          top={<SidebarTopBarSpace />}
+          footer={
+            <SidebarAccount
+              name="Derrick"
+              plan="Max"
+              open={menuFor === 'account'}
+              onOpen={() => {
+                setMenuFor(menuFor === 'account' ? null : 'account');
+                setLog('Account settings (the menu itself comes later).');
               }}
-              shortcut={item.shortcutKey ? [mod, item.shortcutKey] : undefined}
-              action={
-                item.action
-                  ? { label: item.action, onClick: () => setLog(`"${item.action}" clicked.`) }
-                  : undefined
-              }
             />
-          ))}
-        </nav>
+          }
+        >
+          <nav className="pg__nav" aria-label="Main">
+            {NAV.map((item) => (
+              <SidebarButton
+                key={item.id}
+                icon={item.icon}
+                label={item.label}
+                active={active === item.id}
+                onSelect={() => {
+                  setActive(item.id);
+                  if (item.id === 'new') {
+                    chat.reset(); // back to the ask screen
+                    setTab('answer');
+                  }
+                }}
+                shortcut={item.shortcutKey ? [mod, item.shortcutKey] : undefined}
+                action={
+                  item.action
+                    ? { label: item.action, onClick: () => setLog(`"${item.action}" clicked.`) }
+                    : undefined
+                }
+              />
+            ))}
+          </nav>
 
-        <SidebarSection title="Pinned">
-          {PROJECTS.map((project) => (
-            <SidebarProject
-              key={project.id}
-              project={project}
+          <SidebarSection title="Pinned">
+            {PROJECTS.map((project) => (
+              <SidebarProject
+                key={project.id}
+                project={project}
+                activeId={active}
+                onSelect={setActive}
+                menuOpenId={menuFor}
+                onMore={(id) => {
+                  setMenuFor(menuFor === id ? null : id);
+                  setLog(`Menu for ${id} (the menu itself comes later).`);
+                }}
+                onViewAll={(id) => setLog(`View all in ${id}`)}
+              />
+            ))}
+          </SidebarSection>
+
+          <SidebarSection
+            title="Recents"
+            action={{
+              label: 'Filter chats',
+              icon: <FilterGlyph />,
+              open: menuFor === 'recents-filter',
+              onClick: () => {
+                setMenuFor(menuFor === 'recents-filter' ? null : 'recents-filter');
+                setLog('Filter for Recents (the menu itself comes later).');
+              },
+            }}
+          >
+            <SidebarChatList
+              aria-label="Recent chats"
+              chats={RECENTS}
               activeId={active}
               onSelect={setActive}
               menuOpenId={menuFor}
@@ -236,37 +270,12 @@ function Playground() {
                 setMenuFor(menuFor === id ? null : id);
                 setLog(`Menu for ${id} (the menu itself comes later).`);
               }}
-              onViewAll={(id) => setLog(`View all in ${id}`)}
+              onViewAll={() => setLog('View all chats')}
             />
-          ))}
-        </SidebarSection>
-
-        <SidebarSection
-          title="Recents"
-          action={{
-            label: 'Filter chats',
-            icon: <FilterGlyph />,
-            open: menuFor === 'recents-filter',
-            onClick: () => {
-              setMenuFor(menuFor === 'recents-filter' ? null : 'recents-filter');
-              setLog('Filter for Recents (the menu itself comes later).');
-            },
-          }}
-        >
-          <SidebarChatList
-            aria-label="Recent chats"
-            chats={RECENTS}
-            activeId={active}
-            onSelect={setActive}
-            menuOpenId={menuFor}
-            onMore={(id) => {
-              setMenuFor(menuFor === id ? null : id);
-              setLog(`Menu for ${id} (the menu itself comes later).`);
-            }}
-            onViewAll={() => setLog('View all chats')}
-          />
-        </SidebarSection>
-      </Sidebar>
+          </SidebarSection>
+        </Sidebar>
+      }
+    >
       <main className="pg__main">
         {/* Links in answers open in the in-app browser at the right. */}
         <LinkOpenerProvider value={browser.navigate}>
@@ -361,7 +370,7 @@ function Playground() {
         </LinkOpenerProvider>
         <p className="pg__log" aria-live="polite">{log}</p>
       </main>
-    </div>
+    </SidebarFrame>
   );
 }
 

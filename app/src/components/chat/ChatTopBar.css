@@ -33,9 +33,14 @@
 .sd-chat-top__tabs {
   display: flex;
   gap: 23.08px;
-  max-width: var(--sd-prompt-width);
+  /* Over the conversation's column, as wide and centred the same way; with
+     the sidebar hidden, never under its icons in the corner. */
+  width: min(var(--sd-prompt-width), 100%);
   height: 100%;
-  margin: 0 auto;
+  margin-left: max(
+    calc(var(--sd-nav-clear, 0px) - var(--sd-home-gutter)),
+    calc((100% - min(var(--sd-prompt-width), 100%)) / 2)
+  );
 }
 
 .sd-chat-tab {

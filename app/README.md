@@ -71,7 +71,8 @@ src/
 │  └─ PanelGlyph.tsx            the sidebar toggle from the design; mirrored, the browser panel's toggle
 └─ components/sidebar/
    ├─ Sidebar.tsx               the frame: fixed top bar, scrolling middle, fixed account bar; hairlines appear on scroll
-   ├─ SidebarTopBar.tsx         hide sidebar, back, forward (icons from the design file)
+   ├─ SidebarFrame.tsx          the sidebar beside the page: hides (the page takes its room), toggle/back/forward stay in the corner, pointing at the left edge or those icons floats it back over the page
+   ├─ SidebarTopBar.tsx         hide/show sidebar, back, forward (icons from the design file); SidebarTopBarSpace keeps its room in the sidebar
    ├─ SidebarAccount.tsx        avatar, name, plan and chevron; opens account settings
    ├─ SidebarLabel.tsx          a row's label: fades out at the right only when it doesn't fit
    ├─ types.ts                  the data the sidebar is drawn from: nav items, projects, chats, chat flags

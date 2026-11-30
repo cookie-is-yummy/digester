@@ -1,12 +1,6 @@
 .pg {
-  display: flex;
   height: 100vh;
   height: 100dvh;
-  overflow: hidden;
-}
-.pg > .sd-sidebar {
-  flex: none;
-  border-right: 1px solid var(--sd-guide);
 }
 .pg__nav {
   display: flex;
@@ -14,8 +8,7 @@
 }
 .pg__main {
   position: relative;
-  flex: 1;
-  min-width: 0;
+  height: 100%;
   overflow: hidden;
   background: var(--sd-bg);
 }

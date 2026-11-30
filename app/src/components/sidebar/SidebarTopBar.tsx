@@ -5,6 +5,8 @@ import { rem } from '../../styles/scale';
 
 export type SidebarTopBarProps = {
   onToggleSidebar?: () => void;
+  /** Whether the sidebar is showing: the toggle reads "Hide sidebar" or "Show sidebar". */
+  sidebarOpen?: boolean;
   onBack?: () => void;
   onForward?: () => void;
   /** Back and forward are dimmed and disabled when there's nowhere to go. */
@@ -22,10 +24,17 @@ const ROW_Y = 50.65; // the icons' vertical centre in the design
  * The bar fixed at the top of the sidebar: show/hide sidebar, back and
  * forward. Icons are copied from the design file.
  */
-export function SidebarTopBar({ onToggleSidebar, onBack, onForward, canGoBack = true, canGoForward = false }: SidebarTopBarProps) {
+export function SidebarTopBar({ onToggleSidebar, sidebarOpen = true, onBack, onForward, canGoBack = true, canGoForward = false }: SidebarTopBarProps) {
   return (
     <div className="sd-top-bar">
-      <button type="button" className="sd-top-bar__button" aria-label="Hide sidebar" title="Hide sidebar" onClick={onToggleSidebar}>
+      <button
+        type="button"
+        className="sd-top-bar__button"
+        aria-label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+        title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+        aria-expanded={sidebarOpen}
+        onClick={onToggleSidebar}
+      >
         <PanelGlyph />
       </button>
       <button
@@ -58,4 +67,9 @@ function Chevron({ viewBox, transform }: { viewBox: string; transform: string })
       <path transform={transform} strokeWidth={48} strokeLinecap="round" strokeLinejoin="round" d="M328,112L184,256L328,400" />
     </svg>
   );
+}
+
+/** Keeps the top bar's room in the sidebar while the bar itself sits in SidebarFrame's corner. */
+export function SidebarTopBarSpace() {
+  return <div className="sd-top-bar" aria-hidden="true" />;
 }
