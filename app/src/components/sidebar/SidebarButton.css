@@ -1,0 +1,89 @@
+.sd-sidebar-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--sd-row-height);
+  border-radius: var(--sd-radius-row);
+  color: var(--sd-ink);
+}
+
+/* Background layers sit under the content. */
+.sd-sidebar-button__pill,
+.sd-sidebar-button__hover {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.sd-sidebar-button__pill {
+  background: var(--sd-active);
+}
+.sd-sidebar-button__hover {
+  background: var(--sd-hover);
+}
+
+.sd-sidebar-button__main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: -0.005em;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+.sd-sidebar-button__main:focus-visible {
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+.sd-sidebar-button__icon {
+  display: grid;
+  place-items: center;
+  width: var(--sd-icon-size);
+  height: var(--sd-icon-size);
+  flex: none;
+  color: var(--sd-icon);
+}
+.sd-sidebar-button[data-active] .sd-sidebar-button__icon {
+  color: var(--sd-ink);
+}
+
+.sd-sidebar-button__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sd-sidebar-button[data-active] .sd-sidebar-button__label {
+  color: var(--sd-ink-strong);
+}
+
+.sd-sidebar-button__action {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 6px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--sd-icon);
+  cursor: pointer;
+}
+.sd-sidebar-button__action:hover {
+  background: var(--sd-hover);
+}
+.sd-sidebar-button__action:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}

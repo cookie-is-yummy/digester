@@ -10,7 +10,7 @@ The paid core is access for the user's own AI agent (MCP). The platform must sti
 
 Current focus: **the backend only (MVP 1).** The frontend (hub, onboarding screens) is deliberately deferred.
 
-A second MVP, the app, is agreed but not being built yet: see [docs/11-app-mvp.md](docs/11-app-mvp.md). The rules below govern MVP 1 code. Where MVP 2 differs (embedded sessions, agent tasks), that doc and the accepted amendments say how; do not apply those differences to MVP 1 work.
+A second MVP, the app, is agreed: see [docs/11-app-mvp.md](docs/11-app-mvp.md). Its frontend components are being built in `app/` (React + TypeScript; see `app/README.md`). The rules below govern MVP 1 code. Where MVP 2 differs (embedded sessions, agent tasks), that doc and the accepted amendments say how; do not apply those differences to MVP 1 work.
 
 ## Read before coding
 

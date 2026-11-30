@@ -1,0 +1,33 @@
+/* Design tokens for the app. Warm paper background, brown ink. */
+:root {
+  --sd-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --sd-bg: #fcfaf8;
+  --sd-sidebar-bg: #fcfaf8;
+  --sd-ink: #5b4a3e;          /* labels */
+  --sd-ink-strong: #3f3128;   /* selected label, headings */
+  --sd-icon: #8c7466;         /* icons: a lighter shade of the ink */
+  --sd-ink-muted: #b39a90;    /* section headers, "View all" */
+  --sd-hover: rgb(110 72 58 / 0.055);
+  --sd-active: rgb(110 72 58 / 0.095);
+  --sd-focus: rgb(110 72 58 / 0.35);
+
+  --sd-radius-row: 10px;
+  --sd-row-height: 34px;
+  --sd-icon-size: 20px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--sd-bg);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  -webkit-font-smoothing: antialiased;
+}

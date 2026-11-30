@@ -1,6 +1,6 @@
 # 11 · MVP 2: the app
 
-**Status: Agreed direction (30 Nov 2026), not being built yet.** This is a second MVP, separate from the one in `00-vision.md`. MVP 1 (export → processor → first report → rules → email and calendar) continues unchanged and is the engine MVP 2 runs on. Where this doc differs from docs 00 to 09, the difference is recorded in `amendments.md` (A-001 to A-007) and applies to MVP 2 only.
+**Status: Agreed direction (30 Nov 2026). Frontend components started in `app/`; nothing else built.** This is a second MVP, separate from the one in `00-vision.md`. MVP 1 (export → processor → first report → rules → email and calendar) continues unchanged and is the engine MVP 2 runs on. Where this doc differs from docs 00 to 09, the difference is recorded in `amendments.md` (A-001 to A-007) and applies to MVP 2 only.
 
 Design mocks for the eight screens exist outside the repo (Derrick).
 
@@ -81,7 +81,7 @@ Looser than MVP 1. Derrick owns the app and the more technical work. Eason owns 
 - [ ] Does URL observation in a desktop webview identify each reel as the user scrolls a feed? (Prototype.)
 - [ ] A compliant way for agents to search sites that have no search API.
 - [ ] Which data is device-only and which is on the server, table by table.
-- [ ] App framework, and how the Python backend and the app share the contract.
+- [ ] Desktop shell (Electron or Tauri), and how the Python backend and the app share the contract. UI components are being built in `app/` with React + TypeScript + Vite and `motion` (Proposed, 30 Nov); they run in either shell.
 - [ ] Which publishers offer a reading-history export.
 - [ ] Ranking and safety pass for results from outside the user's history.
 - [ ] Contract changes: sessions, feed feedback, agent tasks, context documents, projects, board item fields, the embed capture source. None are made yet; `03-data-contract.md` changes when MVP 2 work starts.
