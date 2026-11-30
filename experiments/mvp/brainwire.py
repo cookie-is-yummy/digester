@@ -47,7 +47,7 @@ PROMPT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts"
 PROMPT_NEXT = "brain_v5"            # mvp38: written for the second slice's parts; not measured (DESIGN 36.6)
 
 
-PROMPT_SMART = "brain_v7"           # mvp44: v6 plus a series and "others like a channel"; not measured
+PROMPT_SMART = "brain_v8"           # mvp45: v7 plus what a video says about itself and a channel's name outside; not measured
 
 
 def prompt_version():
@@ -421,13 +421,15 @@ STEP_WORDS = {"thinking": "Thinking", "search": "Searching your items", "items":
               "drafting": "Writing a draft, then checking it",
               "repair": "A part of the draft did not pass the check; writing it again",
               "regroup": "Reading more before the answer",
-              "outside_search": "Searching the web for new ideas"}
+              "outside_search": "Searching the web for new ideas",
+              "similar_channels": "Comparing channels in your history"}
 # what the line says while the model reads a tool's result (the tools themselves take milliseconds, so a line that
 # only named the running tool would never be seen)
 STEP_DONE = {"search": "Searched your items", "items": "Listed from your history", "breakdown": "Counted your history",
              "changes": "Looked at what changed", "compare": "Compared two periods",
              "timeline": "Read your history over time", "first_last": "Found the first and last",
-             "find": "Looked up a name", "learned": "Read your saves", "outside_search": "Searched the web"}
+             "find": "Looked up a name", "learned": "Read your saves", "outside_search": "Searched the web",
+             "similar_channels": "Compared channels"}
 
 
 QUIET_TOOLS = ("remember", "update_context")

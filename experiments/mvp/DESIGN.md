@@ -10194,7 +10194,7 @@ Built for `docs/amendments.md` A-023 (Proposed). Everything here is off by defau
 | `MVP_BRAIN_CONTEXT=1` | The document as result `r0` and `update_context`. |
 | `MVP_BRAIN_WEB=1` | `outside_search`, only for a person who said "allow web search". |
 
-With context or web on, the prompt is `brain_v7` (mvp44; `brain_v6` before) and `learned` is not sent to the model.
+With context or web on, the prompt is `brain_v8` (mvp45; `brain_v7` and `brain_v6` before) and `learned` is not sent to the model.
 The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are guesses, not measurements.
 
 - **The model picker (mvp41).** The chat view has a select with the two known models. `POST /api/model` sets it on
@@ -10341,6 +10341,46 @@ The cause is not known. Each turn now records marks in seconds: draft started, w
 rewrite asked, rewrite back, rewrite checked, and an answer that came beside reads and was sent back. The page
 lists them under the answer. While a rewrite runs, the step line says a part did not pass the check. Nothing was
 tuned: the marks come first.
+
+### 37.3c What a video says about itself, and channels compared by code (mvp45, A-024 step 1)
+
+The founder, 30 Nov: "everything (incl output quality) will ultimately hinge upon how good our method of searching
+different media will be." Step 1 of A-024 is built. Step 2 (an AI text pass) is not.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The job | Asks `videos.list` for every YouTube item: description (600 characters, links dropped), 15 tags, topic names, category, length, views, likes, comments. 50 ids a call, 1 quota unit a call. Rows last 30 days. | `videoinfo.py` |
+| Rows | A `search` or `items` row gains `about`, `tags`, `topics`, `video_views`, `video_likes`, `reception` | `brain/tools.py` `info_cells` |
+| Search | `fit` reads the stored text too. Items whose title and stored text hold enough query words are woven in, one after every two of the engine's. Enough: every word of a one or two word query, else at least half and never fewer than two. | `brain/searchback.py` |
+| `similar_channels` | The channels nearest to one channel: shared words weighted by rarity (a cosine), then usual length | `brain/tools.py` |
+| Prompt `brain_v8` | How to use the cells; "others like X" starts with `similar_channels` | `prompts/brain_v8.md` |
+
+- **Reception** is one formula, shared with the outside pick: likes per view against 0.08, and reach by the digits
+  of the view count. Words: well received, typical, weakly received, little seen, unknown.
+- **Nothing derived is stored.** The file holds what the API returned. Reception and nearness are worked out when a
+  question is asked. Developer Policies III.E.4.h (derived data and metrics) is still an open check in `docs/07`.
+- **Not measured.** The weave into search is a new retrieval stage with no eval. The vectors are untouched: no
+  embedding of descriptions, no spend. Embedding them is a priced option for later.
+- **Only under `MVP_SMART`, and only once the job has run.** Without the file every row and search is as before,
+  and `similar_channels` says it rests on title words alone.
+- **Platform-neutral names.** `about`, `tags`, `reception` and `usual_minutes` can carry Instagram items later.
+- `similar_channels` compares what items say about themselves. It cannot see how a video looks.
+
+**Two rules changed on the founder's word (30 Nov), one founder only; logged under A-023 as Proposed.**
+
+| Rule before | Now |
+| --- | --- |
+| A channel's name never leaves in an outside query | A channel the person named in this message may. So may a creator the model knows that is not from their history. A channel that only a result brought up still may not. |
+| No claims about a channel from outside their history | Allowed for "others like X" and asks for things outside their history, worded as the model's own knowledge. A creator is named only through a row that came back. |
+
+Code cannot check a sentence of the model's own knowledge. A digit inside a word now stays in an outside query (a
+channel's name can hold one); a number standing alone is still removed.
+
+- The job deletes rows past their 30 days on each run. It must be run again at least every 30 days.
+- A number in a cited cell can pass the check as a count. `video_views` and `video_likes` are such cells; the
+  names say whose they are. This looseness of the values check is older than this change.
+- Still owed for step 1: the consent text (the ids of every YouTube item go to Google), the contract fields, a
+  live call (the `fields` string has never met the real API), and thresholds for `reception` set from real data.
 
 ### 37.4 Instagram: what the official API offers (read 30 Nov 2026)
 

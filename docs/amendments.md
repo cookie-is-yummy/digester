@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-024 · Know what each YouTube video contains: its description and tags from the official API, then one AI text pass
 - **Date:** 2026-11-30
 - **Requested by:** the founder, on 30 Nov 2026, after an ask for "others like this channel" returned only title matches. Written by the coding agent.
-- **Status:** Proposed. Nothing is built. It needs **both founders** (third-party text stored, a recipient of video ids, a derived data set).
+- **Status:** Step 1 **Accepted** on 30 Nov 2026 by the requesting founder, who reported the co-founder's yes ("cofounder verified"); built as a prototype on `experiments/search-loop` (`experiments/mvp/videoinfo.py`, DESIGN 37.3c). Step 2 stays Proposed and unbuilt: the founder wants it later, and as a step of the first import. Both steps need **both founders** (third-party text stored, a recipient of video ids, a derived data set).
 - **Conflicts with:**
   - `AGENTS.md` rule 8: "Transcripts and audio/video are never stored." The request names transcripts.
   - `AGENTS.md` rule 7 and the standing rule against reading YouTube pages or transcript endpoints. To the agent's knowledge the official captions download needs the video owner's permission, so it cannot serve other people's videos. Not checked against the current API reference.
@@ -121,6 +121,7 @@ Docs: `docs/03-data-contract.md`, `docs/04-intake.md`, `docs/05-processor.md`, `
 6. (Follow-up, 30 Nov.) "a toggle to enable draft streaming": the answer shown while it is written, before code's check, because the wait for a checked answer is long.
 7. (Follow-up, 30 Nov.) Answers with "just the items", no text. Outside search that finds things more often, and says why when it does not.
 8. (Follow-up, 30 Nov.) Better outside picks on the older bot's path. A suggestion to watch a whole series when picks belong to one. For "others like this channel": say what sets the channel apart and find the closest ones. A shorter wait between the draft and the checked answer (measured first, see DESIGN 37.3b). Knowing what a video contains is A-024.
+9. (Follow-up, 30 Nov, one founder; Proposed.) A channel the person named may go out in an outside query, and the model may use what it knows of a channel for "others like X" and for asks outside their history. Both loosen this entry's privacy and honesty rules; see DESIGN 37.3c. A quality rating from like to view ratio and length, and measures to compare channels: built as code that runs when asked and stores nothing.
 
 **Why the requester wants it**
 "We are still limited by the user's data and our knowledge of their data. The answers still do not feel smart enough."

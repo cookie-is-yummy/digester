@@ -422,7 +422,7 @@ def test_the_one_switch_allows_more_searches_a_turn_and_gives_the_larger_model_m
         assert "at most" not in str(TL.call(t, "search", {"query": "pasta", "how": "saved"}).get("error"))
     assert TL.call(t, "search", {"query": "pasta", "how": "saved"})["error"] == f"at most {TL.SEARCH_SMART} searches a turn"
     assert BW.limits_of("claude-sonnet-5-5") == (8, 40.0, 70.0, 100.0)
-    with open(os.path.join(os.path.dirname(HERE), "prompts", "brain_v7.md"), encoding="utf-8") as f:
+    with open(os.path.join(os.path.dirname(HERE), "prompts", "brain_v8.md"), encoding="utf-8") as f:
         prompt = f.read()
     for part in ("Finding things for them", "min_minutes", "in quotation marks", "once per angle"):
         assert part in prompt, part

@@ -62,6 +62,7 @@ Message `content` fields are never read into records, logs or memory beyond the 
 - `history/watch-history.json`: entries with `title`, `titleUrl` (video URL), `subtitles` (channel name/URL), `time`. `kind=watch_history`. Weight as view (0.1) per watch; repeats raise importance.
 - Playlists (including likes, depending on the account) come as CSV files under `playlists/`. `kind=playlist_item`. *Verify the exact file names on a real Takeout and record them here.*
 - Takeout does not include how much of each video was watched.
+- Takeout gives a title and a channel only. A-024 step 1 (Accepted 30 Nov 2026) adds each video's description, tags, topic names and public counts from `videos.list`, kept 30 days with `refresh_by`. Prototype: `experiments/mvp/videoinfo.py`. The contract fields are not written yet.
 
 ### Ongoing capture: dedicated playlist (`source=youtube_api`)
 

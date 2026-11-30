@@ -129,7 +129,9 @@ def pick(checked, q, length="any", avoid=()):
             continue
         if any(a in low for a in bad):
             continue
-        in_title, in_about = len(want & _stems(title)), len(want & _stems(v.get("about")))
+        # mvp45: a query may name a channel, so the channel's own name counts as the title does
+        in_title = len(want & (_stems(title) | _stems(v.get("channel"))))
+        in_about = len(want & _stems(v.get("about")))
         if want and not in_title and not in_about:
             continue
         fit = (in_title + 0.5 * min(in_about, len(want) - in_title)) / max(len(want), 1)

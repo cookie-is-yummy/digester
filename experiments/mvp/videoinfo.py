@@ -139,6 +139,26 @@ def _read_rows(path):
     return rows
 
 
+def compact(path, now):
+    """Rewrite the file with only the newest row of each id that is still inside its 30 days: API data past its
+    refresh_by is deleted, not just ignored (Developer Policies III.E.4). -> rows dropped."""
+    if not os.path.exists(path):
+        return 0
+    with open(path, encoding="utf-8") as f:
+        total = sum(1 for line in f if line.strip())
+    keep = [r for r in _read_rows(path).values() if str(r.get("refresh_by") or "") > _iso(now)]
+    if len(keep) == total:
+        return 0
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        for r in keep:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    os.replace(tmp, path)
+    with _LOCK:
+        _CACHE.clear()
+    return total - len(keep)
+
+
 def plan(lib, now=None):
     """What a run would do, with no call made: ids in the library, already fresh, to ask, calls and quota units."""
     now = now or datetime.now(timezone.utc)
@@ -160,6 +180,7 @@ def run(lib, key=None, fetch=None, max_units=MAX_UNITS, now=None, log=print):
     now = now or datetime.now(timezone.utc)
     os.makedirs(folder(), exist_ok=True)
     path = os.path.join(folder(), "info.jsonl")
+    dropped = compact(path, now)
     p = plan(lib, now)
     want = p["want"]
     t0 = time.monotonic()
@@ -195,7 +216,8 @@ def run(lib, key=None, fetch=None, max_units=MAX_UNITS, now=None, log=print):
     n = got + missing
     stats = {"version": VERSION, "at": _iso(now), "asked": len(want), "processed": n, "answered": got,
              "no_answer": missing, "calls": calls, "quota_units": calls, "errors": errors, "wall_s": wall,
-             "items_per_s": round(n / wall, 1) if wall else None, "already_fresh": p["already_fresh"]}
+             "items_per_s": round(n / wall, 1) if wall else None, "already_fresh": p["already_fresh"],
+             "expired_rows_deleted": dropped}
     with open(os.path.join(folder(), "runs.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps(stats) + "\n")
     log(json.dumps(stats))
