@@ -10486,6 +10486,14 @@ The engine's own ranking is unchanged. The weave of step 1 is kept and gains a s
 - Each search now makes one small embedding call (about a millionth of a dollar) and waits up to 3 s for it.
 - A-024 names the open checks: the derived-data clause, the 30-day life and the contract fields.
 
+**When readings fail** (30 Nov, after the founder's first real run printed only an error's type):
+
+- The job checks for `GEMINI_API_KEY` and `OPENAI_API_KEY` first. With one missing it names it and sends nothing.
+- Each cause of a failed reading is said once, in plain words. The counts are in the run's last line (`failed_why`).
+- A missing key or a refused request is not retried.
+- When the first batch fails whole, the run stops. It writes no failed rows, so every video stays on the list.
+- `eval_brain run` no longer needs `MVP_LEDGER_HOME` set. Unset, it uses the bot's default, `<repo>/data/mvp`, and says so.
+
 ### 37.4 Instagram: what the official API offers (read 30 Nov 2026)
 
 | Route | What it gives | What it needs |

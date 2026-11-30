@@ -116,7 +116,13 @@ def test_a_run_stops_before_its_cap_and_a_failed_reading_is_recorded_not_used(in
     s = VT.run(str(smart["lib"]), ask=fake_ask([]), embed=fake_embed, cap=0.0, log=lambda x: None)
     assert s["stopped_at_cap"] and s["processed"] == 0 and s["vectors"] == 0
     s = VT.run(str(smart["lib"]), ask=fake_ask([], bad=("Title: ",)), embed=fake_embed, log=lambda x: None)
-    assert s["read_ok"] == 0 and s["read_failed"] == s["to_read"] > 0 and VT.load() == {}
+    assert s["read_ok"] == 0 and s["stopped_all_failed"] and 0 < s["read_failed"] < s["to_read"] and VT.load() == {}
+    good = fake_ask([])
+    s = VT.run(str(smart["lib"]), ask=lambda t: good(t) if int(hashlib.sha256(t.encode()).hexdigest(), 16) % 3
+               else ({"summary": ""}, 300, 5, 0.0001), embed=fake_embed, log=lambda x: None)
+    assert s["read_ok"] > 0 and s["read_failed"] > 0 and not s["stopped_all_failed"]
+    assert len(VT.load()) == s["read_ok"] == s["vectors"]
+    assert s["failed_why"] == {"the reply was not the form asked for": s["read_failed"]}
 
 
 def test_a_search_brings_in_a_video_near_by_meaning_with_no_word_of_the_query(read, smart, monkeypatch):
@@ -312,3 +318,35 @@ def test_the_run_reads_the_most_recently_watched_first(info, smart):
     rows, now = VI.load(), datetime.now(timezone.utc)
     pr = [VT.priority(rows[j[0]], sig.get(j[0]), None, now) for j in every["todo"]]
     assert all(a >= b - 1e-3 for a, b in zip(pr, pr[1:])) and pr[0] > pr[-1]   # the highest priority first
+
+
+def test_a_run_with_no_key_sends_nothing_and_says_which_key_by_name(info, smart, monkeypatch, capsys):
+    from mvp import videotext as VT
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "made-up-value")
+    monkeypatch.setattr(VT, "run", lambda *a, **k: pytest.fail("a run was started"))
+    assert VT.main([str(smart["lib"])]) == 2
+    err = capsys.readouterr().err
+    assert "GEMINI_API_KEY" in err and "OPENAI_API_KEY" not in err and "made-up-value" not in err
+    assert VT.missing_keys({"GEMINI_API_KEY": "x", "OPENAI_API_KEY": " "}) == ["OPENAI_API_KEY (the vectors)"]
+
+
+def test_a_failure_is_named_once_in_plain_words_and_a_run_where_all_fail_stops_and_leaves_no_rows(info, smart):
+    import urllib.error
+    from mvp import videotext as VT
+    assert "not set" in VT.why_failed(KeyError("GEMINI_API_KEY"))
+    assert "no text" in VT.why_failed(KeyError("candidates"))
+    assert "400" in VT.why_failed(urllib.error.HTTPError("u", 400, "m", None, None))
+    said, calls = [], []
+
+    def ask(text):
+        calls.append(text)
+        raise KeyError("GEMINI_API_KEY")
+    s = VT.run(str(smart["lib"]), ask=ask, embed=fake_embed, log=said.append)
+    assert s["read_ok"] == 0 and s["stopped_all_failed"] and s["vectors"] == 0
+    assert s["failed_why"] == {"GEMINI_API_KEY is not set in this shell": s["read_failed"]}
+    assert len(calls) == s["read_failed"]                      # no retry when a retry cannot help
+    assert sum("a reading failed" in x for x in said) == 1     # the cause once, not once a video
+    path = os.path.join(VT.folder(), "text.jsonl")
+    assert not os.path.exists(path) or not open(path).read().strip()
+    assert VT.plan(str(smart["lib"]))["to_read"] == s["to_read"]   # all still on the list

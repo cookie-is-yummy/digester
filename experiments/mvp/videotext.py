@@ -384,6 +384,32 @@ def plan(lib, now=None, prices=None, pick=None):
     return out
 
 
+KEYS = (("GEMINI_API_KEY", "the readings"), ("OPENAI_API_KEY", "the vectors"))
+
+
+def missing_keys(environ=None):
+    """The names (never a value) of the keys this job needs and this shell does not have."""
+    env = os.environ if environ is None else environ
+    return [f"{k} ({what})" for k, what in KEYS if not (env.get(k) or "").strip()]
+
+
+def why_failed(e):
+    """A failed reading's cause in plain words: the kind of error only, nothing of the request or the reply."""
+    code = getattr(e, "code", None)
+    if isinstance(code, int):
+        return {400: "the request was refused (HTTP 400: the model name or a setting)",
+                401: "the Gemini key was refused (HTTP 401)", 403: "the Gemini key was refused (HTTP 403)",
+                404: f"the model {MODEL} was not found (HTTP 404)",
+                429: "too many requests or no quota left (HTTP 429)"}.get(code, f"HTTP {code}")
+    if isinstance(e, KeyError):
+        if "GEMINI_API_KEY" in str(e):
+            return "GEMINI_API_KEY is not set in this shell"
+        return "the reply held no text (blocked, or cut off)"
+    if isinstance(e, (ValueError, TypeError)):
+        return "the reply was not the form asked for"
+    return type(e).__name__
+
+
 def ask_gemini(text):
     """One reading from the text model -> (json, in_tokens, out_tokens, cost_usd). Logged by lib/ai.py."""
     from . import llm
@@ -424,7 +450,15 @@ def run(lib, ask=None, embed=None, cap=1.0, workers=6, now=None, log=print, pric
     ask = ask or ask_gemini
     lock = threading.Lock()
     spent, n_ok, n_bad, done = [0.0], [0], [0], [0]
+    whys = {}
     t0 = time.monotonic()
+
+    def note(why):   # each cause is said once; the counts are in the run's last line
+        with lock:
+            whys[why] = whys.get(why, 0) + 1
+            first = whys[why] == 1
+        if first:
+            log(f"a reading failed: {why}")
 
     def one(job):
         v, _title, b, refresh_by = job
@@ -433,26 +467,30 @@ def run(lib, ask=None, embed=None, cap=1.0, workers=6, now=None, log=print, pric
             try:
                 o, tin, tout, cost = ask(b)
                 row = validate(o)
+                if row is None:
+                    note("the reply was not the form asked for")
                 break
             except Exception as e:  # noqa: BLE001 - the type only; nothing of the request is logged
                 if "budget stop" in str(e):
                     raise
-                if att == 2:
-                    log(f"a reading failed: {type(e).__name__}")
-                else:
-                    time.sleep(0 if ask is not ask_gemini else 2 * 2 ** att)
+                hopeless = getattr(e, "code", None) in (400, 401, 403, 404) or "GEMINI_API_KEY" in str(e)
+                if att == 2 or hopeless:   # a retry cannot help a missing key or a refused request
+                    note(why_failed(e))
+                    break
+                time.sleep(0 if ask is not ask_gemini else 2 * 2 ** att)
         out = {"video_id": v, "ok": row is not None, **(row or {}), "model": MODEL,
                "prompt_version": PROMPT_VERSION, "input_hash": _hash(b), "read_at": VI._iso(now),
                "refresh_by": refresh_by, "version": VERSION}
         with lock:
-            with open(path, "a", encoding="utf-8") as f:
-                f.write(json.dumps(out, ensure_ascii=False) + "\n")
+            if row is not None or n_ok[0]:   # a run where nothing has worked yet leaves no failed rows behind
+                with open(path, "a", encoding="utf-8") as f:
+                    f.write(json.dumps(out, ensure_ascii=False) + "\n")
             spent[0] += cost
             n_ok[0] += row is not None
             n_bad[0] += row is None
         return cost
 
-    stopped = False
+    stopped = broken = False
     per = 0.0004
     step = max(workers * 4, 1)
     i = 0
@@ -465,6 +503,11 @@ def run(lib, ask=None, embed=None, cap=1.0, workers=6, now=None, log=print, pric
                 batch = todo[i:i + step]
                 list(ex.map(one, batch))
                 i += len(batch)
+                if not n_ok[0] and n_bad[0] >= len(batch):
+                    broken = True
+                    log(f"Stopped: the first {n_bad[0]} readings all failed, so the rest were not tried. "
+                        "Nothing was read; the videos stay on the list for the next run.")
+                    break
                 per = max(per * 0.5, spent[0] / max(i, 1))
                 if i % (step * 10) == 0:
                     el = time.monotonic() - t0
@@ -523,7 +566,8 @@ def run(lib, ask=None, embed=None, cap=1.0, workers=6, now=None, log=print, pric
                    "text_model": MODEL, "hashes": {v: hashes[v] for v in final}, "at": VI._iso(now)}, f)
     wall = round(time.monotonic() - t0, 2)
     stats = {"version": VERSION, "at": VI._iso(now), "to_read": len(todo), "processed": done[0], "read_ok": n_ok[0],
-             "read_failed": n_bad[0], "vectors": vec_n, "vectors_new": len(new), "stopped_at_cap": stopped,
+             "read_failed": n_bad[0], "failed_why": whys, "stopped_all_failed": broken,
+             "vectors": vec_n, "vectors_new": len(new), "stopped_at_cap": stopped,
              "cost_usd": round(spent[0] + emb_cost, 4), "wall_s": wall,
              "items_per_s": round(done[0] / wall, 1) if wall else None, "expired_rows_deleted": dropped,
              "kept_with_refreshed_api_data": extended,
@@ -648,6 +692,12 @@ def main(argv=None):
               "`python3 -m mvp.videoinfo <library> --channels` first.", file=sys.stderr)
     if a.dry_run:
         return 0
+    miss = missing_keys()
+    if miss:
+        print("Nothing was sent. This shell has no " + " and no ".join(miss) + ". Set it with `export NAME=...` in "
+              "this terminal (never in a chat or a file in the repo), then run the same command again.",
+              file=sys.stderr)
+        return 2
     if p["est_total_usd"] > a.cap:
         print(f"The estimate (${p['est_total_usd']:.2f}) is over the cap (${a.cap:.2f}): the run will stop at the cap "
               "and can be continued later with a higher one.", file=sys.stderr)

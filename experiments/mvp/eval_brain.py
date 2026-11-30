@@ -1386,8 +1386,9 @@ def _counts(it):
     return out
 
 
-RUN_NO_KEY = ("eval_brain run calls claude-haiku-5-5 live: set DIGESTER_ANTHROPIC_API_KEY (or ANTHROPIC_API_KEY) and "
-              "MVP_LEDGER_HOME first; nothing was sent.")
+RUN_NO_KEY = ("eval_brain run calls Claude live: set DIGESTER_ANTHROPIC_API_KEY (or ANTHROPIC_API_KEY) in this shell "
+              "first; nothing was sent.")
+HERE_EXPERIMENTS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def smart_setup(prompt=None):
@@ -1426,10 +1427,13 @@ def run_live(a):
     if not os.path.exists(set_path):
         print(f"no set file at {set_path}; nothing was sent.", file=sys.stderr)
         return 2
-    if not (os.environ.get("DIGESTER_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")) or \
-            not os.environ.get("MVP_LEDGER_HOME"):
+    if not (os.environ.get("DIGESTER_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")):
         print(RUN_NO_KEY, file=sys.stderr)
         return 2
+    if not os.environ.get("MVP_LEDGER_HOME"):
+        # the bot's own default (mvp/llm.py): <repo>/data/mvp, so the run is counted where the bot's spending is
+        os.environ["MVP_LEDGER_HOME"] = os.path.join(os.path.dirname(HERE_EXPERIMENTS), "data", "mvp")
+        print(f"MVP_LEDGER_HOME is not set: using the default, {os.environ['MVP_LEDGER_HOME']}", file=sys.stderr)
     ledger_home = os.path.abspath(os.environ["MVP_LEDGER_HOME"])
     if getattr(a, "smart", False):   # before any of the bot's modules is imported: they read it once
         os.environ["MVP_SMART"] = "1"
