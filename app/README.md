@@ -4,11 +4,11 @@ Frontend components for MVP 2, the app (`../docs/11-app-mvp.md`). React + TypeSc
 
 ```bash
 npm install
-npm run dev        # playground at http://localhost:5173 (chat components at /chat.html)
+npm run dev        # playground at http://localhost:5173 (chat components at /chat.html, self-feed at /selffeed.html)
 npm run build      # type-check + production build into dist/
 ```
 
-`src/main.tsx` (the home screen) and `src/chat-preview.tsx` (the chat components on their own, with a fake stream) are component playgrounds, not the app shell.
+`src/main.tsx` (the home screen), `src/chat-preview.tsx` (the chat components on their own, with a fake stream) and `src/selffeed-preview.tsx` (the self-feed components, with a fake search) are component playgrounds, not the app shell.
 
 ## Layout
 
@@ -45,6 +45,11 @@ src/
 │  ├─ sites.ts                  a link's site: short name ("nyt"), bundled logo, else the site's favicon
 │  ├─ site-icons/               logos from chat1.svg and chat2.svg (Instagram, YouTube, NYT, Gmail, Google Calendar)
 │  └─ types.ts                  response paragraphs, status lines, media cards, citations and their sources
+├─ components/selffeed/          the self-feed (selffeed.svg): searching what you've watched and saved
+│  ├─ FeedQuery.tsx             the query bar over the results: greyed and read-only while searching ("Searching 2s"); then "1028 results 3s" beside the edit button, and editable in place
+│  ├─ useFeedSearch.ts          the current search: search(query) runs one (a newer one replaces it), status goes searching → done or failed
+│  ├─ glyphs.tsx                the edit button's pen from selffeed.svg
+│  └─ types.ts                  a search's query and status
 ├─ components/home/HomeScreen.tsx  the ask screen turning into a chat: heading and recent sessions fade, the prompt box glides to the bottom; a panel slides out at the right
 ├─ components/browser/          the in-app browser in that right panel
 │  ├─ BrowserPanel.tsx          back, forward, reload, the address (type a URL and press Enter), "open in a new tab", and the page
@@ -57,6 +62,7 @@ src/
 │  ├─ transports.ts             HTTP backend (SSE or newline-delimited JSON) and a local mock
 │  └─ useChat.ts                one chat's turns, send, stop, reset, rate
 ├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
+├─ mock/feedSearch.ts           a stand-in self-feed search: a couple of seconds, then a count
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
