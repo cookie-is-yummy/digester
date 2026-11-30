@@ -15,6 +15,11 @@ export type FeedQueryProps = {
   status: FeedSearchStatus;
   /** Sends an edited query (trimmed, and different from the one shown). */
   onSubmit?: (query: string) => void;
+  /**
+   * On its way into place (out of the prompt box, see SelfFeedScreen): it
+   * keeps the prompt box's look and holds the status back until it lands.
+   */
+  arriving?: boolean;
 };
 
 function statusLine(status: FeedSearchStatus): ResponseStatus {
@@ -40,7 +45,7 @@ function statusLine(status: FeedSearchStatus): ResponseStatus {
  * the text differs, the button becomes a search button, Enter sends it, and
  * Escape puts the query back.
  */
-export function FeedQuery({ query, status, onSubmit }: FeedQueryProps) {
+export function FeedQuery({ query, status, onSubmit, arriving = false }: FeedQueryProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(query);
   useEffect(() => setText(query), [query]); // a new query was sent
@@ -78,7 +83,14 @@ export function FeedQuery({ query, status, onSubmit }: FeedQueryProps) {
   };
 
   return (
-    <div className="sd-feed-query" data-busy={busy || undefined} data-changed={changed || undefined} aria-busy={busy} onMouseDown={focusInput}>
+    <div
+      className="sd-feed-query"
+      data-busy={busy || undefined}
+      data-arriving={arriving || undefined}
+      data-changed={changed || undefined}
+      aria-busy={busy}
+      onMouseDown={focusInput}
+    >
       <input
         ref={inputRef}
         className="sd-feed-query__input"

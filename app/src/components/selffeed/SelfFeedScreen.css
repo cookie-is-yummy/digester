@@ -28,6 +28,9 @@
   flex-direction: column;
   align-items: flex-start;
 }
+.sd-feed__bar {
+  align-self: stretch; /* the bar is the column's width; the switch keeps to the left */
+}
 .sd-feed__scope {
   margin: calc(11.73px * var(--sd-chrome-scale)) 0 0 calc(17.6px * var(--sd-chrome-scale));
 }

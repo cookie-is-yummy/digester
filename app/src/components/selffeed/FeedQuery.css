@@ -7,14 +7,15 @@
  * then 13.63px on, the 27.45px edit circle, 11.08px from the edge.
  */
 .sd-feed-query {
+  --sd-feed-query-height: 53.35px;
   --sd-feed-query-button: 27.45px;
   --sd-feed-query-button-gap: 13.63px;
   --sd-feed-query-move: 0.45s cubic-bezier(0.32, 0.72, 0, 1);
   display: flex;
-  align-items: center;
+  align-items: flex-start; /* the row keeps to the top while the bar grows out of the prompt box */
   width: 100%;
   max-width: var(--sd-prompt-width);
-  height: 53.35px;
+  height: var(--sd-feed-query-height);
   border: var(--sd-prompt-border-width) solid var(--sd-prompt-border);
   border-radius: calc(var(--sd-prompt-radius) * var(--sd-chrome-scale));
   background: var(--sd-surface);
@@ -30,7 +31,7 @@
 .sd-feed-query__input {
   flex: 1;
   min-width: 0;
-  height: 100%;
+  height: calc(var(--sd-feed-query-height) - 2 * var(--sd-prompt-border-width));
   padding: 0 12px 0 17.34px; /* 18.34px from the outer edge, less the border */
   border: 0;
   outline: none;
@@ -47,9 +48,10 @@
 
 .sd-feed-query__end {
   display: flex;
+  transition: opacity var(--sd-fade);
   flex: none;
   align-items: center;
-  height: 100%;
+  height: calc(var(--sd-feed-query-height) - 2 * var(--sd-prompt-border-width));
   padding-right: 10.08px; /* 11.08px from the outer edge, less the border */
 }
 .sd-feed-query .sd-feed-query__status {
@@ -81,13 +83,13 @@
  * edit button will be; once done, the button fades in and the status slides
  * left beside it.
  */
-.sd-feed-query[data-busy] {
+.sd-feed-query[data-busy]:not([data-arriving]) {
   border-color: var(--sd-guide);
   background: var(--sd-hover);
   box-shadow: 0 0 0 rgb(174 102 73 / 0);
   cursor: default;
 }
-.sd-feed-query[data-busy] .sd-feed-query__input {
+.sd-feed-query[data-busy]:not([data-arriving]) .sd-feed-query__input {
   color: var(--sd-ink-muted);
   pointer-events: none;
 }
@@ -97,6 +99,18 @@
 .sd-feed-query[data-busy] .sd-feed-query__button {
   opacity: 0;
   transform: scale(0.85);
+}
+
+/*
+ * Arriving: the bar is on its way up out of the prompt box (SelfFeedScreen),
+ * so it keeps the prompt box's look and holds its status back; it greys and
+ * the status fades in once it lands.
+ */
+.sd-feed-query[data-arriving] {
+  cursor: default;
+}
+.sd-feed-query[data-arriving] .sd-feed-query__end {
+  opacity: 0;
 }
 
 /* Edited: the count no longer describes the text, so it fades while the button offers to search. */

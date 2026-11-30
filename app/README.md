@@ -46,7 +46,7 @@ src/
 │  ├─ site-icons/               logos from chat1.svg and chat2.svg (Instagram, YouTube, NYT, Gmail, Google Calendar)
 │  └─ types.ts                  response paragraphs, status lines, media cards, citations and their sources
 ├─ components/selffeed/          the self-feed (selffeed.svg): searching what you've watched and saved
-│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); once searched, the query bar at the top with the switch under it
+│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it
 │  ├─ FeedQuery.tsx             the query bar over the results: greyed and read-only while searching ("Searching 2s"); then "1028 results 3s" beside the edit button, and editable in place (the button turns into search)
 │  ├─ useFeedSearch.ts          the current search: search(query, options) runs one (a newer one replaces it), status goes searching → done or failed
 │  ├─ glyphs.tsx                the edit button's pen from selffeed.svg
@@ -70,7 +70,7 @@ src/
 │  ├─ RecentSessions.tsx        heading, "View all", a card per session from data
 │  ├─ types.ts                  session data and flags ('board' = vision board, 'calendar', 'scroll' = scroll session)
 │  ├─ sessionFlags.tsx          each flag's illustration and screen-reader label
-│  └─ illustrations/            vision board (bitmap from ask.svg), calendar (vectors from ask.svg), scroll session (film strip and fanned reels, drawn to match)
+│  └─ illustrations/            vision board (bitmap from ask.svg), calendar (vectors from ask.svg), scroll session (film strip, bitmap from scroll_session_diagram.svg)
 ├─ components/switch/Switch.tsx  a small on/off switch with its label (role "switch"), as under the self-feed's query bar
 ├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items, flyout submenus
 ├─ components/tooltip/          small tooltip above or below a button, HintButton (a button with one), and the shared open/close timing
