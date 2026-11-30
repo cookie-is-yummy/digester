@@ -22,8 +22,8 @@ src/
    ├─ row.css                   shared row styling: hover/selected fades, label fade, trailing slot
    ├─ useRowEngagement.ts       hover + keyboard-focus state for a row
    ├─ SidebarButton.tsx         top-section row: icon, label, optional "+" or shortcut hint
-   ├─ SidebarProject.tsx        one project from data: its row, then its chats
-   ├─ SidebarProjectItem.tsx    the project's own row: icon, name, "…" on hover
+   ├─ SidebarProject.tsx        one project from data: its row, then its chats, which collapse smoothly
+   ├─ SidebarProjectItem.tsx    the project's own row: icon (a chevron toggle on hover), name, "…" on hover
    ├─ SidebarSubList.tsx        indented list under a project, with the guide line and "View all"
    ├─ SidebarChatItem.tsx       a chat in a project: "…" on hover, card with title and date
    └─ SidebarTooltip.tsx        that card, rendered beside the sidebar (`data-sd-sidebar`)

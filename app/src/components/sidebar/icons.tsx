@@ -18,3 +18,13 @@ export function MoreGlyph() {
     </svg>
   );
 }
+
+/** Right-pointing chevron. Rotate it 90° to point down. */
+export function ChevronGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10 6.5l5.5 5.5-5.5 5.5" />
+    </svg>
+  );
+}

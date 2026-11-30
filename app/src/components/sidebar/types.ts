@@ -30,6 +30,6 @@ export type SidebarProjectData = {
   name: string;
   /** Most recent first. Shown in the list under the project. */
   chats: SidebarChatData[];
-  /** Whether its chats are shown. Defaults to true. */
+  /** Whether its chats start shown. Defaults to true; the user can toggle it after. */
   expanded?: boolean;
 };

@@ -3,3 +3,53 @@
 .sd-project-item .sd-row__main {
   font-weight: var(--sd-label-weight-regular);
 }
+
+/*
+ * Expand/collapse button over the icon. It is centred on the icon, so the
+ * icon stays exactly where the other rows have theirs.
+ */
+.sd-project-item__toggle {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--sd-row-inset) + var(--sd-icon-size) / 2);
+  display: grid;
+  width: var(--sd-toggle-size);
+  height: var(--sd-toggle-size);
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  outline: none;
+}
+.sd-project-item__toggle:focus-visible {
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+/* The icon and the chevron share the button's box and cross-fade. */
+.sd-project-item__icon,
+.sd-project-item__chevron {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  transition: opacity var(--sd-fade);
+}
+.sd-project-item__chevron {
+  background-color: var(--sd-control);
+  opacity: 0;
+}
+.sd-project-item__chevron-glyph {
+  display: grid;
+  place-items: center;
+}
+.sd-project-item__toggle:hover .sd-project-item__icon,
+.sd-project-item__toggle:focus-visible .sd-project-item__icon {
+  opacity: 0;
+}
+.sd-project-item__toggle:hover .sd-project-item__chevron,
+.sd-project-item__toggle:focus-visible .sd-project-item__chevron {
+  opacity: 1;
+}

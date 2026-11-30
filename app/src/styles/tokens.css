@@ -44,6 +44,7 @@
   --sd-label-fade: 47px;
   --sd-trail-inset: 6px;      /* trailing button to the row's right edge */
   --sd-trail-space: 26px;     /* extra room the label gives up while the trailing button shows */
+  --sd-toggle-size: 26px;     /* box around a project's chevron, centred on its icon */
   --sd-radius-row: 10px;
 
   --sd-fade: 160ms ease;

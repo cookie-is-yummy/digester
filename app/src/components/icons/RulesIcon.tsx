@@ -9,16 +9,25 @@ const CIRCLE =
 const SQUARE =
   'M454.498,352L566.498,352C588.598,352 606.498,369.9 606.498,392L606.498,504C606.498,526.1 588.598,544 566.498,544L454.498,544C432.398,544 414.498,526.1 414.498,504L414.498,392C414.498,369.9 432.398,352 454.498,352Z';
 
-/** A triangle over a circle and a rounded square. Hover: the triangle lifts. */
+// Each shape turns a little about its own centre. The wrapping <g> takes the
+// rotation so the path keeps its design transform.
+const turn = (deg: number) => ({
+  rest: { rotate: 0, transition: iconSpring },
+  hover: { rotate: deg, transition: iconSpring },
+});
+
+/** A triangle over a circle and a rounded square. Hover: the triangle and the square turn a little. */
 export function RulesIcon(props: AnimatedIconProps) {
   return (
     <IconFrame {...props} viewBox={iconViewBox(454.79)}>
       <g strokeWidth={78.12} strokeLinecap="butt" strokeMiterlimit={2}>
-        <motion.g variants={{ rest: { y: 0, transition: iconSpring }, hover: { y: -1.6, transition: iconSpring } }}>
+        <motion.g variants={turn(20)}>
           <path transform={M} d={TRIANGLE} />
         </motion.g>
         <path transform={M} d={CIRCLE} />
-        <path transform={M} d={SQUARE} />
+        <motion.g variants={turn(-15)}>
+          <path transform={M} d={SQUARE} />
+        </motion.g>
       </g>
     </IconFrame>
   );
