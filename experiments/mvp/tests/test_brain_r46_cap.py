@@ -30,3 +30,18 @@ def test_the_page_is_told_which_limit_answered(smart):
     rt.channel = ch
     RTM.Runtime._older_note(rt, H, {"intent": "over_cap"})
     assert "daily spending limit" in notes[H]["words"] and "MVP_DAILY_CAP_USD" in notes[H]["words"]
+
+
+def test_the_eval_run_can_send_the_one_switch_version_with_a_named_prompt(smart):
+    from mvp import eval_brain as E
+    got = E.smart_setup("brain_v8")
+    prov, system, tools, kw, settings = got
+    with open(os.path.join(os.path.dirname(HERE), "prompts", "brain_v8.md"), encoding="utf-8") as f:
+        assert system == f.read() == kw["system"]
+    names = [t["name"] for t in tools]
+    assert "similar_channels" in names and "outside_search" not in names and "web_search" not in names
+    assert prov.model == "claude-sonnet-5-5" and prov.prompt_version == "brain_v8" and prov.purpose == "brain_eval"
+    assert settings["smart"] and settings["prompt_version"] == "brain_v8" and kw["rounds"] == settings["rounds"] == 8
+    assert kw["check"].name == "values"
+    assert E.smart_setup()[4]["prompt_version"] == "brain_v9"
+    assert isinstance(E.smart_setup("no_such_prompt"), str) and isinstance(E.smart_setup("../x"), str)

@@ -10421,6 +10421,23 @@ unchanged. When the cap answers, the page's note names the limit and the variabl
 - No eval: a prompt changed (v9), so a before and after run is owed on the founder's Mac.
 - Pages are not checked for quality or safety beyond the search provider's own filtering.
 
+**The before and after run for the prompt** (owed; the founder agreed on 30 Nov to run it first). `eval_brain run`
+gained `--smart` and `--prompt`: the fresh set's half A through the one-switch version's model, limits, tool list
+and check, with the prompt file named. Both arms use today's code, so only the prompt differs. The outside tools
+and the personal context document are not part of the run. It is live and paid (the Claude cap counts it); nothing
+was run while building it.
+
+```bash
+python3 -m mvp.eval_brain run --set fresh --half a --smart --prompt brain_v8 --limit 20 --max-usd 2.50 --out ../data/mvp/eval_runs/v8_a
+```
+
+```bash
+python3 -m mvp.eval_brain run --set fresh --half a --smart --prompt brain_v9 --limit 20 --max-usd 2.50 --out ../data/mvp/eval_runs/v9_a
+```
+
+Compare the two `summary.json` files: G2 (understood), G3 (own lead), G4 (sentences kept), G5 (seconds), G6 (cost),
+the dropped reasons and the auditor's hints. Half B stays locked for the gate.
+
 ### 37.3e An AI reading of each video, and a second vector set (mvp46, A-024 step 2, Proposed)
 
 Asked by the founder on 30 Nov: "after that lets move onto step 2." Built as a prototype. It has not run on a real

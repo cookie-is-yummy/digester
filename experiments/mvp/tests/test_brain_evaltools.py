@@ -455,3 +455,25 @@ def test_a_fresh_conversation_runs_through_the_live_loop_with_the_fake_provider(
     assert s2["G1_false_sent"]["false_or_wrongly_based"] == 0
     with open(out / f"{a}.0.json", encoding="utf-8") as f:
         assert json.load(f)["g2"]["reading"] == 1   # G2 again from the record's own set file
+
+
+def test_a_smart_run_sends_its_own_prompt_tools_and_limits_through_the_same_loop(harness, tmp_path, monkeypatch):
+    """mvp46: `run --smart` hands run_turn the one-switch version's prompt, tool list, limits and check."""
+    from mvp import eval_brain as E
+    from mvp.brain import provider as P
+    monkeypatch.setenv("MVP_SMART", "1")
+    path = str(tmp_path / "fresh.jsonl")
+    a, _b = made_up_fresh(path)
+    (p, core), = E.run_set("a", set_name="fresh", path=path)
+    _prov, system, tools, kw, settings = E.smart_setup("brain_v9")
+    lead = "In October 2026, gaming[r1.areas[0]] led what you opened."
+    script = [[P.tool_use("breakdown", {"by": "area", "window": OCT})],
+              [P.tool_use("give_answer", {"lead": lead, "points": []})]] * 2
+    fake = P.FakeProvider(script)
+    seen = []
+    real = fake.send
+    fake.send = lambda system, tools, messages, *x, **k: seen.append((system, [t["name"] for t in tools])) or \
+        real(system, tools, messages, *x, **k)
+    recs = E.live_conversation(harness, fake, p, core, out_dir=None, log=lambda s: None, set_name="fresh", turn_kw=kw)
+    assert recs and recs[0]["check"] == "values" and recs[0]["lead_source"]
+    assert seen[0][0] == system and "similar_channels" in seen[0][1] and settings["prompt_version"] == "brain_v9"

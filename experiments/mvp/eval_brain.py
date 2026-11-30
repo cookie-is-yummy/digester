@@ -1133,7 +1133,8 @@ def dropped_of(rec):
     return out
 
 
-def live_conversation(h, provider, p, core_conv, out_dir=None, max_usd=None, log=print, set_name="plans", check=None):
+def live_conversation(h, provider, p, core_conv, out_dir=None, max_usd=None, log=print, set_name="plans", check=None,
+                      turn_kw=None):
     """Every plan message of one conversation through the live brain, in order: the screen and the last window come
     from the brain's own last answer; every acceptable reading (the hand plan of brain_plans.jsonl, or the fresh set's
     readings) runs beside it on its own hand chain, which goes on from the preferred reading (G2 compares them)."""
@@ -1163,7 +1164,8 @@ def live_conversation(h, provider, p, core_conv, out_dir=None, max_usd=None, log
         hscreen, hlast = hand_chain_next(hand, set_name, hscreen, hlast)
         t = h.turn(m["text"], screen="", last_window=last, search=FakeEngine(), learned=fake_learned,
                    carried_unlock=carry)
-        rec = BL.run_turn(provider, t, m["text"], screen, check=check)
+        # mvp46: `turn_kw` (the --smart run) carries the one-switch version's prompt, tools, limits and check
+        rec = BL.run_turn(provider, t, m["text"], screen, **(turn_kw or {"check": check}))
         g2 = g2_of(readings, model_keys(rec))
         bad, checked, audit_err = guarded_audit(h, t.results, t.unlock, rec, m["text"])
         rec.update(id=p["id"], n=m["n"], key=f"{p['id']}.{m['n']}", set=set_name, half=half_of(p["id"], set_name),
@@ -1388,6 +1390,31 @@ RUN_NO_KEY = ("eval_brain run calls claude-haiku-5-5 live: set DIGESTER_ANTHROPI
               "MVP_LEDGER_HOME first; nothing was sent.")
 
 
+def smart_setup(prompt=None):
+    """mvp46: what a `run --smart` sends: the one-switch version's model, effort, limits, tool list and check, and
+    the prompt file named (default: the version's own). -> (provider, system, tools, run_turn's keywords, settings),
+    or a line saying why not. The personal context document and the outside tools are not part of the run: the set
+    asks about history, and nothing may leave for a site. MVP_SMART must be set before the bot's modules load."""
+    from mvp import brainwire as BW
+    from mvp.brain import provider as P
+    name = prompt or BW.prompt_version()
+    path = os.path.join(HERE, "prompts", f"{name}.md")
+    if not re.fullmatch(r"[A-Za-z0-9_]+", name) or not os.path.exists(path):
+        return f"no prompt file prompts/{name}.md; nothing was sent."
+    with open(path, encoding="utf-8") as f:
+        system = f.read()
+    model = BW.model_of()
+    prov = P.AnthropicProvider(model=model, effort=BW.EFFORT, max_tokens=BW.MAX_TOKENS, prompt_version=name,
+                               purpose=P.PURPOSE, thinking=BW.THINKING, strict=BW.STRICT, loose=BW.LOOSE, cache=True,
+                               stream=BW.STREAM)
+    rounds, soft_s, deep_s, hard_s = BW.limits_of(model)
+    kw = {"system": system, "tools": BW.tool_list(), "rounds": rounds, "soft_s": soft_s, "deep_s": deep_s,
+          "hard_s": hard_s, "check": BW.CHECK}
+    return prov, system, kw["tools"], kw, {"smart": True, "prompt_version": name, "rounds": rounds, "soft_s": soft_s,
+                                           "deep_s": deep_s, "hard_s": hard_s,
+                                           "tools": [t["name"] for t in kw["tools"]]}
+
+
 def run_live(a):
     """The `run` mode: the made-up library as the plans mode builds it, every plan message of the half live (the set:
     brain_plans.jsonl, halves tune / heldout / all, or the fresh set, halves a / b / all)."""
@@ -1404,6 +1431,8 @@ def run_live(a):
         print(RUN_NO_KEY, file=sys.stderr)
         return 2
     ledger_home = os.path.abspath(os.environ["MVP_LEDGER_HOME"])
+    if getattr(a, "smart", False):   # before any of the bot's modules is imported: they read it once
+        os.environ["MVP_SMART"] = "1"
     base = tempfile.mkdtemp(prefix="eval_brain_run_")
     h = Harness.scratch(base, keep_ledger=True)
     from mvp import llm
@@ -1416,6 +1445,14 @@ def run_live(a):
     rows_before = _ledger_rows(llm.ai.LEDGER)
     prov = P.AnthropicProvider(prompt_version=BL.PROMPT_VERSION, loose=tuple(x for x in a.loose.split(",") if x))
     check = V.check_mode(getattr(a, "check", None)).name
+    system, tools, turn_kw, smart = BL.system_text(), BL.tool_list(), None, None
+    if getattr(a, "smart", False):
+        got = smart_setup(getattr(a, "prompt", None))
+        if isinstance(got, str):
+            print(got, file=sys.stderr)
+            return 2
+        prov, system, tools, turn_kw, smart = got
+        check = turn_kw["check"].name
     sets = run_set(a.half, set(x for x in a.ids.split(",") if x) or None, a.limit, set_name=a.set, path=set_path)
     h.audit_lib_for(None)
     recs = []
@@ -1425,10 +1462,11 @@ def run_live(a):
     # of mvp26/mvp27. MVP_BRAIN_WARM=0 turns it off.
     warm_s = None
     if os.environ.get("MVP_BRAIN_WARM", "1") == "1" and hasattr(prov, "warm"):
-        warm_s = prov.warm(BL.system_text(), BL.tool_list(), connections=max(1, min(4, a.parallel)))
+        warm_s = prov.warm(system, tools, connections=max(1, min(4, a.parallel)))
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=max(1, min(4, a.parallel))) as ex:
-        futs = [ex.submit(live_conversation, h, prov, p, c, a.out, a.max_usd, set_name=a.set, check=check)
+        futs = [ex.submit(live_conversation, h, prov, p, c, a.out, a.max_usd, set_name=a.set, check=check,
+                          turn_kw=turn_kw)
                 for p, c in sets]
         for f in futs:
             recs += f.result()
@@ -1438,6 +1476,8 @@ def run_live(a):
                     tool_result_shape="rid, tool, meta and the sheet's keys at the top (loop.present)",
                     max_usd=a.max_usd, spent_usd=round(prov.spent, 6), requests=prov.requests, check=check,
                     warm_s=warm_s, **values_rules_settings(check))
+    if smart:
+        settings.update(smart)
     s = summarize(recs, settings)
     rows_after = _ledger_rows(llm.ai.LEDGER)
     new = [r for r in rows_after[len(rows_before):] if r.get("purpose") == P.PURPOSE]
@@ -1703,6 +1743,9 @@ def main(argv=None):
     p4.add_argument("--parallel", type=int, default=2, help="conversations at once (at most 4)")
     p4.add_argument("--max-usd", type=float, default=1.50, help="no new message once the run spent this much")
     p4.add_argument("--loose", default="give_answer", help="tools sent without strict (comma separated)")
+    p4.add_argument("--smart", action="store_true",
+                    help="the one-switch version (MVP_SMART): its model, limits, tools and check")
+    p4.add_argument("--prompt", default=None, help="with --smart: the prompt file to send, by name (brain_v8)")
     p4.add_argument("--check", default=None, choices=V.CHECK_MODES,
                     help="the checker's mode (default: MVP_BRAIN_CHECK, else full); written into every record and the "
                          "summary")
