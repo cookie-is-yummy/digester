@@ -426,3 +426,16 @@ def test_the_one_switch_allows_more_searches_a_turn_and_gives_the_larger_model_m
         prompt = f.read()
     for part in ("Finding things for them", "min_minutes", "in quotation marks", "once per angle"):
         assert part in prompt, part
+
+
+def test_the_wait_says_what_is_being_looked_for_and_what_came_back(smart):
+    from mvp.tests.test_brain_r38_search import ASK, SAVES_Q, backend
+    backend(smart)
+    seen = []
+    smart["ch"].step = lambda h, words: seen.append(words)
+    lead = 'You saved "Watercolor portrait lesson 1"[r1.items[0]] on 3 October 2026[r1.items[0].when].'
+    _o, _c, d = send(smart, SAVES_Q, [[tu("search", {"query": "watercolor ideas", "limit": 6})], [ga(lead)]], ASK)
+    assert d["decision"] == "sent", d
+    assert seen[0] == "Thinking" and "Searching your items for “watercolor ideas”" in seen
+    assert any(w.startswith("Found ") and w.endswith("of your items to read") for w in seen)
+    assert seen[-1] == "Reading what came back and writing"

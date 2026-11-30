@@ -240,7 +240,7 @@ class WebChannel(Channel):
         with self.lock:
             rows = self.steps.setdefault(handle, [])
             if not rows or rows[-1]["text"] != words:
-                rows.append({"text": str(words)[:60], "at": time.monotonic()})
+                rows.append({"text": str(words)[:120], "at": time.monotonic()})
 
     def send_link(self, handle, part):
         """A link part becomes a card on the page. Only the URL, our own title and a YouTube video ID are kept: the page

@@ -29,6 +29,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from . import config, llm
+from .brain import results as R
 from .brain import answer as A
 from .brain import loop as BL
 from .brain import notes as NT
@@ -330,6 +331,18 @@ STEP_DONE = {"search": "Searched your items", "items": "Listed from your history
 QUIET_TOOLS = ("remember", "update_context")
 
 
+def found_words(name, env):
+    """mvp41: a step line for what a search brought back: code's words and code's count, nothing of the rows."""
+    if name not in ("search", "outside_search") or not isinstance(env, dict):
+        return None
+    if env.get("is_error"):
+        return "Nothing new found on YouTube" if name == "outside_search" else None
+    n = len(((env.get("sheet") or {}).get("items")) or [])
+    if name == "outside_search":
+        return f"Found {n} new on YouTube" if n else "Nothing new found on YouTube"
+    return f"Found {n} of your items to read" if n else "Nothing of yours matched that"
+
+
 def stepper(bot, h):
     """(name) -> None: code's words for a step, sent to a channel that draws them; None when the part is off or the
     channel has no place for them. No argument, title or model text is ever in a step line."""
@@ -339,14 +352,26 @@ def stepper(bot, h):
 
     last = [None]
 
-    def step(name):
+    def step(name, args=None, env=None):
         if name in QUIET_TOOLS:
             return   # holding a line of theirs is no step of the answer
-        words = STEP_WORDS.get(name, "Working")
-        if name == "thinking" and last[0] in STEP_DONE:
-            words = STEP_DONE[last[0]] + " · reading the result"
-        elif name in STEP_DONE:
-            last[0] = name
+        if env is not None:   # mvp41: what a search brought back, as a count by code
+            words = found_words(name, env) if SW.smart() else None
+            if not words:
+                return
+        else:
+            words = STEP_WORDS.get(name, "Working")
+            if name == "thinking" and last[0] in STEP_DONE:
+                words = "Reading what came back and writing" if SW.smart() else \
+                    STEP_DONE[last[0]] + " · reading the result"
+            elif name in STEP_DONE:
+                last[0] = name
+                q = (args or {}).get("query") if SW.smart() and name in ("search", "outside_search") else None
+                if isinstance(q, str) and q.strip():
+                    # mvp41 (the founder: "it would be nice to know it is actually coming"): what is being looked
+                    # for, on the person's own page. The query is the model's text: neutralised, clipped, never run.
+                    words = ("Searching YouTube for" if name == "outside_search" else "Searching your items for") + \
+                        f" “{R.neutral(' '.join(q.split()), 60)}”"
         try:
             ch.step(h, words)
         except Exception:  # noqa: BLE001

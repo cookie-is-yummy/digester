@@ -10212,6 +10212,10 @@ The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are gu
   and its rows carry `minutes` where the length is known. Under `MVP_SMART`: 6 searches a turn, effort medium.
 - **Titles in quotation marks.** The prompt asks for `"Title"[marker]`; the values check already accepted it.
 - **Sonnet's limits** are now 8 rounds and 40, 70 and 100 seconds. Still guesses.
+- **The wait says what is happening (mvp41).** Under `MVP_SMART` a step line names what is being searched for
+  ("Searching your items for “…”") and what came back ("Found 6 of your items to read"). The query is the model's
+  text, neutralised and clipped to 60 characters; this changes 36.4's rule that no argument is in a step line.
+  The answer itself is not streamed: code checks every number and name before any of it is shown.
 - **Why in the thread.** When the older bot wrote the newest reply, the chat view puts code's reason under it.
 
 ### 37.2 The personal context document

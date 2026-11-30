@@ -2402,11 +2402,30 @@ def call(turn, name, args, sent=False):
     code's reason, never an exception. `sent` (the model's own calls, loop.run_turn): the arguments are first held to
     the schema sent to the model (sent_problems); code's own calls (hand plans, tests) keep the models' defaults."""
     t = REGISTRY.get(name)
-    if t is not None and t.run is not None and getattr(turn, "on_step", None) is not None:
+    if t is not None and t.run is not None:
+        _step(turn, name, args)
+    env = _call(turn, t, name, args, sent)
+    if t is not None and t.run is not None:
+        _step(turn, name, args, env)
+    return env
+
+
+def _step(turn, name, args, env=None):
+    """mvp38, mvp41: tell the channel what is going on (before a tool runs, and again with its result)."""
+    fn = getattr(turn, "on_step", None)
+    if fn is None:
+        return
+    try:
         try:
-            turn.on_step(name)
-        except Exception:  # noqa: BLE001 - a step line is a convenience; it never fails a call
-            pass
+            fn(name, args if isinstance(args, dict) else None, env)
+        except TypeError:   # an older step function takes the tool's name only, before the tool runs
+            if env is None:
+                fn(name)
+    except Exception:  # noqa: BLE001 - a step line is a convenience; it never fails a call
+        pass
+
+
+def _call(turn, t, name, args, sent):
     if t is None:
         return R.error(f"no tool named {name!r}",
                        next=f"use one of {', '.join(n for n in sorted(REGISTRY) if REGISTRY[n].run)}")
