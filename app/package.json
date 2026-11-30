@@ -8,6 +8,7 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "5.2.10",
     "@fontsource-variable/inter": "5.2.5",
     "motion": "12.16.0",
     "react": "19.1.0",

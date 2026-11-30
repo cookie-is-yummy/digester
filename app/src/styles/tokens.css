@@ -5,6 +5,7 @@
  */
 :root {
   --sd-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sd-font-display: 'Figtree Variable', 'Inter Variable', system-ui, sans-serif; /* headings */
 
   --sd-bg: #fcfbf9;           /* rgb(252,251,249) */
   --sd-sidebar-bg: #fcfbf9;
@@ -81,13 +82,21 @@
   --sd-prompt-text-size: 15.3px;
   --sd-prompt-border-width: 1px;          /* 0.8pt */
   --sd-prompt-border: #e8e1de;
-  --sd-prompt-border-focus: color-mix(in srgb, #e8e1de 86%, var(--sd-ink)); /* a little darker while typing */
+  --sd-prompt-border-focus: color-mix(in srgb, #e8e1de 94%, var(--sd-ink)); /* just a little darker while typing */
   --sd-prompt-shadow-y: 2.84px;           /* 4.8 in Affinity, straight down (the design places the shadow at 0.47x) */
   --sd-prompt-shadow-blur: 5.1px;         /* 8.6 radius in Affinity, at the same 0.47x */
   --sd-prompt-shadow-alpha: 0.13;         /* #ae6649 at 13% */
   --sd-prompt-shadow-alpha-focus: 0.19;   /* a little stronger while typing */
   --sd-voice: rgb(51 36 29);              /* voice mode circle */
   --sd-voice-hover: rgb(74 56 47);
+
+  /* Ask screen heading (Figtree Medium), as drawn in ask.svg */
+  --sd-heading: rgb(51 36 29);
+  --sd-heading-size: 26.06px;
+  --sd-heading-line: 32px;
+  --sd-heading-tracking: 0.087px; /* the design is 2.7px wider across the line */
+  --sd-heading-top: 46.43px;    /* logo to heading line box */
+  --sd-heading-bottom: 40.35px; /* heading line box to the prompt box */
 
   /* Menus (project, model, permission mode) */
   --sd-menu-radius: 14px;

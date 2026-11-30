@@ -2,8 +2,10 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
+import '@fontsource-variable/figtree';
 import './styles/tokens.css';
 import './playground.css';
+import { AskHero } from './components/ask/AskHero';
 import { PromptBox } from './components/ask/PromptBox';
 import { PromptOptions } from './components/ask/PromptOptions';
 import {
@@ -212,6 +214,7 @@ function Playground() {
       </Sidebar>
       <main className="pg__main">
         <div className="pg__ask">
+          <AskHero heading="What you want, when you want it." />
           <PromptBox
             onSubmit={(text) => setLog(`Sent: “${text}”`)}
             onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}

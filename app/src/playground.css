@@ -19,12 +19,13 @@
   padding: 0 32px;
   background: var(--sd-bg);
 }
-/* The prompt box sits where the design has it: about 43% down the page. */
+/* The prompt box sits where the design has it, about 43% down the page; the
+   logo and heading (154px tall) sit above it. */
 .pg__ask {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 40vh;
+  padding-top: max(24px, calc(43vh - 154.27px));
 }
 .pg__log {
   margin: 28px 0 0;
