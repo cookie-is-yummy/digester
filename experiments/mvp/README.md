@@ -60,6 +60,13 @@ answer code cannot see is a history answer, stays today's bot. With the switch o
 - The measured configuration is fixed in `brainwire.py` (prompt `brain_v4d`, the values check with its default rules,
   strict off, Haiku 5.5, effort low, adaptive thinking, streamed, 3 rounds, 7 / 11 / 15 s). The `MVP_BRAIN_PROMPT`,
   `MVP_BRAIN_CHECK`, `MVP_BRAIN_STRICT` and other `MVP_BRAIN_*` settings of the eval do not change the wired turn.
+- The second slice (DESIGN 36; built and tested with a scripted model, **not measured live**): `MVP_BRAIN_NEXT=1`
+  beside the two switches above turns on search of their own items inside the chat core, cited sources under every
+  answer (a footer on the test page), their earlier messages on the model's screen, the personal context document
+  ("my notes", "forget note 2", "never mention X"), step lines, and the prompt `brain_v5`. Each part also has its
+  own switch (`brain/switches.py`). To compare it with the measured build on made-up data:
+  `python3 -m mvp.eval_next --out data/mvp/eval_next` from `experiments/` (about 34 short model turns; it needs the
+  OpenAI and Claude keys, and sends only made-up rows and messages); `--dry` runs it with no model.
 - Consent: a person the switch names is shown a consent text that names Anthropic, and agreeing stores the
   `+anthropic` version; "what leaves this computer" says their messages and the history rows read (titles, channel
   names, dates, counts) go to Anthropic, once their stored consent holds `+anthropic`. The chat core answers only such

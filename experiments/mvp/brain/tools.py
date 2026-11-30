@@ -1895,6 +1895,19 @@ def _day_order(turn, raw, rows, order):
     return rows
 
 
+OPEN_KINDS = ("watch", "view")
+OPENED_NOTE = ("`never_opened` true: their record holds no open of this item on any day (say \"you have not opened "
+               "it, as far as your history shows\"); `last_opened` is the last day they did. A row without these "
+               "fields is of a platform whose record holds no opens: say nothing about opening it.")
+
+
+FIT_NOTE = ("Here `fit` is read from words: `clear` holds every word of the query, `close` some, and a `weak` row "
+            "shares none (it was ranked near by meaning only). Judge a weak row by its title and matched line, and "
+            "leave it out when it is not about what they asked.")
+FOUND_NOTE = ("`found` counts the rows of this result only, never everything on the topic: write \"at least\" "
+              "before any of its numbers.")
+
+
 def _fit(score):
     if not isinstance(score, (int, float)):
         return "weak"
@@ -1933,6 +1946,7 @@ def run_search(turn, a: SearchArgs):
     got = turn.search(turn, a.query, a.how, start, end, a.limit) or {}
     kinds = set(Hm.HOW_KINDS[HOW[a.how]])
     rid = turn.next_rid()
+    opens_known = bool(getattr(turn.search, "opens", False))   # mvp38: only the wired engine asks for these fields
     rows, seen = [], set()
     for x in got.get("items") or []:
         iid = x.get("item_id") if isinstance(x, dict) else None
@@ -1952,6 +1966,14 @@ def run_search(turn, a: SearchArgs):
                      "channel": R.neutral(it.creator, R.NAME_MAX), "platform": it.platform,
                      "when": last.isoformat(), "how": event_of(evs, last, kinds),
                      "why_matched": R.neutral(why, R.TEXT_MAX) if why else None, "fit": fit})
+        if opens_known:
+            # mvp38: whether they ever opened it, where their record of that platform holds opens at all
+            # (only for an item put in a playlist: a post saved from a feed was seen when it was saved)
+            if rows[-1]["how"] == "saved" and any(k == "playlist" for _d, k in evs) and \
+                    any((it.platform, k) in turn.lib.rec.starts for k in OPEN_KINDS):
+                od = [d for d, k in turn.lib.rec.events.get(iid, []) if k in OPEN_KINDS]
+                rows[-1]["last_opened"] = max(od).isoformat() if od else None
+                rows[-1]["never_opened"] = not od
         _clipped(rows[-1], it)
         if len(rows) >= a.limit:
             break
@@ -1961,6 +1983,18 @@ def run_search(turn, a: SearchArgs):
             "hidden": {"sensitive": 0, "friends": _friends(turn, a.how, start, end), "rank_hidden_above": False},
             "notes": ["Ranked by meaning; `fit` says how close each one is. Not a count of everything on the topic.",
                       EVENT_NOTE]}
+    if opens_known and any("never_opened" in r for r in rows):
+        meta["notes"].append(OPENED_NOTE)
+    if opens_known and rows:
+        # mvp38: counts of the rows of this result, so an overview ("at least 4 on Instagram and 2 on YouTube") has a
+        # cell to cite; never a count of everything on the topic
+        plats = {}
+        for r in rows:
+            plats[r["platform"]] = plats.get(r["platform"], 0) + 1
+        sheet["found"] = {"items": len(rows), "by_platform": dict(sorted(plats.items())),
+                          "never_opened": sum(1 for r in rows if r.get("never_opened")),
+                          "by_fit": {f: sum(1 for r in rows if r["fit"] == f) for f in ("clear", "close", "weak")}}
+        meta["notes"] += [FOUND_NOTE, FIT_NOTE]
     _mark_same_titles(turn, rows, kinds, start, end, meta)
     return _finish(turn, "search", rid, None, sheet, meta, t0, w, got.get("cost_usd", 0.0), keep="items",
                    dates=_search_dates(turn, start, end))

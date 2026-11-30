@@ -415,6 +415,9 @@ def _ordered(uses, results):
     return [by[u["id"]] for u in uses if u["id"] in by]
 
 
+_MARKER = re.compile(r"\[((?:r\d+|ctx\d)(?:\.\w+(?:\[\d+\])?)*)\]")
+
+
 def _finish(rec, turn, vturn, verdicts, cm=None):
     """Which answer goes out, and its sentence counts."""
     cm = cm or V.FULL
@@ -456,7 +459,9 @@ def _finish(rec, turn, vturn, verdicts, cm=None):
         rec["carried_in"] = carried
     rec["answer"] = out
     # mvp38: what each sentence that goes out cites (the checked paths of the verdict sent), for code's sources
-    rec["cited"] = [{"where": o.where, "index": o.index, "sent": o.sent, "paths": [str(p) for p in (o.cells or {})]}
+    # (the markers a kept sentence wrote, rows named by title included, then the cells it took a value from)
+    rec["cited"] = [{"where": o.where, "index": o.index, "sent": o.sent,
+                     "paths": list(dict.fromkeys(_MARKER.findall(o.text or "") + [str(p) for p in (o.cells or {})]))}
                     for o in (sent_v.outcomes if sent_v is not None else []) if o.kept and o.sent]
     rec["lead_source"] = source
     rec["code_lead"] = code

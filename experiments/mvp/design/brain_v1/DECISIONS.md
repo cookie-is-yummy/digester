@@ -1352,3 +1352,25 @@ library, the search router file, the ledgers). Carried by hand from the last led
 $9.25 of Claude spent. The OpenAI key stored on the environment was refused (HTTP 401) until the founder replaced it. The live self-test
 cannot run there even with a key until a router file exists again (`demo/engine.py`: a library with both
 platforms needs `r7/router.npz`). Half B of the fresh eval set is still locked and has not been run.
+
+## The second slice toward the mockup's answer (30 Nov 2026): built behind switches, not measured
+
+The founder showed a mockup of the answer they want and the app direction (`docs/11-app-mvp.md`, another branch),
+then said: no calendar or email for now, "the same quality of answer as the mockup, as well as the proper
+citations", and agreed to the other steps. Read as: finish the chat core (search, the conversation, the carry),
+the context document, and steps and sources for a first screen. Outside web results and a reading-list source
+stay out (each needs its own design round).
+
+Built, each part behind a switch (`experiments/mvp/DESIGN.md` section 36): search through today's engine;
+citations as data from the checked sentences; the conversation and a carried answer on the screen; step lines;
+the personal context document under this file's own rules (a verbatim quote, no model prose stored); prompt
+`brain_v5`; an eval of two arms on made-up data.
+
+**Not measured.** No Claude key reached the build session. The tests script the model. The eval's live run is
+owed before any part is on for anyone; its bars are this file's (8 s median, 11 s at the 90th percentile) and
+the founder's rules for answers, read by a person. Half B stays locked and was not opened.
+
+**Two things for the founders.** The app-direction branch shares no history with this one and numbers its
+amendments A-001 to A-007, which this branch already uses for other entries. And its A-005 has the model write
+the context document; this build keeps only the person's own quoted words, as decided here on 25 Nov. If the
+founders want model-written lines, that is a change to this file's rule 2 and to the defence it protects.

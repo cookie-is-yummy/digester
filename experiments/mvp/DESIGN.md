@@ -10031,3 +10031,105 @@ the switch on used a Claude key that cannot work, so it shows only who was asked
 **Checks.** `tests/test_brain_r37_lean.py` (7 tests). The whole suite with every API key unset: 7,004 passed,
 2 skipped, 0 failed; the demo's 12 pass. The scan against the real library's names could not be run (35.10).
 
+
+## 36. The chat core's second slice (mvp38, 30 Nov 2026): built behind switches, not measured
+
+**Why.** The founder showed a mockup of the answer they want (a summary across sources with source chips, one pick
+with a reason from their own context, a footer with the sources and the time) and asked for that quality without
+the calendar and email parts. The app direction (`docs/11-app-mvp.md` on another branch) asks for the same chat.
+This slice builds the parts that answer needs inside the chat core. Each part has its own switch, default off;
+`MVP_BRAIN_NEXT=1` turns on every part not set by its own name (`brain/switches.py`). With every switch off the
+wired turn is the measured one: same prompt, same tool list, same screen.
+
+**What is not known.** No Claude key reaches the build session, so no model has run on any of this. The tests
+script the model's part. They prove the pipeline can carry an answer of the mockup's shape and refuses a wrong
+one. Whether Haiku writes such answers is what `eval_next.py` (36.7) measures, and it has not been run live.
+
+### 36.1 Search of their own items (`MVP_BRAIN_SEARCH`, `brain/searchback.py`)
+
+`Turn.search` is today's engine through `retrieve.ranked` (the same pool, cache and failure rules; no second
+engine, no new model call). A failed ranking is the tool's error result, never "nothing found". The engine gives
+no score, so `fit` is read from words: `clear` holds every content word of the query, `close` some, `weak` none
+(ranked near by meaning only; a note tells the model to judge such a row itself). This rule is a judgment and is
+not measured. With the switch on only `learned` still declines a turn.
+
+Rows from this backend also carry `never_opened` and `last_opened`, only for an item put in a playlist on a
+platform whose record holds opens (a post saved from a feed was seen when it was saved). The sheet gains `found`:
+counts of the rows of this result by platform, by fit and never opened, so an overview has a cell to cite; a note
+says to write "at least". The frozen eval's stand-in engine asks for none of these, so its results are unchanged.
+
+### 36.2 Citations as data (`MVP_BRAIN_SOURCES`, `brain/sources.py`)
+
+`loop._finish` records what each sentence that goes out cites (`rec["cited"]`: the markers it wrote and the cells
+it took a value from; only sentences the check kept). `sources.build` turns those into sources: an `item` (title,
+channel, platform, link, what they did and when) or a `count` (which tool, over what, the window in code's words),
+with the sentence-to-source map and a chip per platform. Nothing comes from the model's say-so. In the reply,
+every cited item goes out as a card with its link, after the model's own picks (5 at most). A channel with
+`send_meta` gets the sources as data; the test page draws them as a footer (chips, "N sources · finished Ns", the
+list). Per-sentence chips need a screen that draws the answer from data; the test page does not.
+
+### 36.3 The conversation on the screen (`MVP_BRAIN_THREAD`)
+
+The chat core's state keeps the last 4 exchanges: their own message and the ids of the items shown. The next
+screen holds them as `conversation`, marked as data: their words neutralised and clipped, and the title, channel
+and platform of each shown item they may still see in this turn (an item of a private topic the message does not
+name stays off). The model's own sentences are never replayed. An answer of today's bot that showed items within
+30 minutes is carried the same way, so with this part on rule 35.11 no longer leaves such a message to today's
+bot. The model cannot cite a shown item from the screen; it finds it again with a tool. Whether that is enough
+for "the second one" is for the eval.
+
+### 36.4 Step lines (`MVP_BRAIN_STEPS`)
+
+Before each request and each tool call code sends a fixed line ("Thinking", "Searching your items") to a channel
+with `step`. No argument, title or model text is in a step line. The test page shows the last one with its
+seconds in place of "typing".
+
+### 36.5 The personal context document (`MVP_BRAIN_NOTES`, `brain/notes.py`)
+
+It follows DECISIONS.md ("The personal context document") and is stricter than the app direction's A-005, which
+has the model write the document: here no model prose is stored.
+
+| Part | Who wrote it | Stored |
+|---|---|---|
+| `told` | the person, in a message; kept as a verbatim quote with a category | yes (`brainnotes:<handle>`) |
+| `never` | the person ("never mention X") | yes |
+| `profile` | the person, at setup | read from today's profile |
+| `guess` | code, from the history (areas and themes most opened lately) | no; rebuilt on each read |
+
+The model proposes a `told` line through the `remember` tool (sent only with this part on). Code keeps it only
+when the quote is in the message of that turn word for word, is two words or more, names nothing private and
+nothing on the never list; two a turn at most. A kept line is stored whoever answers the message. The document
+goes on the screen as `personal_context`, marked as data, every string neutralised. The person reads it with "my
+notes", and changes it with "forget note 2", "forget my notes", "never mention X", "you can mention X again":
+code answers these before the history read (site H0), with no model call. "Delete my data" clears it.
+
+### 36.6 The prompt (`MVP_BRAIN_PROMPT5`, `prompts/brain_v5.md`)
+
+`brain_v4d` with five changes: the screen's two new blocks and how a short reply reads against the last
+exchange; when to search (their saves, and any "what should I watch, make, cook" question); how to use what is
+known about them and when to call `remember`; the shape of a pick (an overview with the result's own counts and
+"at least", one pick with its reason, a never-opened save preferred, the picked items as cards, one offer); and
+"insight, not raw rows" after the lead. One wording rule came from the check: "you saved it" is refused as a
+claim of an action in the wired configuration, so the prompt says "it was saved on". `PROMPT_VERSION` stays
+`brain_v4d`; v5 is read only under its switch.
+
+### 36.7 The eval (`eval_next.py`, `evalset/next_convs.jsonl`, `eval/next_library.py`)
+
+Ten made-up conversations (17 messages) through the whole bot twice: the measured build ("base") and every new
+part on ("next"), on the brain's test library plus a cooking set across both platforms. Code's marks: who
+answered, a model-written lead, cited items and platforms, a kept line, words that must or must not appear, no
+"I can't" opener, every sentence cited, seconds and cost. Each arm also writes a transcript to mark by hand
+against the founder's rules for answers; that reading is the real measure. `--dry` plays both arms with no model
+(a stand-in that searches and names the first row). The search in this eval is the self-test's word matching, so
+it measures the model's use of the tools, not ranking.
+
+### 36.8 Left, known
+
+- Not measured live: everything above. Nothing is on by default.
+- `learned` has no backend; a turn that calls it is still declined.
+- Outside picks, a reading-list source, the calendar and email are not in this slice.
+- The `+anthropic` consent text says messages and history rows go to Anthropic. With the notes part on, lines the
+  person said earlier go too. They are their own messages, but the text does not say they are kept and sent again;
+  it needs a sentence before a tester has this part on.
+- The privacy scan against the real library's names could not be run (35.10); every name in the new files is
+  made up.

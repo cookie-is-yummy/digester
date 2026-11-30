@@ -63,10 +63,26 @@ def test_a_ranking_that_fails_is_an_error_result_never_nothing_found(brain):
 
 def test_the_fit_rule():
     from mvp.brain import searchback as SB
-    assert SB.fit_of("Pasta night ideas.", ["pasta", "night"], 40) == "clear"
-    assert SB.fit_of("Pasta night ideas.", ["pasta", "recipe"], 40) == "close"
-    assert SB.fit_of("Carbonara in ten minutes", ["pasta"], 2) == "close"
-    assert SB.fit_of("Carbonara in ten minutes", ["pasta"], SB.CLOSE_RANKS) == "weak"
+    assert SB.fit_of("Pasta night ideas.", ["pasta", "night"]) == "clear"
+    assert SB.fit_of("Pasta night ideas.", ["pasta", "recipe"]) == "close"
+    assert SB.fit_of("Carbonara in ten minutes", ["pasta"]) == "weak"
+
+
+def test_a_playlist_save_says_whether_it_was_ever_opened_and_the_result_counts_its_rows(brain):
+    r, _t = call(brain, "search", {"query": "watercolor portrait"}, message="x", search=backend(brain))
+    rows = items(r)
+    assert rows[0]["item_id"] == "rsave0" and rows[0]["never_opened"] is True and rows[0]["last_opened"] is None
+    assert all("never_opened" not in i for i in rows if i["platform"] == "instagram")   # a feed save was seen
+    found = r["sheet"]["found"]
+    assert found["items"] == len(rows) and sum(found["by_platform"].values()) == len(rows)
+    assert found["never_opened"] == sum(1 for i in rows if i.get("never_opened"))
+
+
+def test_the_eval_engines_results_keep_their_shape(brain):
+    """The frozen eval's stand-in engine asks for none of the new fields."""
+    from mvp.tests.fakes.fake_brain import FakeEngine
+    r, _t = call(brain, "search", {"query": "watercolor portrait"}, message="x", search=FakeEngine())
+    assert "found" not in r["sheet"] and all("never_opened" not in i for i in items(r))
 
 
 # ---------------------------------------------------------------- the wiring

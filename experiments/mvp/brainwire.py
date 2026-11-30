@@ -42,6 +42,11 @@ from .brain import verify as V
 # ---------------------------------------------------------------- the measured configuration, pinned
 PROMPT_VERSION = "brain_v4d"
 PROMPT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts", f"{PROMPT_VERSION}.md")
+PROMPT_NEXT = "brain_v5"            # mvp38: written for the second slice's parts; not measured (DESIGN 36.6)
+
+
+def prompt_version():
+    return PROMPT_NEXT if SW.on("prompt") else PROMPT_VERSION
 MODEL = "claude-haiku-5-5"
 EFFORT = "low"
 THINKING = "adaptive"
@@ -172,7 +177,9 @@ _QUOTED = re.compile(r"\"[^\"]{1,200}\"|“[^”]{1,200}”")
 
 
 def system_text():
-    with open(PROMPT_PATH, encoding="utf-8") as f:
+    v = prompt_version()
+    path = PROMPT_PATH if v == PROMPT_VERSION else os.path.join(os.path.dirname(PROMPT_PATH), f"{v}.md")
+    with open(path, encoding="utf-8") as f:
         return f.read()
 
 
@@ -186,7 +193,7 @@ def tool_list():
 
 def new_provider():
     """The provider with the measured settings, every one passed explicitly."""
-    return P.AnthropicProvider(model=MODEL, effort=EFFORT, max_tokens=MAX_TOKENS, prompt_version=PROMPT_VERSION,
+    return P.AnthropicProvider(model=MODEL, effort=EFFORT, max_tokens=MAX_TOKENS, prompt_version=prompt_version(),
                                purpose=PURPOSE, thinking=THINKING, strict=STRICT, loose=LOOSE, cache=True,
                                stream=STREAM)
 
@@ -840,10 +847,10 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
     if decision.get("intent") == "unsupported":
         bot.store.log_request(h, text or "", "unsupported")
     steps = {"brain": dict(shapes(rec), site=decision["site"], intent=decision["intent"], decision="sent",
-                           reason=None, prompt=PROMPT_VERSION)}
+                           reason=None, prompt=prompt_version())}
     run_id = bot.store.add_run(handle=h, kind="brain", at=now_iso(now), n_candidates=len(ids), n_picks=len(ids),
                                n_dropped=0, cost_usd=float(rec.get("cost_usd") or 0.0),
-                               status="picked" if ids else "none", prompt_version=PROMPT_VERSION,
+                               status="picked" if ids else "none", prompt_version=prompt_version(),
                                seconds=rec.get("seconds"), steps=steps)
     bot.note(intent="brain", run_id=run_id)
     view = bot.view(person["library"])

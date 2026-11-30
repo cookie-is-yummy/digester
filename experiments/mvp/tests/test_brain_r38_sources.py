@@ -86,3 +86,10 @@ def test_the_test_page_keeps_the_footer_and_clears_the_steps():
     assert [x["text"] for x in ch.steps["a"]] == ["Thinking", "Searching your items"]
     ch.send_meta("a", {"sources": [], "chips": []})
     assert "a" not in ch.steps and ch.threads["a"][-1]["meta"] == {"sources": [], "chips": []}
+
+
+def test_an_item_named_by_its_title_alone_is_a_source(nxt):
+    lead = "The nearest of your saves is Watercolor portrait lesson 1[r1.items[0]]."
+    _out, _c, d = send(nxt, SAVES_Q, [[tu("search", {"query": "watercolor ideas"})], [ga(lead)]], ASK)
+    src = d["rec"]["sources"]
+    assert [s["item_id"] for s in src["sources"]] == ["rsave0"] and src["sentences"][0]["refs"] == [1]

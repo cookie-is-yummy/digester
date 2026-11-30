@@ -6,15 +6,17 @@ on every part that is not set by its own name.
   thread    MVP_BRAIN_THREAD    their own last messages and the items last shown go on the screen the model reads
   notes     MVP_BRAIN_NOTES     the personal context document (notes.py)
   steps     MVP_BRAIN_STEPS     code's step lines, sent to a channel that can draw them
+  prompt    MVP_BRAIN_PROMPT5   the prompt written for the parts above (prompts/brain_v5.md), not yet measured
 """
 import os
 
-PARTS = ("search", "sources", "thread", "notes", "steps")
+PARTS = ("search", "sources", "thread", "notes", "steps", "prompt")
+ENV = {"prompt": "MVP_BRAIN_PROMPT5"}
 
 
 def on(part, environ=None):
     env = os.environ if environ is None else environ
-    own = env.get("MVP_BRAIN_" + part.upper())
+    own = env.get(ENV.get(part, "MVP_BRAIN_" + part.upper()))
     if own is not None:
         return own == "1"
     return env.get("MVP_BRAIN_NEXT", "0") == "1"
