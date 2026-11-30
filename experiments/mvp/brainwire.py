@@ -264,12 +264,15 @@ def drafter(bot, h, step=None):
 
     def say(text):
         try:
+            if say.closed:
+                return   # a stream left behind by a time-up must not write over the next turn
             if first[0] and step is not None:
                 first[0] = False
                 step("drafting")
             ch.draft(h, text)
         except Exception:  # noqa: BLE001
             pass
+    say.closed = False
     return say
 
 
@@ -817,7 +820,9 @@ def run(bot, person, text, now, st):
                           system=system_text(), tools=tool_list(web), check=CHECK)
     finally:
         llm._tl.person = before
-        P.set_draft(was)
+        mine = P.set_draft(was)
+        if mine is not None:
+            mine.closed = True
         ch = getattr(bot, "channel", None)
         if hasattr(ch, "draft"):
             try:

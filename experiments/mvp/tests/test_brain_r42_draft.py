@@ -14,6 +14,7 @@ from mvp.tests.test_brain_tools import brain, built, no_real_keys  # noqa: E402,
 from mvp.tests.test_slice2 import H  # noqa: E402
 from mvp.tests.test_brain_r36_wire import OCT, OCT_Q, TRUE_LEAD, ga, send, tu, wired  # noqa: E402,F401
 from mvp.tests.test_brain_r41_doc import smart  # noqa: E402,F401
+from mvp.tests.test_brain_r28_speed import cl  # noqa: E402,F401
 
 FORM = {"understood": "what they saved", "lead": 'You saved "Pasta "al dente" basics"[r1.items[0]] and '
         "12[r1.totals.items] more [=diff(r1.a, r1.b)].", "points": ["First one[r1.items[1]].", "Second, with é."],
@@ -150,3 +151,54 @@ def test_the_page_has_the_switch_and_marks_the_draft_as_unchecked():
         page = f.read()
     for part in ('id="draft"', "/api/draft", "Draft, not checked yet", "esc(s.draft)"):
         assert part in page, part
+
+
+def form_sse(form):
+    """A streamed answer whose one block is a give_answer call, its input in small pieces."""
+    from mvp.tests.test_brain_r28_speed import USAGE
+    text = json.dumps(form)
+    evs = [{"type": "message_start", "message": {"id": "msg_fake", "type": "message", "role": "assistant",
+            "model": "claude-haiku-5-5", "content": [], "stop_reason": None, "stop_sequence": None,
+            "usage": dict(USAGE, output_tokens=1)}},
+           {"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "toolu_1",
+                                                                         "name": "give_answer", "input": {}}}]
+    evs += [{"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta",
+                                                                  "partial_json": text[i:i + 9]}}
+            for i in range(0, len(text), 9)]
+    evs += [{"type": "content_block_stop", "index": 0},
+            {"type": "message_delta", "delta": {"stop_reason": "tool_use", "stop_sequence": None},
+             "usage": {"output_tokens": 42}}, {"type": "message_stop"}]
+
+    def gen():
+        for e in evs:
+            yield f"event: {e['type']}\ndata: {json.dumps(e)}\n\n".encode()
+    return gen
+
+
+def test_a_streamed_request_hands_the_draft_to_the_turns_thread_and_a_refusal_of_the_field_is_sent_again_without_it(
+        cl, monkeypatch):
+    from mvp.tests.test_brain_r28_speed import MSGS, SYSTEM, TOOLS, provider
+    P, prov, seen = provider(cl, monkeypatch, [{"sse": form_sse(FORM)}], stream=True)
+    monkeypatch.setattr(P, "DRAFT_EVERY_S", 0.0)
+    got = []
+    P.set_draft(got.append)
+    try:
+        r = prov.send(SYSTEM, TOOLS, MSGS, timeout=10)
+        assert r.tool_uses()[0]["input"] == FORM                # the form itself arrives whole, as before
+        assert got and got[-1] == P.draft_text(json.dumps(FORM)) and len(got) > 2
+        assert [t.get("eager_input_streaming") for t in seen[0]["body"]["tools"]] == [None, True]
+        # the API says no to the request: once more without the field, and never asked again by this provider
+        bad = {"status": 400, "json": {"type": "error", "error": {"type": "invalid_request_error", "message": "x"}}}
+        P, prov, seen = provider(cl, monkeypatch, [bad, {"sse": form_sse(FORM)}, {"sse": form_sse(FORM)}], stream=True)
+        got.clear()
+        r = prov.send(SYSTEM, TOOLS, MSGS, timeout=10)
+        assert r.tool_uses()[0]["input"] == FORM and got and prov.eager_ok is False
+        assert ["eager_input_streaming" in json.dumps(x["body"]) for x in seen] == [True, False]
+        prov.send(SYSTEM, TOOLS, MSGS, timeout=10)
+        assert "eager_input_streaming" not in json.dumps(seen[2]["body"])
+    finally:
+        P.set_draft(None)
+    # with no draft asked for, the request is the one of before
+    P, prov, seen = provider(cl, monkeypatch, [{"sse": form_sse(FORM)}], stream=True)
+    prov.send(SYSTEM, TOOLS, MSGS, timeout=10)
+    assert "eager_input_streaming" not in json.dumps(seen[0]["body"])
