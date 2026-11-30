@@ -69,8 +69,8 @@ answer code cannot see is a history answer, stays today's bot. With the switch o
   OpenAI and Claude keys, and sends only made-up rows and messages); `--dry` runs it with no model. `--max-usd`
   stops an arm on the chat core's Claude spend only; today's bot's OpenAI calls are outside it.
 - The chat view: with the web channel running, open `/chat` beside the test page at `/` (same thread, same bot). It
-  draws a chat core answer as paragraphs with their cited items as cards under each, embeds on click, and the steps
-  while a turn runs (DESIGN 36.10).
+  draws a chat core answer as serif paragraphs with source chips and cards under each, a Sources tab, a side panel
+  that opens a source on click, and the steps while a turn runs (DESIGN 36.10).
 - Consent: a person the switch names is shown a consent text that names Anthropic, and agreeing stores the
   `+anthropic` version; "what leaves this computer" says their messages and the history rows read (titles, channel
   names, dates, counts) go to Anthropic, once their stored consent holds `+anthropic`. The chat core answers only such

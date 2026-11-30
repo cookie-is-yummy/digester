@@ -917,7 +917,9 @@ def answer_blocks(rec):
         return out, [n for n in cnt if n not in out]
 
     def block(kind, text, r):
-        return {"kind": kind, "text": text, "refs": r[0], "counted": r[1]}
+        # `personal`: the paragraph reports their own words (said_backed checked the quote), for a channel's mark
+        return {"kind": kind, "text": text, "refs": r[0], "counted": r[1],
+                "personal": bool(SAID.search(str(text).replace("’", "'")))}
 
     blocks = []
     if ans.get("lead"):

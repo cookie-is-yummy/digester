@@ -40,6 +40,9 @@ def test_each_paragraph_carries_the_sources_it_names_and_the_ones_it_only_counts
     assert blocks[1]["refs"] == [1] and blocks[1]["counted"] == []          # named: a card under this paragraph
     assert blocks[0]["refs"] == [] and len(blocks[0]["counted"]) == n        # every row of the count, no card here
     assert "[r1" not in blocks[0]["text"] + blocks[1]["text"]
+    assert [b["personal"] for b in blocks] == [False, False]
+    said = bw.answer_blocks({"answer": {"lead": "You said you are \"new to this\".", "points": []}, "sources": {}})
+    assert said[0]["personal"] is True
     assert got[0]["sources"][0]["via"] is None and isinstance(got[0]["covers"], int)
     assert bw.answer_blocks({"answer": {"lead": "", "points": []}, "sources": {}}) == []
 

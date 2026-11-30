@@ -10156,19 +10156,26 @@ video id.
 A second drawing of the same thread, bot and API as the test page at `/`; the test page is unchanged. It is a test
 surface in `experiments/`, not the product's front end (which stays deferred).
 
-- **A paragraph, then its cards.** The footer of a chat core answer now carries `blocks` (the lead and each point as
-  sent, with the sources the paragraph names in `refs` and the rows it only counts in `counted`) and `covers` (how
-  many messages before it belong to the answer). The page draws each paragraph, a numbered mark for each source it
-  names, and those items as cards right under it. Rows a sentence only counts are one "N items" mark that opens the
-  list of all sources. When a paragraph is not a line of the text that was sent, the page draws the text as sent.
-- **Embeds.** A YouTube card plays in place on click (the privacy-enhanced player); an Instagram card loads
-  Instagram's own embed on click. The video id and the permalink are read by the channel from the item's own link,
-  only for those two sites. The viewer's browser loads the media; the bot's server fetches none.
-- **Progress.** While a turn runs the page lists each step with a tick, the step in hand with a spinner and its
-  seconds (polled every half second). After the answer, a "Done · in Ns · N sources" line holds the steps.
+- **A paragraph, then its sources.** The footer of a chat core answer carries `blocks` (the lead and each point as
+  sent, the sources the paragraph names in `refs`, the rows it only counts in `counted`, and `personal` when it
+  reports the person's own words) and `covers` (how many messages before it belong to the answer). The page draws
+  each paragraph, then a small chip per platform ("youtube +1") and a "personal context" chip, then the named items
+  as cards. A chip opens the source in the panel, or the Sources tab when it stands for several.
+  When a paragraph is not a line of the text that was sent, the page draws the text as sent.
+- **Cards and the panel.** A card holds the title on the left and the media on the right. A YouTube card plays in
+  place on click (the privacy-enhanced player). The expand button, or an Instagram card, opens the source in a panel
+  on the right with its link on top. The video id and the permalink are read by the channel from the item's own link,
+  only for those two sites. The viewer's browser loads the media, on a click; the bot's server fetches none.
+- **Tabs.** "Answer" is the thread. "Sources" lists every source of each answer under its question.
+- **Progress.** While a turn runs the page lists each step as a line with its seconds (polled every half second).
+  After the answer, a "Finished Ns" line holds the steps.
   The answer itself appears whole: every sentence is checked before any is sent, so the words cannot stream.
-- **Type.** A system sans-serif (Inter when the machine has it). No font, script or style is fetched to draw the page.
+- **Look.** It follows the founder's mockups of 30 Nov: a warm paper palette, serif answers, mono chips, a large
+  round composer. The mockup's serif is a commercial face, so the page names it first and falls back to a system
+  serif. No font, script or style is fetched to draw the page.
+- **Left out.** Mockup controls with nothing behind them yet: back, attach, voice, project and model pickers.
+  The person selector sits where the project picker is.
 - An answer of today's bot is drawn as plain paragraphs with its cards after it, in the same style.
 
-Driven once in a browser at 1000 px (light) and 390 px (dark) with a scripted model and a made-up library: no page
+Driven once in a browser at 1045 px (light) and 390 px (dark) with a scripted model and a made-up library: no page
 error, no sideways scroll.
