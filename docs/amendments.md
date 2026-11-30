@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-024 · Know what each YouTube video contains: its description and tags from the official API, then one AI text pass
 - **Date:** 2026-11-30
 - **Requested by:** the founder, on 30 Nov 2026, after an ask for "others like this channel" returned only title matches. Written by the coding agent.
-- **Status:** Step 1 **Accepted** on 30 Nov 2026 by the requesting founder, who reported the co-founder's yes ("cofounder verified"); built as a prototype on `experiments/search-loop` (`experiments/mvp/videoinfo.py`, DESIGN 37.3c). Step 2 stays Proposed and unbuilt: the founder wants it later, and as a step of the first import. Both steps need **both founders** (third-party text stored, a recipient of video ids, a derived data set).
+- **Status:** Step 1 **Accepted** on 30 Nov 2026 by the requesting founder, who reported the co-founder's yes ("cofounder verified"); built as a prototype on `experiments/search-loop` (`experiments/mvp/videoinfo.py`, DESIGN 37.3c). Step 2 stays **Proposed**: the founder asked for it on 30 Nov ("lets move onto step 2"), and it is built as a prototype on the same branch (`experiments/mvp/videotext.py`, DESIGN 37.3e) but has not run on any real library. It is also to become a step of the first import. Both steps need **both founders** (third-party text stored, a recipient of video ids, a derived data set).
 - **Conflicts with:**
   - `AGENTS.md` rule 8: "Transcripts and audio/video are never stored." The request names transcripts.
   - `AGENTS.md` rule 7 and the standing rule against reading YouTube pages or transcript endpoints. To the agent's knowledge the official captions download needs the video owner's permission, so it cannot serve other people's videos. Not checked against the current API reference.
@@ -94,8 +94,22 @@ Not measured. Step 2 is what A-003 proposes for Instagram items, whose captions 
 | Money | Step 1 costs no money, only quota. Step 2 costs a model call per video. The engine prints an estimate first. About $2.9 is left under the OpenAI and Gemini cap, so step 2 needs a higher cap. |
 | It still does not see the video | A description can be empty or promotional. Visual quality stays a guess from text until A-002 is decided. |
 
+**Step 2 as built (30 Nov, prototype)**
+
+| Question | Answer |
+| --- | --- |
+| What does it read? | The title, the channel's name and step 1's row. No video, audio, transcript or page. |
+| What does it write? | Per video: a summary, a form, a depth, a style, up to six topics. Then one vector per reading. |
+| Which models? | `gemini-3.1-flash-lite` for the reading; `text-embedding-3-large` at 1,024 dimensions for the vector, the space of the library's main item vectors. |
+| What is sent, and to whom? | The video's public text to Google (Gemini). The reading to OpenAI. No video id, no person, no watch date. |
+| How long is it kept? | As long as the API data it was read from: 30 days. Then the row and its vector are deleted. |
+| What does it cost? | About $0.27 per 1,000 videos by the price table, estimated before any call. Not measured. |
+| Who decides the rest? | Both founders: whether a reading may outlive the API data (the open derived-data check), and the contract fields. |
+
+Keeping a reading only 30 days means paying for the pass again each month. That is the cautious default, not a recommendation. If the derived-data check allows it, the founders can let readings stay.
+
 **Agent's assessment**
-Agree with step 1 now and step 2 after the derived-data check. Disagree with transcripts until A-002 and A-017 are decided: the agent knows no official route that gives them for other people's videos.
+Agree with step 1 now and step 2 after the derived-data check. The step 2 prototype must not run on a real library before that check, and before an eval on a made-up set shows it helps. Disagree with transcripts until A-002 and A-017 are decided: the agent knows no official route that gives them for other people's videos.
 
 **Affected**
 Docs: `docs/03-data-contract.md`, `docs/04-intake.md`, `docs/05-processor.md`, `docs/07-privacy-and-safety.md` · Code: `experiments/demo/engine.py`, `experiments/mvp/lengths.py` · Contract change: yes · Needs both founders: yes

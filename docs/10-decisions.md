@@ -4,6 +4,7 @@ Newest first. Don't reopen a decision without new evidence. To change one, propo
 
 | Date (2026) | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 30 Nov | A prototype reads each YouTube video's stored text with one AI call and keeps a short reading and a vector, deleted with the API data after 30 days ([A-024](amendments.md) step 2) | A title does not say what kind of video it is; search and channel comparison need that | Proposed; both founders; not run on real data |
 | 30 Nov | Each YouTube video's description, tags, topics and public counts come from the official `videos.list`, kept 30 days; nothing derived from them is stored ([A-024](amendments.md) step 1) | A title does not say what a video contains or how it was received | Agreed (the co-founder's yes was reported by the requesting founder); prototype only |
 | 28 Oct | Vision boards (Pinterest of all media) and semantic search come later in the frontend; the backend embeds every item and exposes `similar` / `suggest_for_board` so boards need no backend redesign | Boards are a core part of the vision; groundwork is cheap now and expensive later | Agreed |
 | 28 Oct | Backend first; frontend deferred | Prove the processor and the data flow before designing screens | Agreed |

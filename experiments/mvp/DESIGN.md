@@ -10420,6 +10420,49 @@ unchanged. When the cap answers, the page's note names the limit and the variabl
 - No eval: a prompt changed (v9), so a before and after run is owed on the founder's Mac.
 - Pages are not checked for quality or safety beyond the search provider's own filtering.
 
+### 37.3e An AI reading of each video, and a second vector set (mvp46, A-024 step 2, Proposed)
+
+Asked by the founder on 30 Nov: "after that lets move onto step 2." Built as a prototype. It has not run on a real
+library, and no model or embedding call was made while building it.
+
+**The job** (`mvp/videotext.py`, version `videotext-v1`, prompt `vt-v1`).
+
+| Part | What it does |
+| --- | --- |
+| Input | For each YouTube video with a fresh step 1 row: title, channel name, length, topic names, tags, the description's start. Links and handles are removed first. |
+| Reading | One `gemini-3.1-flash-lite` call returns JSON held to a schema: `summary`, `form` (14 kinds), `depth` (5 levels), `style`, `topics`, `basis`. Code clips and cleans it; a reply that is no reading is recorded as failed and never used. |
+| Vectors | Each reading (with its title) is embedded with `text-embedding-3-large` at 1,024 dimensions, the main item space. `meta.json` names the model. Only new or changed readings are embedded again. |
+| Life | A reading carries the `refresh_by` of the step 1 row it came from. Past that day it is not loaded, and the next run deletes it and its vector. |
+| Cost | `plan` prints an estimate with no call. A run stops before `--cap` (default $1.00), and at the ledger's own budget stop. |
+| Measures | Each run logs items, items per second, wall time and cost to `runs.jsonl`. Every call is in the ledger. |
+
+```bash
+python3 -m mvp.videotext <library> --dry-run
+```
+
+```bash
+python3 -m mvp.videotext <library> --cap 1.00
+```
+
+**Where the readings are used** (only under `MVP_SMART`, only when the files exist).
+
+| Place | Change |
+| --- | --- |
+| Search (`brain/searchback.py`) | While the engine searches, the query is embedded once in the same space (kept in memory). The 20 readings nearest to it, from cosine 0.30 up, are woven into the engine's order with the word matches of step 1: one after every two of the engine's. A reading from cosine 0.40 up reads fit "close". A late or failed embedding (3 s) changes nothing. |
+| Rows (`tools.info_cells`) | `gist`, `form`, `depth` and `style` beside step 1's cells. The note says they are an AI's reading of the video's text. |
+| Channels (`similar_channels`) | The readings' words count in the comparison, and each channel shows `usual_form`. |
+| Prompt | `brain_v9.md`, "What a video says about itself": how to use the cells, and to word them as what a video appears to be. |
+
+The engine's own ranking is unchanged. The weave of step 1 is kept and gains a second source.
+
+**Not measured, and owed.**
+- The thresholds (0.30, 0.40, 20 readings) are first guesses.
+- An eval before and after is owed (docs/08): queries that only a description answers, on a made-up library, then on
+  the founder's own with their yes.
+- The reading can be wrong. It never saw the video, and it may lean on what the model believes about a channel.
+- Each search now makes one small embedding call (about a millionth of a dollar) and waits up to 3 s for it.
+- A-024 names the open checks: the derived-data clause, the 30-day life and the contract fields.
+
 ### 37.4 Instagram: what the official API offers (read 30 Nov 2026)
 
 | Route | What it gives | What it needs |
