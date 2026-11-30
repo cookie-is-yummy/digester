@@ -14,7 +14,8 @@ npm run build      # type-check + production build into dist/
 
 ```
 src/
-├─ styles/tokens.css            colours, sizes, font (one place to change the look)
+├─ styles/tokens.css            colours, sizes, font, and the interface's scale (one place to change the look)
+├─ styles/scale.ts              rem() and scaled(): design px set from code, at the same scale
 ├─ components/ask/              the ask (home) screen
 │  ├─ AskHero.tsx               logo and heading (Figtree Medium) above the prompt box
 │  ├─ PromptBox.tsx             white box with border and shadow; darker while typing; voice mode turns into send once there is text
@@ -50,7 +51,7 @@ src/
 │  ├─ BrowserToggle.tsx         the button at the top bar's right that opens and closes it
 │  ├─ useInAppBrowser.ts        its state: open, the page, history; turns what's typed into a URL
 │  ├─ links.tsx                 LinkOpenerProvider and useInAppLink: links in answers open in the panel, not a new tab
-│  └─ glyphs.tsx                back, forward, reload, right-panel icons
+│  └─ glyphs.tsx                back, forward, reload icons
 ├─ chat/                        talking to whatever answers (no UI)
 │  ├─ protocol.ts               ChatRequest out, a stream of ResponseEvents back; builds the response from events
 │  ├─ transports.ts             HTTP backend (SSE or newline-delimited JSON) and a local mock
@@ -66,7 +67,8 @@ src/
 ├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items, flyout submenus
 ├─ components/tooltip/          small tooltip above or below a button, HintButton (a button with one), and the shared open/close timing
 ├─ components/icons/            animated icons, one per file
-│  └─ IconFrame.tsx             shared <svg> shell and helpers
+│  ├─ IconFrame.tsx             shared <svg> shell and helpers
+│  └─ PanelGlyph.tsx            the sidebar toggle from the design; mirrored, the browser panel's toggle
 └─ components/sidebar/
    ├─ Sidebar.tsx               the frame: fixed top bar, scrolling middle, fixed account bar; hairlines appear on scroll
    ├─ SidebarTopBar.tsx         hide sidebar, back, forward (icons from the design file)
@@ -135,6 +137,8 @@ This format is a draft: the backend's chat endpoint isn't in `docs/03-data-contr
 - **Selection:** the sidebar owns which item is active (one at a time, across nav items and chats) and passes `active` to each row.
 - **Shortcuts:** `SidebarButton` only shows the hint (`shortcut={[modKey(), 'N']}`); the app registers the keys. Browsers reserve ⌘N/Ctrl+N, so it only works in the desktop shell.
 - **Scale:** sizes follow `home.svg`, a 1280 × 721 screen: sidebar sizes are `Sidebar.svg` units × 0.5 (so its labels are 11px); ask screen sizes are `ask.svg` units × 1.0557. The prompt box's shadow in `ask.svg` is placed at 0.47×, so the Affinity shadow values are scaled to match what the design shows.
+- **UI scale:** CSS is written in those design px. At build time (`vite.config.ts`) every length of more than 1px becomes rem, and the root font size is `16px × --sd-ui-scale` (1.2 in `tokens.css`), so that one number sizes the whole interface. Hairlines and 1px borders stay as they are; write `Px` for a length that must not scale. Sizes set from code use `rem()` (SVG sizes, inline styles) or `scaled()` (positions worked out in px).
+- **Column width:** the prompt box and the conversation are as wide as the window allows, less `--sd-home-gutter` at each side, up to `--sd-prompt-width`.
 - **Scrollbars and selection:** anything that scrolls takes the `sd-scroll` class (thin, light-brown thumb, from `tokens.css`); text selection is the same light brown everywhere (`--sd-selection`).
 - **Fonts:** the design sets responses in FS Brabo, a paid font. Petrona stands in: at 14.49px its letters are the same widths as FS Brabo's at 14.41px (checked against the glyph positions in chat1.svg), so lines break in the same places. Citations are PT Mono. To use FS Brabo later, change `--sd-font-response` and `--sd-response-size`.
 - Colours and sizes come from `tokens.css` (taken from the design files, at the scales above); components don't hard-code them.

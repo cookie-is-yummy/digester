@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { rem } from '../../styles/scale';
 
 /**
  * Shared shell for the animated sidebar icons.
@@ -44,8 +45,8 @@ export function IconFrame({
 }: AnimatedIconProps & { viewBox: string; children: ReactNode }) {
   return (
     <svg
-      width={size}
-      height={size}
+      width={rem(size)}
+      height={rem(size)}
       viewBox={viewBox}
       fill="none"
       stroke="currentColor"

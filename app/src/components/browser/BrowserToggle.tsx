@@ -1,5 +1,5 @@
 import { HintButton } from '../tooltip/HintButton';
-import { PanelRightGlyph } from './glyphs';
+import { PanelGlyph } from '../icons/PanelGlyph';
 import './BrowserToggle.css';
 
 export type BrowserToggleProps = {
@@ -10,8 +10,9 @@ export type BrowserToggleProps = {
 };
 
 /**
- * The top bar's right-hand button (chat2.svg): 23.92px, tinted while the
- * browser panel is open, the soft hover tint otherwise.
+ * The top bar's right-hand button: the sidebar toggle's mirror image, the
+ * same size and as far from the right edge as that is from the left. Tinted
+ * while the browser panel is open.
  */
 export function BrowserToggle({ open, onToggle, controls }: BrowserToggleProps) {
   return (
@@ -23,7 +24,7 @@ export function BrowserToggle({ open, onToggle, controls }: BrowserToggleProps) 
       aria-controls={controls}
       onClick={onToggle}
     >
-      <PanelRightGlyph />
+      <PanelGlyph side="right" />
     </HintButton>
   );
 }

@@ -23,9 +23,6 @@ export type HomeScreenProps = {
   asideOpen?: boolean;
 };
 
-/** The right panel's width, as in chat2.svg. */
-export const ASIDE_WIDTH = 334.4;
-
 /** The prompt box's glide from the middle of the screen to the bottom. */
 export const HOME_MOVE = { duration: 0.55, ease: [0.32, 0.72, 0, 1] as const };
 
@@ -37,9 +34,9 @@ export const HOME_MOVE = { duration: 0.55, ease: [0.32, 0.72, 0, 1] as const };
  * under the top bar; the conversation and prompt box move over to make room.
  */
 export function HomeScreen({ mode, hero, composer, below, top, thread, aside, asideOpen = false }: HomeScreenProps) {
-  const inset = mode === 'chat' && aside && asideOpen ? ASIDE_WIDTH : 0;
+  const out = mode === 'chat' && aside && asideOpen;
   return (
-    <div className="sd-home-frame" style={{ '--sd-aside-inset': `${inset}px` } as CSSProperties}>
+    <div className="sd-home-frame" style={{ '--sd-aside-inset': out ? 'var(--sd-aside-width)' : '0px' } as CSSProperties}>
       <AnimatePresence mode="popLayout" initial={false}>
         {mode === 'chat' && top && (
           <motion.div

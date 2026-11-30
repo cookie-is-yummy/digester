@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTooltipOpen } from './useTooltipOpen';
 import './Tooltip.css';
+import { rem, scaled } from '../../styles/scale';
 
 /** Closest a tooltip comes to the window's edge. */
 const EDGE = 8;
@@ -38,7 +39,8 @@ export function Tooltip({ anchorRef, engaged, label, placement = 'above' }: Tool
     const tip = tipRef.current;
     if (!open || !pos || !tip) return;
     const half = tip.offsetWidth / 2;
-    const left = Math.min(Math.max(pos.left, half + EDGE), window.innerWidth - half - EDGE);
+    const edge = scaled(EDGE);
+    const left = Math.min(Math.max(pos.left, half + edge), window.innerWidth - half - edge);
     if (Math.abs(left - pos.left) > 0.5) setPos({ ...pos, left });
   }, [open, pos]);
 
@@ -50,8 +52,8 @@ export function Tooltip({ anchorRef, engaged, label, placement = 'above' }: Tool
           className="sd-hint"
           role="tooltip"
           style={{ left: pos.left, top: pos.top }}
-          initial={{ opacity: 0, x: '-50%', y: placement === 'below' ? '3.38px' : 'calc(-100% - 3.38px)' }}
-          animate={{ opacity: 1, x: '-50%', y: placement === 'below' ? '6.76px' : 'calc(-100% - 6.76px)' }}
+          initial={{ opacity: 0, x: '-50%', y: placement === 'below' ? rem(3.38) : `calc(-100% - ${rem(3.38)})` }}
+          animate={{ opacity: 1, x: '-50%', y: placement === 'below' ? rem(6.76) : `calc(-100% - ${rem(6.76)})` }}
           exit={{ opacity: 0, transition: { duration: 0.1 } }}
           transition={{ duration: 0.14, ease: 'easeOut' }}
         >

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { rem } from '../../styles/scale';
 
 export type LogoProps = {
   /** Width in px; the height follows (the logo is 36.43 x 29.97px as drawn). */
@@ -29,8 +30,8 @@ export function Logo({ width = 36.43, className, title }: LogoProps) {
   );
   return (
     <svg
-      width={width}
-      height={width * RATIO}
+      width={rem(width)}
+      height={rem(width * RATIO)}
       viewBox={VIEWBOX}
       className={className}
       role={title ? 'img' : undefined}

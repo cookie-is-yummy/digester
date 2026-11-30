@@ -13,11 +13,11 @@
   padding: 0 calc(27.03px + var(--sd-aside-inset, 0px)) 0 27.03px;
   transition: padding-right var(--sd-aside-move, 0.45s ease);
 }
-/* The panel's button: 23.92px, 11.32px from the right edge, centred 25px down. */
+/* The panel's button mirrors the sidebar toggle: as far in from the right edge, at the same height. */
 .sd-chat-top__end {
   position: absolute;
-  top: 13.04px;
-  right: 11.32px;
+  top: calc(var(--sd-top-bar-icon-y) - var(--sd-top-bar-button) / 2);
+  right: calc(var(--sd-top-bar-icon-x) - var(--sd-top-bar-button) / 2);
   display: flex;
 }
 .sd-chat-top::after {

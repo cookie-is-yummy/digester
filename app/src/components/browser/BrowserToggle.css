@@ -1,21 +1,21 @@
 .sd-browser-toggle {
   display: grid;
   place-items: center;
-  width: 23.92px;
-  height: 23.92px;
+  width: var(--sd-top-bar-button);
+  height: var(--sd-top-bar-button);
   padding: 0;
   border: 0;
-  border-radius: 5.98px;
+  border-radius: 5.87px;
   background: none;
-  color: var(--sd-ink);
+  color: var(--sd-icon);
   cursor: pointer;
-  transition: background-color var(--sd-fade);
+  transition: background-color var(--sd-fade), color var(--sd-fade);
 }
 .sd-browser-toggle[data-engaged] {
-  background: var(--sd-hover);
+  background-color: var(--sd-control);
 }
 .sd-browser-toggle[aria-pressed='true'] {
-  background: var(--sd-active);
+  background-color: var(--sd-active);
 }
 .sd-browser-toggle:focus-visible {
   outline: none;

@@ -6,6 +6,7 @@ import { ResponseText } from './ResponseText';
 import { SentPrompt } from './SentPrompt';
 import type { CitationSource, ResponseFeedback } from './types';
 import './ChatThread.css';
+import { rem } from '../../styles/scale';
 
 export type ChatThreadProps = {
   turns: ChatTurn[];
@@ -25,7 +26,7 @@ const EASE = [0.32, 0.72, 0, 1] as const;
 /** Down arrow from chat1.svg (arrow-down-outline: 512 grid, 48 stroke, drawn 12.39px). */
 function ArrowDownGlyph() {
   return (
-    <svg width="12.39" height="12.39" viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={48} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={rem(12.39)} height={rem(12.39)} viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={48} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M112,268L256,412L400,268" />
       <path d="M256,392L256,100" />
     </svg>

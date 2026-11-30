@@ -6,6 +6,7 @@ import { ArrowUpRightGlyph, CloseGlyph } from './glyphs';
 import { SiteLogo } from './SiteLogo';
 import type { MediaPreview } from './types';
 import './MediaPopout.css';
+import { scaled } from '../../styles/scale';
 
 export type MediaPopoutProps = {
   open: boolean;
@@ -61,7 +62,7 @@ export function MediaPopout({ open, onClose, layoutId, embed, media, picture, lo
           }}
         >
           <div className="sd-popout__body" style={{ '--sd-popout-aspect': embed.aspect } as CSSProperties}>
-            <motion.div layoutId={layoutId} className="sd-popout__frame" style={{ borderRadius: 14 }} transition={GROW}>
+            <motion.div layoutId={layoutId} className="sd-popout__frame" style={{ borderRadius: scaled(14) }} transition={GROW}>
               {picture && <img className="sd-popout__poster" src={picture} alt="" />}
               <iframe
                 className={`sd-popout__player${loaded ? ' sd-popout__player--loaded' : ''}`}

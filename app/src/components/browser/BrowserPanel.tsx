@@ -71,7 +71,7 @@ export function BrowserPanel({ browser, id }: BrowserPanelProps) {
         <form className="sd-browser__address" data-invalid={invalid || undefined} onSubmit={submit}>
           {url && !editing && (
             <span className="sd-browser__favicon" aria-hidden="true">
-              <SiteLogo src={site?.icon ?? ''} fallbackSize={10.69} />
+              <SiteLogo src={site?.icon ?? ''} fallbackSize={12} />
             </span>
           )}
           <input
@@ -102,7 +102,7 @@ export function BrowserPanel({ browser, id }: BrowserPanelProps) {
 
         {url && (
           <a className="sd-browser__button sd-browser__out" href={url} target="_blank" rel="noopener noreferrer" aria-label="Open in a new tab" title="Open in a new tab">
-            <ArrowUpRightGlyph size={10} />
+            <ArrowUpRightGlyph size={11.5} />
           </a>
         )}
         <span className="sd-browser__progress" data-loading={loading || undefined} aria-hidden="true" />

@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { Popover, type PopoverCloseReason, type PopoverProps } from './Popover';
 import { CheckGlyph, ChevronRightGlyph } from './glyphs';
 import './Menu.css';
+import { rem } from '../../styles/scale';
 
 type MenuContextValue = {
   /** An item was chosen: close this menu and every menu it opened from. */
@@ -24,7 +25,7 @@ function useMenu(): MenuContextValue {
 }
 
 export type MenuProps = Omit<PopoverProps, 'onKeyDown'> & {
-  /** Fixed width in px; otherwise it fits its content. */
+  /** Fixed width in design px; otherwise it fits its content. */
   width?: number;
 };
 
@@ -73,7 +74,7 @@ export function Menu({ open, onClose, anchorRef, className, width, role = 'menu'
       onKeyDown={onKeyDown}
     >
       <MenuContext.Provider value={ctx}>
-        <div className="sd-menu__body" style={width ? { width } : undefined}>
+        <div className="sd-menu__body" style={width ? { width: rem(width) } : undefined}>
           {children}
         </div>
       </MenuContext.Provider>

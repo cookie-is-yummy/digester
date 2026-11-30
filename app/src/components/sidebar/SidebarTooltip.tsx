@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTooltipOpen } from '../tooltip/useTooltipOpen';
 import './SidebarTooltip.css';
+import { scaled } from '../../styles/scale';
 
 export type SidebarTooltipProps = {
   /** The row the tooltip belongs to. */
@@ -27,7 +28,7 @@ export function SidebarTooltip({ anchorRef, engaged, title, subtitle }: SidebarT
     if (!open || !anchorRef.current) return;
     const row = anchorRef.current.getBoundingClientRect();
     const edge = anchorRef.current.closest('[data-sd-sidebar]')?.getBoundingClientRect().right ?? row.right;
-    setPos({ left: edge + 5.87, top: row.top + row.height / 2 });
+    setPos({ left: edge + scaled(5.87), top: row.top + row.height / 2 });
   }, [open, anchorRef]);
 
   return createPortal(
@@ -37,7 +38,7 @@ export function SidebarTooltip({ anchorRef, engaged, title, subtitle }: SidebarT
           className="sd-tooltip"
           role="tooltip"
           style={{ left: pos.left, top: pos.top }}
-          initial={{ opacity: 0, x: -4, y: '-50%' }}
+          initial={{ opacity: 0, x: -scaled(4), y: '-50%' }}
           animate={{ opacity: 1, x: 0, y: '-50%' }}
           exit={{ opacity: 0, transition: { duration: 0.1 } }}
           transition={{ duration: 0.14, ease: 'easeOut' }}

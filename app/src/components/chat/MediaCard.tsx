@@ -8,6 +8,7 @@ import { SiteLogo } from './SiteLogo';
 import { siteFor } from './sites';
 import type { MediaPreview } from './types';
 import './MediaCard.css';
+import { scaled } from '../../styles/scale';
 
 export type MediaCardProps = {
   media: MediaPreview;
@@ -100,7 +101,7 @@ export function MediaCard({ media }: MediaCardProps) {
         {/* A portrait thumbnail sits on a blurred copy of itself. */}
         {portrait && picture && <img className="sd-media__backdrop" src={picture} alt="" aria-hidden="true" />}
         {!open && (
-          <motion.div layoutId={layoutId} className="sd-media__frame" style={{ borderRadius: portrait ? 8 : 0 }}>
+          <motion.div layoutId={layoutId} className="sd-media__frame" style={{ borderRadius: portrait ? scaled(8) : 0 }}>
             <MediaPicture src={picture} logo={logo} className="sd-media__image" />
           </motion.div>
         )}

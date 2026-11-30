@@ -4,9 +4,10 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
+import { scaled } from '../../styles/scale';
 
 /** Closest a popover comes to the window's edge. */
-const EDGE = 8;
+const MARGIN = 8; // design px between a popover and the window's edge
 
 export type PopoverPlacement = 'bottom-start' | 'bottom-end' | 'right-start';
 export type PopoverCloseReason = 'outside' | 'escape' | 'tab' | 'select';
@@ -36,19 +37,20 @@ type Pos = { left: number; top: number };
 function place(a: DOMRect, w: number, h: number, placement: PopoverPlacement, offset: number, alignOffset: number): Pos {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
+  const edge = scaled(MARGIN);
   let left: number;
   let top: number;
   if (placement === 'right-start') {
     left = a.right + offset;
-    if (left + w > vw - EDGE) left = a.left - offset - w; // no room on the right: open to the left
+    if (left + w > vw - edge) left = a.left - offset - w; // no room on the right: open to the left
     top = a.top - alignOffset;
   } else {
     left = placement === 'bottom-start' ? a.left : a.right - w;
     top = a.bottom + offset;
-    if (top + h > vh - EDGE && a.top - offset - h >= EDGE) top = a.top - offset - h; // no room below: open above
+    if (top + h > vh - edge && a.top - offset - h >= edge) top = a.top - offset - h; // no room below: open above
   }
-  left = Math.min(Math.max(left, EDGE), vw - w - EDGE);
-  top = Math.min(Math.max(top, EDGE), vh - h - EDGE);
+  left = Math.min(Math.max(left, edge), vw - w - edge);
+  top = Math.min(Math.max(top, edge), vh - h - edge);
   return { left, top };
 }
 
@@ -94,7 +96,7 @@ function PopoverPanel({
     const a = anchorRef.current;
     const el = ref.current;
     if (!a || !el) return;
-    setPos(place(a.getBoundingClientRect(), el.offsetWidth, el.offsetHeight, placement, offset, alignOffset));
+    setPos(place(a.getBoundingClientRect(), el.offsetWidth, el.offsetHeight, placement, scaled(offset), scaled(alignOffset)));
   }, [anchorRef, placement, offset, alignOffset]);
 
   useLayoutEffect(update, [update]);

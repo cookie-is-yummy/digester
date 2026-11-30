@@ -1,3 +1,5 @@
+import { rem } from '../../styles/scale';
+
 /*
  * The prompt box's icons, copied from the design file (ask.svg): the paths
  * are unchanged and drawn at the design's size (1 design unit = 1.0557px).
@@ -6,7 +8,7 @@
 /** "+": 9 design units across, 1-unit stroke. */
 export function PlusIcon() {
   return (
-    <svg width="16.89" height="16.89" viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={32} strokeLinecap="round" aria-hidden="true">
+    <svg width={rem(16.89)} height={rem(16.89)} viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={32} strokeLinecap="round" aria-hidden="true">
       <path d="M256,112L256,400" />
       <path d="M400,256L112,256" />
     </svg>
@@ -16,7 +18,7 @@ export function PlusIcon() {
 /** Microphone (dictation). */
 export function MicIcon() {
   return (
-    <svg width="14.29" height="14.29" viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={32} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={rem(14.29)} height={rem(14.29)} viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={32} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M192,448L320,448" />
       <path d="M384,208L384,240C384,310.4 326.4,368 256,368C185.6,368 128,310.4 128,240L128,208" />
       <path d="M256,368L256,448" />
@@ -41,7 +43,7 @@ export function VoiceBarsIcon() {
   const cy = 365.23;
   const stroke = 1.04;
   return (
-    <svg width="27.45" height="27.45" viewBox="713 352.23 26 26" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" aria-hidden="true">
+    <svg width={rem(27.45)} height={rem(27.45)} viewBox="713 352.23 26 26" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" aria-hidden="true">
       {bars.map((b) => (
         <line key={b.x} x1={b.x} x2={b.x} y1={cy - b.h / 2} y2={cy + b.h / 2} />
       ))}
@@ -52,7 +54,7 @@ export function VoiceBarsIcon() {
 /** Send: an arrow pointing up, drawn to match the other prompt-box icons. */
 export function SendArrowIcon() {
   return (
-    <svg width="13.51" height="13.51" viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={44} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={rem(13.51)} height={rem(13.51)} viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={44} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M112,244L256,100L400,244" />
       <path d="M256,120L256,412" />
     </svg>

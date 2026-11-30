@@ -5,6 +5,14 @@
  * sizes are ask.svg units x 1.0557.
  */
 :root {
+  /*
+   * The interface's size. Every length in the CSS is the design's px, turned
+   * into rem at build time (vite.config.ts), so this one number scales it all.
+   * 1 is the design files as drawn; 1.2 is a little larger, to fill a laptop
+   * screen comfortably.
+   */
+  --sd-ui-scale: 1.2;
+
   --sd-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --sd-font-display: 'Figtree Variable', 'Inter Variable', system-ui, sans-serif; /* headings */
 
@@ -68,6 +76,9 @@
   --sd-top-bar-height: 40.33px;        /* 80.5 design units: where the scrollbar starts */
   --sd-top-bar-icon-y: 25.3px;
   --sd-top-bar-button: 23.47px;
+  /* The sidebar toggle's centre, from the window's left edge. The browser
+     toggle sits the same distance from the right edge. */
+  --sd-top-bar-icon-x: calc(var(--sd-sidebar-pad) + var(--sd-row-inset) + var(--sd-icon-size) / 2);
   --sd-sidebar-content-top: 8.07px;   /* first row 48.4px from the top, as before */
   --sd-sidebar-content-bottom: 8.8px;
   --sd-footer-height: 38.57px;       /* 77.1 design units */
@@ -77,7 +88,9 @@
   --sd-radius-row: 7.33px;
 
   /* Prompt box (ask.svg, 1 design unit = 1.0557px). */
-  --sd-prompt-width: 538.42px;
+  /* The prompt box and the conversation column: as wide as the window allows
+     (less the gutter at each side), up to this. ask.svg drew it at 538.42px. */
+  --sd-prompt-width: 640px;
   --sd-prompt-min-height: 102.4px;
   --sd-prompt-radius: 17.57px;
   --sd-prompt-text-size: 12.92px;
@@ -146,6 +159,10 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html {
+  font-size: calc(16Px * var(--sd-ui-scale)); /* 1rem: one design px x 16. `Px` keeps it out of the rem rewrite. */
 }
 
 html,
