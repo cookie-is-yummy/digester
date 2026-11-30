@@ -27,21 +27,23 @@ export function MicIcon() {
 
 /**
  * Voice mode: five white bars, tallest in the middle, inside the dark
- * circle. Drawn in the design's coordinates around the circle's centre.
+ * circle. Positions and lengths are the design's; the design's strokes vary
+ * (0.35 to 1.04 units), so every bar now takes the outer bars' 1.04 (1.3px).
  */
 export function VoiceBarsIcon() {
   const bars = [
-    { x: 721.65, h: 1.52, w: 1.04 },
-    { x: 723.82, h: 5.56, w: 0.47 },
-    { x: 726.0, h: 7.56, w: 0.35 },
-    { x: 728.17, h: 5.56, w: 0.47 },
-    { x: 730.35, h: 1.52, w: 1.04 },
+    { x: 721.65, h: 1.52 },
+    { x: 723.82, h: 5.56 },
+    { x: 726.0, h: 7.56 },
+    { x: 728.17, h: 5.56 },
+    { x: 730.35, h: 1.52 },
   ];
   const cy = 365.23;
+  const stroke = 1.04;
   return (
-    <svg width="32.5" height="32.5" viewBox="713 352.23 26 26" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true">
+    <svg width="32.5" height="32.5" viewBox="713 352.23 26 26" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" aria-hidden="true">
       {bars.map((b) => (
-        <line key={b.x} x1={b.x} x2={b.x} y1={cy - b.h / 2} y2={cy + b.h / 2} strokeWidth={b.w} />
+        <line key={b.x} x1={b.x} x2={b.x} y1={cy - b.h / 2} y2={cy + b.h / 2} />
       ))}
     </svg>
   );

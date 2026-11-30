@@ -5,6 +5,11 @@ import '@fontsource-variable/inter';
 import './styles/tokens.css';
 import './playground.css';
 import { PromptBox } from './components/ask/PromptBox';
+import { PromptOptions } from './components/ask/PromptOptions';
+import {
+  ModelPicker, PermissionPicker, ProjectPicker,
+  type EffortChoice, type ModelChoice, type PermissionModeChoice,
+} from './components/ask/pickers';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { SidebarAccount } from './components/sidebar/SidebarAccount';
 import { SidebarButton, modKey } from './components/sidebar/SidebarButton';
@@ -67,12 +72,43 @@ const RECENTS: SidebarChatData[] = [
   { id: 'r6', title: 'Identifying the best trends', updatedAt: daysAgo(12), flags: ['rule', 'board'] },
 ];
 
+// Choices under the prompt box. The project picker lists the sidebar's own
+// projects, grouped the same way ("Pinned").
+const PROJECT_GROUPS = [{ title: 'Pinned', projects: PROJECTS }];
+
+const MODELS: ModelChoice[] = [
+  { id: 'fable-5.2', name: 'Fable 5.2', description: 'For your toughest challenges' },
+  { id: 'opus-5.5', name: 'Opus 5.5', description: 'For complex work and everyday tasks' },
+  { id: 'sonnet-5.5', name: 'Sonnet 5.5', description: 'Most efficient for simpler tasks' },
+  { id: 'haiku-5.5', name: 'Haiku 5.5', description: 'Fastest for quick answers' },
+];
+// Placeholder entries so the "More models" flyout has something to show.
+const MORE_MODELS: ModelChoice[] = [
+  { id: 'opus-5', name: 'Opus 5', description: 'Previous generation' },
+  { id: 'sonnet-5', name: 'Sonnet 5', description: 'Previous generation' },
+];
+const EFFORTS: EffortChoice[] = [
+  { id: 'low', label: 'Low' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'high', label: 'High' },
+  { id: 'max', label: 'Max' },
+];
+const PERMISSION_MODES: PermissionModeChoice[] = [
+  { id: 'manual', name: 'Manual', description: 'Asks before using new tools or opening new sites.' },
+  { id: 'auto', name: 'Auto', description: 'Runs on its own and pauses to ask if anything looks unsafe.' },
+];
+
 /** Component playground. Not the app shell; just somewhere to see the parts. */
 function Playground() {
   // One selection and one open menu for the whole sidebar.
   const [active, setActive] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [log, setLog] = useState('Hover a row to see it respond. Click to select it.');
+  // As in the design: no project yet, Haiku 5.5 at low effort, Auto.
+  const [project, setProject] = useState<string | null>(null);
+  const [model, setModel] = useState('haiku-5.5');
+  const [effort, setEffort] = useState('low');
+  const [permission, setPermission] = useState('auto');
   const mod = modKey();
 
   // Playground stand-in for the app's shortcuts. Browsers keep ⌘N/Ctrl+N for
@@ -181,6 +217,32 @@ function Playground() {
             onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
             onDictate={() => setLog('Dictation')}
             onVoiceMode={() => setLog('Voice mode')}
+          />
+          <PromptOptions
+            start={
+              <ProjectPicker
+                groups={PROJECT_GROUPS}
+                value={project}
+                onChange={setProject}
+                onNewProject={() => setLog('New project')}
+                onAddFolder={() => setLog('Add folder')}
+                onFilter={() => setLog('Filter projects (the menu comes later).')}
+              />
+            }
+            end={
+              <>
+                <ModelPicker
+                  models={MODELS}
+                  moreModels={MORE_MODELS}
+                  value={model}
+                  onChange={setModel}
+                  efforts={EFFORTS}
+                  effort={effort}
+                  onEffortChange={setEffort}
+                />
+                <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
+              </>
+            }
           />
           <p className="pg__log">{log}</p>
         </div>

@@ -40,6 +40,9 @@
   font: inherit;
   font-size: var(--sd-prompt-text-size);
   line-height: 22px;
+  overflow-y: hidden;
+}
+.sd-prompt__input[data-scrolling] {
   overflow-y: auto;
 }
 .sd-prompt__input::placeholder {

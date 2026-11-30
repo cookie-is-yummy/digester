@@ -1,0 +1,245 @@
+import {
+  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
+  type KeyboardEvent, type PointerEvent, type ReactNode,
+} from 'react';
+import { motion } from 'motion/react';
+import { Popover, type PopoverCloseReason, type PopoverProps } from './Popover';
+import { CheckGlyph, ChevronRightGlyph } from './glyphs';
+import './Menu.css';
+
+type MenuContextValue = {
+  /** An item was chosen: close this menu and every menu it opened from. */
+  select: () => void;
+  /** Which flyout (Effort, More models…) is open, by id. */
+  openSub: string | null;
+  setOpenSub: (id: string | null) => void;
+};
+
+const MenuContext = createContext<MenuContextValue | null>(null);
+
+function useMenu(): MenuContextValue {
+  const ctx = useContext(MenuContext);
+  if (!ctx) throw new Error('Menu items must be inside a <Menu>.');
+  return ctx;
+}
+
+export type MenuProps = Omit<PopoverProps, 'onKeyDown'> & {
+  /** Fixed width in px; otherwise it fits its content. */
+  width?: number;
+};
+
+/**
+ * A dropdown menu: a white card under (or beside) its button. Pointing at an
+ * item highlights it, the arrow keys move between items, Escape closes.
+ * Menus nest: a <MenuSubmenu> opens another <Menu> to the side.
+ */
+export function Menu({ open, onClose, anchorRef, className, width, role = 'menu', children, ...rest }: MenuProps) {
+  const parent = useContext(MenuContext);
+  const [openSub, setOpenSub] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) setOpenSub(null);
+  }, [open]);
+
+  const select = useCallback(() => {
+    if (parent) {
+      parent.select();
+      return;
+    }
+    onClose('select');
+    anchorRef.current?.focus({ preventScroll: true });
+  }, [parent, onClose, anchorRef]);
+
+  const ctx = useMemo(() => ({ select, openSub, setOpenSub }), [select, openSub]);
+
+  // In a flyout, the left arrow goes back to the item it opened from.
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (parent && e.key === 'ArrowLeft') {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose('escape');
+      anchorRef.current?.focus({ preventScroll: true });
+    }
+  };
+
+  return (
+    <Popover
+      {...rest}
+      open={open}
+      onClose={onClose}
+      anchorRef={anchorRef}
+      role={role}
+      className={`sd-menu${className ? ` ${className}` : ''}`}
+      onKeyDown={onKeyDown}
+    >
+      <MenuContext.Provider value={ctx}>
+        <div className="sd-menu__body" style={width ? { width } : undefined}>
+          {children}
+        </div>
+      </MenuContext.Provider>
+    </Popover>
+  );
+}
+
+/**
+ * Pointing at an item: close any other flyout and, if the keyboard had focus
+ * on another item, move focus here so only one item is highlighted. Focus in
+ * a text field (the project search) stays put, so typing keeps working.
+ */
+function usePointerFocus(subId: string | null) {
+  const ctx = useMenu();
+  return (e: PointerEvent<HTMLElement>) => {
+    if (ctx.openSub !== subId) ctx.setOpenSub(subId);
+    const active = document.activeElement;
+    if (active !== e.currentTarget && active instanceof HTMLElement && active.matches('[data-menu-item]:not(input), [data-sd-popover]')) {
+      e.currentTarget.focus({ preventScroll: true });
+    }
+  };
+}
+
+export type MenuOptionProps = {
+  title: ReactNode;
+  /** A second, muted line under the title. */
+  description?: ReactNode;
+  /** Shows a tick at the right: this is the current choice. */
+  checked?: boolean;
+  /** Shown before the title (e.g. a project's icon). Animated icons play on hover. */
+  icon?: ReactNode;
+  onSelect: () => void;
+};
+
+/** One choice in a menu, ticked when it's the current one. */
+export function MenuOption({ title, description, checked = false, icon, onSelect }: MenuOptionProps) {
+  const menu = useMenu();
+  const onPointerMove = usePointerFocus(null);
+  return (
+    <motion.button
+      type="button"
+      role="menuitemradio"
+      aria-checked={checked}
+      data-menu-item=""
+      className={`sd-menu__item${description ? ' sd-menu__item--two-line' : ''}`}
+      initial="rest"
+      animate="rest"
+      whileHover="hover"
+      whileFocus="hover"
+      onPointerMove={onPointerMove}
+      onClick={() => {
+        onSelect();
+        menu.select();
+      }}
+    >
+      {icon && <span className="sd-menu__icon">{icon}</span>}
+      <span className="sd-menu__text">
+        <span className="sd-menu__title">{title}</span>
+        {description && <span className="sd-menu__description">{description}</span>}
+      </span>
+      <span className="sd-menu__check" aria-hidden="true">{checked && <CheckGlyph />}</span>
+    </motion.button>
+  );
+}
+
+export type MenuItemProps = {
+  label: ReactNode;
+  icon?: ReactNode;
+  onSelect?: () => void;
+};
+
+/** An action in a menu (e.g. "New project"). */
+export function MenuItem({ label, icon, onSelect }: MenuItemProps) {
+  const menu = useMenu();
+  const onPointerMove = usePointerFocus(null);
+  return (
+    <motion.button
+      type="button"
+      role="menuitem"
+      data-menu-item=""
+      className="sd-menu__item"
+      initial="rest"
+      animate="rest"
+      whileHover="hover"
+      whileFocus="hover"
+      onPointerMove={onPointerMove}
+      onClick={() => {
+        onSelect?.();
+        menu.select();
+      }}
+    >
+      {icon && <span className="sd-menu__icon">{icon}</span>}
+      <span className="sd-menu__text">
+        <span className="sd-menu__title">{label}</span>
+      </span>
+    </motion.button>
+  );
+}
+
+export type MenuSubmenuProps = {
+  /** Unique within its menu. */
+  id: string;
+  label: ReactNode;
+  /** The current setting, shown muted before the chevron (e.g. "Medium"). */
+  value?: ReactNode;
+  width?: number;
+  children: ReactNode;
+};
+
+/** A row with a chevron that opens another menu to the side, on hover, click or →. */
+export function MenuSubmenu({ id, label, value, width, children }: MenuSubmenuProps) {
+  const menu = useMenu();
+  const ref = useRef<HTMLButtonElement>(null);
+  const open = menu.openSub === id;
+  const onPointerMove = usePointerFocus(id);
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        data-menu-item=""
+        data-open={open || undefined}
+        className="sd-menu__item"
+        onPointerMove={onPointerMove}
+        onClick={() => menu.setOpenSub(open ? null : id)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            menu.setOpenSub(id);
+          }
+        }}
+      >
+        <span className="sd-menu__text">
+          <span className="sd-menu__title">{label}</span>
+        </span>
+        {value && <span className="sd-menu__value">{value}</span>}
+        <span className="sd-menu__chevron" aria-hidden="true"><ChevronRightGlyph /></span>
+      </button>
+      <Menu
+        anchorRef={ref}
+        open={open}
+        onClose={(reason: PopoverCloseReason) => {
+          if (reason !== 'select') menu.setOpenSub(null);
+        }}
+        placement="right-start"
+        offset={4}
+        alignOffset={7}
+        width={width}
+        aria-label={typeof label === 'string' ? label : undefined}
+        initialFocus='[aria-checked="true"]'
+      >
+        {children}
+      </Menu>
+    </>
+  );
+}
+
+/** A small muted title over a group of items ("Pinned", "Permission mode"). */
+export function MenuHeading({ children }: { children: ReactNode }) {
+  return <div className="sd-menu__heading" role="presentation">{children}</div>;
+}
+
+export function MenuDivider() {
+  return <div className="sd-menu__divider" role="separator" />;
+}

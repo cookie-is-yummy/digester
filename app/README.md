@@ -18,7 +18,10 @@ src/
 ├─ components/ask/              the ask (home) screen
 │  ├─ PromptBox.tsx             white box with border and shadow; darker while typing; voice mode turns into send once there is text
 │  ├─ PromptIconButton.tsx      round button with a hover circle and a tooltip naming the feature
+│  ├─ PromptOptions.tsx         the row under the prompt box, and its text buttons that open menus
+│  ├─ pickers.tsx               project (searchable, the sidebar's projects), model + effort, permission mode; all from data
 │  └─ glyphs.tsx                "+", microphone and voice-mode icons copied from ask.svg; send arrow
+├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items, flyout submenus
 ├─ components/tooltip/          small tooltip above a button, and the shared open/close timing
 ├─ components/icons/            animated icons, one per file
 │  └─ IconFrame.tsx             shared <svg> shell and helpers

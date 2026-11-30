@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { MicIcon, PlusIcon, SendArrowIcon, VoiceBarsIcon } from './glyphs';
 import { PromptIconButton } from './PromptIconButton';
@@ -24,13 +24,20 @@ export function PromptBox({ placeholder = 'Type @ for connectors', onSubmit, onA
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
 
-  // Grow with the text, up to the max height set in CSS.
-  useLayoutEffect(() => {
+  // Grow with the text, up to the max height set in CSS. Only once it can't
+  // grow any more does it scroll, and only then does the scrollbar show.
+  const fit = () => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
-  }, [text]);
+    el.toggleAttribute('data-scrolling', el.scrollHeight > el.clientHeight + 1);
+  };
+  useLayoutEffect(fit, [text]);
+  useEffect(() => {
+    window.addEventListener('resize', fit); // the max height is a share of the window
+    return () => window.removeEventListener('resize', fit);
+  }, []);
 
   // Clicking anywhere on the box (not on a button) puts the cursor in the text.
   const focusInput = (e: MouseEvent<HTMLDivElement>) => {

@@ -89,6 +89,14 @@
   --sd-voice: rgb(51 36 29);              /* voice mode circle */
   --sd-voice-hover: rgb(74 56 47);
 
+  /* Menus (project, model, permission mode) */
+  --sd-menu-radius: 14px;
+  --sd-menu-pad: 6px;
+  --sd-menu-item-radius: 8px;
+  --sd-menu-text-size: 14px;
+  --sd-menu-small-size: 13px;
+  --sd-menu-hover: color-mix(in srgb, var(--sd-ink) 6%, transparent);
+
   --sd-scrollbar: var(--sd-guide);  /* faint thumb, as in the sidebar design */
   --sd-selection: color-mix(in srgb, var(--sd-icon) 28%, #fff); /* light brown text highlight */
 
