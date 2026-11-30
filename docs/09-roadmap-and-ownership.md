@@ -26,6 +26,7 @@ We prove the core on real data first, then build a thin version of every backend
 | M3 | Gate 1: the processor is good enough | Search (hybrid), theme check + candidate themes + own-account questions, direction, opportunities, enrichment benchmark | Derrick, Eason (benchmark) | Each founder recognises ≥ 4 of their top 5 themes; right item in top 5 for ≥ 16 of 20 real queries; cost per item and per user per month known from real runs |
 | M4 | Rules end to end | Interpreter, RuleSpec, registry, executor, scheduler, `email.send`, then `calendar.create_event`; preview + confirm; delivery dedupe | Derrick (interpreter), Eason (actions) | 3 real rules running for both founders for 2 weeks without a wrong or duplicate send |
 | M5 | Friendly testers | 5–10 testers upload exports and use capture + rules; hardening: deletion, export, cost caps, error handling | Both | Week-3 retention and actions marked done measured |
+| MVP 2 | The app (`11-app-mvp.md`): chat, embed, self-scroll, sessions, agent tasks, boards. Agreed 30 Nov; separate from M0–M5; first slice and gate not yet set | Derrick (app, technical), Eason (frontend) | To be set |
 | Later | Frontend hub with semantic search and vision boards (related-media suggestions across platforms), MCP server, visual embeddings, more platforms, desktop/local-first | | | |
 
 ## Long-lead items (start now; they wait on others)

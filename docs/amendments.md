@@ -57,18 +57,18 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
-### Proposed direction, 30 Nov 2026 (context for A-001 to A-007)
+### The app direction, 30 Nov 2026 (context for A-001 to A-007)
 
 Derrick presented a larger product shape on 30 Nov 2026, with eight mock screens. In one paragraph: a desktop app (phone later) that looks like a familiar AI chat, cites the user's own media history in its answers, embeds the platforms in a side panel so the user can scroll without leaving, offers a finite **self-scroll** feed built from their own history, logs each scroll session into a digest, shows a consumption history, lets scheduled agents act on their content, and gives them canvas-style vision boards inside projects.
 
-The existing pipeline (intake → raw → adapters → processor → query API) stays as the engine underneath. The amendments below record where the new direction contradicts the docs. Derrick reports that Eason has seen and accepted the direction; entries stay **Proposed** until Eason confirms here or in the PR, as the process above requires.
+The existing pipeline (intake → raw → adapters → processor → query API) stays as the engine underneath. The amendments below record where the new direction contradicts the docs. **Scope (decided 30 Nov):** this direction is confirmed, as a **separate second MVP** (`11-app-mvp.md`). It is not part of the current MVP. Docs 00 to 09 keep describing MVP 1 and its rules stay in force for MVP 1 code; the amendments below apply to MVP 2 only. Each "Agent's assessment" records the conditions the direction was accepted with. Eason's acceptance is recorded on Derrick's word; he can confirm or object here.
 
 Unchanged and reconfirmed in the same conversation: the agent asks for confirmation before any side effect; MCP remains the paid core; DM contents are never read; reading email is a later plugin, not core.
 
 ### A-007 · Boards hold titles, thumbnails and user-selected excerpts
 - **Date:** 2026-11-30
 - **Requested by:** Derrick
-- **Status:** Proposed
+- **Status:** Accepted for MVP 2 (2026-11-30, by Derrick; Eason's acceptance as reported by Derrick)
 - **Conflicts with:** `07-privacy-and-safety.md` › Platform terms ("no media downloads where forbidden") and `10-decisions.md` 28 Oct ("Vision boards … come later in the frontend")
 
 **What is requested**
@@ -92,7 +92,7 @@ Docs: 00, 03, 07 · Code: none yet · Contract change: yes · Needs both founder
 ### A-006 · Estimated sessions and a consumption history
 - **Date:** 2026-11-30
 - **Requested by:** Derrick
-- **Status:** Proposed
+- **Status:** Accepted for MVP 2 (2026-11-30, by Derrick; Eason's acceptance as reported by Derrick)
 - **Conflicts with:** `07-privacy-and-safety.md` › Honesty in outputs ("'Time spent' requires on-device data (later native app) and must not be estimated as if measured") and `00-vision.md` › Out of scope ("habits, screen-time measurement")
 
 **What is requested**
@@ -116,7 +116,7 @@ Docs: 00, 03, 07 · Contract change: yes · Needs both founders: yes
 ### A-005 · Personal context document, projects, and themes learned from feedback instead of a theme check
 - **Date:** 2026-11-30
 - **Requested by:** Derrick
-- **Status:** Proposed
+- **Status:** Accepted for MVP 2 (2026-11-30, by Derrick; Eason's acceptance as reported by Derrick)
 - **Conflicts with:** `00-vision.md` › Core loop step 3 (theme check), `10-decisions.md` 28 Oct ("the rest comes from the theme check") and 20 Oct (*someday* relation), `AGENTS.md` rule 2 (core and derived stay separate)
 
 **What is requested**
@@ -143,7 +143,7 @@ Docs: 00, 03, 05, 10, glossary · Contract change: yes · Needs both founders: y
 ### A-004 · Agent tasks: scheduled LLM agents with tools, beside processor rules
 - **Date:** 2026-11-30
 - **Requested by:** Derrick
-- **Status:** Proposed
+- **Status:** Accepted for MVP 2 (2026-11-30, by Derrick; Eason's acceptance as reported by Derrick)
 - **Conflicts with:** `AGENTS.md` rule 6 ("The LLM fills forms; code acts … An LLM never calls an output integration directly") and `10-decisions.md` 28 Oct ("Every request compiles to a RuleSpec")
 
 **What is requested**
@@ -171,7 +171,7 @@ Docs: 01, 03, 06, 10, glossary · Contract change: yes · Needs both founders: y
 ### A-003 · Self-scroll, with optional results from outside the user's own history
 - **Date:** 2026-11-30
 - **Requested by:** Derrick
-- **Status:** Proposed
+- **Status:** Accepted for MVP 2 (2026-11-30, by Derrick; Eason's acceptance as reported by Derrick)
 - **Conflicts with:** `00-vision.md` › Out of scope ("Recommendations from outside the user's own data")
 
 **What is requested**
@@ -195,7 +195,7 @@ Docs: 00, 05 · Contract change: yes (feed sessions, feedback) · Needs both fou
 ### A-002 · Embedded platform sessions in the app, viewing observed on the device
 - **Date:** 2026-11-30
 - **Requested by:** Derrick
-- **Status:** Proposed
+- **Status:** Accepted for MVP 2 (2026-11-30, by Derrick; Eason's acceptance as reported by Derrick)
 - **Conflicts with:** `AGENTS.md` rule 7 ("No logged-in bot accounts, no evading rate limits or blocks") and `10-decisions.md` Sep ("Official Instagram API only for capture; no logged-in automation")
 
 **What is requested**
@@ -225,7 +225,7 @@ Docs: 01, 04, 07, 10 · Contract change: yes (new capture source) · Needs both 
 ### A-001 · The product is an app with its own chat; frontend and desktop app move to the front
 - **Date:** 2026-11-30
 - **Requested by:** Derrick
-- **Status:** Proposed
+- **Status:** Accepted for MVP 2 (2026-11-30, by Derrick; Eason's acceptance as reported by Derrick)
 - **Conflicts with:** `10-decisions.md` 28 Oct ("Backend first; frontend deferred"; "Local database / desktop app (Electron) is a future direction, not MVP"), `00-vision.md` › Business model, and `09-roadmap-and-ownership.md` › Ownership
 
 **What is requested**

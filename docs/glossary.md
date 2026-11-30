@@ -37,4 +37,13 @@
 | **Hub** | The future web app. Not being built yet. |
 | **Board / vision board** | A Pinterest-style collection of media from any platform, curated by hand with related-item suggestions. Later (frontend). |
 | **Similar / related items** | Items closest in meaning (embedding space) to a set of items, across all platforms and interaction kinds. |
+| **MVP 2 / the app** | The second MVP (`11-app-mvp.md`). Terms below marked *MVP 2* belong to it. |
+| **Embed** | *MVP 2.* A platform shown inside the app in a webview, where the user is logged in on their own device. |
+| **Self-scroll** | *MVP 2.* A finite feed for a query, built from the user's own history, optionally with outside results. |
+| **Session / session digest** | *MVP 2.* One stretch of consumption, estimated from exports or measured in the app, and its summary. |
+| **Personal context** | *MVP 2.* The AI-written, user-editable Markdown document of what the user is doing and working toward. Derived. |
+| **Never-mention document** | *MVP 2.* User-written list of things that must not appear in the personal context. User data. |
+| **Project** | *MVP 2.* A user-made group of chats, boards and self-scrolls; a signal of direction. |
+| **Agent task** | *MVP 2.* A prompt run on a schedule or event with tools, limited to registered actions. Distinct from a Rule. |
+| **Auto mode** | *MVP 2.* Opt-in: a verifier agent approves an agent task's undoable actions in place of the user. |
 | **MCP** | Model Context Protocol: how the user's own AI agent connects to their data. Paid core; built after the query API. |

@@ -8,7 +8,9 @@ Guidance for coding agents (and humans) working in this repository. Read this fi
 
 The paid core is access for the user's own AI agent (MCP). The platform must still be useful on its own without one.
 
-Current focus: **the backend only.** The frontend (hub, onboarding screens) is deliberately deferred.
+Current focus: **the backend only (MVP 1).** The frontend (hub, onboarding screens) is deliberately deferred.
+
+A second MVP, the app, is agreed but not being built yet: see [docs/11-app-mvp.md](docs/11-app-mvp.md). The rules below govern MVP 1 code. Where MVP 2 differs (embedded sessions, agent tasks), that doc and the accepted amendments say how; do not apply those differences to MVP 1 work.
 
 ## Read before coding
 
@@ -22,6 +24,7 @@ Current focus: **the backend only.** The frontend (hub, onboarding screens) is d
 | Natural-language requests, rules, triggers, email, calendar | [docs/06-rules-and-actions.md](docs/06-rules-and-actions.md) |
 | Personal data, third-party text, platform terms | [docs/07-privacy-and-safety.md](docs/07-privacy-and-safety.md) |
 | Tests, eval sets, benchmarks | [docs/08-evals-and-quality.md](docs/08-evals-and-quality.md) |
+| The app (MVP 2): chat, embed, self-scroll, agent tasks, boards | [docs/11-app-mvp.md](docs/11-app-mvp.md) |
 | What to build next, who owns what | [docs/09-roadmap-and-ownership.md](docs/09-roadmap-and-ownership.md) |
 | Why something is the way it is | [docs/10-decisions.md](docs/10-decisions.md) |
 | A request that conflicts with the docs | [docs/amendments.md](docs/amendments.md) |

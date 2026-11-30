@@ -4,6 +4,11 @@ Newest first. Don't reopen a decision without new evidence. To change one, propo
 
 | Date (2026) | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 30 Nov | A second MVP, the app, is agreed (`11-app-mvp.md`): chat citing the user's own history, embedded platforms, self-scroll, session digests, consumption history, agent tasks, boards. It is separate from the current MVP, which continues unchanged; decisions below stay in force for MVP 1. See A-001 to A-007 | The current MVP is fine but smaller than the vision; keeping them separate protects the work already planned | Agreed |
+| 30 Nov | MVP 2: platforms are embedded in the app with sessions kept on the device, viewing recorded on the device, the agent never driving the webview, and no account of ours browsing a platform. For MVP 2 only, this replaces the Sep "official API only" capture decision (A-002) | Continuous, measured capture without the user leaving the app | Agreed |
+| 30 Nov | MVP 2: agent tasks (scheduled LLM agents) exist beside RuleSpec rules, limited to registered actions and confirmed destinations, with an opt-in auto mode for undoable actions (A-004) | RuleSpecs cannot express open-ended helpers | Agreed |
+| 30 Nov | MVP 2: no theme check screen; themes and relations are inferred from chat and self-scroll feedback, shown in an editable personal context, with a user-written never-mention document (A-005) | Learning from use is lower friction than a form | Agreed |
+| 30 Nov | MVP 2: time and sessions may be estimated from exports if labelled as estimates in the data and the UI; outside-history recommendations are in scope (A-003, A-006) | Labelled estimates keep the honesty rule's intent | Agreed |
 | 28 Oct | Vision boards (Pinterest of all media) and semantic search come later in the frontend; the backend embeds every item and exposes `similar` / `suggest_for_board` so boards need no backend redesign | Boards are a core part of the vision; groundwork is cheap now and expensive later | Agreed |
 | 28 Oct | Backend first; frontend deferred | Prove the processor and the data flow before designing screens | Agreed |
 | 28 Oct | Python for the whole backend (FastAPI + workers); Supabase for database, vectors, auth, storage and queues | Processor is ML work; intake needs media/parsing tools; one language for both founders | Agreed |

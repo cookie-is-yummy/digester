@@ -75,6 +75,10 @@ The frontend comes later, but the backend is designed for it now:
 - **Later still:** visual embeddings of thumbnails, so items can be matched by how they look as well as what they say (useful for art, design, fashion, travel boards).
 - **Text messages** as an output (US carrier registration and per-message cost); use email, push later.
 
+## MVP 2: the app (Agreed, 30 Nov)
+
+A larger second MVP is agreed and described in [11-app-mvp.md](11-app-mvp.md): a desktop app with its own chat, embedded platforms, a self-scroll feed, session digests, agent tasks and boards. It is separate from the MVP above, which continues unchanged and becomes its engine. Several items listed as out of scope or later on this page (frontend, desktop app, boards, outside recommendations, time measurement) are in scope for MVP 2 only.
+
 ## Business model (for context)
 
 Free, Pro and Max tiers. Free: Instagram and YouTube intake, weekly digest, limited history and one output integration. Pro: all outputs, read-only MCP. Max: everything, custom digest formats, custom rules, model choice. Prices tested with the beta cohort. No ads.
