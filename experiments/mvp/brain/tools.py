@@ -28,6 +28,8 @@ from . import windows as W
 
 TOOLS_VERSION = "brain_tools_v1"
 SEARCH_PER_TURN, LEARNED_PER_TURN = 3, 1
+SEARCH_SMART = 6      # mvp41: under MVP_SMART, so one ask can be searched from several angles
+SEARCH_POOL = 60      # rows asked of the engine for a search with a length floor (it hands back OVER times this)
 FIT_CLEAR, FIT_CLOSE = 0.6, 0.4
 HOW = {"opened": "watched", "liked": "liked", "saved": "saved", "any": "any"}
 BASE = {"opened": "of what you opened", "liked": "of what you liked", "saved": "of what you saved",
@@ -119,6 +121,7 @@ class SearchArgs(_Args):
     how: Literal["saved", "opened", "any"] = "saved"
     window: Optional[WindowArg] = None
     limit: int = Field(default=5, ge=1, le=8)
+    min_minutes: Optional[int] = Field(default=None, ge=1, le=240)   # mvp41: only items known to be at least this long
 
 
 class LearnedArgs(_Args):
@@ -1949,8 +1952,10 @@ def run_search(turn, a: SearchArgs):
     """By meaning, through the injected backend; code keeps only items they may see, of the kind and window asked,
     with a why-line that is in the item's own text."""
     t0 = time.monotonic()
-    if turn.counts.get("search", 0) >= SEARCH_PER_TURN:
-        raise ToolError(f"at most {SEARCH_PER_TURN} searches a turn", next="answer with the searches already made")
+    from . import switches as SW
+    cap = SEARCH_SMART if SW.smart() else SEARCH_PER_TURN
+    if turn.counts.get("search", 0) >= cap:
+        raise ToolError(f"at most {cap} searches a turn", next="answer with the searches already made")
     if turn.search is None:
         raise ToolError("search is not available in this build",
                         next="answer with what the other tools found (items, first_last, breakdown)")
@@ -1961,8 +1966,10 @@ def run_search(turn, a: SearchArgs):
         plats = sorted(rec.ends)
         start, end = Hm.resolve(w, rec, plats, turn.today)
     turn.counts["search"] = turn.counts.get("search", 0) + 1
-    got = turn.search(turn, a.query, a.how, start, end, a.limit) or {}
+    # mvp41: a length ask reads more candidates, since most of them will be too short or of unknown length
+    got = turn.search(turn, a.query, a.how, start, end, a.limit if a.min_minutes is None else SEARCH_POOL) or {}
     kinds = set(Hm.HOW_KINDS[HOW[a.how]])
+    from .. import lengths as LN
     rid = turn.next_rid()
     opens_known = bool(getattr(turn.search, "opens", False))   # mvp38: only the wired engine asks for these fields
     rows, seen = [], set()
@@ -1974,8 +1981,14 @@ def run_search(turn, a: SearchArgs):
                and (start is None or d >= start) and (end is None or d <= end)]
         if not evs:
             continue
-        seen.add(iid)
         it = turn.lib.view.items[iid]
+        try:
+            secs, short = LN.length_of(it)
+        except Exception:  # noqa: BLE001 - no lengths on this computer: unknown
+            secs, short = None, None
+        if a.min_minutes is not None and not (secs and secs >= a.min_minutes * 60):
+            continue
+        seen.add(iid)
         why = _why(it.caption or "", x.get("why"), a.query)
         fit = x.get("fit") if x.get("fit") in ("clear", "close", "weak") else _fit(x.get("score"))
         last = max(d for d, _k in evs)
@@ -1984,6 +1997,10 @@ def run_search(turn, a: SearchArgs):
                      "channel": R.neutral(it.creator, R.NAME_MAX), "platform": it.platform,
                      "when": last.isoformat(), "how": event_of(evs, last, kinds),
                      "why_matched": R.neutral(why, R.TEXT_MAX) if why else None, "fit": fit})
+        if minutes_of(secs) is not None:
+            rows[-1]["minutes"] = minutes_of(secs)
+        elif it.platform == "instagram" or short:
+            rows[-1]["length"] = "short"
         if opens_known:
             # mvp38: whether they ever opened it, where their record of that platform holds opens at all
             # (only for an item put in a playlist: a post saved from a feed was seen when it was saved)
@@ -1996,11 +2013,17 @@ def run_search(turn, a: SearchArgs):
         if len(rows) >= a.limit:
             break
     sheet = {"kind": "search", "query": R.neutral(a.query), "how": a.how, "items": rows}
+    if a.min_minutes is not None:
+        sheet["min_minutes"] = a.min_minutes
     meta = {"window_said": None if w is None else _window_said(turn, w), "base": BASE[a.how], "filters_said": None,
             "resolved": {}, "order": "fit", "complete": False,
             "hidden": {"sensitive": 0, "friends": _friends(turn, a.how, start, end), "rank_hidden_above": False},
             "notes": ["Ranked by meaning; `fit` says how close each one is. Not a count of everything on the topic.",
                       EVENT_NOTE]}
+    if a.min_minutes is not None:
+        meta["notes"].append(f"Only items whose length is known and at least {a.min_minutes} minutes. Many items "
+                             "have no known length and Instagram reels are short: few or no rows here does not "
+                             "mean they have nothing on the subject.")
     if opens_known and any("never_opened" in r for r in rows):
         meta["notes"].append(OPENED_NOTE)
     if opens_known and rows:
@@ -2344,7 +2367,10 @@ REGISTRY = {t.name: t for t in (
             "window returns the day against their usual day. A row's "
             "`when` is a day: the hour of the day is in breakdown's `when`. Never a link.",
             ItemsArgs, run_items, "read", "free", frozenset({"chat", "mcp"})),
-    ToolDef("search", "Find saved or opened items by meaning, with the line of their own text that matched.",
+    ToolDef("search", "Find saved or opened items by meaning, with the line of their own text that matched. This is "
+            "the tool for \"find me\", \"anything on\", \"something for\": word the query as what a good item "
+            "would be about, and call it several times at once with different angles of what they asked. "
+            "`min_minutes` keeps only items known to be that long (long form: 10 or more).",
             SearchArgs, run_search, "read", "embedding", frozenset({"chat"})),
     ToolDef("learned", "What their own saved items say about a topic, as checked points with their sources.",
             LearnedArgs, run_learned, "read", "paid", frozenset({"chat"})),

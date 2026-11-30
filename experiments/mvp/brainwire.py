@@ -69,12 +69,14 @@ def model_of(environ=None):
 def limits_of(model):
     """(rounds, soft, deep, hard seconds): the measured ones for the small model; more of each for the larger one
     (unmeasured)."""
-    return (3, 7.0, 11.0, 15.0) if model == MODELS[0] else (5, 15.0, 25.0, 40.0)
+    return (3, 7.0, 11.0, 15.0) if model == MODELS[0] else (8, 40.0, 70.0, 100.0)
 
 
 MODEL = model_of()
 # mvp40: the measured effort is low; MVP_BRAIN_EFFORT may raise it for a run (unmeasured)
-EFFORT = os.environ.get("MVP_BRAIN_EFFORT") if os.environ.get("MVP_BRAIN_EFFORT") in ("medium", "high") else "low"
+# mvp41: under MVP_SMART the default is medium (the low effort gave thin searches on the founder's own asks)
+EFFORT = os.environ.get("MVP_BRAIN_EFFORT") if os.environ.get("MVP_BRAIN_EFFORT") in ("low", "medium", "high") \
+    else "medium" if SW.smart() else "low"
 THINKING = "adaptive"
 MAX_TOKENS = 4000
 STREAM = True

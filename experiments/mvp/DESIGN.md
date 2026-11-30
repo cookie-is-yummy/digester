@@ -10206,6 +10206,12 @@ The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are gu
   a follow-up or "more", whoever answered before; a message that states a lasting fact (the model notes it in the
   document). Writes (rules, to-dos, email) and code commands stay the older bot's.
 - **The older bot's "Key points" are not shown under `MVP_SMART`.** They were caption sentences, not points.
+- **Finding things (mvp41, after the founder's first live asks).** A "find me" ask had been answered by a count
+  over a title-word filter, with Shorts shown as long form. Now: the prompt has a section "Finding things for
+  them" (read the ask broadly, one `search` per angle, judge each row, no count). `search` takes `min_minutes`
+  and its rows carry `minutes` where the length is known. Under `MVP_SMART`: 6 searches a turn, effort medium.
+- **Titles in quotation marks.** The prompt asks for `"Title"[marker]`; the values check already accepted it.
+- **Sonnet's limits** are now 8 rounds and 40, 70 and 100 seconds. Still guesses.
 - **Why in the thread.** When the older bot wrote the newest reply, the chat view puts code's reason under it.
 
 ### 37.2 The personal context document

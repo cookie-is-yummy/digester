@@ -378,3 +378,51 @@ def test_the_older_bots_key_points_are_not_shown_under_the_one_switch(monkeypatc
     monkeypatch.setenv("MVP_SMART", "1")
     out = call_it()
     assert "Key points" not in out and "dream bigger" not in out and "Boil the pasta" in out
+
+
+# ---------------------------------------------------------------- finding things: by meaning, by length, in quotes
+def test_a_title_is_said_in_quotation_marks_and_goes_out_that_way(smart):
+    from mvp.tests.test_brain_r38_search import ASK, SAVES_Q, backend
+    backend(smart)
+    lead = 'You saved "Watercolor portrait lesson 1"[r1.items[0]] on 3 October 2026[r1.items[0].when].'
+    out, _c, d = send(smart, SAVES_Q, [[tu("search", {"query": "watercolor ideas", "limit": 6})], [ga(lead)]], ASK)
+    assert d["decision"] == "sent", d
+    assert '"Watercolor portrait lesson 1"' in out
+
+
+def test_a_search_with_a_length_floor_keeps_only_items_known_to_be_that_long(brain, monkeypatch):
+    from mvp import lengths as LN
+    from mvp.brain import tools as TL
+    from mvp.tests.test_brain_tools import turn
+    t = turn(brain, "find me something long to watch")
+    ids = [i for i, it in t.lib.view.items.items() if t.lib.is_visible(i) and t.lib.rec.events.get(i)][:6]
+    secs = dict(zip(ids, [45, 1500, None, 700, 300, 2400]))
+    monkeypatch.setattr(LN, "length_of", lambda it, rows=None: (secs.get(it.id), (secs.get(it.id) or 999) < 61))
+    asked = []
+    t.search = lambda turn_, q, how, start, end, limit: asked.append(limit) or {
+        "items": [{"item_id": i, "fit": "clear", "why": None} for i in ids]}
+    r = TL.call(t, "search", {"query": "founder talks about not giving up", "how": "any", "min_minutes": 10})
+    assert not r.get("is_error"), r
+    assert asked == [TL.SEARCH_POOL]
+    assert [x["minutes"] for x in r["sheet"]["items"]] == [25, 11.7, 40] and r["sheet"]["min_minutes"] == 10
+    assert "at least 10 minutes" in " ".join(r["meta"]["notes"])
+    plain = TL.call(t, "search", {"query": "founder talks", "how": "any", "limit": 6})
+    assert len(plain["sheet"]["items"]) == 6 and asked[-1] == 6
+    assert [x.get("minutes") for x in plain["sheet"]["items"]][:2] == [0.8, 25]
+
+
+def test_the_one_switch_allows_more_searches_a_turn_and_gives_the_larger_model_more_time(brain, monkeypatch):
+    from mvp import brainwire as BW
+    from mvp.brain import tools as TL
+    from mvp.tests.test_brain_tools import turn
+    monkeypatch.setenv("MVP_SMART", "1")
+    t = turn(brain, "find me things")
+    t.search = lambda *a: {"items": []}
+    for _ in range(TL.SEARCH_SMART):
+        assert "at most" not in str(TL.call(t, "search", {"query": "pasta", "how": "saved"}).get("error"))
+    assert TL.call(t, "search", {"query": "pasta", "how": "saved"})["error"] == f"at most {TL.SEARCH_SMART} searches a turn"
+    assert BW.limits_of("claude-sonnet-5-5") == (8, 40.0, 70.0, 100.0)
+    with open(os.path.join(os.path.dirname(HERE), "prompts", "brain_v6.md"), encoding="utf-8") as f:
+        prompt = f.read()
+    for part in ("Finding things for them", "min_minutes", "in quotation marks", "once per angle"):
+        assert part in prompt, part

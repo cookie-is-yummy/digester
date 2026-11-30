@@ -70,7 +70,7 @@ def test_only_the_two_known_models_can_be_named():
     assert BW.model_of({}) == "claude-haiku-5-5" and BW.limits_of("claude-haiku-5-5") == (3, 7.0, 11.0, 15.0)
     assert BW.model_of({"MVP_BRAIN_MODEL": "claude-sonnet-5-5"}) == "claude-sonnet-5-5"
     assert BW.model_of({"MVP_BRAIN_MODEL": "some-other-model"}) == "claude-haiku-5-5"
-    assert BW.limits_of("claude-sonnet-5-5")[0] == 5 and "claude-sonnet-5-5" in table
+    assert BW.limits_of("claude-sonnet-5-5")[0] == 8 and "claude-sonnet-5-5" in table
 
 
 # ---------------------------------------------------------------- the document as a result (r0)
