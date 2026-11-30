@@ -1,5 +1,5 @@
 /*
- * Account bar, as drawn: 52.6px tall, the avatar centred on the icon column,
+ * Account bar, as drawn: 38.57px tall, the avatar centred on the icon column,
  * the name in the label column, then "· Max" and the chevron in muted text.
  */
 .sd-account {
@@ -27,7 +27,7 @@
   /* The design's gradient, as it falls across the circle. */
   background: linear-gradient(153deg, rgb(147 220 188) 0%, rgb(115 213 193) 68%, rgb(91 205 185) 100%);
   color: var(--sd-sidebar-bg);
-  font-size: 10.1px; /* 14.86 design units */
+  font-size: 7.41px; /* 14.86 design units */
   font-weight: 500;
   line-height: 1;
 }
@@ -41,8 +41,8 @@
   display: flex;
   align-items: baseline;
   flex: none;
-  gap: 9px;
-  margin-left: 10px;
+  gap: 6.6px;
+  margin-left: 7.33px;
   color: var(--sd-ink-muted);
   font-size: var(--sd-section-size);
   white-space: nowrap;
@@ -52,6 +52,6 @@
   display: grid;
   place-items: center;
   flex: none;
-  margin-left: 5px;
+  margin-left: 3.67px;
   color: var(--sd-ink-muted);
 }

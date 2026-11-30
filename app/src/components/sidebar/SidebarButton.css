@@ -3,10 +3,10 @@
 /* Keyboard shortcut hint, e.g. "⌘ N". Shown on hover. */
 .sd-sidebar-button__shortcut {
   display: flex;
-  gap: 3px;
-  padding-right: 6px;
+  gap: 2.2px;
+  padding-right: 4.4px;
   color: var(--sd-ink-muted);
-  font-size: 13px;
+  font-size: 9.53px;
   font-weight: 400;
   letter-spacing: 0.02em;
   pointer-events: none;

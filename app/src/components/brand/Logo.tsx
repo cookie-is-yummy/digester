@@ -1,7 +1,7 @@
 import { useId } from 'react';
 
 export type LogoProps = {
-  /** Width in px; the height follows (the logo is 43.13 x 35.49px as drawn). */
+  /** Width in px; the height follows (the logo is 36.43 x 29.97px as drawn). */
   width?: number;
   className?: string;
   /** Accessible name. Leave out when text beside it already names the app. */
@@ -16,7 +16,7 @@ export type LogoProps = {
 const VIEWBOX = '477.248 169.082 34.504 28.393';
 const RATIO = 28.393 / 34.504;
 
-export function Logo({ width = 43.13, className, title }: LogoProps) {
+export function Logo({ width = 36.43, className, title }: LogoProps) {
   const id = useId();
   const back = `${id}-back`;
   const front = `${id}-front`;

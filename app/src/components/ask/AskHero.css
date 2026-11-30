@@ -1,7 +1,7 @@
 /*
- * Logo and heading, measured from ask.svg (1 unit = 1.25px), relative to the
- * prompt box below: the logo's top 154.27px above the box, its bottom
- * 118.78px above; the heading's baseline 47.35px above the box. Both centred.
+ * Logo and heading, measured from ask.svg (1 unit = 1.0557px), relative to the
+ * prompt box below: the logo's top 130.29px above the box, its bottom
+ * 100.32px above; the heading's baseline 39.99px above the box. Both centred.
  */
 .sd-ask-hero {
   display: flex;

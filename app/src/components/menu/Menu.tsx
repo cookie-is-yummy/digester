@@ -223,8 +223,8 @@ export function MenuSubmenu({ id, label, value, width, children }: MenuSubmenuPr
           if (reason !== 'select') menu.setOpenSub(null);
         }}
         placement="right-start"
-        offset={4}
-        alignOffset={7}
+        offset={3.4}
+        alignOffset={6.07} /* menu padding + border */
         width={width}
         aria-label={typeof label === 'string' ? label : undefined}
         initialFocus='[aria-checked="true"]'

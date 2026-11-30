@@ -1,6 +1,6 @@
 /*
- * Prompt box, as drawn in ask.svg (1 design unit = 1.25px): 637.5 x 121.25px,
- * 20.8px corners, a 0.8pt (1px) #e8e1de border and an outer shadow of
+ * Prompt box, as drawn in ask.svg (1 design unit = 1.0557px): 538.42 x 102.4px,
+ * 17.57px corners, a 0.8pt (1px) #e8e1de border and an outer shadow of
  * #ae6649 at 13%, 8.6pt radius, 4.8pt straight down.
  */
 .sd-prompt {
@@ -22,16 +22,16 @@
   box-shadow: 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha-focus));
 }
 
-/* Text starts 21.7px in, its first baseline 33.8px down, as drawn
-   (measured from the outer edge, so the 1px border is taken off). The 6px
+/* Text starts 18.33px in, its first baseline 28.55px down, as drawn
+   (measured from the outer edge, so the 1px border is taken off). The 5.07px
    margin keeps the scrollbar clear of the rounded corner; the padding gives
    it back to the text so the text doesn't move. */
 .sd-prompt__input {
   display: block;
-  width: calc(100% - 6px);
+  width: calc(100% - 5.07px);
   max-height: 40vh;
-  margin: 6px 6px 0 0;
-  padding: 10.25px 14.7px 23px 20.7px;
+  margin: 5.07px 5.07px 0 0;
+  padding: 8.66px 12.42px 19.43px 17.48px;
   border: 0;
   outline: none;
   resize: none;
@@ -39,7 +39,7 @@
   color: var(--sd-ink);
   font: inherit;
   font-size: var(--sd-prompt-text-size);
-  line-height: 22px;
+  line-height: 18.58px;
   overflow-y: hidden;
 }
 .sd-prompt__input[data-scrolling] {
@@ -50,14 +50,14 @@
   opacity: 1;
 }
 
-/* Button centres sit 30px above the outer bottom edge, "+" 28px in from the
-   left and voice mode 29.4px in from the right, as drawn. */
+/* Button centres sit 25.34px above the outer bottom edge, "+" 23.65px in from the
+   left and voice mode 24.83px in from the right, as drawn. */
 .sd-prompt__toolbar {
   display: flex;
   align-items: center;
-  height: 58px;
+  height: 48.33px; /* the text area above rounds up to whole pixels; this keeps the box 102.4px */
   margin-top: auto;
-  padding: 0 12.13px 0 12.06px;
+  padding: 0 10.24px 0 10.19px;
 }
 .sd-prompt__spacer {
   flex: 1;
@@ -67,8 +67,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 25.34px;
+  height: 25.34px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -86,17 +86,17 @@
   background-color: var(--sd-control);
 }
 
-/* "+" sits 1.9px lower than the others, as drawn. */
+/* "+" sits 1.6px lower than the others, as drawn. */
 .sd-prompt__add {
   position: relative;
-  top: 1.9px;
+  top: 1.6px;
 }
 
-/* Voice mode: the dark 32.5px circle, 5.75px right of the dictation button. */
+/* Voice mode: the dark 27.45px circle, 4.86px right of the dictation button. */
 .sd-prompt__voice {
-  width: 32.5px;
-  height: 32.5px;
-  margin-left: 5.75px;
+  width: 27.45px;
+  height: 27.45px;
+  margin-left: 4.86px;
   background-color: var(--sd-voice);
   color: #fff;
 }

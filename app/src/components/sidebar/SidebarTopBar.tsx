@@ -24,7 +24,7 @@ export function SidebarTopBar({ onToggleSidebar, onBack, onForward, canGoBack = 
   return (
     <div className="sd-top-bar">
       <button type="button" className="sd-top-bar__button" aria-label="Hide sidebar" title="Hide sidebar" onClick={onToggleSidebar}>
-        <svg width="20" height="20" viewBox={box(58.58, ROW_Y)} fill="none" stroke="currentColor" aria-hidden="true" style={{ overflow: 'visible' }}>
+        <svg width="14.67" height="14.67" viewBox={box(58.58, ROW_Y)} fill="none" stroke="currentColor" aria-hidden="true" style={{ overflow: 'visible' }}>
           <path
             transform="matrix(1.030502,0,0,0.999999,-1.572926,-4.860284)"
             strokeWidth={2.46}
@@ -59,7 +59,7 @@ export function SidebarTopBar({ onToggleSidebar, onBack, onForward, canGoBack = 
 
 function Chevron({ viewBox, transform }: { viewBox: string; transform: string }) {
   return (
-    <svg width="20" height="20" viewBox={viewBox} fill="none" stroke="currentColor" aria-hidden="true" style={{ overflow: 'visible' }}>
+    <svg width="14.67" height="14.67" viewBox={viewBox} fill="none" stroke="currentColor" aria-hidden="true" style={{ overflow: 'visible' }}>
       <path transform={transform} strokeWidth={48} strokeLinecap="round" strokeLinejoin="round" d="M328,112L184,256L328,400" />
     </svg>
   );

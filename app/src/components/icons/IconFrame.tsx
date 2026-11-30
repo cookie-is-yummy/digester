@@ -5,8 +5,8 @@ import type { ReactNode } from 'react';
  *
  * The icon geometry is copied from the design file (Sidebar.svg) unchanged:
  * each shape keeps its original path and transform, and the <svg> viewBox
- * crops the design to a square around the icon. 22 design units = 15px label,
- * so a 29.33-unit box renders at 20px and the 2.5-unit strokes at about 1.7px.
+ * crops the design to a square around the icon. 22 design units = 11px label,
+ * so a 29.33-unit box renders at 14.67px and the 2.5-unit strokes at 1.25px.
  *
  * Icons animate through motion variants named "rest" and "hover". They do not
  * listen for hover themselves: the parent (e.g. SidebarButton) sets
@@ -37,7 +37,7 @@ export function iconViewBox(labelBaseline: number): string {
 }
 
 export function IconFrame({
-  size = 20,
+  size = 14.67,
   className,
   viewBox,
   children,

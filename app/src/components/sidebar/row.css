@@ -102,10 +102,10 @@
 .sd-row__icon-button {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 19.07px;
+  height: 19.07px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 5.13px;
   background: none;
   color: var(--sd-icon);
   cursor: pointer;

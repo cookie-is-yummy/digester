@@ -48,8 +48,8 @@ export function Tooltip({ anchorRef, engaged, label }: TooltipProps) {
           className="sd-hint"
           role="tooltip"
           style={{ left: pos.left, top: pos.top }}
-          initial={{ opacity: 0, x: '-50%', y: 'calc(-100% - 4px)' }}
-          animate={{ opacity: 1, x: '-50%', y: 'calc(-100% - 8px)' }}
+          initial={{ opacity: 0, x: '-50%', y: 'calc(-100% - 3.38px)' }}
+          animate={{ opacity: 1, x: '-50%', y: 'calc(-100% - 6.76px)' }}
           exit={{ opacity: 0, transition: { duration: 0.1 } }}
           transition={{ duration: 0.14, ease: 'easeOut' }}
         >

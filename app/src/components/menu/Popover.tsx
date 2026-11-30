@@ -82,7 +82,7 @@ export function Popover(props: PopoverProps) {
 }
 
 function PopoverPanel({
-  anchorRef, onClose, placement = 'bottom-start', offset = 6, alignOffset = 0,
+  anchorRef, onClose, placement = 'bottom-start', offset = 5, alignOffset = 0,
   className, role, initialFocus, onKeyDown, children, ...aria
 }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null);

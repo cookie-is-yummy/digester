@@ -2,14 +2,14 @@
 .sd-hint {
   position: fixed;
   z-index: 100;
-  padding: 6px 11px 7px;
+  padding: 5.07px 9.29px 5.91px;
   border: 1px solid var(--sd-border);
-  border-radius: 9px;
+  border-radius: 7.6px;
   background: var(--sd-surface);
-  box-shadow: 0 6px 20px rgb(60 40 30 / 0.08), 0 1px 3px rgb(60 40 30 / 0.05);
+  box-shadow: 0 5.07px 16.89px rgb(60 40 30 / 0.08), 0 0.84px 2.53px rgb(60 40 30 / 0.05);
   color: var(--sd-ink);
   font-family: var(--sd-font);
-  font-size: 13px;
+  font-size: 10.98px;
   font-weight: 400;
   white-space: nowrap;
   pointer-events: none;

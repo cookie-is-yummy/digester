@@ -1,8 +1,8 @@
 /*
- * Session card, as drawn in ask.svg (1 unit = 1.25px): 298.97 x 204.24px,
- * 19.2px corners, a 1px border that runs #e8e1de to #dbccbb over its lower
- * third, a picture area 154.94px tall with an inner shadow, and a white
- * label strip 49.3px tall under a hairline.
+ * Session card, as drawn in ask.svg (1 unit = 1.0557px): 252.51 x 172.5px,
+ * 16.22px corners, a 1px border that runs #e8e1de to #dbccbb over its lower
+ * third, a picture area 130.86px tall with an inner shadow, and a white
+ * label strip 41.64px tall under a hairline.
  */
 .sd-session-card {
   display: flex;
@@ -54,17 +54,17 @@
   box-shadow: inset 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha-focus));
 }
 
-/* Label strip: title 16.2px in from the left, date 16.4px in from the
-   right, the title's baseline 18px above the card's bottom edge. */
+/* Label strip: title 13.68px in from the left, date 13.85px in from the
+   right, the title's baseline 15.2px above the card's bottom edge. */
 .sd-session-card__label {
   display: flex;
   position: relative;
   flex: 1;
   align-items: baseline;
-  gap: 12px;
-  padding: 15.3px 15.4px 0 15.2px;
+  gap: 10.13px;
+  padding: 12.92px 13.01px 0 12.84px;
   background: var(--sd-surface);
-  line-height: 22px;
+  line-height: 18.58px;
 }
 .sd-session-card__label::before {
   content: '';
@@ -83,10 +83,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The date is a size smaller and sits 0.6px higher, as drawn. */
+/* The date is a size smaller and sits 0.51px higher, as drawn. */
 .sd-session-card__date {
   position: relative;
-  top: -0.6px;
+  top: -0.51px;
   flex: none;
   color: var(--sd-ink-muted);
   font-size: var(--sd-card-date-size);

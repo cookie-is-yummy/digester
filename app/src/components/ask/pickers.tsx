@@ -62,12 +62,12 @@ export function ProjectPicker({
         placement="bottom-start"
         role="dialog"
         aria-label="Choose a project"
-        width={264}
+        width={223}
         className="sd-project-menu"
         initialFocus=".sd-project-menu__input"
       >
         <div className="sd-project-menu__search">
-          <span className="sd-project-menu__search-icon"><SearchIcon size={18} /></span>
+          <span className="sd-project-menu__search-icon"><SearchIcon size={15.2} /></span>
           <input
             className="sd-project-menu__input"
             data-menu-item=""
@@ -89,7 +89,7 @@ export function ProjectPicker({
               {g.projects.map((p) => (
                 <MenuOption
                   key={p.id}
-                  icon={<ProjectsIcon size={18} />}
+                  icon={<ProjectsIcon size={15.2} />}
                   title={p.name}
                   checked={p.id === value}
                   onSelect={() => onChange(p.id)}
@@ -155,7 +155,7 @@ export function ModelPicker({ models, moreModels = [], value, onChange, efforts,
         onClose={() => setOpen(false)}
         placement="bottom-end"
         aria-label="Model"
-        width={300}
+        width={253}
         initialFocus='[aria-checked="true"]'
       >
         {models.map((m) => (
@@ -164,7 +164,7 @@ export function ModelPicker({ models, moreModels = [], value, onChange, efforts,
         {efforts && efforts.length > 0 && (
           <>
             <MenuDivider />
-            <MenuSubmenu id="effort" label="Effort" value={effortLabel} width={180}>
+            <MenuSubmenu id="effort" label="Effort" value={effortLabel} width={152}>
               {efforts.map((e) => (
                 <MenuOption key={e.id} title={e.label} checked={e.id === effort} onSelect={() => onEffortChange?.(e.id)} />
               ))}
@@ -174,7 +174,7 @@ export function ModelPicker({ models, moreModels = [], value, onChange, efforts,
         {moreModels.length > 0 && (
           <>
             <MenuDivider />
-            <MenuSubmenu id="more" label="More models" width={260}>
+            <MenuSubmenu id="more" label="More models" width={220}>
               {moreModels.map((m) => (
                 <MenuOption key={m.id} title={m.name} description={m.description} checked={m.id === value} onSelect={() => onChange(m.id)} />
               ))}
@@ -214,7 +214,7 @@ export function PermissionPicker({ modes, value, onChange, heading = 'Permission
         onClose={() => setOpen(false)}
         placement="bottom-end"
         aria-label={heading}
-        width={290}
+        width={245}
         initialFocus='[aria-checked="true"]'
       >
         <MenuHeading>{heading}</MenuHeading>

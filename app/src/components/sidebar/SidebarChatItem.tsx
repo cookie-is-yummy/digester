@@ -77,7 +77,7 @@ export function SidebarChatItem({
             const Icon = CHAT_FLAGS[flag].icon;
             return (
               <span key={flag} className="sd-chat-item__flag" data-flag={flag}>
-                <Icon size={16} />
+                <Icon size={11.73} />
               </span>
             );
           })}

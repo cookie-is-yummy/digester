@@ -1,7 +1,8 @@
 /*
  * Design tokens for the app. Colours are taken from the design file
- * (Sidebar.svg). Sizes are the design's units scaled by 15/22, so its 22-unit
- * labels render at 15px.
+ * (Sidebar.svg). Sizes follow home.svg, a 1280 x 721 screen: sidebar sizes are
+ * Sidebar.svg units x 0.5 (so its 22-unit labels render at 11px), ask screen
+ * sizes are ask.svg units x 1.0557.
  */
 :root {
   --sd-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -22,69 +23,69 @@
   --sd-surface: #ffffff;      /* cards and popovers */
   --sd-border: rgb(106 79 63 / 0.12);
 
-  --sd-label-size: 15px;
+  --sd-label-size: 11px;
   --sd-label-weight: 500;     /* Inter Medium: top-section labels */
   --sd-label-weight-regular: 400; /* Inter Regular: project and chat labels */
 
-  --sd-sidebar-width: 288px;  /* narrower than the design's 474 units (323px), by request */
-  --sd-sidebar-pad: 12px;     /* sidebar edge to row background */
+  --sd-sidebar-width: 236px;    /* as in home.svg (472 Sidebar.svg units) */
+  --sd-sidebar-pad: 8.8px;     /* sidebar edge to row background */
   /* Row background to icon. A project's chevron box (centred on its icon)
-     sits as far from the row's left edge as from its top and bottom: 5px. */
+     sits as far from the row's left edge as from its top and bottom: 3.67px. */
   --sd-row-inset: calc((var(--sd-row-height) - var(--sd-toggle-size)) / 2 + (var(--sd-toggle-size) - var(--sd-icon-size)) / 2);
-  --sd-row-height: 36px;      /* average row pitch in the design: 53.4 units */
-  --sd-icon-size: 20px;       /* 29.33 design units */
-  --sd-icon-gap: 17px;        /* icon box to label: label starts 67px from the edge, as drawn */
+  --sd-row-height: 26.4px;      /* average row pitch in the design: 53.4 units */
+  --sd-icon-size: 14.67px;       /* 29.33 design units */
+  --sd-icon-gap: 12.47px;        /* icon box to label: label starts 49.13px from the edge, as drawn */
   --sd-label-indent: calc(var(--sd-row-inset) + var(--sd-icon-size) + var(--sd-icon-gap)); /* label column */
-  --sd-sub-row-height: 32px;  /* sub-list row pitch in the design: 46.8 units */
-  --sd-sub-list-top: 1.5px;   /* project row to its first chat, as drawn */
-  --sd-project-gap: 8.5px;    /* after a project's chats, before the next project, as drawn */
+  --sd-sub-row-height: 23.47px;  /* sub-list row pitch in the design: 46.8 units */
+  --sd-sub-list-top: 1.1px;   /* project row to its first chat, as drawn */
+  --sd-project-gap: 6.23px;    /* after a project's chats, before the next project, as drawn */
   --sd-guide-width: 1px;      /* thinner than the design's 1.7px, by request */
-  --sd-guide-top: 8px;        /* the guide line starts this far below the project row */
+  --sd-guide-top: 5.87px;        /* the guide line starts this far below the project row */
 
-  /* Labels end 10px before the row's right edge. One that doesn't fit fades
-     out over its last 24px. */
-  --sd-label-end: 10px;
-  --sd-label-fade: 24px;
-  --sd-trail-inset: 6px;      /* trailing button to the row's right edge */
-  --sd-trail-space: 26px;     /* extra room the label gives up while the trailing button shows */
+  /* Labels end 7.33px before the row's right edge. One that doesn't fit fades
+     out over its last 17.6px. */
+  --sd-label-end: 7.33px;
+  --sd-label-fade: 17.6px;
+  --sd-trail-inset: 4.4px;      /* trailing button to the row's right edge */
+  --sd-trail-space: 19.07px;     /* extra room the label gives up while the trailing button shows */
   /* Section headings ("Pinned"): 18 design units, lined up with the icons'
-     left edge as drawn, with the design's chevron 10px after the text. The
+     left edge as drawn, with the design's chevron 7.33px after the text. The
      heading row is as tall as a normal row; the space above it puts its
      baseline where the design has it. */
-  --sd-section-size: 12.3px;
-  --sd-section-inset: calc(var(--sd-row-inset) + 1px);
-  --sd-section-chevron-gap: 8.5px;
+  --sd-section-size: 9.02px;
+  --sd-section-inset: calc(var(--sd-row-inset) + 0.73px);
+  --sd-section-chevron-gap: 6.23px;
   --sd-section-height: var(--sd-row-height);
-  --sd-section-space-above: 10.5px;
+  --sd-section-space-above: 7.7px;
   --sd-section-space-below: 0px;
-  --sd-section-space-between: 0.5px; /* a heading straight after another section, which ends in its own gap */
+  --sd-section-space-between: 0.37px; /* a heading straight after another section, which ends in its own gap */
 
-  --sd-flag-size: 16px;       /* a chat's flag icons (rule, board) at the right of its row */
-  --sd-flag-gap: 4px;
+  --sd-flag-size: 11.73px;       /* a chat's flag icons (rule, board) at the right of its row */
+  --sd-flag-gap: 2.93px;
 
-  /* Fixed bars, as drawn. The top bar's icons are centred 34.5px from the
+  /* Fixed bars, as drawn. The top bar's icons are centred 25.3px from the
      top; the list starts below it where the design's first row does. */
-  --sd-top-bar-height: 55px;        /* 80.5 design units: where the scrollbar starts */
-  --sd-top-bar-icon-y: 34.5px;
-  --sd-top-bar-button: 32px;
-  --sd-sidebar-content-top: 11px;   /* first row 66px from the top, as before */
-  --sd-sidebar-content-bottom: 12px;
-  --sd-footer-height: 52.6px;       /* 77.1 design units */
-  --sd-avatar-size: 22.7px;         /* 33.3 design units */
+  --sd-top-bar-height: 40.33px;        /* 80.5 design units: where the scrollbar starts */
+  --sd-top-bar-icon-y: 25.3px;
+  --sd-top-bar-button: 23.47px;
+  --sd-sidebar-content-top: 8.07px;   /* first row 48.4px from the top, as before */
+  --sd-sidebar-content-bottom: 8.8px;
+  --sd-footer-height: 38.57px;       /* 77.1 design units */
+  --sd-avatar-size: 16.65px;         /* 33.3 design units */
 
-  --sd-toggle-size: 26px;     /* box around a project's chevron, centred on its icon */
-  --sd-radius-row: 10px;
+  --sd-toggle-size: 19.07px;     /* box around a project's chevron, centred on its icon */
+  --sd-radius-row: 7.33px;
 
-  /* Prompt box (ask.svg, 1 design unit = 1.25px). */
-  --sd-prompt-width: 637.5px;
-  --sd-prompt-min-height: 121.25px;
-  --sd-prompt-radius: 20.8px;
-  --sd-prompt-text-size: 15.3px;
+  /* Prompt box (ask.svg, 1 design unit = 1.0557px). */
+  --sd-prompt-width: 538.42px;
+  --sd-prompt-min-height: 102.4px;
+  --sd-prompt-radius: 17.57px;
+  --sd-prompt-text-size: 12.92px;
   --sd-prompt-border-width: 1px;          /* 0.8pt */
   --sd-prompt-border: #e8e1de;
   --sd-prompt-border-focus: color-mix(in srgb, #e8e1de 94%, var(--sd-ink)); /* just a little darker while typing */
-  --sd-prompt-shadow-y: 2.84px;           /* 4.8 in Affinity, straight down (the design places the shadow at 0.47x) */
-  --sd-prompt-shadow-blur: 5.1px;         /* 8.6 radius in Affinity, at the same 0.47x */
+  --sd-prompt-shadow-y: 2.4px;           /* 4.8 in Affinity, straight down (the design places the shadow at 0.47x) */
+  --sd-prompt-shadow-blur: 4.31px;         /* 8.6 radius in Affinity, at the same 0.47x */
   --sd-prompt-shadow-alpha: 0.13;         /* #ae6649 at 13% */
   --sd-prompt-shadow-alpha-focus: 0.19;   /* a little stronger while typing */
   --sd-voice: rgb(51 36 29);              /* voice mode circle */
@@ -92,27 +93,27 @@
 
   /* Ask screen heading (Figtree Medium), as drawn in ask.svg */
   --sd-heading: rgb(51 36 29);
-  --sd-heading-size: 26.06px;
-  --sd-heading-line: 32px;
-  --sd-heading-tracking: 0.087px; /* the design is 2.7px wider across the line */
-  --sd-heading-top: 46.43px;    /* logo to heading line box */
-  --sd-heading-bottom: 40.35px; /* heading line box to the prompt box */
+  --sd-heading-size: 22.01px;
+  --sd-heading-line: 27.03px;
+  --sd-heading-tracking: 0.07px; /* the design is 2.28px wider across the line */
+  --sd-heading-top: 39.21px;    /* logo to heading line box */
+  --sd-heading-bottom: 34.08px; /* heading line box to the prompt box */
 
   /* Session cards (ask screen) */
-  --sd-card-height: 204.24px;
-  --sd-card-media-height: 153.94px;   /* 154.94px from the card's outer top, less the border */
-  --sd-card-radius: 19.2px;
+  --sd-card-height: 172.5px;
+  --sd-card-media-height: 129.86px;   /* 130.86px from the card's outer top, less the 1px border */
+  --sd-card-radius: 16.22px;
   --sd-card-border: #e8e1de;          /* the border runs to the next colour over its lower third */
   --sd-card-border-low: #dbccbb;
   --sd-card-rule: rgb(230 221 216);   /* hairline over the label */
-  --sd-card-date-size: 14.28px;
+  --sd-card-date-size: 12.06px;
 
   /* Menus (project, model, permission mode) */
-  --sd-menu-radius: 14px;
-  --sd-menu-pad: 6px;
-  --sd-menu-item-radius: 8px;
-  --sd-menu-text-size: 14px;
-  --sd-menu-small-size: 13px;
+  --sd-menu-radius: 11.82px;
+  --sd-menu-pad: 5.07px;
+  --sd-menu-item-radius: 6.76px;
+  --sd-menu-text-size: 11.82px;
+  --sd-menu-small-size: 10.98px;
   --sd-menu-hover: color-mix(in srgb, var(--sd-ink) 6%, transparent);
 
   --sd-scrollbar: var(--sd-guide);  /* faint thumb, as in the sidebar design */

@@ -13,7 +13,7 @@
 .sd-chat-item__flags {
   position: absolute;
   top: 50%;
-  right: calc(var(--sd-trail-inset) + (26px - var(--sd-flag-size)) / 2);
+  right: calc(var(--sd-trail-inset) + (19.07px - var(--sd-flag-size)) / 2);
   display: flex;
   gap: var(--sd-flag-gap);
   color: var(--sd-icon);
@@ -35,5 +35,5 @@
 
 /* At rest the label ends before the flags, so its fade finishes beside them. */
 .sd-chat-item[data-flags] .sd-row__label {
-  margin-right: calc(var(--sd-flag-count) * (var(--sd-flag-size) + var(--sd-flag-gap)) + 4px);
+  margin-right: calc(var(--sd-flag-count) * (var(--sd-flag-size) + var(--sd-flag-gap)) + 2.93px);
 }

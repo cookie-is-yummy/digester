@@ -1,7 +1,7 @@
 /*
  * Positions are the design's: the sidebar toggle sits over the icon column,
- * back is 48.4px to its right and forward 34.8px further, all centred
- * 34.5px from the top of the sidebar.
+ * back is 35.49px to its right and forward 25.52px further, all centred
+ * 25.3px from the top of the sidebar.
  */
 .sd-top-bar {
   display: flex;
@@ -17,7 +17,7 @@
   height: var(--sd-top-bar-button);
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 5.87px;
   background: none;
   color: var(--sd-icon);
   cursor: pointer;
@@ -27,10 +27,10 @@
   margin-left: calc(var(--sd-row-inset) + var(--sd-icon-size) / 2 - var(--sd-top-bar-button) / 2);
 }
 .sd-top-bar__back {
-  margin-left: calc(48.4px - var(--sd-top-bar-button));
+  margin-left: calc(35.49px - var(--sd-top-bar-button));
 }
 .sd-top-bar__forward {
-  margin-left: calc(34.8px - var(--sd-top-bar-button));
+  margin-left: calc(25.52px - var(--sd-top-bar-button));
 }
 .sd-top-bar__button:hover:not(:disabled) {
   background-color: var(--sd-control);

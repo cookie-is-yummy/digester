@@ -27,7 +27,7 @@ export function SidebarTooltip({ anchorRef, engaged, title, subtitle }: SidebarT
     if (!open || !anchorRef.current) return;
     const row = anchorRef.current.getBoundingClientRect();
     const edge = anchorRef.current.closest('[data-sd-sidebar]')?.getBoundingClientRect().right ?? row.right;
-    setPos({ left: edge + 8, top: row.top + row.height / 2 });
+    setPos({ left: edge + 5.87, top: row.top + row.height / 2 });
   }, [open, anchorRef]);
 
   return createPortal(
