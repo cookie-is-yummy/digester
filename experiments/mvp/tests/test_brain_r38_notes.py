@@ -131,7 +131,16 @@ def test_reported_words_with_no_quote_are_taken_out(nxt):
     out, _c, d = send(nxt, SAID, [[tu("breakdown", OCT)], [ga(TRUE_LEAD, [NO_QUOTE, TRUE_POINT])]])
     assert d["decision"] == "sent" and "paint every day" not in out and d["rec"]["unbacked_quotes"] == 1
     assert "Pan Theory came next with 32 videos" in out
-    assert [c["index"] for c in d["rec"]["cited"] if c["where"] == "point"] == [0]
+    assert [c["index"] for c in d["rec"]["cited"] if c["where"] == "point"] == [1]   # the form's own numbering
+
+
+def test_the_right_citation_goes_when_the_check_dropped_an_earlier_point(nxt):
+    """A point the values check refused, then reported words with no quote, then a good point: only the good
+    point's citation is left (the record numbers points as the form did, the answer as they were kept)."""
+    out, _c, d = send(nxt, SAID, [[tu("breakdown", OCT)], [ga(TRUE_LEAD, [FALSE_POINT, NO_QUOTE, TRUE_POINT])]])
+    assert d["decision"] == "sent" and "oil painter" not in out and "paint every day" not in out
+    assert "Pan Theory came next with 32 videos" in out
+    assert [c["index"] for c in d["rec"]["cited"] if c["where"] == "point"] == [2]
 
 
 def test_a_lead_that_quotes_words_they_never_said_is_not_sent(nxt):

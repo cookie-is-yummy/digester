@@ -621,7 +621,7 @@ def try_turn(bot, person, text, now, site, intent=None):
             # their own words of this message, checked by code (notes.problem): kept whoever answers the message
             NT.add(bot.store, h, line["category"], line["quote"], text, now)
         reason = decide(rec, turn, site, intent)
-        if reason is None and SW.on("notes") and not said_backed(bot, person, rec, text):
+        if reason is None and (SW.on("notes") or SW.on("thread")) and not said_backed(bot, person, rec, text):
             reason = "unbacked_quote"
         if reason is None:
             reply, ids = render(bot, person, rec, turn)
@@ -819,14 +819,11 @@ def said_backed(bot, person, rec, text):
     bad = [i for i, p in enumerate(pts) if not all_ok(p)]
     if bad:
         ans["points"] = [p for i, p in enumerate(pts) if i not in bad]
-        kept = []
-        for c in rec.get("cited") or []:
-            if c.get("where") == "point" and c.get("index") in bad:
-                continue
-            if c.get("where") == "point":
-                c = dict(c, index=c["index"] - sum(1 for b in bad if b < c["index"]))
-            kept.append(c)
-        rec["cited"] = kept
+        # the record's `cited` numbers a point by its place in the model's form, the answer by its place among the
+        # points kept: the kept points' form indexes, in order, tie the two
+        form_ix = sorted({c.get("index") for c in rec.get("cited") or [] if c.get("where") == "point"})
+        gone = {form_ix[i] for i in bad} if len(form_ix) == len(pts) else set(bad)
+        rec["cited"] = [c for c in rec.get("cited") or [] if not (c.get("where") == "point" and c.get("index") in gone)]
         rec["unbacked_quotes"] = len(bad)
     return True
 

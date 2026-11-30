@@ -10148,4 +10148,5 @@ it measures the model's use of the tools, not ranking.
 | The first eval conversation's opening line was close to a mockup's | It was reworded. The earlier wording is in one pushed commit. |
 
 The real test page was driven once in a browser with a scripted model and every part on (made-up library): the step
-lines, the answer, the cards and the footer drew, with no page error of ours.
+lines, the answer, the cards and the footer drew. The browser logged one 404 for a resource the page asked for; it
+was not traced.
