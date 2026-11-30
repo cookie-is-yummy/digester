@@ -10871,6 +10871,12 @@
   ],
   [
    "added",
+   "[0].sheet.items[0].length",
+   null,
+   "short"
+  ],
+  [
+   "added",
    "[0].sheet.items[0].title_clipped",
    null,
    true
@@ -10892,6 +10898,12 @@
    "[0].sheet.items[1].how",
    null,
    "saved"
+  ],
+  [
+   "added",
+   "[0].sheet.items[1].length",
+   null,
+   "short"
   ],
   [
    "added",
