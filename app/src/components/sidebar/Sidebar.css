@@ -43,9 +43,6 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* A thin, faint scrollbar, as drawn. */
-  scrollbar-width: thin;
-  scrollbar-color: var(--sd-guide) transparent;
 }
 .sd-sidebar__content {
   padding: var(--sd-sidebar-content-top) var(--sd-sidebar-pad) var(--sd-sidebar-content-bottom);

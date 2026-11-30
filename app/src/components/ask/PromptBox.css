@@ -23,12 +23,15 @@
 }
 
 /* Text starts 21.7px in, its first baseline 33.8px down, as drawn
-   (measured from the outer edge, so the 1px border is taken off). */
+   (measured from the outer edge, so the 1px border is taken off). The 6px
+   margin keeps the scrollbar clear of the rounded corner; the padding gives
+   it back to the text so the text doesn't move. */
 .sd-prompt__input {
   display: block;
-  width: 100%;
+  width: calc(100% - 6px);
   max-height: 40vh;
-  padding: 16.25px 20.7px 23px;
+  margin: 6px 6px 0 0;
+  padding: 10.25px 14.7px 23px 20.7px;
   border: 0;
   outline: none;
   resize: none;
@@ -96,4 +99,9 @@
 }
 .sd-prompt__voice[data-engaged] {
   background-color: var(--sd-voice-hover);
+}
+.sd-prompt__voice-icon {
+  display: grid;
+  place-items: center;
+  grid-area: 1 / 1;
 }

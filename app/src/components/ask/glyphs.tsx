@@ -46,3 +46,13 @@ export function VoiceBarsIcon() {
     </svg>
   );
 }
+
+/** Send: an arrow pointing up, drawn to match the other prompt-box icons. */
+export function SendArrowIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={44} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M112,244L256,100L400,244" />
+      <path d="M256,120L256,412" />
+    </svg>
+  );
+}

@@ -89,6 +89,9 @@
   --sd-voice: rgb(51 36 29);              /* voice mode circle */
   --sd-voice-hover: rgb(74 56 47);
 
+  --sd-scrollbar: var(--sd-guide);  /* faint thumb, as in the sidebar design */
+  --sd-selection: color-mix(in srgb, var(--sd-icon) 28%, #fff); /* light brown text highlight */
+
   --sd-fade: 160ms ease;
 }
 
@@ -118,4 +121,32 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* Highlighted text: a light brown, in the same family as the scrollbar. */
+::selection {
+  background-color: var(--sd-selection);
+  color: var(--sd-ink);
+}
+
+/*
+ * Thin, faint scrollbar used everywhere something scrolls (the sidebar,
+ * the prompt box). Chrome and Firefox read the first two lines; Safari
+ * reads the ::-webkit-scrollbar rules.
+ */
+.sd-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sd-scrollbar) transparent;
+}
+.sd-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.sd-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sd-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--sd-scrollbar) padding-box;
 }
