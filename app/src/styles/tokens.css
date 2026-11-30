@@ -27,7 +27,9 @@
 
   --sd-sidebar-width: 323px;  /* 474 design units */
   --sd-sidebar-pad: 12px;     /* sidebar edge to row background */
-  --sd-row-inset: 18px;       /* row background to icon: icon box sits 30px from the edge, as drawn */
+  /* Row background to icon. A project's chevron box (centred on its icon)
+     sits as far from the row's left edge as from its top and bottom: 5px. */
+  --sd-row-inset: calc((var(--sd-row-height) - var(--sd-toggle-size)) / 2 + (var(--sd-toggle-size) - var(--sd-icon-size)) / 2);
   --sd-row-height: 36px;      /* average row pitch in the design: 53.4 units */
   --sd-icon-size: 20px;       /* 29.33 design units */
   --sd-icon-gap: 17px;        /* icon box to label: label starts 67px from the edge, as drawn */
@@ -44,15 +46,16 @@
   --sd-label-fade: 47px;
   --sd-trail-inset: 6px;      /* trailing button to the row's right edge */
   --sd-trail-space: 26px;     /* extra room the label gives up while the trailing button shows */
-  /* Section headings ("Pinned"): 18 design units, 31px from the sidebar edge,
-     with the design's chevron 10px after the text. Spacing above and below
-     puts the baselines where the design has them. */
+  /* Section headings ("Pinned"): 18 design units, lined up with the icons'
+     left edge as drawn, with the design's chevron 10px after the text. The
+     heading row is as tall as a normal row; the space above it puts its
+     baseline where the design has it. */
   --sd-section-size: 12.3px;
-  --sd-section-inset: 19px;
+  --sd-section-inset: calc(var(--sd-row-inset) + 1px);
   --sd-section-chevron-gap: 8.5px;
-  --sd-section-height: 28px;
-  --sd-section-space-above: 14.5px;
-  --sd-section-space-below: 2px;
+  --sd-section-height: var(--sd-row-height);
+  --sd-section-space-above: 10.5px;
+  --sd-section-space-below: 0px;
 
   --sd-toggle-size: 26px;     /* box around a project's chevron, centred on its icon */
   --sd-radius-row: 10px;
