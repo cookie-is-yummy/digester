@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll Digest</title>
+<!-- mvp39: the chat view. The same bot, thread and API as the test page at "/"; only the drawing differs. An answer of
+     the chat core is drawn from code's data (the footer's `blocks` and `sources`): each paragraph, then the items it
+     cites as cards. Every string is escaped; a card's media is loaded by the viewer's browser from YouTube or
+     Instagram, never by the bot's server. The font is a system sans-serif (Inter when the machine has it): no font is
+     fetched from anywhere. -->
+<style>
+  :root {
+    --bg: #fbfbfa; --panel: #ffffff; --ink: #1a1a1e; --soft: #3d3d45; --quiet: #7a7a85; --line: #e8e8ec;
+    --tint: #f2f2f5; --accent: #2f6fed; --accent-soft: #e9f0fe; --yt: #e62117; --ig: #c13584; --ok: #1f9d55;
+    --shadow: 0 1px 2px rgba(20, 20, 30, .05), 0 4px 16px rgba(20, 20, 30, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131316; --panel: #1b1b20; --ink: #f0f0f3; --soft: #cfcfd6; --quiet: #9494a0; --line: #2b2b33;
+            --tint: #222228; --accent: #7aa7ff; --accent-soft: #1f2a44; --ok: #4cc38a;
+            --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25); }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased;
+         font: 16px/1.6 Inter, "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
+               Roboto, "Helvetica Neue", Arial, sans-serif; font-feature-settings: "cv11", "ss01"; }
+  .app { height: 100%; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line);
+           background: var(--panel); }
+  header b { font-size: 15px; letter-spacing: -.01em; }
+  header .st { color: var(--quiet); font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+               white-space: nowrap; }
+  header select { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line);
+                  background: var(--bg); color: var(--ink); max-width: 40vw; }
+  header a { color: var(--quiet); font-size: 13px; text-decoration: none; white-space: nowrap; }
+  header a:hover { color: var(--ink); }
+  #scroll { flex: 1; overflow-y: auto; }
+  #thread { max-width: 760px; margin: 0 auto; padding: 28px 20px 24px; display: flex; flex-direction: column; gap: 22px; }
+  .empty { color: var(--quiet); text-align: center; margin-top: 18vh; }
+  .empty h1 { color: var(--ink); font-size: 26px; letter-spacing: -.02em; margin: 0 0 6px; font-weight: 650; }
+
+  /* their message */
+  .me { align-self: flex-end; max-width: 80%; background: var(--tint); border-radius: 20px 20px 6px 20px;
+        padding: 10px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* an answer */
+  .ans { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .ans > * { animation: rise .35s ease both; }
+  .ans.old > * { animation: none; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .lead { font-size: 18px; line-height: 1.55; letter-spacing: -.011em; margin: 0; }
+  .para { margin: 0; color: var(--soft); overflow-wrap: anywhere; }
+  .para a, .lead a, .notes a { color: var(--accent); text-decoration: none; }
+  .para a:hover, .lead a:hover { text-decoration: underline; }
+  ul.pts { margin: 0; padding-left: 20px; color: var(--soft); display: flex; flex-direction: column; gap: 4px; }
+  .notes { color: var(--quiet); font-size: 14px; margin: 0; white-space: pre-wrap; }
+  sup.c { font-size: 11px; font-weight: 600; margin-left: 2px; }
+  sup.c a { display: inline-block; min-width: 17px; padding: 0 4px; border-radius: 9px; background: var(--accent-soft);
+            color: var(--accent); text-align: center; line-height: 17px; text-decoration: none; }
+  sup.c a:hover { background: var(--accent); color: #fff; text-decoration: none; }
+
+  /* the work line above an answer, and the live steps while one is made */
+  .work { font-size: 13px; color: var(--quiet); }
+  .work summary { cursor: pointer; list-style: none; display: inline-flex; gap: 8px; align-items: center; }
+  .work summary::-webkit-details-marker { display: none; }
+  .work ol { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .chip { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--line); border-radius: 999px;
+          padding: 1px 9px; background: var(--panel); color: var(--soft); font-size: 12.5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--quiet); display: inline-block; }
+  .dot.youtube { background: var(--yt); } .dot.instagram { background: var(--ig); }
+  .live { display: flex; flex-direction: column; gap: 7px; font-size: 14px; color: var(--quiet); }
+  .live .s { display: flex; gap: 10px; align-items: center; animation: rise .25s ease both; }
+  .live .s.now { color: var(--ink); }
+  .live .s .t { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--quiet); }
+  .tick { width: 14px; height: 14px; flex: 0 0 14px; display: inline-flex; align-items: center; justify-content: center;
+          color: var(--ok); font-size: 12px; }
+  .spin { width: 14px; height: 14px; flex: 0 0 14px; border-radius: 50%; border: 2px solid var(--line);
+          border-top-color: var(--accent); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ans > *, .live .s { animation: none; } .spin { animation-duration: 2.4s; } }
+
+  /* a cited item */
+  .cites { display: grid; grid-template-columns: minmax(0, 560px); gap: 10px; }
+  .cite { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+          box-shadow: var(--shadow); display: flex; flex-direction: row; flex-wrap: wrap; min-width: 0;
+          scroll-margin: 80px; }
+  .cite.hit { outline: 2px solid var(--accent); }
+  .cite.open { flex-direction: column; flex-wrap: nowrap; }
+  .cite.open .media.ig { display: none; }
+  .cite .media { position: relative; display: block; flex: 0 0 200px; width: 200px; aspect-ratio: 16 / 9; border: 0; padding: 0;
+                 background: #101014; cursor: pointer; overflow: hidden; }
+  .cite .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cite .media .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 46px;
+                       height: 32px; border-radius: 9px; background: rgba(230, 33, 23, .95); color: #fff;
+                       display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .cite .media.ig { background: linear-gradient(135deg, #5b51d8, #c13584 55%, #f77737); cursor: default;
+                    display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 650;
+                    font-size: 13px; letter-spacing: .02em; }
+  .cite iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+  .cite .body { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 200px; }
+  .cite .slot { flex: 0 0 100%; }
+  @media (max-width: 560px) { .cite .media { flex-basis: 132px; width: 132px; } }
+  .cite .n { font-size: 11px; font-weight: 650; color: var(--accent); background: var(--accent-soft); border-radius: 8px;
+             padding: 0 6px; line-height: 17px; align-self: flex-start; }
+  .cite .ttl { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--ink); text-decoration: none;
+               display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  a.ttl:hover { text-decoration: underline; }
+  .cite .by { font-size: 12.5px; color: var(--quiet); }
+  .cite .by .dot { margin-right: 6px; vertical-align: 1px; }
+  .cite .act { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+  .cite .act a, .cite .act button { font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 999px;
+          border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; text-decoration: none; }
+  .cite .slot { padding: 0 12px; } .cite .slot:empty { display: none; }
+  .cite .slot .note { font-size: 12.5px; color: var(--quiet); padding-bottom: 10px; }
+  .more { font: inherit; font-size: 13px; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer;
+          align-self: flex-start; }
+  .count { font-size: 12.5px; color: var(--quiet); border-left: 2px solid var(--line); padding-left: 10px; }
+
+  .foot { display: flex; gap: 10px; align-items: center; color: var(--quiet); font-size: 12.5px; }
+  .tap { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 0 8px; cursor: pointer;
+         font-size: 13px; line-height: 22px; opacity: .6; color: var(--ink); }
+  .tap:hover, .tap.on { opacity: 1; border-color: var(--accent); }
+  details.all { font-size: 13px; color: var(--quiet); }
+  details.all summary { cursor: pointer; }
+  details.all ol { margin: 8px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 3px; }
+  details.all a { color: var(--accent); text-decoration: none; }
+
+  /* the composer */
+  .composer { border-top: 1px solid var(--line); background: var(--panel); padding: 12px 20px 16px; }
+  form { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; background: var(--bg);
+         border: 1px solid var(--line); border-radius: 24px; padding: 6px 6px 6px 16px; box-shadow: var(--shadow); }
+  form:focus-within { border-color: var(--accent); }
+  textarea { flex: 1; resize: none; height: 36px; max-height: 160px; padding: 6px 0; border: 0; outline: 0;
+             background: none; color: var(--ink); font: inherit; }
+  button.send { border: 0; background: var(--ink); color: var(--bg); border-radius: 50%; width: 36px; height: 36px;
+                font-size: 17px; cursor: pointer; flex: 0 0 36px; }
+  button.send:disabled { opacity: .35; cursor: default; }
+  @media (max-width: 560px) { #thread { padding: 18px 16px; } .lead { font-size: 17px; } header a { display: none; }
+                              .composer { padding: 10px 16px 12px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <b>Scroll Digest</b><span class="st" id="status"></span>
+    <select id="who" aria-label="Who is texting"></select>
+    <a href="/">Test tools</a>
+  </header>
+  <div id="scroll"><div id="thread"></div></div>
+  <div class="composer">
+    <form id="form">
+      <textarea id="box" placeholder="Ask about what you've watched and saved" autofocus aria-label="Your message"></textarea>
+      <button class="send" id="send" aria-label="Send">↑</button>
+    </form>
+  </div>
+</div>
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const web = u => typeof u === "string" && /^https?:\/\//i.test(u);
+const linkify = s => esc(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : ""; };
+const PLAT = {youtube: "YouTube", instagram: "Instagram"};
+let me = null, first = true, sentAt = 0;
+const drawn = new Map();   // entry key -> its node (a node is drawn once, so a playing video is never redrawn)
+
+async function api(path, body) {
+  const opt = {headers: {"X-Test-Token": TOKEN}};
+  if (body) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+// ---- the thread as entries: their message, an answer with its footer (a group), or a plain message of the bot
+function entries(s) {
+  const out = [];
+  for (const m of s.messages) {
+    if (m.meta) {
+      const k = Number.isInteger(m.meta.covers) ? m.meta.covers : 0;
+      const got = [];
+      while (got.length < k && out.length && out[out.length - 1].kind === "plain") got.unshift(out.pop().m);
+      out.push({kind: "group", key: "g" + m.id, meta: m.meta, msgs: got, m});
+    } else if (m.dir === "in") out.push({kind: "me", key: "m" + m.id, m});
+    else out.push({kind: "plain", key: "m" + m.id, m});
+  }
+  // while an answer is being sent, its parts wait for the footer that groups them
+  if (s.busy) while (out.length && out[out.length - 1].kind === "plain") out.pop();
+  return out;
+}
+
+function cite(src, n) {
+  const title = esc(src.title || "An item of yours");
+  const by = [src.channel, src.event && src.when ? `${src.event} ${day(src.when)}` : ""].filter(Boolean).map(esc).join(" · ");
+  const plat = `<span class="dot ${esc(src.platform || "")}"></span>${esc(PLAT[src.platform] || src.platform || "")}`;
+  const ttl = web(src.url) ? `<a class="ttl" href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${title}</a>` : `<span class="ttl">${title}</span>`;
+  let media = "", act = "";
+  if (src.platform === "youtube" && src.video_id) {
+    const vid = esc(src.video_id);
+    media = `<button class="media yt" data-vid="${vid}" aria-label="Play here"><img src="https://i.ytimg.com/vi/${vid}/mqdefault.jpg" alt="" loading="lazy"><span class="play">▶</span></button>`;
+  } else if (src.platform === "instagram") {
+    media = `<div class="media ig">Instagram</div>`;
+    act = (web(src.url) ? `<a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">Open</a>` : "")
+        + (src.permalink ? `<button class="embed" data-perm="${esc(src.permalink)}">Show the post here</button>` : "");
+  }
+  return `<div class="cite" id="src-${n}">${media}<div class="body"><span class="n">${esc(src.n)}</span>${ttl}<div class="by">${plat}${by ? " · " + by : ""}</div>${act ? `<div class="act">${act}</div>` : ""}</div><div class="slot"></div></div>`;
+}
+
+const CITES_SHOWN = 3;
+function group(e, old) {
+  const x = e.meta, src = x.sources || [], byN = new Map(src.map(s => [s.n, s]));
+  const texts = e.msgs.filter(m => !m.link).map(m => m.text || "");
+  const lines = texts.join("\n").split("\n");
+  const blocks = (x.blocks || []).filter(b => b && typeof b.text === "string" && b.text.trim());
+  // every paragraph the footer names must be a line of what was sent; else the text is drawn as it was sent
+  const want = blocks.map(b => (b.kind === "point" ? "- " : "") + b.text.trim());
+  const inline = blocks.length > 0 && want.every(w => lines.some(l => l.trim() === w));
+  const shown = new Set();
+  const gid = e.key;
+  // a source a sentence names gets a number and a card under that paragraph; the rows a sentence only counts
+  // (`counted`) are one "N items" mark that opens the list of all sources
+  const sup = b => (b.refs || []).filter(n => byN.has(n)).map(n => `<sup class="c"><a href="#${gid}-src-${n}" data-go="${gid}-src-${n}">${esc(n)}</a></sup>`).join("")
+      + ((b.counted || []).length ? `<sup class="c"><a href="#${gid}-all" data-all="${gid}-all">${b.counted.length} item${b.counted.length === 1 ? "" : "s"}</a></sup>` : "");
+  const under = refs => {
+    const items = (refs || []).map(n => byN.get(n)).filter(s => s && s.kind === "item" && !shown.has(s.n));
+    const counts = (refs || []).map(n => byN.get(n)).filter(s => s && s.kind !== "item" && !shown.has(s.n));
+    items.concat(counts).forEach(s => shown.add(s.n));
+    let h = "";
+    if (items.length) {
+      const cards = items.map((s, i) => cite(s, `${gid}-${s.n}`).replace(`id="src-${gid}-${s.n}"`, `id="${gid}-src-${s.n}"${i >= CITES_SHOWN ? " hidden" : ""}`)).join("");
+      h += `<div class="cites">${cards}</div>` + (items.length > CITES_SHOWN ? `<button class="more">Show ${items.length - CITES_SHOWN} more</button>` : "");
+    }
+    for (const s of counts)
+      h += `<div class="count" id="${gid}-src-${s.n}"><b>${esc(s.n)}</b> · ${esc(s.what || "your history")}${[s.base, s.window, s.filters].filter(Boolean).length ? " · " + esc([s.base, s.window, s.filters].filter(Boolean).join(" · ")) : ""}</div>`;
+    return h;
+  };
+  const chips = (x.chips || []).map(c => `<span class="chip"><span class="dot ${esc(c.platform)}"></span>${esc(PLAT[c.platform] || c.platform)} ${esc(c.items)}</span>`).join("");
+  const steps = (x.steps || []).map(t => `<li><span class="tick">✓</span> ${esc(t)}</li>`).join("");
+  const took = x.seconds != null ? `${Math.max(1, Math.round(x.seconds))}s` : "";
+  const nsrc = src.length ? `${src.length} source${src.length === 1 ? "" : "s"}` : "";
+  let h = `<details class="work"><summary><span class="tick">✓</span>${esc(["Done", took && "in " + took, nsrc].filter(Boolean).join(" · "))}<span class="chips">${chips}</span></summary>${steps ? `<ol>${steps}</ol>` : ""}</details>`;
+  if (inline) {
+    for (const b of blocks) {
+      h += b.kind === "lead" ? `<p class="lead">${linkify(b.text)}${sup(b)}</p>` : `<p class="para">${linkify(b.text)}${sup(b)}</p>`;
+      h += under(b.refs);
+    }
+    const rest = lines.filter(l => l.trim() && !want.includes(l.trim()) && !/^[•▶]/.test(l.trim()));
+    if (rest.length) h += `<p class="notes">${linkify(rest.join("\n"))}</p>`;
+  } else {
+    h += texts.map(prose).join("");
+  }
+  // a source no paragraph showed (an item the answer picked as a card) still gets its card
+  const left = src.filter(s => s.kind === "item" && !shown.has(s.n) && s.via !== "found").map(s => s.n);
+  if (left.length) h += under(left);
+  const last = e.msgs.filter(m => !m.link).slice(-1)[0] || e.msgs.slice(-1)[0];
+  const list = src.map(s => s.kind === "item"
+    ? `<li>${web(s.url) ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>` : esc(s.title)} · ${esc([s.channel, PLAT[s.platform] || s.platform, s.event && s.when ? s.event + " " + day(s.when) : ""].filter(Boolean).join(" · "))}</li>`
+    : `<li>${esc(s.what || "your history")} · ${esc([s.base, s.window, s.filters].filter(Boolean).join(" · "))}</li>`).join("");
+  h += `<div class="foot">${last ? taps(last) : ""}<span>${esc(e.m.time || "")}</span></div>`;
+  if (src.length) h += `<details class="all" id="${gid}-all"><summary>All ${src.length} source${src.length === 1 ? "" : "s"}</summary><ol>${list}</ol></details>`;
+  const d = document.createElement("div");
+  d.className = "ans" + (old ? " old" : "");
+  d.innerHTML = h;
+  if (!old) [...d.children].forEach((c, i) => { c.style.animationDelay = Math.min(i * 90, 900) + "ms"; });
+  return d;
+}
+
+const taps = m => `<button class="tap ${m.reaction === "up" ? "on" : ""}" data-ref="${esc(m.ref)}" data-kind="up" aria-label="Good answer">👍</button><button class="tap ${m.reaction === "down" ? "on" : ""}" data-ref="${esc(m.ref)}" data-kind="down" aria-label="Bad answer">👎</button>`;
+
+// text of the bot outside a chat core answer: paragraphs, and lines that start with "- " as a list
+function prose(text) {
+  let h = "", list = [];
+  const flush = () => { if (list.length) { h += `<ul class="pts">${list.map(l => `<li>${linkify(l)}</li>`).join("")}</ul>`; list = []; } };
+  for (const l of String(text || "").split("\n")) {
+    const t = l.trim();
+    if (!t) { flush(); continue; }
+    if (/^[-•]\s+/.test(t)) list.push(t.replace(/^[-•]\s+/, ""));
+    else { flush(); h += `<p class="para">${linkify(t)}</p>`; }
+  }
+  flush();
+  return h;
+}
+
+function plain(e, old) {
+  const m = e.m, d = document.createElement("div");
+  d.className = "ans" + (old ? " old" : "");
+  if (m.link && (m.link.platform === "youtube" || m.link.platform === "instagram")) {
+    const l = m.link;
+    d.innerHTML = `<div class="cites">${cite({n: PLAT[l.platform], title: l.title, url: l.url, platform: l.platform, video_id: l.video_id, permalink: l.permalink, channel: l.caption || l.channel}, e.key)}</div>`;
+  } else d.innerHTML = prose(m.text) + `<div class="foot">${taps(m)}<span>${esc(m.time || "")}</span></div>`;
+  return d;
+}
+
+function live(s) {
+  let box = $("live");
+  if (!s.busy) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement("div"); box.id = "live"; box.className = "live"; }
+  const steps = (s.steps || []).length ? s.steps : [{text: s.ready ? "Thinking" : "Waiting for the library to load", seconds: Math.round((Date.now() - sentAt) / 1000)}];
+  box.innerHTML = steps.map((x, i) => i < steps.length - 1
+    ? `<div class="s" style="animation:none"><span class="tick">✓</span>${esc(x.text.split(" · ")[0])}</div>`
+    : `<div class="s now" style="animation:none"><span class="spin"></span>${esc(x.text)}<span class="t">${esc(x.seconds)}s</span></div>`).join("");
+  $("thread").appendChild(box);   // always last
+}
+
+function draw(s) {
+  if (!s.people || !s.people.length) { $("status").textContent = "no people in people.json"; return; }
+  me = s.me;
+  const opts = s.people.map(p => `<option value="${esc(p.handle)}">${esc(p.name)}</option>`).join("");
+  const who = $("who");
+  if (who.dataset.sig !== opts) { who.innerHTML = opts; who.dataset.sig = opts; }
+  who.value = me; who.hidden = s.people.length < 2;
+  $("status").textContent = s.problem ? s.problem : s.ready ? "" : "loading the library (about a minute)…";
+  const t = $("thread"), list = entries(s), keys = new Set(list.map(e => e.key));
+  for (const [k, node] of drawn) if (!keys.has(k)) { node.remove(); drawn.delete(k); }
+  const sc = $("scroll"), near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 160;
+  let added = false;
+  for (const e of list) {
+    if (drawn.has(e.key)) continue;
+    let node;
+    if (e.kind === "me") { node = document.createElement("div"); node.className = "me"; node.textContent = e.m.text; }
+    else node = e.kind === "group" ? group(e, first) : plain(e, first);
+    drawn.set(e.key, node); t.appendChild(node); added = true;
+  }
+  const empty = $("empty");
+  if (!list.length && !s.busy) {
+    if (!empty) t.insertAdjacentHTML("afterbegin", `<div class="empty" id="empty"><h1>Ask your history anything</h1>What you saved, what you keep coming back to, what to pick up next.</div>`);
+  } else if (empty) empty.remove();
+  live(s);
+  if (added || (s.busy && near) || first) sc.scrollTop = sc.scrollHeight;
+  first = false;
+}
+
+const ytPlayer = vid => `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?playsinline=1&autoplay=1" title="YouTube video player" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+let igLoading = null;
+function igScript() {
+  if (window.instgrm) return Promise.resolve();
+  if (!igLoading) igLoading = new Promise((ok, bad) => {
+    const s = document.createElement("script");
+    s.src = "https://www.instagram.com/embed.js"; s.async = true; s.onload = ok; s.onerror = bad;
+    document.body.appendChild(s);
+  });
+  return igLoading;
+}
+async function igEmbed(btn) {
+  const card = btn.closest(".cite"), slot = card.querySelector(".slot");
+  btn.disabled = true; card.classList.add("open");
+  slot.innerHTML = `<blockquote class="instagram-media" data-instgrm-permalink="${esc(btn.dataset.perm)}" data-instgrm-version="14" style="max-width:540px;min-width:280px;margin:0 auto 12px"></blockquote>`;
+  const fallback = () => { slot.innerHTML = `<div class="note">Instagram didn't show this post here. Open it on Instagram instead.</div>`; };
+  try { await igScript(); window.instgrm.Embeds.process(); } catch (e) { fallback(); return; }
+  setTimeout(() => { if (!slot.querySelector("iframe")) fallback(); }, 8000);
+}
+
+async function poll() {
+  try { draw(await api("/api/state" + (me ? "?as=" + encodeURIComponent(me) : ""))); }
+  catch (e) { $("status").textContent = "the bot is not running (start it again, then reload this page)"; }
+}
+async function send(text) {
+  text = text.trim();
+  if (!text || !me) return;
+  $("box").value = ""; $("box").style.height = "";
+  sentAt = Date.now();
+  await api("/api/send", {handle: me, text});
+  poll();
+}
+$("form").addEventListener("submit", e => { e.preventDefault(); send($("box").value); });
+$("box").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("box").value); } });
+$("box").addEventListener("input", e => { e.target.style.height = ""; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; });
+$("who").addEventListener("change", e => { me = e.target.value; for (const n of drawn.values()) n.remove(); drawn.clear(); first = true; poll(); });
+$("thread").addEventListener("click", e => {
+  const yt = e.target.closest(".media.yt");
+  if (yt) { yt.closest(".cite").classList.add("open"); yt.outerHTML = ytPlayer(yt.dataset.vid); return; }
+  const em = e.target.closest(".embed");
+  if (em) { igEmbed(em); return; }
+  const more = e.target.closest(".more");
+  if (more) { more.previousElementSibling.querySelectorAll("[hidden]").forEach(c => { c.hidden = false; }); more.remove(); return; }
+  const all = e.target.closest("[data-all]");
+  if (all) { e.preventDefault(); const d = document.getElementById(all.dataset.all); if (d) { d.open = true; d.scrollIntoView({behavior: "smooth", block: "center"}); } return; }
+  const go = e.target.closest("[data-go]");
+  if (go) {
+    e.preventDefault();
+    const el = document.getElementById(go.dataset.go);
+    if (el) {
+      if (el.hidden) { const m = el.parentElement.nextElementSibling; if (m && m.classList.contains("more")) m.click(); }
+      el.scrollIntoView({behavior: "smooth", block: "center"}); el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 1400);
+    }
+    return;
+  }
+  const b = e.target.closest(".tap");
+  if (b) {
+    b.parentElement.querySelectorAll(".tap").forEach(x => x.classList.toggle("on", x === b));
+    api("/api/tapback", {handle: me, ref: b.dataset.ref, kind: b.dataset.kind});
+  }
+});
+poll();
+setInterval(poll, 500);
+</script>
+</body>
+</html>

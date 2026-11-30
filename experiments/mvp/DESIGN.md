@@ -10148,5 +10148,27 @@ it measures the model's use of the tools, not ranking.
 | The first eval conversation's opening line was close to a mockup's | It was reworded. The earlier wording is in one pushed commit. |
 
 The real test page was driven once in a browser with a scripted model and every part on (made-up library): the step
-lines, the answer, the cards and the footer drew. The browser logged one 404 for a resource the page asked for; it
-was not traced.
+lines, the answer, the cards and the footer drew. The browser logged one 404: YouTube's thumbnail for a made-up
+video id.
+
+### 36.10 The chat view (mvp39, `channels/chat_page.html`, served at `/chat`)
+
+A second drawing of the same thread, bot and API as the test page at `/`; the test page is unchanged. It is a test
+surface in `experiments/`, not the product's front end (which stays deferred).
+
+- **A paragraph, then its cards.** The footer of a chat core answer now carries `blocks` (the lead and each point as
+  sent, with the sources the paragraph names in `refs` and the rows it only counts in `counted`) and `covers` (how
+  many messages before it belong to the answer). The page draws each paragraph, a numbered mark for each source it
+  names, and those items as cards right under it. Rows a sentence only counts are one "N items" mark that opens the
+  list of all sources. When a paragraph is not a line of the text that was sent, the page draws the text as sent.
+- **Embeds.** A YouTube card plays in place on click (the privacy-enhanced player); an Instagram card loads
+  Instagram's own embed on click. The video id and the permalink are read by the channel from the item's own link,
+  only for those two sites. The viewer's browser loads the media; the bot's server fetches none.
+- **Progress.** While a turn runs the page lists each step with a tick, the step in hand with a spinner and its
+  seconds (polled every half second). After the answer, a "Done · in Ns · N sources" line holds the steps.
+  The answer itself appears whole: every sentence is checked before any is sent, so the words cannot stream.
+- **Type.** A system sans-serif (Inter when the machine has it). No font, script or style is fetched to draw the page.
+- An answer of today's bot is drawn as plain paragraphs with its cards after it, in the same style.
+
+Driven once in a browser at 1000 px (light) and 390 px (dark) with a scripted model and a made-up library: no page
+error, no sideways scroll.

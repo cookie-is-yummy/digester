@@ -29,6 +29,7 @@ from zoneinfo import ZoneInfo
 from .base import Channel, Inbound, run_stamp
 
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web_page.html")
+CHAT_PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chat_page.html")   # mvp39: the chat view
 IG_POST = re.compile(r"^https://www\.instagram\.com/(p|reel|tv)/([A-Za-z0-9_-]+)/")
 
 
@@ -157,6 +158,31 @@ class WebChannel(Channel):
                  "link": link})
         return ref
 
+    def count(self, handle):
+        """How many messages this person's thread holds (the wiring reads it before and after an answer, so the
+        footer can say which messages it belongs to)."""
+        with self.lock:
+            return len(self.threads.get(handle, []))
+
+    @staticmethod
+    def _embed_fields(meta):
+        """What the page needs to draw a source as a card: a YouTube video id read from the item's own link, or an
+        Instagram permalink. Only from links of those two sites; anything else stays a plain link."""
+        out = dict(meta or {})
+        rows = []
+        for s in out.get("sources") or []:
+            s = dict(s)
+            url = str(s.get("url") or "")
+            m = re.match(r"^https://(?:www\.)?youtube\.com/watch\?v=([A-Za-z0-9_-]{6,20})(?:&|$)", url) or \
+                re.match(r"^https://youtu\.be/([A-Za-z0-9_-]{6,20})(?:\?|$)", url)
+            if s.get("platform") == "youtube" and m:
+                s["video_id"] = m.group(1)
+            if s.get("platform") == "instagram":
+                s["permalink"] = instagram_permalink(url)
+            rows.append(s)
+        out["sources"] = rows
+        return out
+
     def send_meta(self, handle, meta):
         """mvp38: the footer of a chat core answer (code's sources, platform chips, steps and seconds), drawn by the
         page under the answer. Data built by code from checked rows; the page escapes every string."""
@@ -165,7 +191,7 @@ class WebChannel(Channel):
             self.steps.pop(handle, None)
             self.threads.setdefault(handle, []).append(
                 {"id": n, "ref": f"web-{self.stamp}-{n}", "dir": "out", "text": "", "at": self.clock().isoformat(),
-                 "reaction": None, "link": None, "meta": meta})
+                 "reaction": None, "link": None, "meta": self._embed_fields(meta)})
 
     def step(self, handle, words):
         """mvp38: a step line of the turn in hand (code's words), shown beside "typing" until the answer is out."""
@@ -443,8 +469,8 @@ class WebChannel(Channel):
                 if not self._host_ok():
                     return self._json(421, {"error": "host"})
                 path, _, query = self.path.partition("?")
-                if path in ("/", "/index.html"):
-                    with open(PAGE, encoding="utf-8") as f:
+                if path in ("/", "/index.html", "/chat"):
+                    with open(CHAT_PAGE if path == "/chat" else PAGE, encoding="utf-8") as f:
                         body = f.read().replace("__TOKEN__", ch.token).encode()
                     self.send_response(200)
                     self.send_header("Content-Type", "text/html; charset=utf-8")

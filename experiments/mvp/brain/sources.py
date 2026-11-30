@@ -77,7 +77,7 @@ def build(ledger, cited, links=None, cards=()):
         return s["n"]
 
     for c in cited or []:
-        refs = []
+        refs, counted = [], []
         for path in c.get("paths") or []:
             f = FOUND.match(path)
             if f:
@@ -86,17 +86,24 @@ def build(ledger, cited, links=None, cards=()):
                     n = add(ref, lambda ref=ref: _item(ledger, ref, links, via="found"))
                     if n and n not in refs:
                         refs.append(n)
+                        counted.append(n)
                 continue
             m = ITEM.match(path)
             if m:
                 ref = f"{m.group(1)}.{m.group(2)}"
                 n = add(ref, lambda ref=ref: _item(ledger, ref, links))
+                if n and sources[n - 1].get("via"):
+                    sources[n - 1]["via"] = None   # counted by an earlier sentence, named by this one: a card too
+                if n in counted:
+                    counted.remove(n)
             else:
                 m = RID.match(path)
                 n = add(m.group(1), lambda rid=m.group(1): _count(ledger, rid)) if m else None
             if n and n not in refs:
                 refs.append(n)
-        sentences.append({"where": c.get("where"), "index": c.get("index"), "refs": refs})
+        # `counted`: the refs this sentence reaches only through a count (it names none of them)
+        sentences.append({"where": c.get("where"), "index": c.get("index"), "refs": refs,
+                          **({"counted": counted} if counted else {})})
     for card in cards or []:
         ref = card.get("ref")
         if isinstance(ref, str) and ITEM.match(ref):

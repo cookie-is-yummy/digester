@@ -284,6 +284,8 @@ def stepper(bot, h):
     last = [None]
 
     def step(name):
+        if name == "remember":
+            return   # holding a line of theirs is no step of the answer
         words = STEP_WORDS.get(name, "Working")
         if name == "thinking" and last[0] in STEP_DONE:
             words = STEP_DONE[last[0]] + " · reading the result"
@@ -897,6 +899,36 @@ def shapes(rec):
             "cards": len((rec.get("answer") or {}).get("cards") or [])}
 
 
+def answer_blocks(rec):
+    """The answer's lead and points as sent, each with the numbers of the sources its sentences rest on, so a channel
+    can draw a source right under the paragraph that cites it. The record numbers a point by its place in the model's
+    form and the answer by its place among the points kept: the kept points' form indexes, in order, tie the two."""
+    ans, src = rec.get("answer") or {}, rec.get("sources") or {}
+    sents = src.get("sentences") or []
+
+    def refs(where, index=None):
+        """(the sources the block's sentences name, the sources they only count)"""
+        out, cnt = [], []
+        for x in sents:
+            if x.get("where") == where and (index is None or x.get("index") == index):
+                c = x.get("counted") or []
+                out += [n for n in x.get("refs") or [] if n not in out and n not in c]
+                cnt += [n for n in c if n not in cnt]
+        return out, [n for n in cnt if n not in out]
+
+    def block(kind, text, r):
+        return {"kind": kind, "text": text, "refs": r[0], "counted": r[1]}
+
+    blocks = []
+    if ans.get("lead"):
+        blocks.append(block("lead", ans["lead"], refs("lead")))
+    pts = list(ans.get("points") or [])
+    form_ix = sorted({x.get("index") for x in sents if x.get("where") == "point"})
+    for k, p in enumerate(pts):
+        blocks.append(block("point", p, refs("point", form_ix[k]) if len(form_ix) == len(pts) else ([], [])))
+    return blocks
+
+
 def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
     """What a sent answer writes, as history.send_answer does, so today's follow-up reads find it; then the send.
     (fix2, A2-03) For an `unsupported` interpretation, also the request row today's dispatch writes for every one
@@ -933,12 +965,15 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
         "run_id": run_id, "at": now_iso(now), "screen": BL.screen_after(rec), **({"thread": thread} if thread else {}),
         "window": win.model_dump(mode="json") if win is not None else None,
         "carry": BL.unlock_after(turn, rec)})
-    ref = bot.send(h, reply, run_id)
     ch = getattr(bot, "channel", None)
+    mark = ch.count(h) if hasattr(ch, "count") else None
+    ref = bot.send(h, reply, run_id)
     if rec.get("sources") is not None and hasattr(ch, "send_meta"):
         try:   # the sources as data, and how long the turn took, for a channel with a place to draw them
             ch.send_meta(h, dict(rec["sources"], seconds=rec.get("seconds"),
-                                 steps=[STEP_WORDS.get(n, "Working") for n in shapes(rec)["tools"]]))
+                                 steps=[STEP_WORDS.get(n, "Working") for n in shapes(rec)["tools"] if n != "remember"],
+                                 blocks=answer_blocks(rec),
+                                 covers=(ch.count(h) - mark) if mark is not None else None))
         except Exception:  # noqa: BLE001 - the answer is out; its footer is a convenience
             pass
     return ref
