@@ -8,6 +8,8 @@
   Graph API's Hashtag Search, only when a token and an Instagram user id are set (Meta's App Review for "Instagram
   Public Content Access" is needed before the token works; see DESIGN 37.4). Nothing is scraped; no page is fetched.
 - What leaves this computer: the query the tool cleaned (tools.run_outside_search), and nothing else.
+- Quality (mvp41): code asks for 25 candidates, reads each one's length, views, likes, date and description, drops
+  the weak ones (`pick`), ranks the rest, keeps one per channel, and never hands the same video twice in 30 days.
 - Limits: outside.py's own tables and counts (one cached result per query for 24 hours, the day's caps for everyone
   and per person, shared with today's bot); Instagram's 30 hashtags a week is counted here.
 - A person's switch: they say "allow web search" (code's reply names what leaves); "stop web search" ends it.
@@ -70,17 +72,112 @@ def _stop(status, line):
     return {"status": status, "line": line}
 
 
-def youtube(store, handle, q, limit, http=None, now=None):
-    """Checked YouTube rows for one query, through outside.py's cache and counts."""
+# mvp41: better finds. One search costs the same quota for 8 rows or 25, so code asks for 25 and picks: it reads each
+# video's length, views, likes, date and description (videos.list), drops what is unlikely to be worth a
+# recommendation, ranks the rest, and keeps one per channel. The thresholds are a first guess, not measured.
+FETCH = 25
+MIN_VIEWS = 1000         # under this, too little reception to judge
+SHORT_S = 61             # a Short; kept only when a short video was asked for
+SHOWN_STATE, SHOWN_DAYS, SHOWN_MAX = "brainweb_shown:{h}", 30, 200
+LENGTHS = ("any", "short", "medium", "long")   # YouTube's own: under 4 minutes, 4 to 20, over 20
+_WORD = re.compile(r"[a-z]{3,}")
+_STOP = {"the", "and", "for", "with", "how", "what", "your", "you", "from", "that", "this", "best", "video", "videos"}
+
+
+def _stems(text):
+    return {w[:5] for w in _WORD.findall(str(text or "").lower()) if w not in _STOP}
+
+
+def _int(x):
+    try:
+        return int(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def details(resp):
+    """videos.list response -> {video_id: {views, likes, published, about}} (what is there; a hidden count is None)."""
+    out = {}
+    for v in (resp or {}).get("items") or []:
+        if not isinstance(v, dict) or not isinstance(v.get("id"), str):
+            continue
+        sn, st = v.get("snippet") or {}, v.get("statistics") or {}
+        out[v["id"]] = {"views": _int(st.get("viewCount")), "likes": _int(st.get("likeCount")),
+                        "published": str(sn.get("publishedAt") or "")[:7] or None,
+                        "about": " ".join(str(sn.get("description") or "").split())[:200]}
+    return out
+
+
+def pick(checked, q, length="any", avoid=()):
+    """The checked videos worth showing, best first, one per channel. Dropped: a Short (unless a short video was
+    asked for), a video with too few views, a title in capitals, a title that holds an avoided word, and a video
+    whose title and description hold no word of the query."""
+    want = _stems(q)
+    bad = [a for a in (" ".join(str(x).lower().split()) for x in avoid or ()) if a]
+    scored = []
+    for n, v in enumerate(checked):
+        title = str(v.get("title") or "")
+        low = title.lower()
+        if (v.get("duration_s") or 0) < SHORT_S and length != "short":
+            continue
+        if "#shorts" in low and length != "short":
+            continue
+        if v.get("views") is not None and v["views"] < MIN_VIEWS:
+            continue
+        letters = [c for c in title if c.isalpha()]
+        if len(letters) >= 12 and sum(c.isupper() for c in letters) / len(letters) > 0.6:
+            continue
+        if any(a in low for a in bad):
+            continue
+        in_title, in_about = len(want & _stems(title)), len(want & _stems(v.get("about")))
+        if want and not in_title and not in_about:
+            continue
+        fit = (in_title + 0.5 * min(in_about, len(want) - in_title)) / max(len(want), 1)
+        views, likes = v.get("views"), v.get("likes")
+        liked = min(likes / views, 0.08) / 0.08 if views and likes is not None else 0.4
+        reach = min(len(str(views)), 7) / 7 if views else 0.4
+        scored.append((-(2.0 * fit + 0.8 * liked + 0.5 * reach), n, v))
+    out, seen = [], set()
+    for _, _, v in sorted(scored, key=lambda x: x[:2]):
+        ch = str(v.get("channel") or "").lower()
+        if ch in seen:
+            continue
+        seen.add(ch)
+        out.append(v)
+    return out
+
+
+def shown(store, h, now):
+    """The outside videos this person was already handed in the last SHOWN_DAYS days."""
+    since = (now - timedelta(days=SHOWN_DAYS)).isoformat()
+    got = store.get_state(SHOWN_STATE.format(h=h)) or {}
+    return {k: at for k, at in got.items() if isinstance(at, str) and at >= since}
+
+
+def mark_shown(store, h, ids, now):
+    got = shown(store, h, now)
+    for i in ids:
+        got[i] = now.isoformat()
+    keep = dict(sorted(got.items(), key=lambda kv: kv[1])[-SHOWN_MAX:])
+    store.set_state(SHOWN_STATE.format(h=h), keep)
+
+
+def youtube(store, handle, q, limit, http=None, now=None, opts=None):
+    """Checked, picked YouTube rows for one query, through outside.py's cache and counts. `opts`: length (YouTube's
+    own duration filter), years (only videos newer than this many years), avoid (words a title must not hold; they
+    never leave this computer)."""
     http = http or O.http_get
     now = now or datetime.now(timezone.utc)
+    opts = opts or {}
+    length = opts.get("length") if opts.get("length") in LENGTHS else "any"
+    years = opts.get("years") if isinstance(opts.get("years"), int) and 1 <= opts["years"] <= 10 else None
     key = O._secret(config.YOUTUBE_KEY_ENV)
     if not config.OUTSIDE_ON or not key:
         return _stop("off", "outside search is not set up on this computer (no YouTube key)")
     day = datetime.now(timezone.utc).astimezone(O.ZoneInfo(config.OUTSIDE_DAY_TZ)).date().isoformat()
     since = O._iso(now - timedelta(hours=config.OUTSIDE_CACHE_HOURS))
     store.x("DELETE FROM outside_cache WHERE at<?", (since,))
-    ck = hashlib.sha256(json.dumps(["brain", q.lower(), config.OUTSIDE_REGION]).encode()).hexdigest()
+    ck = hashlib.sha256(json.dumps(["brain2", q.lower(), config.OUTSIDE_REGION, length, years]).encode()).hexdigest()
     row = store.one("SELECT results FROM outside_cache WHERE key=? AND at>=?", (ck, since))
     if row is not None:
         checked = json.loads(row["results"])
@@ -93,10 +190,14 @@ def youtube(store, handle, q, limit, http=None, now=None):
         sid = store.x("INSERT INTO outside_searches(handle,day,at,status) VALUES(?,?,?,?)",
                       (handle, day, O._iso(now), "sent")).lastrowid
         O._shared_add(day, O._iso(now))
+        params = {"part": "snippet", "type": "video", "videoEmbeddable": "true", "safeSearch": "strict",
+                  "maxResults": FETCH, "regionCode": config.OUTSIDE_REGION, "q": q}
+        if length != "any":
+            params["videoDuration"] = length
+        if years:
+            params["publishedAfter"] = (now - timedelta(days=365 * years)).strftime("%Y-%m-%dT00:00:00Z")
         try:
-            resp = http(O.SEARCH_API, {"part": "snippet", "type": "video", "videoEmbeddable": "true",
-                                       "safeSearch": "strict", "maxResults": config.OUTSIDE_FETCH,
-                                       "regionCode": config.OUTSIDE_REGION, "q": q}, key)
+            resp = http(O.SEARCH_API, params, key)
             ids = []
             for it in (resp or {}).get("items") or []:
                 vid = ((it or {}).get("id") or {}).get("videoId") if isinstance(it, dict) else None
@@ -104,18 +205,30 @@ def youtube(store, handle, q, limit, http=None, now=None):
                     ids.append(vid)
             checked = []
             if ids:
-                checked = O.check_videos(http(O.VIDEOS_API, {"part": "snippet,status,contentDetails",
-                                                             "id": ",".join(ids), "maxResults": len(ids)}, key),
-                                         ids, region=config.OUTSIDE_REGION)
+                got = http(O.VIDEOS_API, {"part": "snippet,status,contentDetails,statistics", "id": ",".join(ids),
+                                          "maxResults": len(ids)}, key)
+                more = details(got)
+                checked = [dict(v, **more.get(v["video_id"], {}))
+                           for v in O.check_videos(got, ids, region=config.OUTSIDE_REGION)]
         except Exception as e:  # noqa: BLE001 - an HTTP error, a timeout, quota used up: the type only is kept
             store.x("UPDATE outside_searches SET status=? WHERE id=?", (f"error:{type(e).__name__}", sid))
             return _stop("error", "the outside search failed; nothing came back")
         store.x("UPDATE outside_searches SET status='ok' WHERE id=?", (sid,))
         store.x("INSERT OR REPLACE INTO outside_cache(key,results,at) VALUES(?,?,?)", (ck, json.dumps(checked),
                                                                                     O._iso(now)))
+    if not checked:
+        return _stop("none", "the outside search found nothing")
+    best = pick(checked, q, length, opts.get("avoid") or ())
+    seen = shown(store, handle, now)
+    fresh = [v for v in best if v["video_id"] not in seen]
     rows = [{"title": v["title"], "channel": v["channel"], "video_id": v["video_id"],
-             "minutes": round((v.get("duration_s") or 0) / 60, 1) or None} for v in checked[:limit]]
-    return {"status": "ok", "rows": rows} if rows else _stop("none", "the outside search found nothing")
+             "minutes": round((v.get("duration_s") or 0) / 60, 1) or None, "views": v.get("views"),
+             "likes": v.get("likes"), "published": v.get("published"), "about": v.get("about") or None}
+            for v in fresh[:limit]]
+    if not rows:
+        return _stop("none", "the outside search found videos, but none good enough to suggest" if not best else
+                     "the outside search found only videos they were already shown")
+    return {"status": "ok", "rows": rows}
 
 
 def instagram(store, q, limit, http=None, now=None):
@@ -161,8 +274,8 @@ def engine(bot, person, now=None, http=None, ig_http=None):
     if not allowed(bot.store, h):
         return None
 
-    def run(site, q, limit):
+    def run(site, q, limit, opts=None):
         if site == "instagram":
             return instagram(bot.store, q, limit, http=ig_http)
-        return youtube(bot.store, h, q, limit, http=http)
+        return youtube(bot.store, h, q, limit, http=http, opts=opts)
     return run

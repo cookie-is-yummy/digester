@@ -61,8 +61,9 @@ MODELS = ("claude-haiku-5-5", "claude-sonnet-5-5")
 
 
 def model_of(environ=None):
-    name = (os.environ if environ is None else environ).get("MVP_BRAIN_MODEL")
-    return name if name in MODELS else MODELS[0]
+    env = os.environ if environ is None else environ
+    name = env.get("MVP_BRAIN_MODEL")
+    return name if name in MODELS else MODELS[1] if SW.smart(env) else MODELS[0]
 
 
 def limits_of(model):
@@ -221,9 +222,23 @@ def tool_list(web=False):
     return sorted(read + TL.schemas(kinds=kinds), key=lambda t: t["name"]) + tools[-1:]
 
 
-def new_provider():
+def current_model(bot=None):
+    """The model in use: the one picked on the page while the bot runs (kept on the bot), else the configured one."""
+    name = getattr(bot, "brain_model", None)
+    return name if name in MODELS else MODEL
+
+
+def set_model(bot, name):
+    """mvp41: the page's picker. Only a known model; the next turn uses it (its own provider, rounds and limits)."""
+    if name not in MODELS:
+        return False
+    bot.brain_model = name
+    return True
+
+
+def new_provider(model=None):
     """The provider with the measured settings, every one passed explicitly."""
-    return P.AnthropicProvider(model=MODEL, effort=EFFORT, max_tokens=MAX_TOKENS, prompt_version=prompt_version(),
+    return P.AnthropicProvider(model=model or MODEL, effort=EFFORT, max_tokens=MAX_TOKENS, prompt_version=prompt_version(),
                                purpose=PURPOSE, thinking=THINKING, strict=STRICT, loose=LOOSE, cache=True,
                                stream=STREAM)
 
@@ -238,7 +253,12 @@ def provider(bot):
     p = getattr(bot, "brain_provider", None)
     if p is not None:
         return p
+    name = current_model(bot)
     with _PROV_LOCK:
+        if name != MODEL:   # a model picked on the page: its own provider, made once
+            if _PROV.get(name) is None:
+                _PROV[name] = new_provider(name)
+            return _PROV[name]
         if _PROV["p"] is None:
             _PROV["p"] = new_provider()
             threading.Thread(target=_warm, args=(_PROV["p"],), daemon=True, name="brain-warm").start()
@@ -499,7 +519,7 @@ def at_h1(bot, person, text, now):
 PLAIN_SOURCES = ("library", "recent")   # (fix2, X1) "recent": what they kept lately, read as a history question too
 
 
-def plain_ask(spec):
+def plain_ask(spec, web_ok=False):
     """(F01, F05) True when an `ask` is a question and nothing more: its only action the reply, now, no place, a read
     of the library (`library`, or `recent` since fix2: today's dispatch of such an ask writes only its own answer) and
     nothing from outside it. Anything else (a to-do, an email, new finds from YouTube; the sources todos, note, items,
@@ -507,7 +527,7 @@ def plain_ask(spec):
     if spec is None:
         return False
     return ([a.action for a in spec.do] == ["message.send"] and spec.when.type == "now" and spec.place is None
-            and spec.content.source in PLAIN_SOURCES and spec.content.outside == "none")
+            and spec.content.source in PLAIN_SOURCES and (spec.content.outside == "none" or web_ok))
 
 
 def profile_write(bot, person, it, text):
@@ -577,11 +597,14 @@ def h2_refusal(bot, person, it, text, now):
         return "courtesy"
     if not SW.on("thread") and todays_screen(bot, person["handle"], now):
         return "todays_screen"
-    if intent == "ask" and not plain_ask(getattr(it, "spec", None)):
+    # mvp41: in the one-switch version an ask for new finds is the chat core's too, once the person allowed the
+    # outside search; and a lasting fact goes into their document (the model's update_context), not the old profile
+    web_ok = SW.smart() and SW.on("web") and OW.allowed(bot.store, person["handle"])
+    if intent == "ask" and not plain_ask(getattr(it, "spec", None), web_ok):
         return "ask_does_more"
     if intent == "clarify" and getattr(it, "draft", None) is not None:
         return "clarify_draft"   # (F06) today's clarify keeps the half-made rule as the pending question
-    if profile_write(bot, person, it, text):
+    if not (SW.smart() and SW.on("context")) and profile_write(bot, person, it, text):
         return "profile_note"
     return None
 
@@ -602,6 +625,7 @@ def at_h2(bot, person, it, text, now):
     if why is not None:
         bot._tl.brain_last = {"site": "H2", "intent": intent, "decision": "not_eligible", "reason": why}
         tell(bot._tl.brain_last)
+        show(bot, person["handle"], bot._tl.brain_last)
         return None
     ref = try_turn(bot, person, text, now, "H2", intent)
     if ref is None and intent == "follow_up":
@@ -646,6 +670,8 @@ def try_turn(bot, person, text, now, site, intent=None):
     if why is not None:
         bot._tl.brain_last = {"site": site, "intent": intent, "decision": "not_eligible", "reason": why}
         tell(bot._tl.brain_last)
+        if why not in ("switch", "tried"):
+            show(bot, person["handle"], bot._tl.brain_last)
         return None
     bot._tl.brain_tried = True
     t0 = time.monotonic()
@@ -657,7 +683,10 @@ def try_turn(bot, person, text, now, site, intent=None):
         rec, turn, prov, screen, last = run(bot, person, text, now, st)
         for line in (getattr(turn, "remembered", None) or []) if SW.on("notes") else []:
             # their own words of this message, checked by code (notes.problem): kept whoever answers the message
-            NT.add(bot.store, h, line["category"], line["quote"], text, now)
+            if SW.on("context"):   # mvp41: one document: their own words become a line of theirs in it
+                NT.person_line(bot.store, h, line["quote"], now)
+            else:
+                NT.add(bot.store, h, line["category"], line["quote"], text, now)
         reason = decide(rec, turn, site, intent)
         if reason is None and (SW.on("notes") or SW.on("thread")) and not said_backed(bot, person, rec, text):
             reason = "unbacked_quote"
@@ -672,6 +701,7 @@ def try_turn(bot, person, text, now, site, intent=None):
                 "stopped_at": getattr(prov, "stopped_at", None), "shapes": shapes(rec) if rec else None}
     bot._tl.brain_last = dict(decision, rec=rec, turn=turn)
     tell(decision, rec)
+    show(bot, h, decision)
     if reason:
         return None
     return send(bot, person, rec, turn, last, reply, ids, now, decision, text)
@@ -701,7 +731,7 @@ def run(bot, person, text, now, st):
             screen = dict(screen, personal_context=pc)
     if SW.on("context"):
         # mvp40: the document is a result of the turn (r0), so a sentence that cites it is checked like any other
-        env = NT.context_result(bot, person)
+        env = NT.context_result(bot, person, now)
         turn.results[NT.CONTEXT_RID] = env
         turn.own_words = NT.own_words(bot, person)
         screen = dict(screen, personal_context=dict(env["sheet"], rid=NT.CONTEXT_RID, note=NT.CONTEXT_NOTE))
@@ -713,7 +743,10 @@ def run(bot, person, text, now, st):
     before = getattr(llm._tl, "person", None)
     llm._tl.person = person["handle"]   # every request's ledger row names the person, so the day's cap sees it
     try:
-        rec = BL.run_turn(prov, turn, text, screen, rounds=ROUNDS, soft_s=SOFT_S, deep_s=DEEP_S, hard_s=HARD_S,
+        rounds, soft_s, deep_s, hard_s = limits_of(current_model(bot))
+        if current_model(bot) == MODEL:
+            rounds, soft_s, deep_s, hard_s = ROUNDS, SOFT_S, DEEP_S, HARD_S
+        rec = BL.run_turn(prov, turn, text, screen, rounds=rounds, soft_s=soft_s, deep_s=deep_s, hard_s=hard_s,
                           system=system_text(), tools=tool_list(web), check=CHECK)
     finally:
         llm._tl.person = before
@@ -758,6 +791,32 @@ def _counts_nothing(rec):
         if (env.get("tool") == "items" or c.get("name") == "items") and sheet.get("items") == []:
             return True
     return False
+
+
+WHY = {"consent": "this person agreed before Claude was named: use Start over on the test page, then agree again",
+       "no_key": "no Claude key is set (ANTHROPIC_API_KEY)", "claude_cap": "the Claude spending cap is reached",
+       "cap": "this person's daily cap is reached", "open": "a question or a draft of the older bot was open",
+       "ask_does_more": "the request wants a to-do, an email or new finds (say \"allow web search\" for new finds)",
+       "profile_note": "the message states a lasting fact the older bot stores", "courtesy": "a thank-you or greeting",
+       "todays_screen": "a follow-up of the older bot's answer", "clarify_draft": "a half-made rule was open",
+       "search_or_learned": "the model called a tool that is switched off", "provider": "the model request failed",
+       "plain": "the model answered without reading anything", "no_result": "the model's answer cited no result",
+       "no_match": "a name in the question matched nothing", "empty": "the history held nothing to count",
+       "claimed_action": "the answer claimed an action it cannot take", "unbacked_quote": "it quoted words you did not say",
+       "hand_back": "the model handed the message back", "empty_reply": "nothing was left to send after the checks"}
+
+
+def show(bot, h, decision):
+    """mvp41: who answered this message and why, for a channel with a place to show it (the test pages). Code's words
+    only: a decision and a reason, never text."""
+    ch = getattr(bot, "channel", None)
+    if hasattr(ch, "core_note"):
+        why = decision.get("reason")
+        try:
+            ch.core_note(h, {"answered": decision.get("decision") == "sent", "site": decision.get("site"),
+                             "reason": why, "words": WHY.get(why, str(why or ""))[:160]})
+        except Exception:  # noqa: BLE001 - a status line never fails a message
+            pass
 
 
 def tell(decision, rec=None):
@@ -1017,18 +1076,9 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
     ch = getattr(bot, "channel", None)
     mark = ch.count(h) if hasattr(ch, "count") else None
     ref = bot.send(h, reply, run_id)
-    changes = []
-    for e in (getattr(turn, "context_edits", None) or []) if SW.on("context") else []:
-        # mvp40: the assistant's own lines, checked when the tool ran and again here; stored only now that the chat
-        # core's answer is out (a declined turn changes nothing), and shown under it when the channel can
-        if e["action"] == "add":
-            line = NT.ai_add(bot.store, h, e["text"], e["basis"], now)
-            if line:
-                changes.append({"action": "added", "text": line["text"]})
-        else:
-            gone = NT.ai_remove(bot.store, h, e["line"])
-            if gone:
-                changes.append({"action": "removed", "text": gone.get("text")})
+    # mvp41: the assistant's changes to their document, checked when the tool ran and again here; applied only now
+    # that the chat core's answer is out (a declined turn changes nothing), and shown under it when the channel can
+    changes = NT.ai_apply(bot.store, h, getattr(turn, "context_edits", None) or [], now) if SW.on("context") else []
     rec["context_changes"] = changes
     if rec.get("sources") is not None and hasattr(ch, "send_meta"):
         try:   # the sources as data, and how long the turn took, for a channel with a place to draw them

@@ -183,6 +183,23 @@ class WebChannel(Channel):
         out["sources"] = rows
         return out
 
+    def core_note(self, handle, note):
+        """mvp41: who answered this person's last message (the chat core or the older bot) and code's reason."""
+        with self.lock:
+            if not hasattr(self, "core"):
+                self.core = {}
+            self.core[handle] = dict(note)
+
+    def core_state(self, handle):
+        from .. import config
+        from ..brain import switches as SW
+        from .. import brainwire as BW
+        on = config.brain_on(handle)
+        return {"on": on, "smart": SW.smart(), "model": BW.current_model(self.bot) if on else None,
+                "models": list(BW.MODELS),
+                "parts": [p for p in SW.PARTS + SW.ALONE if SW.on(p)] if on else [],
+                "last": dict(getattr(self, "core", {}).get(handle) or {}) or None}
+
     def context_doc(self, handle):
         """mvp40: the personal context document of one person of people.json, each part by who wrote it."""
         from ..brain import notes as NT
@@ -199,12 +216,13 @@ class WebChannel(Channel):
         handle = (body or {}).get("handle")
         person = self.bot.store.person(handle) if self.bot is not None and handle else None
         if not person:
-            return False
-        if isinstance(body.get("mine"), str):
-            NT.set_mine(self.bot.store, handle, body["mine"])
-        if isinstance(body.get("remove"), int) and not isinstance(body.get("remove"), bool):
-            NT.forget(self.bot.store, handle, body["remove"])
-        return True
+            return None
+        if body.get("undo") is True:
+            return {"ok": NT.undo(self.bot.store, handle)}
+        if isinstance(body.get("text"), str):
+            ver = body.get("ver") if isinstance(body.get("ver"), int) and not isinstance(body.get("ver"), bool) else None
+            return {"ok": NT.set_text(self.bot.store, handle, body["text"], ver, self.bot.clock())}
+        return {"ok": False}
 
     def send_meta(self, handle, meta):
         """mvp38: the footer of a chat core answer (code's sources, platform chips, steps and seconds), drawn by the
@@ -364,6 +382,7 @@ class WebChannel(Channel):
                 "now": _local(now, tz), "timezone": tz, "ahead_minutes": int(self.offset.total_seconds() // 60),
                 "messages": msgs, "rules": rules, "todos": todos, "outbox": outbox, "imports": imports,
                 "importing": importing, "profile": profile,
+                "core": self.core_state(me["handle"]),   # mvp41: who answers, and why the last answer was whose
                 "build": page_status()}   # round 10, slice K: the footer
 
     def profile_panel(self, handle):
@@ -572,9 +591,15 @@ class WebChannel(Channel):
                     ch.post_tapback(body.get("handle"), body.get("ref"), body.get("kind"))
                 elif self.path == "/api/control":
                     ch.post_control(body)
+                elif self.path == "/api/model":   # mvp41: the page's model picker (a known model only)
+                    from .. import brainwire as BW
+                    if ch.bot is None or not BW.set_model(ch.bot, body.get("model")):
+                        return self._json(400, {"error": "model"})
                 elif self.path == "/api/context":   # mvp40: their own text, or one line removed
-                    if not ch.context_post(body):
+                    got = ch.context_post(body)
+                    if got is None:
                         return self._json(404, {"error": "not found"})
+                    return self._json(200 if got["ok"] else 409, got)
                 elif self.path == "/api/connections":   # round 10, slice D: seal or remove one value
                     code, out = connections_post(body)
                     body = None   # the value is not kept a moment longer than the seal needs

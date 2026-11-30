@@ -66,12 +66,14 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
   - A-009 and `experiments/mvp/outside.py`: "No model call reads, ranks, describes or rewords them." And: a search word is sent "only when it also appears in the person's own message". Here the model writes the query and reads the rows.
   - `docs/00-vision.md` › Out of scope for now: "**Recommendations from outside the user's own data, habits, screen-time measurement.**" As in A-009 and A-022 part 1.
   - `docs/07-privacy-and-safety.md` › Personal data: a new recipient. The outside query goes to Google (YouTube Data API), and to Meta if Instagram search is ever connected.
-  - `AGENTS.md` rule 2 ("Anything the user created … is never regenerated"). Holds: the assistant never edits the person's own text. Named because the document now has two authors.
+  - `AGENTS.md` rule 2 ("Anything the user created … is never regenerated"). **Broken on purpose since the 30 Nov follow-up:** the document is one text with two authors. Code deletes a Recent memory line after 7 days and a dated line after its day, including lines the person wrote. The assistant may replace or remove a person's line when they ask.
 
 **What is requested**
 1. A version of the chat that runs on Sonnet 5.5 with the processor's tools and the search by meaning.
 2. A tool that looks outside the library for new ideas: YouTube through its API, and Instagram if an official route exists.
 3. A "personal context" document. The person edits it. The assistant reads it, adds to it from prompts and from the digest of their exports, and cites it in every personal answer.
+4. (Follow-up, 30 Nov.) The assistant's notes live in the same document, not in a separate list. The document is markdown with sections built for retrieval: lasting ones ("overall direction") and a recent memory split by age. Old lines are deleted; after 7 days only lasting lines and dated items still ahead remain.
+5. (Follow-up, 30 Nov.) A control on the page picks which model answers. Outside searches must be better than a bare topic search: "we dont want to suggest some slop."
 
 **Why the requester wants it**
 "We are still limited by the user's data and our knowledge of their data. The answers still do not feel smart enough."
@@ -85,8 +87,11 @@ No measurement yet. The expected gains: a larger model plans more rounds and joi
 | --- | --- |
 | Cost: Sonnet 5.5 lists at 20 times Haiku 5.5 (`lib/ai_prices.json`). | Haiku stays the default. The Claude cap stops spending. A per-turn estimate comes from the first live run. |
 | Speed: the 8 s median and 11 s p90 bars were set for Haiku. | The larger model gets 5 rounds and a 40 s limit. Both are first guesses. The bars need a new decision. |
-| A model line stored today is "backed" tomorrow. | A model line holds no digit, no quotation mark, no link and no handle. It is labelled as the assistant's note and can never pass as the person's words. |
-| A caption or title steers what is stored. | The same private-topic and never-mention checks run on model lines. The line is one plain sentence, cut to 200 characters. |
+| A model line stored today is "backed" tomorrow. | A model line holds no digit, no link and no handle. It is recorded as the assistant's line and can never pass as the person's words. A date goes in a checked `until` field. |
+| Ageing deletes something the person still wanted. | Lasting sections never age. A dated line stays until its day. The page shows each line's date and the 7-day rule. The assistant is told to move a lasting recent line. Nothing restores an aged line. |
+| The assistant rewrites the person's lines. | Only when they ask (prompt rule, not enforced by code). Every change is shown under the answer and one undo restores the document. |
+| Weak outside finds ("slop"). | Code fetches 25 candidates, reads views, likes, length and description, drops weak ones, ranks the rest, and repeats no video for 30 days. Thresholds are unmeasured guesses. |
+| A caption or title steers what is stored. | The same private-topic and never-mention checks run on model lines. A change is at most 8 lines and 600 characters. |
 | The query leaks the library. | Code strips links, handles, emails and digits. It refuses private topics, never-mention words, and any channel name or whole title from this turn's results. Topic words learned from the library **can** leave: without that the tool cannot fit their taste. |
 | The model says they saved an outside row. | Outside rows are their own result kind, drawn as "New · from the web", and never counted as items. The prompt forbids the claim; **no code check enforces it yet.** |
 | Consent. | Outside search needs its own switch and the person's own "allow web search". The reply names what leaves and where it goes. The stored consent text is not yet changed. |

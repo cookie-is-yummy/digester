@@ -10189,36 +10189,57 @@ Built for `docs/amendments.md` A-023 (Proposed). Everything here is off by defau
 
 | Switch | What it turns on |
 | --- | --- |
+| `MVP_SMART=1` | Everything below and every part of the second slice, for every person in `people.json`. Sonnet 5.5 is the default model. A part's own switch set to `0` still wins. |
 | `MVP_BRAIN_MODEL=claude-sonnet-5-5` | The larger model. Only the two known names are accepted; anything else is Haiku 5.5. |
-| `MVP_BRAIN_CONTEXT=1` | The document as result `r0`, the person's own text, the assistant's lines, `update_context`. |
+| `MVP_BRAIN_CONTEXT=1` | The document as result `r0` and `update_context`. |
 | `MVP_BRAIN_WEB=1` | `outside_search`, only for a person who said "allow web search". |
 
-With either of the last two, the prompt is `brain_v6` (v5 plus two sections) and `learned` is not sent to the model.
+With context or web on, the prompt is `brain_v6` and `learned` is not sent to the model.
 The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are guesses, not measurements.
+
+- **The model picker (mvp41).** The chat view has a select with the two known models. `POST /api/model` sets it on
+  the running bot; the next turn uses that model's own provider, rounds and limits. It lasts until the bot stops.
+- **Who answered (mvp41).** The chat view shows "chat core on", or why the older bot took the last message, in
+  code's words (`brainwire.WHY`). The older bot's replies are the stiff ones with no sources.
+- **Routing under `MVP_SMART` (mvp41).** An ask for new finds goes to the chat core once the person allowed web
+  search. A lasting fact in a message no longer sends it to the older bot's profile; the model notes it in the document.
 
 ### 37.2 The personal context document
 
-| Part | Written by | Changed by |
-| --- | --- | --- |
-| `yours` | The person, as free text on the page (4,000 characters). | Only the person. |
-| `told` | The person, in chat; kept word for word (36.5). | The person ("forget note 2", or the page). |
-| `setup` | The person, at setup. Read, not copied. | Setup. |
-| `assistant_notes` | The model, through `update_context`. | The model (add, remove) and the person (remove). |
-| `from_history` | Code, from the last four weeks and the last year of the export. Rebuilt on every read. | Nobody. |
+One markdown document per person. The person and the assistant both edit it (mvp41; it replaces mvp40's parts).
 
-- **A result, not a screen note.** The document is registered as result `r0` before the model's first request. A
-  sentence cites a line (`[r0.yours[1].text]`) and the values check reads it like any result. The footer marks that
-  paragraph `personal`, and the sources list holds one source of kind `context`.
-- **The assistant's lines.** One plain sentence of 8 to 200 characters. No digit, no quotation mark, no link, no
-  handle. Never a private topic or a never-mention word. At most 2 changes a turn and 30 lines kept.
-  So a line cannot carry a figure into a later answer, and cannot read as the person's words.
-- **Stored only with a sent answer.** A turn that is declined stores no line and removes none.
-- **Unchecked:** the `basis` of a line is the model's own label.
-- **Shown, never claimed.** The model may not say it noted something. Code puts the change in the footer, and the
-  page draws "Added to your personal context: …" under the answer.
-- **The page.** "Personal context" under the composer, and every "personal context" chip, open the document in the
-  panel. The person edits their text and removes any kept line. `GET` and `POST /api/context` carry the page's token.
-- **Deletion.** Every part is in the one state key that "delete my data" already clears.
+| Section | Holds | How long a line stays |
+| --- | --- | --- |
+| About me | Who they are, their level, their taste. | Until someone changes it. |
+| Overall direction | What they are working toward. | Until someone changes it. |
+| Coming up | A thing with a date ahead: "… (until 2026-12-05)". | Until the day after that date. |
+| Recent memory | What is going on now: "… (added 2026-11-30)". | 7 days from the day it was added. |
+
+| Beside the document | Written by | Changed by |
+| --- | --- | --- |
+| `setup` | The person, at setup. Read, not copied. | Setup. |
+| `from_history` | Code, from the last four weeks and the last year of the export. Rebuilt on every read. | Nobody. |
+| The never-mention list | The person, in chat. | The person. |
+
+- **Ageing is code.** Every read drops the lines past their time (`notes.aged`). No model call decides it.
+  A dated line outlives the week when its date is still ahead. A recent line the assistant finds lasting is
+  replaced into About me or Overall direction by `update_context`.
+- **Authors.** Each line records `by`: "you" or "assistant". A line the person changes becomes theirs.
+  Only a line by "you" counts as the person's own words (`own_words`). Lines kept by `remember` go to Recent memory.
+- **A result, not a screen note.** The document is result `r0`, registered before the model's first request, by
+  section. Recent lines come newest first with an `age` word. A sentence cites a line (`[r0.recent[0].text]`) and
+  the values check reads it like any result. The footer marks that paragraph `personal`.
+- **The assistant's changes.** `update_context(action, text, old, section, until)`: add lines, or replace or remove
+  the one line `old` names. No digit, link or handle; never a private topic or a never-mention word.
+  `coming_up` needs `until`, a real day from today to two years ahead. At most 6 changes a turn; 150 lines.
+- **Stored only with a sent answer.** A declined turn changes nothing.
+- **Shown, never claimed, and undoable.** Code puts each change under the answer ("Added to your personal context
+  (Recent memory): …"). The document as it was is kept for one undo.
+- **The page.** The "Personal context" tab opens the document by section, with each line's date and author.
+  Edit shows the markdown in a text box. A save carries the version it read; a stale save is refused (409).
+- **Deletion.** Everything is in the one state key that "delete my data" already clears.
+- **AGENTS.md rule 2.** Ageing deletes lines the person wrote, and the assistant may change them when asked.
+  Both are the founder's request and are named in A-023.
 
 ### 37.3 Outside search
 
@@ -10229,6 +10250,13 @@ The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are gu
 - A video already in their library is dropped from the rows.
 - **The rows.** Marked `outside`, with a note that they are not the person's items. Sources of kind `web` are drawn
   as "New · from the web", never counted with items, and get no card in a text channel yet.
+- **Quality (mvp41).** One search costs the same quota for 8 rows or 25, so code asks for 25. `videos.list` adds
+  views, likes, date and the description's start. `outsideweb.pick` drops a Short (unless a short was asked for),
+  a video under 1,000 views, a title in capitals, a title with an avoided word, and a video sharing no word with
+  the query. The rest are ranked by fit, likes per view and reach, one per channel. The numbers are first guesses.
+- The model may set `length`, `newer_than_years` and `avoid`. `avoid` words never leave this computer.
+- A video handed to a person is not handed again for 30 days. When nothing passes, the tool says so; the prompt
+  tells the model to say no find was good enough.
 - **Not enforced by code yet:** a sentence that says the person saved an outside row. Only the prompt forbids it.
 - **Consent.** "allow web search" stores a yes for that person; code's reply names YouTube (Google) and what leaves.
   "stop web search" ends it. The stored consent text does not name Google yet.
@@ -10249,7 +10277,8 @@ monitoring, so App Review may refuse this use.
 
 ### 37.5 What was checked
 
-24 tests with a scripted model and a made-up YouTube (`tests/test_brain_r40_smart.py`). One browser drive with
+24 tests with a scripted model and a made-up YouTube (`tests/test_brain_r40_smart.py`), and 17 more for mvp41
+(`tests/test_brain_r41_doc.py`: sections, ageing, authors, undo, the model picker, the quality pick). One browser drive with
 Instagram and YouTube hosts blocked: the embed frame is set, the document opens and saves, no page error.
 Not checked: any live model, cost per turn, speed, answer quality. The request settings were written for Haiku 5.5
 and were not re-read for Sonnet 5.5, so the first live call may be refused. `MVP_BRAIN_EFFORT` (medium, high) raises

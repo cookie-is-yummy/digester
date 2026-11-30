@@ -12,6 +12,10 @@ mvp40 (A-023, Proposed), each only by its own name (MVP_BRAIN_NEXT turns neither
   context   MVP_BRAIN_CONTEXT   the document as a result the model cites (r0), their own text, the assistant's lines
   web       MVP_BRAIN_WEB       the outside search tool (YouTube's API; Instagram's when a token is set); a person must
                                 also say "allow web search"
+
+mvp41: MVP_SMART=1 is the whole version in one switch: the chat core for everyone in people.json (or the people
+MVP_BRAIN_PEOPLE lists), every part above, and the larger model unless MVP_BRAIN_MODEL names one. A part's own
+switch set to 0 still turns that part off.
 """
 import os
 
@@ -25,6 +29,12 @@ def on(part, environ=None):
     own = env.get(ENV.get(part, "MVP_BRAIN_" + part.upper()))
     if own is not None:
         return own == "1"
+    if env.get("MVP_SMART", "0") == "1":   # mvp41: one switch for the whole version (A-023)
+        return True
     if part in ALONE:
         return False
     return env.get("MVP_BRAIN_NEXT", "0") == "1"
+
+
+def smart(environ=None):
+    return (os.environ if environ is None else environ).get("MVP_SMART", "0") == "1"

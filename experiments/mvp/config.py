@@ -126,10 +126,13 @@ def is_operator(handle):
 # with MVP_OPERATOR unset, every person typed is the operator).
 def brain_on(handle):
     """True only when MVP_BRAIN is "1" and MVP_BRAIN_PEOPLE lists this handle (both in the handler's one spelling)."""
-    if not handle or (os.environ.get("MVP_BRAIN") or "").strip() != "1":
+    smart = (os.environ.get("MVP_SMART") or "").strip() == "1"
+    if not handle or not (smart or (os.environ.get("MVP_BRAIN") or "").strip() == "1"):
         return False
     from .handler import norm_handle   # here, not at the top: handler imports this module
     people = {norm_handle(x) for x in (os.environ.get("MVP_BRAIN_PEOPLE") or "").split(",") if x.strip()}
+    if smart and not people:   # mvp41: MVP_SMART=1 with no list is everyone in people.json (one switch for the version)
+        return True
     return norm_handle(str(handle)) in people
 # ---------- end mvp36 ----------
 

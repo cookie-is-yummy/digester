@@ -37,7 +37,7 @@ def doc(e):
 
 def fake_youtube(monkeypatch, calls):
     from mvp.brain import outsideweb as OW
-    monkeypatch.setattr(OW, "youtube", lambda store, h, q, limit, http=None, now=None: (
+    monkeypatch.setattr(OW, "youtube", lambda store, h, q, limit, http=None, now=None, opts=None: (
         calls.append(q), {"status": "ok", "rows": [dict(title=v["title"], channel=v["channel"],
                                                         video_id=v["video_id"], minutes=v["duration_s"] / 60)
                                                    for v in VIDS[:limit]]})[1])
@@ -76,11 +76,11 @@ def test_only_the_two_known_models_can_be_named():
 # ---------------------------------------------------------------- the document as a result (r0)
 def test_their_own_text_is_a_result_the_answer_cites_and_the_footer_marks_it(smart):
     from mvp.brain import notes as NT
-    NT.set_mine(smart["bot"].store, H, MINE)
+    NT.set_text(smart["bot"].store, H, MINE, None, NOW)
     ch, got = smart["ch"], []
     ch.send_meta = lambda h, meta: got.append(meta)
     lead = TRUE_LEAD
-    point = 'You wrote that you "prefer short videos"[r0.yours[1].text], so start with the shortest ones.'
+    point = 'You wrote that you "prefer short videos"[r0.about[1].text], so start with the shortest ones.'
     _o, _c, d = send(smart, OCT_Q, [[tu("breakdown", OCT)], [ga(lead, [point])]])
     assert d["decision"] == "sent", d["reason"]
     blocks = got[0]["blocks"]
@@ -90,8 +90,8 @@ def test_their_own_text_is_a_result_the_answer_cites_and_the_footer_marks_it(sma
 
 def test_a_quote_that_is_not_in_the_document_is_still_refused(smart):
     from mvp.brain import notes as NT
-    NT.set_mine(smart["bot"].store, H, MINE)
-    point = 'You said you are "an expert chef"[r0.yours[0].text].'
+    NT.set_text(smart["bot"].store, H, MINE, None, NOW)
+    point = 'You said you are "an expert chef"[r0.about[0].text].'
     _o, _c, d = send(smart, OCT_Q, [[tu("breakdown", OCT)], [ga(TRUE_LEAD, [point])], [ga(TRUE_LEAD, [point])]])
     assert "expert chef" not in _o
 
@@ -101,39 +101,42 @@ def test_the_assistant_adds_a_line_and_it_is_stored_and_shown_as_a_change(smart)
     ch, got = smart["ch"], []
     ch.send_meta = lambda h, meta: got.append(meta)
     add = tu("update_context", {"action": "add", "text": "Mostly watches cooking channels and wants quick dinners",
-                                "line": 0, "basis": "their_history"})
+                                "section": "about"})
     _o, _c, d = send(smart, OCT_Q, [[add, tu("breakdown", OCT)], [ga(TRUE_LEAD)]])
     assert d["decision"] == "sent", d["reason"]
-    assert [x["text"] for x in doc(smart)["ai"]] == ["Mostly watches cooking channels and wants quick dinners"]
-    assert got[0]["context_changes"] == [{"action": "added", "text": doc(smart)["ai"][0]["text"]}]
+    assert [(x["text"], x["by"], x["sec"]) for x in doc(smart)["lines"]] == [
+        ("Mostly watches cooking channels and wants quick dinners", "assistant", "about")]
+    assert got[0]["context_changes"] == [{"action": "added", "text": doc(smart)["lines"][0]["text"],
+                                          "section": "About me"}]
     assert "update_context" not in " ".join(got[0]["steps"]) and "Working" not in got[0]["steps"]
-    # the next turn reads it as the assistant's note, and can remove it by its number
-    n = doc(smart)["ai"][0]["id"]
-    rm = tu("update_context", {"action": "remove", "text": "", "line": n, "basis": "this_conversation"})
+    # the next turn reads it as the assistant's line, and can remove it by its text
+    rm = tu("update_context", {"action": "remove", "old": "wants quick dinners"})
     send(smart, OCT_Q, [[rm, tu("breakdown", OCT)], [ga(TRUE_LEAD)]])
-    assert doc(smart)["ai"] == []
+    assert doc(smart)["lines"] == []
 
 
 @pytest.mark.parametrize("text,why", [
-    ("Watched 61 videos of one channel in October", "no digit"),
-    ('Said they are "a beginner" at cooking', "no digit"),
-    ("Follows @noodle.nights closely for dinners", "no digit"),
+    ("Watched 61 videos of one channel in October", "digits"),
+    ("Follows @noodle.nights closely for dinners", "handle"),
+    ("See https://example.com for their list", "link"),
     ("Watches a lot of dating advice lately", "private"),
-    ("short", "characters"),
+    ("", "lines"),
 ])
 def test_a_line_with_a_figure_a_quote_a_handle_or_a_private_topic_is_refused(brain, text, why):
-    r, t = call(brain, "update_context", {"action": "add", "text": text, "line": 0, "basis": "their_history"})
+    r, t = call(brain, "update_context", {"action": "add", "text": text, "section": "about"})
     assert r.get("is_error") and why in r["error"] and not getattr(t, "context_edits", None)
 
 
 def test_never_mention_clears_the_assistants_lines_too_and_their_text_stays_off_the_screen(brain):
     from mvp.brain import notes as NT
     st = brain["bot"].store
-    NT.set_mine(st, H, "I love sourdough baking.\nI prefer short videos.")
-    assert NT.ai_add(st, H, "Bakes sourdough most weekends at home", "their_history", NOW)
+    NT.set_text(st, H, "I love sourdough baking.\nI prefer short videos.", None, NOW)
+    assert NT.ai_apply(st, H, [{"action": "add", "text": "Bakes bread most weekends at home", "section": "about"}], NOW)
+    NT.ai_apply(st, H, [{"action": "replace", "old": "Bakes bread most weekends", "section": "about",
+                         "text": "Bakes sourdough most weekends at home"}], NOW)
     NT.never(st, H, "sourdough")
     d = NT.load(st, H)
-    assert d["ai"] == [] and NT.mine_lines(d) == ["I prefer short videos."] and "sourdough" in d["mine"]
+    assert [x["by"] for x in d["lines"]] == ["you", "you"]      # the assistant's line is gone; theirs stay stored
     sheet = NT.context_sheet(brain["bot"], {"handle": H, "library": brain["person"]["library"]} if "person" in brain
                              else {"handle": H})
     assert "sourdough" not in str(sheet)
@@ -177,7 +180,7 @@ def test_a_private_or_long_query_never_leaves(brain, query, why):
     from mvp.brain import tools as TL
     t = turn(brain, "anything new to try")
     sent = []
-    t.outside = lambda site, q, limit: sent.append(q) or {"status": "ok", "rows": []}
+    t.outside = lambda site, q, limit, opts=None: sent.append(q) or {"status": "ok", "rows": []}
     r = TL.call(t, "outside_search", {"query": query, "site": "youtube", "limit": 2})
     assert r.get("is_error") and why in r["error"] and not sent
 
@@ -212,12 +215,19 @@ def test_the_page_reads_and_edits_the_document_through_the_channel(smart):
     from mvp.channels.web import WebChannel
     ch = WebChannel(serve=False)
     ch.bot = smart["bot"]
-    assert ch.context_doc("+10000000000") is None and not ch.context_post({"handle": "+10000000000", "mine": "x"})
-    assert ch.context_post({"handle": H, "mine": MINE})
-    line = NT.ai_add(smart["bot"].store, H, "Likes quick dinners on weeknights", "this_conversation", NOW)
+    assert ch.context_doc("+10000000000") is None and not ch.context_post({"handle": "+10000000000", "text": "x"})
+    ver = ch.context_doc(H)["ver"]
+    assert ch.context_post({"handle": H, "text": MINE, "ver": ver}) == {"ok": True}
+    assert ch.context_post({"handle": H, "text": "late", "ver": ver}) == {"ok": False}     # it changed since
+    NT.ai_apply(smart["bot"].store, H, [{"action": "add", "text": "Likes quick dinners on weeknights",
+                                         "section": "about"}], smart["bot"].clock())
     got = ch.context_doc(H)
-    assert got["mine"] == MINE and got["on"] is True and [x["text"] for x in got["ai"]] == [line["text"]]
-    assert ch.context_post({"handle": H, "remove": line["id"]}) and ch.context_doc(H)["ai"] == []
+    about = got["sections"][0]
+    assert got["on"] is True and got["can_undo"] and about["title"] == "About me"
+    assert [(x["text"], x["by"]) for x in about["lines"]][-1] == ("Likes quick dinners on weeknights", "assistant")
+    assert got["text"].startswith("## About me\n- I am learning to cook") and "## Recent memory" in got["text"]
+    assert ch.context_post({"handle": H, "undo": True}) == {"ok": True}
+    assert len(ch.context_doc(H)["sections"][0]["lines"]) == 2
     with open(os.path.join(os.path.dirname(HERE), "channels", "chat_page.html"), encoding="utf-8") as f:
         page = f.read()
     assert "/api/context" in page and "<script src" not in page and "embed/" in page
@@ -226,18 +236,18 @@ def test_the_page_reads_and_edits_the_document_through_the_channel(smart):
 # ---------------------------------------------------------------- review fixes
 def test_a_declined_turn_stores_no_line_of_the_assistants(smart):
     add = tu("update_context", {"action": "add", "text": "Mostly watches cooking channels and wants quick dinners",
-                                "line": 0, "basis": "their_history"})
+                                "section": "about"})
     # a call to `learned` (no backend here) declines the turn: today's bot answers, and nothing is stored
     _o, _c, d = send(smart, OCT_Q, [[add, tu("learned", {"topic": "cooking"})], [ga(TRUE_LEAD)]])
     assert d["decision"] != "sent", d
-    assert doc(smart)["ai"] == []
+    assert doc(smart)["lines"] == []
 
 
 def test_the_assistants_note_and_an_outside_title_never_pass_as_their_words(smart, monkeypatch):
     from mvp.brain import notes as NT
     note = "Mostly watches cooking channels and wants quick dinners"
-    assert NT.ai_add(smart["bot"].store, H, note, "their_history", NOW)
-    point = f'You said you "{note.lower()}"[r0.assistant_notes[0].text].'
+    assert NT.ai_apply(smart["bot"].store, H, [{"action": "add", "text": note, "section": "about"}], NOW)
+    point = f'You said you "{note.lower()}"[r0.about[0].text].'
     out, _c, d = send(smart, OCT_Q, [[tu("breakdown", OCT)], [ga(TRUE_LEAD, [point])], [ga(TRUE_LEAD, [point])]])
     assert "You said" not in out
     fake_youtube(monkeypatch, [])
@@ -254,7 +264,7 @@ def test_a_channels_name_or_a_whole_title_of_their_history_never_leaves(brain):
     from mvp.tests.test_brain_tools import turn
     t = turn(brain, "anything new to try")
     sent = []
-    t.outside = lambda site, q, limit: sent.append(q) or {"status": "ok", "rows": []}
+    t.outside = lambda site, q, limit, opts=None: sent.append(q) or {"status": "ok", "rows": []}
     r = TL.call(t, "breakdown", OCT)
     name = r["sheet"]["channels"][0]["name"]
     bad = TL.call(t, "outside_search", {"query": f"{name} best videos", "site": "youtube", "limit": 2})
@@ -273,7 +283,7 @@ def test_a_find_already_in_their_library_is_dropped(brain):
     from mvp.tests.test_brain_tools import turn
     t = turn(brain, "anything new to try")
     have = next(it.video_id for it in t.lib.view.items.values() if getattr(it, "video_id", None))
-    t.outside = lambda site, q, limit: {"status": "ok", "rows": [
+    t.outside = lambda site, q, limit, opts=None: {"status": "ok", "rows": [
         {"title": "One of theirs", "channel": "A", "video_id": have},
         {"title": "A new one", "channel": "B", "video_id": "vidNEW00001"}]}
     r = TL.call(t, "outside_search", {"query": "lemon pasta", "site": "youtube", "limit": 3})
@@ -284,9 +294,9 @@ def test_delete_my_data_clears_every_part_of_the_document_and_the_web_yes(brain)
     from mvp.brain import notes as NT
     from mvp.brain import outsideweb as OW
     st = brain["bot"].store
-    NT.set_mine(st, H, MINE)
-    NT.ai_add(st, H, "Likes quick dinners on weeknights", "this_conversation", NOW)
+    NT.set_text(st, H, MINE, None, NOW)
+    NT.ai_apply(st, H, [{"action": "add", "text": "Likes quick dinners on weeknights", "section": "about"}], NOW)
     st.set_state(OW.ALLOW_STATE.format(h=H), {"on": True})
     st.delete_person_data(H)
     d = NT.load(st, H)
-    assert d["mine"] == "" and d["ai"] == [] and d["told"] == [] and not OW.allowed(st, H)
+    assert d["lines"] == [] and d["mine"] == "" and d["told"] == [] and not OW.allowed(st, H)

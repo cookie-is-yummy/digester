@@ -91,7 +91,10 @@
                        border-radius: 50%; background: var(--strong); color: #fff; display: flex; align-items: center; justify-content: center; }
   .card .media.ig { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; color: var(--soft); font-size: 13px; }
   .card .media.ig .pi { width: 30px; height: 30px; }
-  .card .media.igf { aspect-ratio: 4 / 5; cursor: default; background: var(--panel); }
+  .card .media.igf { aspect-ratio: auto; flex: none; width: 100%; height: min(640px, 150vw); cursor: default; background: var(--panel); }
+  .card.igc { flex-direction: column; }
+  .card.igc .txt { padding-right: 44px; }
+  .card.igc .out { display: none; }
   .card iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .card .exp { position: absolute; right: 10px; top: 10px; width: 24px; height: 24px; border-radius: 50%; border: 0;
                background: rgba(51, 36, 29, .55); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -120,12 +123,19 @@
   .ctxline { display: inline-flex; gap: 8px; align-items: center; align-self: flex-start; background: var(--pill); border: 0; border-radius: 8px;
              padding: 6px 10px; color: var(--soft); font-size: 12.5px; cursor: pointer; text-align: left; }
   .ctxline svg { flex: none; }
-  .under #ctx-open { margin-left: auto; background: none; border: 0; color: var(--soft); font: inherit; cursor: pointer; }
-  .under #ctx-open:hover { color: var(--ink); }
+  .tab .sm { display: none; }
+  .under { flex-wrap: wrap; row-gap: 4px; }
+  .under #model { margin-left: 10px; font-size: 12.5px; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; max-width: none; }
+  .dbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .dbtn.alt { background: none; color: var(--ink); border: 1px solid var(--line); }
+  .dl .q.by { color: var(--soft); }
+  .dl.none { color: var(--quiet); font-size: 14px; }
+  .under #core { margin-left: auto; color: var(--quiet); font-size: 12.5px; text-align: right; }
+  .under #core.warn { color: var(--soft); }
   .dsec { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
   .dsec h3 { margin: 0; font: 500 13.5px var(--sans); color: var(--ink); }
-  .dsec textarea { height: 150px; max-height: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 14px; line-height: 1.45; background: var(--bg); }
-  .dbtn { align-self: flex-start; background: var(--strong); color: #fff; border: 0; border-radius: 8px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+  .dsec textarea { height: 52vh; font-family: var(--mono); max-height: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; line-height: 1.45; background: var(--bg); }
+  .dbtn { align-self: flex-start; background: var(--strong); color: var(--bg); border: 0; border-radius: 8px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
   .dl { display: flex; gap: 8px; align-items: baseline; font: 400 15.5px/1.4 var(--serif); color: var(--ink); }
   .dl .q { font: 11px var(--mono); color: var(--quiet); white-space: nowrap; }
   .dl button { margin-left: auto; background: none; border: 0; color: var(--quiet); cursor: pointer; font-size: 16px; line-height: 1; }
@@ -164,7 +174,7 @@
     .bar { padding-left: 18px; } #thread, #sources { padding-left: 18px; padding-right: 18px; max-width: none; }
     .composer { padding-left: 18px; padding-right: 18px; max-width: none; }
     .side { position: fixed; inset: 48px 0 0 0; max-width: none; flex-basis: auto; z-index: 5; border-left: 0; }
-    .card { flex-direction: column-reverse; } .card .media { flex: none; width: 100%; } .card .ttl { font-size: 19px; } .card { padding-bottom: 30px; }
+    .tab .lg { display: none; } .tab .sm { display: inline; } .tab { white-space: nowrap; } .bar { gap: 14px; } .icon { flex: none; } .bar .sp { min-width: 0; } .card { flex-direction: column-reverse; } .card .media { flex: none; width: 100%; } .card .ttl { font-size: 19px; } .card { padding-bottom: 30px; }
   }
 </style>
 </head>
@@ -180,7 +190,7 @@
 <div class="app" id="app">
   <div class="bar">
     <button class="tab on" id="tab-a"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V6h4v14M8 20V4h4v16M13 8l4-1 3 12-4 1zM3 20h18"/></svg>Answer</button>
-    <button class="tab" id="tab-s"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Sources</button>
+    <button class="tab" id="tab-s"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Sources</button><button class="tab" id="tab-c" data-notes="1" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/></svg><span class="lg">Personal context</span><span class="sm">Context</span></button>
     <span class="sp"></span><span class="st" id="status"></span>
     <a class="icon" href="/" title="Test tools" aria-label="Test tools"><svg class="i" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></svg></a>
   </div>
@@ -192,7 +202,7 @@
           <textarea id="box" placeholder="Ask a follow up" autofocus aria-label="Your message"></textarea>
           <div class="frow"><button class="send" id="send" aria-label="Send"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
         </form>
-        <div class="under"><select id="who" aria-label="Who is asking"></select><button id="ctx-open" data-notes="1" type="button">Personal context</button></div>
+        <div class="under"><select id="who" aria-label="Who is asking"></select><span id="core" role="status"></span><select id="model" aria-label="Which model answers" hidden></select></div>
       </div>
     </div>
     <aside class="side" id="side" aria-label="The source you opened">
@@ -264,7 +274,7 @@ function card(src, id, hidden) {
   else if (src.platform === "instagram")
     media = `<button class="media ig" data-open="${esc(id)}" aria-label="Show the post">${pico("instagram")}<span>Show the post</span></button>`;
   const exp = (src.video_id || src.permalink) ? `<button class="exp" data-open="${esc(id)}" aria-label="Open beside the answer">${I.exp}</button>` : "";
-  return `<div class="card" id="${esc(id)}"${hidden ? " hidden" : ""}><div class="txt">${ttl}<div class="by">${esc(bySrc(src))}</div></div>${media}${exp}${out}</div>`;
+  return `<div class="card${media.includes("igf") ? " igc" : ""}" id="${esc(id)}"${hidden ? " hidden" : ""}><div class="txt">${ttl}<div class="by">${esc(bySrc(src))}</div></div>${media}${exp}${out}</div>`;
 }
 
 const CARDS_SHOWN = 3;
@@ -312,7 +322,7 @@ function group(e, old) {
   const left = src.filter(s => (s.kind === "item" || s.kind === "web") && !shown.has(s.n) && s.via !== "found").map(s => s.n);
   if (left.length) h += under(left);
   for (const c of x.context_changes || [])
-    h += `<button class="ctxline" data-notes="1">${I.doc}<span>${c.action === "removed" ? "Removed from" : "Added to"} your personal context: ${esc(c.text || "")}</span></button>`;
+    h += `<button class="ctxline" data-notes="1">${I.doc}<span>${c.action === "removed" ? "Removed from" : c.action === "changed" ? "Changed in" : "Added to"} your personal context${c.section ? " (" + esc(c.section) + ")" : ""}: ${esc(c.to || c.text || "")}</span></button>`;
   const last = e.msgs.filter(m => !m.link).slice(-1)[0] || e.msgs.slice(-1)[0];
   const plats = [...new Set(src.filter(s => s.kind === "item" || s.kind === "web").map(s => s.platform))].filter(Boolean);
   const set = src.length ? `<button class="srcs" data-tab="s"><span class="set">${plats.map(pico).join("")}${src.some(s => s.kind === "count") ? pico("history") : ""}</span>${src.length} source${src.length === 1 ? "" : "s"}</button>` : "";
@@ -389,6 +399,17 @@ function draw(s) {
   const who = $("who");
   if (who.dataset.sig !== opts) { who.innerHTML = opts; who.dataset.sig = opts; }
   who.value = me;
+  const c = s.core || {}, core = $("core");
+  // who answers here, in code's words: the chat core and its model, or why the older bot took the last message
+  core.className = (!c.on || (c.last && !c.last.answered)) ? "warn" : "";
+  core.textContent = !c.on ? "Chat core off for this person: start the bot with MVP_SMART=1"
+    : (c.last && !c.last.answered) ? "The older bot answered that one: " + (c.last.words || c.last.reason || "")
+    : "chat core on";
+  const ms = $("model"), names = c.on ? (c.models || []) : [];
+  const mo = names.map(m => `<option value="${esc(m)}">${esc(m.replace("claude-", "").replace(/-(\d)-(\d)$/, " $1.$2").replace(/^./, x => x.toUpperCase()))}</option>`).join("");
+  ms.hidden = !names.length;
+  if (ms.dataset.sig !== mo) { ms.innerHTML = mo; ms.dataset.sig = mo; }
+  if (document.activeElement !== ms && c.model) ms.value = c.model;
   $("status").textContent = s.problem ? s.problem : s.ready ? "" : "loading the library (about a minute)…";
   const t = $("thread"), list = entries(s), keys = new Set(list.map(e => e.key));
   for (const [k, node] of drawn) if (!keys.has(k)) { node.remove(); drawn.delete(k); }
@@ -445,11 +466,13 @@ async function openSide(id) {
   }
   v.innerHTML = head + go;
 }
-// the personal context document, in the panel: their own text (editable), and each other part by who wrote it
-async function openDoc() {
+// the personal context document, in the panel: one markdown text in four sections, read as a page or edited as text
+let docVer = null;
+async function openDoc(edit) {
   if (!me) return;
   let d;
   try { d = await api("/api/context?as=" + encodeURIComponent(me)); } catch (e) { return; }
+  docVer = d.ver;
   $("app").classList.add("open");
   $("side-ico").innerHTML = I.doc;
   const a = $("side-url"); a.textContent = "Personal context"; a.removeAttribute("href");
@@ -457,15 +480,23 @@ async function openDoc() {
   const setup = (d.setup.interests || []).map(i => `<div class="dl">Interested in: ${esc(i.topic)}</div>`)
     .concat(d.setup.working_toward ? [`<div class="dl">Working toward: ${esc(d.setup.working_toward)}</div>`] : [])
     .concat((d.setup.preferences || []).map(p => `<div class="dl">${esc(p)}</div>`));
+  const HINT = {"About me": "Who you are, your level, what you like. Stays until you change it.",
+    "Overall direction": "What you are working toward. Stays until you change it.",
+    "Coming up": "Things with a date ahead. Each goes the day after its date.",
+    "Recent memory": `What is going on now. Each line goes after ${d.recent_days} days.`};
+  const view = d.sections.map(x => `<div class="dsec"><h3>${esc(x.title)}</h3><div class="note">${HINT[x.title] || ""}</div>`
+    + (x.lines.length ? x.lines.map(l => `<div class="dl"><span>${esc(l.text)}</span>${l.until ? `<span class="q">until ${esc(l.until)}</span>` : l.added ? `<span class="q">${esc(l.added)}</span>` : ""}${l.by === "assistant" ? `<span class="q by">assistant</span>` : ""}</div>`).join("") : `<div class="dl none">Nothing yet</div>`) + `</div>`).join("");
+  const body = edit
+    ? `<div class="dsec"><div class="note">Markdown. Keep the four headings. A line is a bullet. End a line with (until 2026-12-31) to make it go after that day.</div>
+        <textarea id="doc-text" maxlength="8000" aria-label="Personal context as markdown" spellcheck="true">${esc(d.text || "")}</textarea>
+        <div class="dbar"><button id="doc-save" class="dbtn">Save</button><button id="doc-cancel" class="dbtn alt">Cancel</button><span id="doc-msg" class="note"></span></div></div>`
+    : `<div class="dbar"><button id="doc-edit" class="dbtn">Edit</button>${d.can_undo ? `<button id="doc-undo" class="dbtn alt">Undo the assistant's last change</button>` : ""}</div>` + view;
   $("side-view").innerHTML = `<h2 class="t">Personal context</h2>
-    <div class="m">What the assistant knows about you. It cites this document whenever an answer is personal to you.${d.on ? "" : " (The assistant reads your own text only when this part is switched on.)"}</div>
-    <div class="dsec"><h3>Your own words</h3><div class="note">Write anything the assistant should know: your goals, your level, what you like. Only you edit this part. The assistant's model provider (Anthropic) reads it when you ask something.</div>
-      <textarea id="doc-mine" maxlength="4000" aria-label="Your own context">${esc(d.mine || "")}</textarea><button id="doc-save" class="dbtn">Save</button></div>`
-    + sec("You told me in chat", "Your exact words from earlier messages.", d.told.map(x => `<div class="dl">${esc(x.category)}: “${esc(x.text)}”<button data-rm="${esc(x.id)}" aria-label="Remove">×</button></div>`))
-    + sec("The assistant's notes", "Written by the assistant, not your words. Remove any that are wrong.", d.ai.map(x => `<div class="dl">${esc(x.text)}<span class="q">${esc(x.basis)}</span><button data-rm="${esc(x.id)}" aria-label="Remove">×</button></div>`))
-    + sec("From your setup", "", setup)
+    <div class="m">One document that you and the assistant both edit. It reads this before it answers and cites it when an answer is personal to you. The assistant's model provider (Anthropic) reads it when you ask something.${d.on ? "" : " (Switched off on this computer: start the bot with MVP_SMART=1.)"}</div>`
+    + body
+    + (edit ? "" : sec("From your setup", "", setup)
     + sec("From your history", "Worked out by code from your export. A guess, not something you said.", d.history.map(n => `<div class="dl">Lately you open a lot of: ${esc(n)}</div>`))
-    + sec("Never mention", "", d.never.map(n => `<div class="dl">${esc(n)}</div>`));
+    + sec("Never mention", "", d.never.map(n => `<div class="dl">${esc(n)}</div>`)));
 }
 const tab = which => { $("app").classList.toggle("src", which === "s"); $("tab-a").classList.toggle("on", which !== "s"); $("tab-s").classList.toggle("on", which === "s"); };
 
@@ -485,6 +516,7 @@ $("form").addEventListener("submit", e => { e.preventDefault(); send($("box").va
 $("box").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("box").value); } });
 $("box").addEventListener("input", e => { e.target.style.height = ""; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; });
 $("who").addEventListener("change", e => { me = e.target.value; for (const n of drawn.values()) n.remove(); drawn.clear(); SRC.clear(); first = true; $("app").classList.remove("open"); poll(); });
+$("model").addEventListener("change", e => { api("/api/model", {handle: me, model: e.target.value}).then(poll).catch(poll); });
 $("tab-a").addEventListener("click", () => tab("a"));
 $("tab-s").addEventListener("click", () => tab("s"));
 $("side-x").addEventListener("click", () => { $("app").classList.remove("open"); $("side-view").innerHTML = ""; });
@@ -504,11 +536,12 @@ document.addEventListener("click", e => {
     return;
   }
   if (e.target.closest("[data-notes]")) { openDoc(); return; }
-  const rm = e.target.closest("[data-rm]");
-  if (rm) { api("/api/context", {handle: me, remove: Number(rm.dataset.rm)}).then(openDoc).catch(() => {}); return; }
+  if (e.target.closest("#doc-edit")) { openDoc(true); return; }
+  if (e.target.closest("#doc-cancel")) { openDoc(); return; }
+  if (e.target.closest("#doc-undo")) { api("/api/context", {handle: me, undo: true}).then(() => openDoc()).catch(() => openDoc()); return; }
   if (e.target.closest("#doc-save")) {
-    const b = $("doc-save");
-    api("/api/context", {handle: me, mine: $("doc-mine").value}).then(() => { b.textContent = "Saved"; setTimeout(() => { b.textContent = "Save"; }, 1500); }).catch(() => { b.textContent = "Not saved"; });
+    api("/api/context", {handle: me, text: $("doc-text").value, ver: docVer}).then(() => openDoc())
+      .catch(err => { $("doc-msg").textContent = String(err.message) === "409" ? "The document changed while you were editing. Copy your text, press Cancel, then edit again." : "Not saved"; });
     return;
   }
   if (e.target.closest("[data-tab]")) { tab("s"); return; }
