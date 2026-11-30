@@ -459,7 +459,7 @@ async function openDoc() {
     .concat((d.setup.preferences || []).map(p => `<div class="dl">${esc(p)}</div>`));
   $("side-view").innerHTML = `<h2 class="t">Personal context</h2>
     <div class="m">What the assistant knows about you. It cites this document whenever an answer is personal to you.${d.on ? "" : " (The assistant reads your own text only when this part is switched on.)"}</div>
-    <div class="dsec"><h3>Your own words</h3><div class="note">Write anything the assistant should know: your goals, your level, what you like. Only you edit this part.</div>
+    <div class="dsec"><h3>Your own words</h3><div class="note">Write anything the assistant should know: your goals, your level, what you like. Only you edit this part. The assistant's model provider (Anthropic) reads it when you ask something.</div>
       <textarea id="doc-mine" maxlength="4000" aria-label="Your own context">${esc(d.mine || "")}</textarea><button id="doc-save" class="dbtn">Save</button></div>`
     + sec("You told me in chat", "Your exact words from earlier messages.", d.told.map(x => `<div class="dl">${esc(x.category)}: “${esc(x.text)}”<button data-rm="${esc(x.id)}" aria-label="Remove">×</button></div>`))
     + sec("The assistant's notes", "Written by the assistant, not your words. Remove any that are wrong.", d.ai.map(x => `<div class="dl">${esc(x.text)}<span class="q">${esc(x.basis)}</span><button data-rm="${esc(x.id)}" aria-label="Remove">×</button></div>`))

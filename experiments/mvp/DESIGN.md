@@ -10212,6 +10212,8 @@ The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are gu
 - **The assistant's lines.** One plain sentence of 8 to 200 characters. No digit, no quotation mark, no link, no
   handle. Never a private topic or a never-mention word. At most 2 changes a turn and 30 lines kept.
   So a line cannot carry a figure into a later answer, and cannot read as the person's words.
+- **Stored only with a sent answer.** A turn that is declined stores no line and removes none.
+- **Unchecked:** the `basis` of a line is the model's own label.
 - **Shown, never claimed.** The model may not say it noted something. Code puts the change in the footer, and the
   page draws "Added to your personal context: …" under the answer.
 - **The page.** "Personal context" under the composer, and every "personal context" chip, open the document in the
@@ -10223,7 +10225,8 @@ The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are gu
 - `outside_search(query, site, limit)` returns rows of kind "web". YouTube rows pass the same checks as section 11.
   The day's caps and the 24-hour cache are section 11's tables. At most 2 searches a turn.
 - **The query.** Code strips links, handles, emails and digits, and allows 8 words. It refuses a private topic, a
-  never-mention word, and a channel name out of this turn's results. Topic words may leave; names never do.
+  never-mention word, and any channel name or whole item title in this turn's results. Topic words may leave.
+- A video already in their library is dropped from the rows.
 - **The rows.** Marked `outside`, with a note that they are not the person's items. Sources of kind `web` are drawn
   as "New · from the web", never counted with items, and get no card in a text channel yet.
 - **Not enforced by code yet:** a sentence that says the person saved an outside row. Only the prompt forbids it.
@@ -10246,7 +10249,10 @@ monitoring, so App Review may refuse this use.
 
 ### 37.5 What was checked
 
-18 tests with a scripted model and a made-up YouTube (`tests/test_brain_r40_smart.py`). One browser drive with
+24 tests with a scripted model and a made-up YouTube (`tests/test_brain_r40_smart.py`). One browser drive with
 Instagram and YouTube hosts blocked: the embed frame is set, the document opens and saves, no page error.
-Not checked: any live model, cost per turn, speed, answer quality.
+Not checked: any live model, cost per turn, speed, answer quality. The request settings were written for Haiku 5.5
+and were not re-read for Sonnet 5.5, so the first live call may be refused. `MVP_BRAIN_EFFORT` (medium, high) raises
+the effort from the measured "low". The eval lines do not exercise `r0` or outside search yet. The Instagram embed
+was not seen rendered (its host was blocked in the drive).
 

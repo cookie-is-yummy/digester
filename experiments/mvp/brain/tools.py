@@ -2223,6 +2223,34 @@ def run_update_context(turn, a: UpdateContextArgs):
             "note": "Kept when this turn ends. Do not tell them it was kept; code shows the change under the answer."}
 
 
+def _history_names(turn):
+    """(kind, text) of every channel name and item title in this turn's results of their own history (never an outside
+    row's, never the document's): what an outside query must not hold."""
+    out = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("outside"):
+                return
+            for k, v in node.items():
+                if k == "channel" and isinstance(v, str):
+                    out.append(("name", v))
+                elif k in ("title", "title_whole") and isinstance(v, str):
+                    out.append(("title", v))
+                elif k in ("channels", "small_channels") and isinstance(v, list):
+                    out.extend(("name", r["name"]) for r in v if isinstance(r, dict) and isinstance(r.get("name"), str))
+                    walk(v)
+                else:
+                    walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    for rid, env in turn.results.items():
+        if rid != "r0" and isinstance(env, dict):
+            walk(env.get("sheet"))
+    return out
+
+
 def run_outside_search(turn, a: OutsideSearchArgs):
     """mvp40: rows from outside the library, through the injected backend (web.engine: an official API, the daily
     limits, the checks of each row). Code cleans the query before it leaves and refuses a private topic, a barred
@@ -2247,20 +2275,27 @@ def run_outside_search(turn, a: OutsideSearchArgs):
     if NT._blocked(q, doc["never"]):
         raise ToolError("the query holds something they asked never to be mentioned", next="answer without it")
     sq = " " + NT._squash(q) + " "
-    for env in turn.results.values():
-        for row in ((env.get("sheet") or {}).get("items") or []) if isinstance(env, dict) else []:
-            ch = NT._squash(row.get("channel")) if isinstance(row, dict) and not row.get("outside") else ""
-            if len(ch) >= 4 and " " + ch + " " in sq:
-                raise ToolError("the query names a channel from their history; search by topic words only",
-                                next="call it again with topic words only")
+    for kind, text in _history_names(turn):
+        t = NT._squash(text)
+        if kind == "name" and len(t) >= 4 and " " + t + " " in sq:
+            raise ToolError("the query names a channel from their history; search by topic words only",
+                            next="call it again with topic words only")
+        if kind == "title" and len(t.split()) >= 3 and (" " + t + " " in sq or
+                                                         (len(words) >= 4 and sq in " " + t + " ")):
+            raise ToolError("the query is a title from their history; search by topic words only",
+                            next="call it again with a few topic words of your own")
     turn.counts["outside"] = turn.counts.get("outside", 0) + 1
     got = fn(a.site, q, a.limit) or {}
     if got.get("status") != "ok":
         raise ToolError(str(got.get("line") or "the outside search found nothing"),
                         next="answer from their own items, and say in one short sentence that no new find came back")
     rid = turn.next_rid()
+    try:   # a video already in their library is no new find
+        have = {it.video_id for it in turn.lib.view.items.values() if getattr(it, "video_id", None)}
+    except Exception:  # noqa: BLE001 - no library view: nothing to drop
+        have = set()
     rows = []
-    for i, x in enumerate((got.get("rows") or [])[:a.limit]):
+    for i, x in enumerate([x for x in got.get("rows") or [] if x.get("video_id") not in have][:a.limit]):
         row = {"ref": f"{rid}.items[{i}]", "title": R.neutral(x.get("title") or "", R.TEXT_MAX),
                "channel": R.neutral(x.get("channel") or "", R.NAME_MAX), "platform": a.site, "outside": True}
         if x.get("minutes") is not None:

@@ -221,3 +221,72 @@ def test_the_page_reads_and_edits_the_document_through_the_channel(smart):
     with open(os.path.join(os.path.dirname(HERE), "channels", "chat_page.html"), encoding="utf-8") as f:
         page = f.read()
     assert "/api/context" in page and "<script src" not in page and "embed/" in page
+
+
+# ---------------------------------------------------------------- review fixes
+def test_a_declined_turn_stores_no_line_of_the_assistants(smart):
+    add = tu("update_context", {"action": "add", "text": "Mostly watches cooking channels and wants quick dinners",
+                                "line": 0, "basis": "their_history"})
+    # a call to `learned` (no backend here) declines the turn: today's bot answers, and nothing is stored
+    _o, _c, d = send(smart, OCT_Q, [[add, tu("learned", {"topic": "cooking"})], [ga(TRUE_LEAD)]])
+    assert d["decision"] != "sent", d
+    assert doc(smart)["ai"] == []
+
+
+def test_the_assistants_note_and_an_outside_title_never_pass_as_their_words(smart, monkeypatch):
+    from mvp.brain import notes as NT
+    note = "Mostly watches cooking channels and wants quick dinners"
+    assert NT.ai_add(smart["bot"].store, H, note, "their_history", NOW)
+    point = f'You said you "{note.lower()}"[r0.assistant_notes[0].text].'
+    out, _c, d = send(smart, OCT_Q, [[tu("breakdown", OCT)], [ga(TRUE_LEAD, [point])], [ga(TRUE_LEAD, [point])]])
+    assert "You said" not in out
+    fake_youtube(monkeypatch, [])
+    send(smart, "allow web search")
+    r1 = [tu("search", {"query": "watercolor ideas", "limit": 6}),
+          tu("outside_search", {"query": "easy lemon pasta", "site": "youtube", "limit": 1})]
+    lead = 'You said "Easy lemon pasta for beginners"[r2.items[0].title] is what you want.'
+    out, _c, d = send(smart, SAVES_Q, [r1, [ga(lead)], [ga(lead)]], ASK)
+    assert "You said" not in out
+
+
+def test_a_channels_name_or_a_whole_title_of_their_history_never_leaves(brain):
+    from mvp.brain import tools as TL
+    from mvp.tests.test_brain_tools import turn
+    t = turn(brain, "anything new to try")
+    sent = []
+    t.outside = lambda site, q, limit: sent.append(q) or {"status": "ok", "rows": []}
+    r = TL.call(t, "breakdown", OCT)
+    name = r["sheet"]["channels"][0]["name"]
+    bad = TL.call(t, "outside_search", {"query": f"{name} best videos", "site": "youtube", "limit": 2})
+    assert bad.get("is_error") and "channel" in bad["error"] and not sent
+    t.results["r9"] = {"rid": "r9", "tool": "items", "sheet": {"items": [{"title": "Slow braised lamb shoulder dinner",
+                                                                            "channel": "Sunday Sauce"}]}}
+    for q in ("slow braised lamb shoulder dinner", "braised lamb shoulder dinner", "watch sunday sauce"):
+        bad = TL.call(t, "outside_search", {"query": q, "site": "youtube", "limit": 2})
+        assert bad.get("is_error") and not sent, q
+    ok = TL.call(t, "outside_search", {"query": "braised lamb", "site": "youtube", "limit": 2})
+    assert sent == ["braised lamb"] and ok.get("is_error")       # it left; the made-up site found nothing
+
+
+def test_a_find_already_in_their_library_is_dropped(brain):
+    from mvp.brain import tools as TL
+    from mvp.tests.test_brain_tools import turn
+    t = turn(brain, "anything new to try")
+    have = next(it.video_id for it in t.lib.view.items.values() if getattr(it, "video_id", None))
+    t.outside = lambda site, q, limit: {"status": "ok", "rows": [
+        {"title": "One of theirs", "channel": "A", "video_id": have},
+        {"title": "A new one", "channel": "B", "video_id": "vidNEW00001"}]}
+    r = TL.call(t, "outside_search", {"query": "lemon pasta", "site": "youtube", "limit": 3})
+    assert [x["title"] for x in r["sheet"]["items"]] == ["A new one"]
+
+
+def test_delete_my_data_clears_every_part_of_the_document_and_the_web_yes(brain):
+    from mvp.brain import notes as NT
+    from mvp.brain import outsideweb as OW
+    st = brain["bot"].store
+    NT.set_mine(st, H, MINE)
+    NT.ai_add(st, H, "Likes quick dinners on weeknights", "this_conversation", NOW)
+    st.set_state(OW.ALLOW_STATE.format(h=H), {"on": True})
+    st.delete_person_data(H)
+    d = NT.load(st, H)
+    assert d["mine"] == "" and d["ai"] == [] and d["told"] == [] and not OW.allowed(st, H)

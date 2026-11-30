@@ -31,8 +31,9 @@ IG_STATE = "brainweb_ig_tags"
 ALLOW = re.compile(r"^(?:allow|turn on|enable)\s+(?:the\s+)?web\s+search(?:es)?$")
 STOP = re.compile(r"^(?:stop|turn off|disable)\s+(?:the\s+)?web\s+search(?:es)?$")
 ALLOWED_LINE = ("Okay. When a question calls for new ideas, I can now search YouTube for them. Only the few topic "
-                "words of that search leave this computer, to YouTube (Google): never your history, a title or a "
-                "name from it. Say \"stop web search\" to end it.")
+                "words of that search leave this computer, to YouTube (Google). The words can reflect what you "
+                "like, but never a channel's name, a handle or a title from your history. Say \"stop web search\" "
+                "to end it.")
 STOPPED_LINE = "Done. I will not search outside your own items."
 
 
@@ -129,9 +130,10 @@ def instagram(store, q, limit, http=None, now=None):
         return _stop("no_words", "the query has no letters a hashtag can hold")
     week = (now - timedelta(days=7)).isoformat()
     seen = {t: at for t, at in (store.get_state(IG_STATE) or {}).items() if isinstance(at, str) and at >= week}
-    if tag not in seen and len(seen) >= IG_PER_WEEK:
+    key = hashlib.sha256(tag.encode()).hexdigest()[:16]   # the week's count keeps no word of any query
+    if key not in seen and len(seen) >= IG_PER_WEEK:
         return _stop("limit", "this week's Instagram hashtag searches are used up; use site youtube")
-    seen[tag] = now.isoformat()
+    seen[key] = now.isoformat()
     store.set_state(IG_STATE, seen)
     try:
         found = http(f"{IG_API}/ig_hashtag_search", {"user_id": user, "q": tag}, token)

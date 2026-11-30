@@ -72,7 +72,8 @@ def limits_of(model):
 
 
 MODEL = model_of()
-EFFORT = "low"
+# mvp40: the measured effort is low; MVP_BRAIN_EFFORT may raise it for a run (unmeasured)
+EFFORT = os.environ.get("MVP_BRAIN_EFFORT") if os.environ.get("MVP_BRAIN_EFFORT") in ("medium", "high") else "low"
 THINKING = "adaptive"
 MAX_TOKENS = 4000
 STREAM = True
@@ -657,19 +658,6 @@ def try_turn(bot, person, text, now, site, intent=None):
         for line in (getattr(turn, "remembered", None) or []) if SW.on("notes") else []:
             # their own words of this message, checked by code (notes.problem): kept whoever answers the message
             NT.add(bot.store, h, line["category"], line["quote"], text, now)
-        changes = []
-        for e in (getattr(turn, "context_edits", None) or []) if SW.on("context") else []:
-            # the assistant's own lines, checked by code when the tool ran (notes.ai_problem), and again here
-            if e["action"] == "add":
-                line = NT.ai_add(bot.store, h, e["text"], e["basis"], now)
-                if line:
-                    changes.append({"action": "added", "text": line["text"]})
-            else:
-                gone = NT.ai_remove(bot.store, h, e["line"])
-                if gone:
-                    changes.append({"action": "removed", "text": gone.get("text")})
-        if rec is not None:
-            rec["context_changes"] = changes
         reason = decide(rec, turn, site, intent)
         if reason is None and (SW.on("notes") or SW.on("thread")) and not said_backed(bot, person, rec, text):
             reason = "unbacked_quote"
@@ -1029,6 +1017,19 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
     ch = getattr(bot, "channel", None)
     mark = ch.count(h) if hasattr(ch, "count") else None
     ref = bot.send(h, reply, run_id)
+    changes = []
+    for e in (getattr(turn, "context_edits", None) or []) if SW.on("context") else []:
+        # mvp40: the assistant's own lines, checked when the tool ran and again here; stored only now that the chat
+        # core's answer is out (a declined turn changes nothing), and shown under it when the channel can
+        if e["action"] == "add":
+            line = NT.ai_add(bot.store, h, e["text"], e["basis"], now)
+            if line:
+                changes.append({"action": "added", "text": line["text"]})
+        else:
+            gone = NT.ai_remove(bot.store, h, e["line"])
+            if gone:
+                changes.append({"action": "removed", "text": gone.get("text")})
+    rec["context_changes"] = changes
     if rec.get("sources") is not None and hasattr(ch, "send_meta"):
         try:   # the sources as data, and how long the turn took, for a channel with a place to draw them
             ch.send_meta(h, dict(rec["sources"], seconds=rec.get("seconds"),
