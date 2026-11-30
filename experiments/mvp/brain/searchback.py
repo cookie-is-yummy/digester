@@ -16,6 +16,7 @@ from __future__ import annotations
 import concurrent.futures as cf
 import re
 import threading
+import time
 
 from .. import history as Hm
 from .. import retrieve
@@ -61,7 +62,9 @@ NEAR_K = 20          # readings nearest to the query, at most (mvp46; a judgment
 NEAR_FLOOR = 0.30    # under this cosine a reading is not brought in
 NEAR_CLOSE = 0.40    # from this cosine on, the row's fit reads "close" even with no shared word
 NEAR_WAIT_S = 3.0    # the query's vector may take this long; after that the search goes on without it
+NEAR_REST_S = 60.0   # after a failed or late embedding, searches go by words alone this long
 _QV = {}
+_DOWN = [0.0]
 _QV_LOCK = threading.Lock()
 _POOL = cf.ThreadPoolExecutor(2, thread_name_prefix="videotext-q")
 
@@ -88,6 +91,8 @@ def query_vec_start(query, embed=None):
     """Start the query's vector while the engine searches -> a future, or None when no reading has a vector."""
     q = " ".join((query or "").lower().split())
     if not q:
+        return None
+    if time.monotonic() < _DOWN[0]:
         return None
     try:
         if VT.vectors()[1] is None:
@@ -116,20 +121,26 @@ def query_vec_start(query, embed=None):
     return _POOL.submit(work)
 
 
-def near_videos(fut):
-    """{video_id: cosine} of the readings near the query, or {} (no vectors, a late or failed embedding)."""
+def near_videos(fut, only=None):
+    """{video_id: cosine} of the readings near the query, or {} (no vectors, a late or failed embedding). `only`:
+    the video ids of this person's library (the files hold every library's public videos)."""
     if fut is None:
         return {}
     try:
-        return dict(VT.near(fut.result(timeout=NEAR_WAIT_S), NEAR_K, NEAR_FLOOR))
-    except Exception:  # noqa: BLE001 - the search goes on by words
+        q = fut.result(timeout=NEAR_WAIT_S)
+    except Exception:  # noqa: BLE001 - the search goes on by words, and the next ones do not wait for it
+        _DOWN[0] = time.monotonic() + NEAR_REST_S
+        return {}
+    try:
+        return dict(VT.near(q, NEAR_K, NEAR_FLOOR, only=only))
+    except Exception:  # noqa: BLE001
         return {}
 
 
 def enough(held, n):
     """Whether `held` of a query's `n` words is a match by a description: every word of a short query, else at
     least half and never fewer than two (one common word in 600 characters is no match)."""
-    return held >= (n if n <= 2 else max(2, -(-n // 2)))
+    return n > 0 and held >= (n if n <= 2 else max(2, -(-n // 2)))
 
 
 def described_fit(fit, text, words):
@@ -185,7 +196,7 @@ def engine_search(bot):
         text = text_rows()
         fut = query_vec_start(query) if text else None   # asked while the engine searches
         r = retrieve.ranked(bot.pool, lib, query, store=getattr(bot, "store", None), now=turn.now)
-        near = near_videos(fut)
+        near = near_videos(fut, {it.video_id for it in view.items.values() if it.video_id}) if fut else {}
         kinds = set(Hm.HOW_KINDS[HOW.get(how, "any")])
         words = words_of(query)
         items = []

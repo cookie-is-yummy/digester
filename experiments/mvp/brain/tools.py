@@ -2550,6 +2550,10 @@ WEB_NOTE = ("These rows are pages from the OPEN WEB, found by a web search just 
             "their history.")
 
 
+WEB_BARE = ("No passage came back with these pages: only their titles and sites are known. Say what the titles "
+            "show and nothing more.")
+
+
 def run_web_search(turn, a: WebSearchArgs):
     """mvp46: pages from the open web, through the injected backend (websearch.engine). The same guard as the
     outside search cleans the query before it leaves."""
@@ -2586,7 +2590,8 @@ def run_web_search(turn, a: WebSearchArgs):
         rows.append(row)
     if not rows:
         raise ToolError("the web search found nothing", next=WEB_NEXT["none"])
-    env = R.envelope(rid, "web_search", {"notes": [WEB_NOTE], "outside": True, "query_sent": q,
+    notes = [WEB_NOTE] + ([] if any(r.get("snippet") for r in rows) else [WEB_BARE])
+    env = R.envelope(rid, "web_search", {"notes": notes, "outside": True, "query_sent": q,
                                          "query_run": got.get("query_run"), "site": "web"}, {"items": rows},
                      took_ms=secs * 1000)
     turn.results[rid] = env
@@ -2791,7 +2796,7 @@ REGISTRY = {t.name: t for t in (
             "The query is a few plain words (it leaves this computer): topic words, or a name they said in this "
             "message or one you know that is not from their history. Never a handle, a title from their history or "
             "anything private. Rows are web pages (title, site, a short passage), never items of theirs. For new "
-            "VIDEOS to watch use outside_search; use this for everything else.",
+            "VIDEOS to watch use the outside search tool; use this for everything else.",
             WebSearchArgs, run_web_search, "openweb", "free", frozenset({"chat"})),
     ToolDef("propose_rule", "Step 2: propose a rule as a card they confirm.", ProposeRuleArgs, None, "propose", "free"),
     ToolDef("propose_send", "Step 2: propose an email of an answer to themselves as a card.", ProposeSendArgs, None,

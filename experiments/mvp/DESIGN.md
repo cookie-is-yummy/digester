@@ -10396,7 +10396,8 @@ search." Recorded as A-023 follow-up 10 (Proposed). Nothing here was run against
 | What leaves this computer? | The query code cleaned, and nothing else. No history, no screen, no name of the person. |
 | What is the query guard? | The outside search's own (`tools._query_out`): links, handles, addresses and long numbers out; a private topic, a barred word and a title from their history refused. A channel is allowed only when the person named it in this message. A year stays. Up to 12 words. |
 | What comes back? | Rows from the result blocks only: title, site, address, page age. A row's `snippet` is a passage the reply cited from that page (the page's words, 200 characters at most). The small model's own sentences are dropped. |
-| What if the small model changes the query? | The query really run is read from the reply. If it holds a word code did not send, the results are dropped (status `changed`). |
+| What if the small model changes the query? | Each result block is paired with its search by id. Only results of a search whose query holds no word code did not send are kept; with none, the status is `changed`. |
+| What if no passage comes back? | The result's note says only titles and sites are known. Whether the forced call leaves passages is the first thing to check live; `MVP_WEB_FORCE=0` is the fallback. |
 | Who may use it? | A person who said "allow web search" while the part is on. That reply names the web and Anthropic. An older yes covers YouTube only. "stop web search" ends both. |
 | Limits | 2 searches a turn (3 under `MVP_SMART`), 30 a day per person (`MVP_WEB_PER_DAY`). |
 | Cost | The request's tokens plus $0.01 a search, logged under the person with purpose `brain_web_search`. The daily cap and the Claude cap count it. The cap's guard runs before the request. |
@@ -10433,6 +10434,8 @@ library, and no model or embedding call was made while building it.
 | Reading | One `gemini-3.1-flash-lite` call returns JSON held to a schema: `summary`, `form` (14 kinds), `depth` (5 levels), `style`, `topics`, `basis`. Code clips and cleans it; a reply that is no reading is recorded as failed and never used. |
 | Vectors | Each reading (with its title) is embedded with `text-embedding-3-large` at 1,024 dimensions, the main item space. `meta.json` names the model. Only new or changed readings are embedded again. |
 | Life | A reading carries the `refresh_by` of the step 1 row it came from. Past that day it is not loaded, and the next run deletes it and its vector. |
+| Refresh | When step 1 fetches a row again and its text is unchanged, the reading's day moves with it, with no paid call. |
+| Several libraries | The files are keyed by video id and shared by every library on the computer. A run embeds only its own library's readings, and a search looks only among its own library's videos. |
 | Cost | `plan` prints an estimate with no call. A run stops before `--cap` (default $1.00), and at the ledger's own budget stop. |
 | Measures | Each run logs items, items per second, wall time and cost to `runs.jsonl`. Every call is in the ledger. |
 
@@ -10448,7 +10451,7 @@ python3 -m mvp.videotext <library> --cap 1.00
 
 | Place | Change |
 | --- | --- |
-| Search (`brain/searchback.py`) | While the engine searches, the query is embedded once in the same space (kept in memory). The 20 readings nearest to it, from cosine 0.30 up, are woven into the engine's order with the word matches of step 1: one after every two of the engine's. A reading from cosine 0.40 up reads fit "close". A late or failed embedding (3 s) changes nothing. |
+| Search (`brain/searchback.py`) | While the engine searches, the query is embedded once in the same space (kept in memory). The 20 readings nearest to it, from cosine 0.30 up, are woven into the engine's order with the word matches of step 1: one after every two of the engine's. A reading from cosine 0.40 up reads fit "close". A late or failed embedding (3 s) changes nothing, and the next searches skip it for a minute. Readings are compared with the query only, among YouTube videos; no Instagram item is ranked by them. |
 | Rows (`tools.info_cells`) | `gist`, `form`, `depth` and `style` beside step 1's cells. The note says they are an AI's reading of the video's text. |
 | Channels (`similar_channels`) | The readings' words count in the comparison, and each channel shows `usual_form`. |
 | Prompt | `brain_v9.md`, "What a video says about itself": how to use the cells, and to word them as what a video appears to be. |

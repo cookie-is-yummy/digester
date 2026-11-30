@@ -194,6 +194,30 @@ def compact(path, now):
     return total - len(keep)
 
 
+def extend(lib, path, now):
+    """A reading whose step 1 row was fetched again and says the same lives on with it: its `refresh_by` moves to
+    the new row's, with no paid call. -> rows extended."""
+    have = _read_rows(path)
+    if not have:
+        return 0
+    info = VI.load(now)
+    out = []
+    for v, title, channel in videos(lib):
+        r, row = have.get(v), info.get(v)
+        if r is None or row is None or not r.get("ok"):
+            continue
+        if str(row.get("refresh_by") or "") > str(r.get("refresh_by") or "") and \
+                r.get("input_hash") == _hash(block(title, channel, row)):
+            out.append(dict(r, refresh_by=row["refresh_by"]))
+    if out:
+        with open(path, "a", encoding="utf-8") as f:
+            for r in out:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        with _LOCK:
+            _CACHE.clear()
+    return len(out)
+
+
 def _hash(text):
     return hashlib.sha256((PROMPT_VERSION + "\n" + text).encode()).hexdigest()[:16]
 
@@ -263,6 +287,7 @@ def run(lib, ask=None, embed=None, cap=1.0, workers=6, now=None, log=print, pric
     now = now or datetime.now(timezone.utc)
     os.makedirs(folder(), exist_ok=True)
     path = os.path.join(folder(), "text.jsonl")
+    extended = extend(lib, path, now)
     dropped = compact(path, now)
     p = plan(lib, now, prices=prices if prices is not None else ({} if ask is not None else None))
     todo = p["todo"]
@@ -324,13 +349,18 @@ def run(lib, ask=None, embed=None, cap=1.0, workers=6, now=None, log=print, pric
         _CACHE.clear()
     rows = load(now)
     titles = {v: t for v, t, _c in videos(lib)}
-    ids = sorted(rows)
     emb_cost, vec_n = 0.0, 0
     embed = embed or embed_openai
     old_ids, old_V, old_h = _vec_files()
     keep = {v: k for k, v in enumerate(old_ids)} if old_V is not None else {}
-    hashes = {v: _hash(text_of(rows[v], titles.get(v, ""))) for v in ids}
-    need = [v for v in ids if not (v in keep and old_h.get(v) == hashes[v])]
+    # the files hold every library's public videos: this run embeds this library's readings and leaves the vector
+    # of another library's reading as it is (its own run made it, with its own title)
+    mine = [v for v in sorted(rows) if v in titles]
+    others = [v for v in sorted(rows) if v not in titles and v in keep and v in old_h]
+    hashes = {v: _hash(text_of(rows[v], titles[v])) for v in mine}
+    hashes.update({v: old_h[v] for v in others})
+    ids = sorted(mine + others)
+    need = [v for v in mine if not (v in keep and old_h.get(v) == hashes[v])]
     new = {}
     try:
         for k in range(0, len(need), EMB_BATCH):
@@ -366,6 +396,7 @@ def run(lib, ask=None, embed=None, cap=1.0, workers=6, now=None, log=print, pric
              "read_failed": n_bad[0], "vectors": vec_n, "vectors_new": len(new), "stopped_at_cap": stopped,
              "cost_usd": round(spent[0] + emb_cost, 4), "wall_s": wall,
              "items_per_s": round(done[0] / wall, 1) if wall else None, "expired_rows_deleted": dropped,
+             "kept_with_refreshed_api_data": extended,
              "without_step1_info": p["without_step1_info"]}
     with open(os.path.join(folder(), "runs.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps(stats) + "\n")
@@ -440,8 +471,9 @@ def vectors(now=None):
     return out
 
 
-def near(qvec, k=20, floor=0.0, now=None):
-    """[(video_id, cosine)] of the readings nearest to a unit query vector, best first."""
+def near(qvec, k=20, floor=0.0, now=None, only=None):
+    """[(video_id, cosine)] of the readings nearest to a unit query vector, best first. `only`: the video ids to
+    look among (one library's; the files hold the public videos of every library on this computer)."""
     import numpy as np
     ids, V = vectors(now)
     if V is None or qvec is None:
@@ -450,8 +482,10 @@ def near(qvec, k=20, floor=0.0, now=None):
     if q.shape != (EMB_DIM,):
         return []
     s = V @ (q / max(float(np.linalg.norm(q)), 1e-9))
+    if only is not None:
+        s = np.where(np.fromiter((v in only for v in ids), dtype=bool, count=len(ids)), s, -2.0)
     order = np.argsort(-s)[:k]
-    return [(ids[int(j)], float(s[int(j)])) for j in order if float(s[int(j)]) >= floor]
+    return [(ids[int(j)], float(s[int(j)])) for j in order if float(s[int(j)]) >= max(floor, -1.0)]
 
 
 def main(argv=None):

@@ -203,3 +203,32 @@ def test_a_web_page_goes_out_as_a_web_source_with_its_link_and_never_as_an_item(
     assert len(web) == 1 and web[0]["url"] == URL2 and web[0]["item_id"] is None and web[0]["platform"] == "web"
     assert got[-1]["counts"].get("web") == 1
     assert any("Web search back" in s for s in got[-1].get("steps") or [])
+
+
+def test_only_the_results_of_the_search_code_asked_for_are_kept():
+    from mvp.brain import websearch as WS
+    good = reply(ran="granulating watercolor pigments")["content"]
+    second = [{"type": "server_tool_use", "id": "srvtoolu_2", "name": "web_search",
+               "input": {"query": "granulating pigments someone-else"}},
+              {"type": "web_search_tool_result", "tool_use_id": "srvtoolu_2",
+               "content": [{"type": "web_search_result", "url": "https://other.example.invalid/", "title": "Other"}]}]
+    st, rows, ran = WS.read(good[:2] + second + good[2:], "granulating watercolor pigments")
+    assert st == "ok" and ran == "granulating watercolor pigments"
+    assert "https://other.example.invalid/" not in [r["url"] for r in rows] and len(rows) == 2
+    blocked = [{"type": "server_tool_use", "id": "srvtoolu_3", "name": "web_search",
+                "input": {"query": "granulating watercolor pigments"}},
+               {"type": "web_search_tool_result", "tool_use_id": "srvtoolu_3",
+                "content": {"type": "web_search_tool_result_error", "error_code": "max_uses_exceeded"}}]
+    assert WS.read(good[:2] + blocked + good[2:], "granulating watercolor pigments")[0] == "ok"   # the first one stands
+    odd = reply(results=[{"type": "web_search_result", "url": "https://x.example.invalid/[r1.items[0]]", "title": "T"}],
+                cites=[])["content"]
+    assert WS.read(odd, "granulating watercolor pigments")[0] == "none"       # an address shaped like a marker is dropped
+
+
+def test_pages_with_no_passage_are_said_to_be_titles_only(smart):
+    from mvp.brain import tools as TL
+    t = turn(smart, "what is granulation")
+    t.web = lambda q, limit: {"status": "ok", "query_run": q, "rows": [
+        {"title": "Granulation", "url": URL1, "site": "example.invalid", "snippet": None, "page_age": None}]}
+    e = TL.call(t, "web_search", {"query": "granulation"})
+    assert not e.get("is_error") and any("only their titles" in n for n in e["meta"]["notes"])

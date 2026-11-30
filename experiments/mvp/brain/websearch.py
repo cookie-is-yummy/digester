@@ -92,6 +92,9 @@ def same_query(sent, ran):
     return bool(got) and all(w in have for w in got)
 
 
+_BAD_URL = re.compile(r"[\[\]{}<>\s\"'`\\]")   # an address that could read as a marker or markup
+
+
 def _site(url):
     m = re.match(r"^https://([A-Za-z0-9.-]{3,80})(?:[:/?#]|$)", str(url or ""))
     host = m.group(1).lower() if m else None
@@ -99,21 +102,18 @@ def _site(url):
 
 
 def read(content, sent):
-    """The reply's content blocks -> (status, rows, query_run). Rows come from result blocks only; a row's `snippet`
-    is a passage the reply cited from that page (the page's own words)."""
-    ran, results, cites, err = [], [], {}, None
+    """The reply's content blocks -> (status, rows, query_run). Rows come from result blocks only, and only from a
+    search whose query holds no word code did not send (each result block is paired with its search by id). A
+    row's `snippet` is a passage the reply cited from that page (the page's own words)."""
+    ran, by_id, cites = {}, {}, {}
     for b in content or ():
         t = _f(b, "type")
         if t == "server_tool_use" and _f(b, "name") == "web_search":
             q = _f(_f(b, "input") or {}, "query")
-            if isinstance(q, str):
-                ran.append(q)
+            if isinstance(q, str) and isinstance(_f(b, "id"), str):
+                ran[_f(b, "id")] = q
         elif t == "web_search_tool_result":
-            c = _f(b, "content")
-            if isinstance(c, (list, tuple)):
-                results.extend(x for x in c if _f(x, "type") == "web_search_result")
-            elif c is not None:
-                err = str(_f(c, "error_code") or "unavailable")
+            by_id[_f(b, "tool_use_id")] = _f(b, "content")
         elif t == "text":
             for c in _f(b, "citations") or ():
                 url, txt = _f(c, "url"), _f(c, "cited_text")
@@ -121,16 +121,26 @@ def read(content, sent):
                     cites.setdefault(url, " ".join(txt.split())[:200])
     if not ran:
         return "none", [], None
-    if any(not same_query(sent, q) for q in ran):
-        return "changed", [], ran[0][:120]
+    good = [i for i, q in ran.items() if same_query(sent, q)]
+    if not good:
+        return "changed", [], next(iter(ran.values()))[:120]
+    results, err = [], None
+    for i in good:
+        c = by_id.get(i)
+        if isinstance(c, (list, tuple)):
+            results.extend(x for x in c if _f(x, "type") == "web_search_result")
+        elif c is not None:
+            err = str(_f(c, "error_code") or "unavailable")
+    q_run = ran[good[0]][:120]
     if err and not results:
         return ("busy" if err in ("too_many_requests", "unavailable") else "limit" if err == "max_uses_exceeded"
-                else "error"), [], ran[0][:120]
+                else "error"), [], q_run
     rows, seen = [], set()
     for x in results:
         url, title = _f(x, "url"), _f(x, "title")
         site = _site(url)
-        if not site or not isinstance(title, str) or not title.strip() or url in seen or len(url) > 400:
+        if not site or not isinstance(title, str) or not title.strip() or url in seen or len(url) > 400 \
+                or _BAD_URL.search(url):
             continue
         seen.add(url)
         age = _f(x, "page_age")
@@ -138,7 +148,7 @@ def read(content, sent):
                      "page_age": " ".join(age.split())[:40] if isinstance(age, str) and age.strip() else None,
                      "snippet": cites.get(url)})
     rows.sort(key=lambda r: r["snippet"] is None)   # a page the reply cited first; the engine's order otherwise
-    return ("ok" if rows else "none"), rows[:ROWS_MAX], ran[0][:120]
+    return ("ok" if rows else "none"), rows[:ROWS_MAX], q_run
 
 
 def body(q):

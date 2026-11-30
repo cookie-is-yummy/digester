@@ -169,3 +169,52 @@ def test_a_video_near_by_meaning_alone_is_woven_in_and_one_far_is_not(read, smar
     out = SB.with_described([b_id], view, {}, ["zzzz"], None, text, {a.video_id: 0.5})
     assert out == [b_id, a_id]                                              # no word of the query, near by meaning
     assert SB.with_described([b_id], view, {}, ["zzzz"], None, text, {}) == [b_id]
+
+
+def test_a_query_with_no_words_left_brings_nothing_in_by_words(read, smart):
+    from mvp.brain import searchback as SB
+    assert not SB.enough(0, 0)
+    t = turn(smart, "x")
+    assert SB.with_described(["a"], t.lib.view, {}, [], None, SB.text_rows(), {}) == ["a"]
+
+
+def test_another_librarys_readings_keep_their_vectors_and_never_reach_this_search(read, smart):
+    from mvp import videotext as VT
+    ids, V = VT.vectors()
+    other = "othrLIB0001"
+    # a reading and a vector made by another library's run, sharing the derived home
+    row = dict(next(iter(VT.load().values())), video_id=other, summary="Brush control and washes, calmly shown.")
+    with open(os.path.join(VT.folder(), "text.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps(row) + "\n")
+    vec = fake_embed(["brush control washes"])[0][0]
+    np.save(os.path.join(VT.folder(), "vec.npy"), np.vstack([V, vec[None]]).astype(np.float16))
+    json.dump(ids + [other], open(os.path.join(VT.folder(), "ids.json"), "w"))
+    meta = json.load(open(os.path.join(VT.folder(), "meta.json")))
+    meta["hashes"][other] = "made-by-its-own-run"
+    json.dump(meta, open(os.path.join(VT.folder(), "meta.json"), "w"))
+    with VT._LOCK:
+        VT._CACHE.clear()
+    assert VT.near(vec, 3)[0][0] == other                                   # nearest of all the files
+    assert other not in dict(VT.near(vec, 50, only=set(ids)))               # never among this library's
+    calls = []
+    s = VT.run(str(smart["lib"]), ask=fake_ask(calls), embed=lambda t: calls.append(t) or fake_embed(t),
+               log=lambda x: None)
+    assert not calls and s["vectors_new"] == 0                               # nothing of it is embedded again here
+    ids2, V2 = VT.vectors()
+    assert other in ids2 and np.allclose(V2[ids2.index(other)], vec, atol=1e-2)
+
+
+def test_a_reading_lives_on_when_step_one_fetched_the_same_text_again(read, smart):
+    from mvp import videoinfo as VI, videotext as VT
+    path = os.path.join(VI.folder(), "info.jsonl")
+    later = (datetime.now(timezone.utc) + timedelta(days=45)).isoformat(timespec="seconds")
+    rows = [json.loads(x) for x in open(path, encoding="utf-8") if x.strip()]
+    with open(path, "a", encoding="utf-8") as f:
+        for r in rows:
+            f.write(json.dumps(dict(r, refresh_by=later)) + "\n")
+    with VI._LOCK:
+        VI._CACHE.clear()
+    calls = []
+    s = VT.run(str(smart["lib"]), ask=fake_ask(calls), embed=fake_embed, log=lambda x: None)
+    assert not calls and s["kept_with_refreshed_api_data"] == read["stats"]["read_ok"] and s["to_read"] == 0
+    assert all(r["refresh_by"] == later for r in VT.load().values())
