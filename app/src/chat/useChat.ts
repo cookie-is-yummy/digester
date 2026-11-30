@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ResponseBlock, ResponseFeedback } from '../components/chat/types';
-import { applyResponseEvent, responseText, settleStatuses, type ChatOptions, type ChatTransport } from './protocol';
+import { applyResponseEvent, responseText, settleStatuses, type ChatOptions, type ChatTransport, type FeedbackTransport } from './protocol';
 
 export type ChatTurn = {
   id: string;
@@ -10,6 +10,8 @@ export type ChatTurn = {
   /** waiting: sent, nothing back yet. streaming: words arriving. */
   status: 'waiting' | 'streaming' | 'done' | 'stopped' | 'error';
   error?: string;
+  /** The answer's id from the backend, which feedback names it by. */
+  responseId?: string;
   /** How the person rated the answer, if they did. */
   feedback?: ResponseFeedback | null;
 };
@@ -26,16 +28,21 @@ export type Chat = {
   /** Forgets this chat (e.g. "New"). */
   reset: () => void;
   /**
-   * Rates an answer (or takes the rating back). Kept with the turn for now;
-   * the backend has no endpoint for it yet.
+   * Rates an answer (or takes the rating back). Shown at once and sent
+   * through `feedback`; put back as it was if sending fails.
    */
   rate: (turnId: string, feedback: ResponseFeedback | null) => void;
+};
+
+export type UseChatOptions = {
+  /** Where ratings go. Without it they are only kept with the turn. */
+  feedback?: FeedbackTransport;
 };
 
 let turnCount = 0;
 
 /** One chat: the turns so far, and sending a new prompt through `transport`. */
-export function useChat(transport: ChatTransport): Chat {
+export function useChat(transport: ChatTransport, { feedback: sendFeedback }: UseChatOptions = {}): Chat {
   const [chatId, setChatId] = useState<string | null>(null);
   const [title, setTitle] = useState<string | null>(null);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
@@ -72,6 +79,8 @@ export function useChat(transport: ChatTransport): Chat {
             if (event.type === 'chat') {
               setChatId(event.chatId);
               if (event.title) setTitle(event.title);
+            } else if (event.type === 'response') {
+              update(id, (t) => ({ ...t, responseId: event.id }));
             } else if (event.type === 'done') {
               break;
             } else if (event.type === 'error') {
@@ -100,9 +109,25 @@ export function useChat(transport: ChatTransport): Chat {
     setTurns([]);
   }, [stop]);
 
-  const rate = useCallback((turnId: string, feedback: ResponseFeedback | null) => {
-    setTurns((all) => all.map((t) => (t.id === turnId ? { ...t, feedback } : t)));
-  }, []);
+  const rate = useCallback(
+    (turnId: string, feedback: ResponseFeedback | null) => {
+      const turn = stateRef.current.turns.find((t) => t.id === turnId);
+      if (!turn) return;
+      const before = turn.feedback ?? null;
+      setTurns((all) => all.map((t) => (t.id === turnId ? { ...t, feedback } : t)));
+      sendFeedback?.({
+        chatId: stateRef.current.chatId,
+        responseId: turn.responseId ?? null,
+        rating: feedback,
+        prompt: turn.prompt,
+        response: responseText(turn.blocks),
+      }).catch(() => {
+        // Didn't go through: show the rating as it was, unless it has changed since.
+        setTurns((all) => all.map((t) => (t.id === turnId && t.feedback === feedback ? { ...t, feedback: before } : t)));
+      });
+    },
+    [sendFeedback],
+  );
 
   useEffect(() => stop, [stop]); // stop streaming when the chat goes away
 

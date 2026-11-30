@@ -1,3 +1,4 @@
+import { useInAppLink } from '../browser/links';
 import { SiteLogo } from './SiteLogo';
 import { siteFor } from './sites';
 import type { CitationData, CitationSource } from './types';
@@ -6,8 +7,9 @@ import './Citation.css';
 export type CitationProps = {
   citation: CitationData;
   /**
-   * Opens the sources (e.g. in the side panel). Without it, a chip for a link
-   * opens the first link in a new tab, and a personal-context chip is plain text.
+   * Opens the sources some other way. Without it, a chip for a link opens its
+   * first link in the in-app browser (a new tab if there is none), and a
+   * personal-context chip is plain text.
    */
   onOpen?: (sources: CitationSource[]) => void;
 };
@@ -20,6 +22,7 @@ export type CitationProps = {
  */
 export function Citation({ citation, onOpen }: CitationProps) {
   const [first, ...rest] = citation.sources;
+  const linkProps = useInAppLink(first?.kind === 'link' ? first.url : '');
   if (!first) return null;
   const site = first.kind === 'link' ? siteFor(first.url) : null;
   const name = first.kind === 'personal' ? 'personal context' : site?.name ?? 'source';
@@ -49,7 +52,7 @@ export function Citation({ citation, onOpen }: CitationProps) {
   }
   if (first.kind === 'link') {
     return (
-      <a className={className} href={first.url} target="_blank" rel="noopener noreferrer" aria-label={label} title={title}>
+      <a className={className} {...linkProps} aria-label={label} title={title}>
         {body}
       </a>
     );

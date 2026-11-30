@@ -1,4 +1,39 @@
 /*
+ * The frame: the chat's top bar across the whole width, and under it the
+ * home screen (or conversation) beside the right panel. The panel's width
+ * (--sd-aside-inset, 0 while it's closed) eases in and out; the top bar's
+ * tabs keep over the conversation the same way.
+ */
+.sd-home-frame {
+  position: relative; /* the top bar is laid over it while it leaves */
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  --sd-aside-move: 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sd-home-frame__body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.sd-home__aside {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  width: var(--sd-aside-inset);
+  transition: width var(--sd-aside-move);
+}
+/* The panel keeps its full width and rides in with the edge, so the page inside doesn't reflow. */
+.sd-home__aside-inner {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 334.4px;
+}
+
+/*
  * Ask: the prompt box's top sits 42.86% down the screen, as in home.svg, with
  * the logo and heading (130.29px tall) above it; the whole page scrolls.
  * Chat: the conversation fills the space and the prompt box sits at the
@@ -8,8 +43,10 @@
   --sd-home-gutter: 27.03px; /* window edge to the prompt box when the window is narrow */
   position: relative; /* fading pieces are laid over it while they leave */
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
+  min-width: 0;
   height: 100%;
 }
 .sd-home--ask {

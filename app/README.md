@@ -29,10 +29,10 @@ src/
 │  ├─ ChatThread.tsx            the conversation: turns, a new prompt scrolled to the top, fade above the prompt box, "scroll to the end" button
 │  ├─ SourcesList.tsx           the Sources tab: every source the answer cites, once each, with its logo, title and address
 │  ├─ sources.ts                collects an answer's sources (citations and cards) without repeats, and the sites behind them
-│  ├─ MediaCard.tsx             a link shown as a card: an article beside its picture, or a video/reel thumbnail with its credit; "Site ↗" corner
+│  ├─ MediaCard.tsx             a link shown as a card: an article beside its picture, or a video/reel thumbnail with its credit; the "Site ↗" corner opens a new tab
 │  ├─ MediaPopout.tsx           a video or reel's own player over the page; the card's thumbnail grows into it
 │  ├─ embeds.ts                 the one place that reads YouTube and Instagram links: their players and YouTube thumbnails
-│  ├─ ResponseFooter.tsx        under a finished answer: copy, good/bad response, "N sources" (opens the Sources tab), "N integrations"
+│  ├─ ResponseFooter.tsx        under a finished answer: copy, good/bad response, "N sources" (opens the Sources tab), "N integrations", "…" (placeholder)
 │  ├─ integrations.ts           apps the assistant acts in (Gmail, Google Calendar): names and logos; which an answer used
 │  ├─ glyphs.tsx                the cards' and footer's icons (arrow, play, copy, thumbs from chat2.svg)
 │  ├─ SentPrompt.tsx            the prompt that was sent: a light grey bubble at the right
@@ -44,7 +44,13 @@ src/
 │  ├─ sites.ts                  a link's site: short name ("nyt"), bundled logo, else the site's favicon
 │  ├─ site-icons/               logos from chat1.svg and chat2.svg (Instagram, YouTube, NYT, Gmail, Google Calendar)
 │  └─ types.ts                  response paragraphs, status lines, media cards, citations and their sources
-├─ components/home/HomeScreen.tsx  the ask screen turning into a chat: heading and recent sessions fade, the prompt box glides to the bottom
+├─ components/home/HomeScreen.tsx  the ask screen turning into a chat: heading and recent sessions fade, the prompt box glides to the bottom; a panel slides out at the right
+├─ components/browser/          the in-app browser in that right panel
+│  ├─ BrowserPanel.tsx          back, forward, reload, the address (type a URL and press Enter), "open in a new tab", and the page
+│  ├─ BrowserToggle.tsx         the button at the top bar's right that opens and closes it
+│  ├─ useInAppBrowser.ts        its state: open, the page, history; turns what's typed into a URL
+│  ├─ links.tsx                 LinkOpenerProvider and useInAppLink: links in answers open in the panel, not a new tab
+│  └─ glyphs.tsx                back, forward, reload, right-panel icons
 ├─ chat/                        talking to whatever answers (no UI)
 │  ├─ protocol.ts               ChatRequest out, a stream of ResponseEvents back; builds the response from events
 │  ├─ transports.ts             HTTP backend (SSE or newline-delimited JSON) and a local mock
@@ -58,7 +64,7 @@ src/
 │  ├─ sessionFlags.tsx          each flag's illustration and screen-reader label
 │  └─ illustrations/            vision board (bitmap from ask.svg) and calendar (vectors from ask.svg)
 ├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items, flyout submenus
-├─ components/tooltip/          small tooltip above a button, and the shared open/close timing
+├─ components/tooltip/          small tooltip above or below a button, HintButton (a button with one), and the shared open/close timing
 ├─ components/icons/            animated icons, one per file
 │  └─ IconFrame.tsx             shared <svg> shell and helpers
 └─ components/sidebar/
@@ -101,7 +107,19 @@ The playground answers every prompt with a hard-coded response through a mock tr
 
 A `status` event adds a status line, or updates the one with the same `id` (send it again with `done: true` when the step ends; `seconds` is optional, the app counts it otherwise). Its `integration` names the app the step used (`integrations.ts`); the answer's footer counts them. A `media` event shows a link as a card (`kind` is `article`, `video` or `reel`); for YouTube and Instagram links the app finds the player itself, or the backend can send `embedUrl`. Text after a status line or a card starts a new paragraph.
 
-Ratings from the footer (good, bad) stay with the turn in `useChat`; there is no endpoint for them yet.
+### Feedback on answers
+
+The backend can send `{"type":"response","id":"r_456"}` to name the answer it is streaming. Rating it in the footer (good, bad, or taking it back) shows at once and posts a `FeedbackRequest` to `VITE_FEEDBACK_URL`; if that fails, the rating goes back to what it was. Without the variable the playground logs the request instead.
+
+```
+{"chatId":"c_123","responseId":"r_456","rating":"good","prompt":"…","response":"…"}
+```
+
+`rating` is `"good"`, `"bad"` or `null` (taken back). `prompt` and `response` are the texts, so the endpoint can record feedback without looking the answer up.
+
+### Links
+
+Links in an answer (citation chips, Sources rows, cards, a video's title) open in the in-app browser at the right, under `LinkOpenerProvider`. Only the "↗" buttons (a card's corner, the browser's "open in a new tab") leave the app; a click with Cmd/Ctrl or the middle button opens a new tab as usual. The page is an iframe: YouTube and Instagram links load as their players, and sites that refuse to be framed show blank (the "↗" button is the way out). The desktop app can swap the iframe for a real web view later.
 
 This format is a draft: the backend's chat endpoint isn't in `docs/03-data-contract.md` yet, and these shapes should follow it once it is.
 

@@ -9,7 +9,16 @@
   flex: none;
   align-self: stretch;
   height: 50.25px;
-  padding: 0 27.03px;
+  /* With a right panel out, the tabs stay over the conversation beside it. */
+  padding: 0 calc(27.03px + var(--sd-aside-inset, 0px)) 0 27.03px;
+  transition: padding-right var(--sd-aside-move, 0.45s ease);
+}
+/* The panel's button: 23.92px, 11.32px from the right edge, centred 25px down. */
+.sd-chat-top__end {
+  position: absolute;
+  top: 13.04px;
+  right: 11.32px;
+  display: flex;
 }
 .sd-chat-top::after {
   content: '';

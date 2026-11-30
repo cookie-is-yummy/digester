@@ -1,6 +1,7 @@
+import { useInAppLink } from '../browser/links';
 import { PersonGlyph } from './glyphs';
 import { SiteLogo } from './SiteLogo';
-import { siteFor } from './sites';
+import { shortUrl, siteFor } from './sites';
 import type { CitationSource } from './types';
 import './SourcesList.css';
 
@@ -17,17 +18,6 @@ export type SourcesListProps = {
   empty?: string;
 };
 
-/** Where a link points, without the scheme or "www.": "instagram.com/reel/…". */
-function shortUrl(url: string): string {
-  try {
-    const u = new URL(url);
-    const path = `${u.pathname}${u.search}`.replace(/\/$/, '');
-    return `${u.hostname.replace(/^www\./, '')}${path}`;
-  } catch {
-    return url;
-  }
-}
-
 function SourceRow({ source }: { source: CitationSource }) {
   if (source.kind === 'personal') {
     return (
@@ -42,9 +32,15 @@ function SourceRow({ source }: { source: CitationSource }) {
       </div>
     );
   }
+  return <LinkRow source={source} />;
+}
+
+/** A link's row: opens in the in-app browser. */
+function LinkRow({ source }: { source: Extract<CitationSource, { kind: 'link' }> }) {
   const site = siteFor(source.url);
+  const linkProps = useInAppLink(source.url);
   return (
-    <a className="sd-source" href={source.url} target="_blank" rel="noopener noreferrer">
+    <a className="sd-source" {...linkProps}>
       <span className="sd-source__logo" aria-hidden="true">
         <SiteLogo src={source.icon ?? site?.icon ?? ''} fallbackSize={10} />
       </span>
@@ -60,7 +56,7 @@ const count = (n: number) => `${n} source${n === 1 ? '' : 's'}`;
 
 /**
  * Everything the answers cite, each source once: its logo, its title and
- * where it lives. Links open in a new tab. With several answers, each gets
+ * where it lives. Links open in the in-app browser. With several answers, each gets
  * its own list under its prompt.
  */
 export function SourcesList({ groups, empty = 'Nothing cited yet.' }: SourcesListProps) {

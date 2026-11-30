@@ -1,4 +1,4 @@
-import { useRef, type ComponentType, type KeyboardEvent } from 'react';
+import { useRef, type ComponentType, type KeyboardEvent, type ReactNode } from 'react';
 import './ChatTopBar.css';
 
 export type ChatTabData = {
@@ -12,6 +12,8 @@ export type ChatTopBarProps = {
   value: string;
   onChange: (id: string) => void;
   'aria-label'?: string;
+  /** At the bar's right end (the browser panel's button). */
+  end?: ReactNode;
 };
 
 /** Ids that tie each tab to its panel (see ChatPanels). */
@@ -23,7 +25,7 @@ export const chatPanelId = (id: string) => `sd-chat-panel-${id}`;
  * edge (Answer, Sources), the chosen one in ink with a line under it, the
  * rest in the icon colour. Arrow keys move between tabs.
  */
-export function ChatTopBar({ tabs, value, onChange, 'aria-label': label = 'Chat views' }: ChatTopBarProps) {
+export function ChatTopBar({ tabs, value, onChange, 'aria-label': label = 'Chat views', end }: ChatTopBarProps) {
   const listRef = useRef<HTMLDivElement>(null);
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -68,6 +70,7 @@ export function ChatTopBar({ tabs, value, onChange, 'aria-label': label = 'Chat 
           );
         })}
       </div>
+      {end && <div className="sd-chat-top__end">{end}</div>}
     </header>
   );
 }

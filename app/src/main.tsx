@@ -15,7 +15,11 @@ import { collectSources } from './components/chat/sources';
 import { SourcesList } from './components/chat/SourcesList';
 import { AnswerIcon, SourcesIcon } from './components/chat/tabIcons';
 import { HomeScreen, HOME_MOVE } from './components/home/HomeScreen';
-import { createHttpTransport, createMockTransport } from './chat/transports';
+import { BrowserPanel } from './components/browser/BrowserPanel';
+import { BrowserToggle } from './components/browser/BrowserToggle';
+import { LinkOpenerProvider } from './components/browser/links';
+import { useInAppBrowser } from './components/browser/useInAppBrowser';
+import { createHttpFeedback, createHttpTransport, createMockFeedback, createMockTransport } from './chat/transports';
 import { useChat } from './chat/useChat';
 import { RECIPE_ANSWER } from './mock/recipeAnswer';
 import { PromptBox } from './components/ask/PromptBox';
@@ -133,6 +137,9 @@ const CHAT_URL: string | undefined = import.meta.env.VITE_CHAT_URL;
 const TRANSPORT = CHAT_URL
   ? createHttpTransport({ url: CHAT_URL })
   : createMockTransport({ answer: () => RECIPE_ANSWER });
+// Where ratings go (VITE_FEEDBACK_URL); without it, a mock that logs them.
+const FEEDBACK_URL: string | undefined = import.meta.env.VITE_FEEDBACK_URL;
+const FEEDBACK = FEEDBACK_URL ? createHttpFeedback({ url: FEEDBACK_URL }) : createMockFeedback();
 
 /** Component playground. Not the app shell; just somewhere to see the parts. */
 function Playground() {
@@ -146,9 +153,10 @@ function Playground() {
   const [effort, setEffort] = useState('low');
   const [permission, setPermission] = useState('auto');
   const mod = modKey();
-  const chat = useChat(TRANSPORT);
+  const chat = useChat(TRANSPORT, { feedback: FEEDBACK });
   const mode = chat.turns.length > 0 ? 'chat' : 'ask';
   const [tab, setTab] = useState('answer');
+  const browser = useInAppBrowser();
   const sourceGroups = useMemo(
     () => chat.turns.map((t) => ({ id: t.id, title: t.prompt, sources: collectSources(t.blocks) })),
     [chat.turns],
@@ -260,87 +268,97 @@ function Playground() {
         </SidebarSection>
       </Sidebar>
       <main className="pg__main">
-        <HomeScreen
-          mode={mode}
-          hero={<AskHero heading="What you want, when you want it." />}
-          composer={
-            <>
-              <PromptBox
-                placeholder={mode === 'chat' ? 'Ask a follow up' : undefined}
-                onSubmit={(text) => {
-                  chat.send(text, { projectId: project, model, effort, permission });
-                  setTab('answer'); // a new prompt shows its answer
-                  setLog(`Sent: “${text}”`);
-                }}
-                onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
-                onDictate={() => setLog('Dictation')}
-                onVoiceMode={() => setLog('Voice mode')}
-              />
-              <PromptOptions
-                start={
-                  <ProjectPicker
-                    groups={PROJECT_GROUPS}
-                    value={project}
-                    onChange={setProject}
-                    onNewProject={() => setLog('New project')}
-                    onAddFolder={() => setLog('Add folder')}
-                    onFilter={() => setLog('Filter projects (the menu comes later).')}
-                  />
-                }
-                end={
-                  <>
-                    <ModelPicker
-                      models={MODELS}
-                      moreModels={MORE_MODELS}
-                      value={model}
-                      onChange={setModel}
-                      efforts={EFFORTS}
-                      effort={effort}
-                      onEffortChange={setEffort}
+        {/* Links in answers open in the in-app browser at the right. */}
+        <LinkOpenerProvider value={browser.navigate}>
+          <HomeScreen
+            mode={mode}
+            hero={<AskHero heading="What you want, when you want it." />}
+            composer={
+              <>
+                <PromptBox
+                  placeholder={mode === 'chat' ? 'Ask a follow up' : undefined}
+                  onSubmit={(text) => {
+                    chat.send(text, { projectId: project, model, effort, permission });
+                    setTab('answer'); // a new prompt shows its answer
+                    setLog(`Sent: “${text}”`);
+                  }}
+                  onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
+                  onDictate={() => setLog('Dictation')}
+                  onVoiceMode={() => setLog('Voice mode')}
+                />
+                <PromptOptions
+                  start={
+                    <ProjectPicker
+                      groups={PROJECT_GROUPS}
+                      value={project}
+                      onChange={setProject}
+                      onNewProject={() => setLog('New project')}
+                      onAddFolder={() => setLog('Add folder')}
+                      onFilter={() => setLog('Filter projects (the menu comes later).')}
                     />
-                    <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
-                  </>
-                }
+                  }
+                  end={
+                    <>
+                      <ModelPicker
+                        models={MODELS}
+                        moreModels={MORE_MODELS}
+                        value={model}
+                        onChange={setModel}
+                        efforts={EFFORTS}
+                        effort={effort}
+                        onEffortChange={setEffort}
+                      />
+                      <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
+                    </>
+                  }
+                />
+              </>
+            }
+            below={
+              <RecentSessions
+                sessions={SESSIONS}
+                onOpen={(id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`)}
+                onViewAll={() => setLog('View all sessions')}
               />
-            </>
-          }
-          below={
-            <RecentSessions
-              sessions={SESSIONS}
-              onOpen={(id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`)}
-              onViewAll={() => setLog('View all sessions')}
-            />
-          }
-          top={<ChatTopBar tabs={CHAT_TABS} value={tab} onChange={setTab} />}
-          thread={
-            <ChatPanels
-              value={tab}
-              panels={[
-                {
-                  id: 'answer',
-                  content: (
-                    <ChatThread
-                      turns={chat.turns}
-                      firstEntranceDelay={HOME_MOVE.duration * 0.45} /* once the heading has faded */
-                      onCitationOpen={(sources) =>
-                        setLog(`Open ${sources.length} source${sources.length === 1 ? '' : 's'} (the side panel comes later).`)
-                      }
-                      onFeedback={(id, value) => {
-                        chat.rate(id, value);
-                        setLog(value ? `Rated the answer: ${value}.` : 'Took the rating back.');
-                      }}
-                      onSourcesOpen={() => setTab('sources')}
-                    />
-                  ),
-                },
-                {
-                  id: 'sources',
-                  content: <SourcesList groups={sourceGroups} empty={chat.busy ? 'Sources show up here as the answer cites them.' : 'Nothing cited yet.'} />,
-                },
-              ]}
-            />
-          }
-        />
+            }
+            top={
+              <ChatTopBar
+                tabs={CHAT_TABS}
+                value={tab}
+                onChange={setTab}
+                end={<BrowserToggle open={browser.open} onToggle={browser.toggle} controls="sd-browser" />}
+              />
+            }
+            aside={<BrowserPanel browser={browser} id="sd-browser" />}
+            asideOpen={browser.open}
+            thread={
+              <ChatPanels
+                value={tab}
+                panels={[
+                  {
+                    id: 'answer',
+                    content: (
+                      <ChatThread
+                        turns={chat.turns}
+                        firstEntranceDelay={HOME_MOVE.duration * 0.45} /* once the heading has faded */
+                        onFeedback={(id, value) => {
+                          chat.rate(id, value);
+                          setLog(value ? `Rated the answer: ${value}.` : 'Took the rating back.');
+                        }}
+                        onSourcesOpen={() => setTab('sources')}
+                        onMore={(id) => setLog(`More for answer ${id} (the menu comes later).`)}
+                      />
+                    ),
+                  },
+                  {
+                    id: 'sources',
+                    content: <SourcesList groups={sourceGroups} empty={chat.busy ? 'Sources show up here as the answer cites them.' : 'Nothing cited yet.'} />,
+                  },
+                ]}
+              />
+            }
+          />
+        </LinkOpenerProvider>
         <p className="pg__log" aria-live="polite">{log}</p>
       </main>
     </div>

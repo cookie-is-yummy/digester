@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { responseText } from '../../chat/protocol';
 import { useRowEngagement } from '../sidebar/useRowEngagement';
+import { HintButton } from '../tooltip/HintButton';
 import { Tooltip } from '../tooltip/Tooltip';
-import { CheckGlyph, CopyGlyph, PersonGlyph, ThumbGlyph } from './glyphs';
+import { CheckGlyph, CopyGlyph, MoreGlyph, PersonGlyph, ThumbGlyph } from './glyphs';
 import { collectIntegrations } from './integrations';
 import { SiteLogo } from './SiteLogo';
 import { collectSources, sourceOrigins } from './sources';
@@ -16,6 +17,8 @@ export type ResponseFooterProps = {
   onFeedback?: (value: ResponseFeedback | null) => void;
   /** "N sources" was clicked: show them. */
   onSourcesOpen?: () => void;
+  /** The "…" at the end of the row. A placeholder for now. */
+  onMore?: () => void;
 };
 
 /** Logos shown in a summary before the rest are counted ("+2"). */
@@ -31,24 +34,11 @@ function useHint<T extends HTMLElement>() {
 }
 
 /** A small round icon button with a tooltip, as in the prompt box. */
-function ActionButton({ label, pressed, onClick, children }: { label: string; pressed?: boolean; onClick: () => void; children: ReactNode }) {
-  const hint = useHint<HTMLButtonElement>();
+function ActionButton({ label, pressed, onClick, className, children }: { label: string; pressed?: boolean; onClick?: () => void; className?: string; children: ReactNode }) {
   return (
-    <>
-      <button
-        ref={hint.ref}
-        type="button"
-        className="sd-answer-foot__action"
-        aria-label={label}
-        aria-pressed={pressed}
-        data-engaged={hint.engaged || undefined}
-        onClick={onClick}
-        {...hint.handlers}
-      >
-        {children}
-      </button>
-      <Tooltip anchorRef={hint.ref} engaged={hint.engaged} label={label} />
-    </>
+    <HintButton label={label} aria-pressed={pressed} className={`sd-answer-foot__action${className ? ` ${className}` : ''}`} onClick={onClick}>
+      {children}
+    </HintButton>
   );
 }
 
@@ -65,9 +55,9 @@ function LogoChip({ logos, more, small }: { logos: ReactNode[]; more: number; sm
 /**
  * Under a finished answer, as in chat2.svg: copy, good and bad response,
  * then what it drew on: the sites it cites ("3 sources", which opens the
- * Sources tab) and the apps it used ("2 integrations").
+ * Sources tab) and the apps it used ("2 integrations"); "…" at the end.
  */
-export function ResponseFooter({ blocks, feedback = null, onFeedback, onSourcesOpen }: ResponseFooterProps) {
+export function ResponseFooter({ blocks, feedback = null, onFeedback, onSourcesOpen, onMore }: ResponseFooterProps) {
   const sources = useMemo(() => collectSources(blocks), [blocks]);
   const origins = useMemo(() => sourceOrigins(sources), [sources]);
   const integrations = useMemo(() => collectIntegrations(blocks), [blocks]);
@@ -147,6 +137,10 @@ export function ResponseFooter({ blocks, feedback = null, onFeedback, onSourcesO
           <Tooltip anchorRef={integrationsHint.ref} engaged={integrationsHint.engaged} label={integrationNames} />
         </>
       )}
+
+      <ActionButton label="More" className="sd-answer-foot__more-button" onClick={onMore}>
+        <MoreGlyph />
+      </ActionButton>
     </div>
   );
 }

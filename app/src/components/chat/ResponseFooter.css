@@ -143,3 +143,8 @@
   font-size: 7.75px;
   line-height: 14.75px;
 }
+
+/* "…" at the row's end: its dots centred 14.99px in from the column's right edge. */
+.sd-answer-foot__more-button {
+  margin: 0 4.86px 0 auto;
+}

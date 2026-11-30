@@ -7,7 +7,7 @@
  * Draft: the backend's chat endpoint is not in docs/03-data-contract.md yet.
  * When it is defined there, these shapes follow it.
  */
-import type { CitationData, MediaPreview, ResponseBlock, ResponseParagraph } from '../components/chat/types';
+import type { CitationData, MediaPreview, ResponseBlock, ResponseFeedback, ResponseParagraph } from '../components/chat/types';
 
 export type ChatRequest = {
   /** Null for a new chat: the backend answers with a `chat` event naming it. */
@@ -29,6 +29,8 @@ export type ChatOptions = {
 export type ResponseEvent =
   /** The chat's id (and a title, for a new chat). */
   | { type: 'chat'; chatId: string; title?: string }
+  /** This answer's id, so feedback on it can name it. */
+  | { type: 'response'; id: string }
   /**
    * A status line. The first event with an id adds the line; later ones with
    * the same id update it in place (new label, done, how long it took).
@@ -47,6 +49,22 @@ export type ResponseEvent =
 
 /** Sends a request and yields the response as it arrives. Stops when `signal` aborts. */
 export type ChatTransport = (request: ChatRequest, signal: AbortSignal) => AsyncIterable<ResponseEvent>;
+
+/**
+ * The person rated an answer from its footer (good or bad), or took the
+ * rating back (null). Names the answer by the id its `response` event gave;
+ * the prompt and answer text go along for an answer that never got one.
+ */
+export type FeedbackRequest = {
+  chatId: string | null;
+  responseId: string | null;
+  rating: ResponseFeedback | null;
+  prompt: string;
+  response: string;
+};
+
+/** Sends feedback on an answer. Rejects if it didn't go through. */
+export type FeedbackTransport = (request: FeedbackRequest) => Promise<void>;
 
 const elapsed = (startedAt: number | undefined, now: number) => (startedAt ? (now - startedAt) / 1000 : undefined);
 

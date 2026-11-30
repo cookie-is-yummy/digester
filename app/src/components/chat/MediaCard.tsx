@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { useInAppLink } from '../browser/links';
 import { embedFor, thumbnailFor } from './embeds';
 import { ArrowUpRightGlyph, PlayGlyph } from './glyphs';
 import { MediaPopout } from './MediaPopout';
@@ -35,21 +36,14 @@ function MediaPicture({ src, logo, className }: { src?: string; logo: string; cl
   return <img className={className} src={src} alt="" onError={() => setFailed(src)} />;
 }
 
-/** "NYT Cooking ↗": the frosted corner over the picture that opens the link. */
-function LinkCorner({ label, href, asSpan }: { label: string; href: string; asSpan?: boolean }) {
-  const inner = (
-    <>
+/** "NYT Cooking ↗": the frosted corner over the picture. The one way out of the app: it opens the link in a new tab. */
+function LinkCorner({ label, href }: { label: string; href: string }) {
+  return (
+    <a className="sd-media__link" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open on ${label} in a new tab`}>
       <span className="sd-media__link-label">{label}</span>
       <span className="sd-media__link-arrow">
         <ArrowUpRightGlyph />
       </span>
-    </>
-  );
-  // Inside a card that is itself the link, the corner is only its look.
-  if (asSpan) return <span className="sd-media__link">{inner}</span>;
-  return (
-    <a className="sd-media__link" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open on ${label}`}>
-      {inner}
     </a>
   );
 }
@@ -58,9 +52,10 @@ function LinkCorner({ label, href, asSpan }: { label: string; href: string; asSp
  * A link previewed in the answer, as in chat2.svg: a 540 x 216 card with
  * 17.5px corners and a frosted "Site ↗" corner at its bottom right.
  * An article sets its title, byline and date beside its picture, and the
- * whole card opens it. A video or reel shows its thumbnail, with the
- * platform, title and creator under it; clicking the thumbnail pops its
- * player out over the page.
+ * whole card opens it in the in-app browser. A video or reel shows its
+ * thumbnail, with the platform, title and creator under it; clicking the
+ * thumbnail pops its player out over the page, and the title opens it in the
+ * in-app browser. Only the "↗" corner leaves the app.
  */
 export function MediaCard({ media }: MediaCardProps) {
   const site = siteFor(media.url);
@@ -71,27 +66,30 @@ export function MediaCard({ media }: MediaCardProps) {
   const [open, setOpen] = useState(false);
   const playRef = useRef<HTMLButtonElement>(null);
   const layoutId = `sd-media-${useId()}`;
+  const linkProps = useInAppLink(media.url);
 
   if (media.kind === 'article') {
     return (
-      <a className="sd-media sd-media--article" href={media.url} target="_blank" rel="noopener noreferrer">
-        <span className="sd-media__text">
-          <span className="sd-media__title">{media.title}</span>
-          {media.creator && (
-            <span className="sd-media__byline">
-              <CreatorAvatar name={media.creator.name} src={media.creator.avatar} />
-              <span>
-                By <span className="sd-media__author">{media.creator.name}</span>
+      <div className="sd-media sd-media--article">
+        <a className="sd-media__body" {...linkProps}>
+          <span className="sd-media__text">
+            <span className="sd-media__title">{media.title}</span>
+            {media.creator && (
+              <span className="sd-media__byline">
+                <CreatorAvatar name={media.creator.name} src={media.creator.avatar} />
+                <span>
+                  By <span className="sd-media__author">{media.creator.name}</span>
+                </span>
               </span>
-            </span>
-          )}
-          {media.date && <span className="sd-media__date">{media.date}</span>}
-        </span>
-        <span className="sd-media__picture">
-          <MediaPicture src={picture} logo={logo} className="sd-media__image" />
-        </span>
-        <LinkCorner label={siteName} href={media.url} asSpan />
-      </a>
+            )}
+            {media.date && <span className="sd-media__date">{media.date}</span>}
+          </span>
+          <span className="sd-media__picture">
+            <MediaPicture src={picture} logo={logo} className="sd-media__image" />
+          </span>
+        </a>
+        <LinkCorner label={siteName} href={media.url} />
+      </div>
     );
   }
 
@@ -120,7 +118,7 @@ export function MediaCard({ media }: MediaCardProps) {
             </span>
           </button>
         ) : (
-          <a className="sd-media__play" href={media.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${media.title}`}>
+          <a className="sd-media__play" {...linkProps} aria-label={`Open ${media.title}`}>
             <span className="sd-media__play-disc">
               <PlayGlyph />
             </span>
@@ -133,7 +131,9 @@ export function MediaCard({ media }: MediaCardProps) {
           <SiteLogo src={logo} fallbackSize={14} />
         </span>
         <span className="sd-media__credit-text">
-          <span className="sd-media__credit-title">{media.title}</span>
+          <a className="sd-media__credit-title" {...linkProps}>
+            {media.title}
+          </a>
           {media.creator && (
             <span className="sd-media__credit-by">
               <CreatorAvatar name={media.creator.name} src={media.creator.avatar} />

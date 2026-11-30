@@ -14,13 +14,15 @@ export type TooltipProps = {
   engaged: boolean;
   /** What the feature does, e.g. "Dictation". */
   label: string;
+  /** Above the anchor (the default), or below it for buttons at the top of the window. */
+  placement?: 'above' | 'below';
 };
 
 /**
  * A small container above a button that names what it does. Rendered in a
  * portal, centred over the anchor, so nothing clips it.
  */
-export function Tooltip({ anchorRef, engaged, label }: TooltipProps) {
+export function Tooltip({ anchorRef, engaged, label, placement = 'above' }: TooltipProps) {
   const open = useTooltipOpen(engaged);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const tipRef = useRef<HTMLDivElement>(null);
@@ -28,8 +30,8 @@ export function Tooltip({ anchorRef, engaged, label }: TooltipProps) {
   useLayoutEffect(() => {
     if (!open || !anchorRef.current) return;
     const r = anchorRef.current.getBoundingClientRect();
-    setPos({ left: r.left + r.width / 2, top: r.top });
-  }, [open, anchorRef]);
+    setPos({ left: r.left + r.width / 2, top: placement === 'below' ? r.bottom : r.top });
+  }, [open, anchorRef, placement]);
 
   // Keep it inside the window: near an edge, slide it along instead of cutting it off.
   useLayoutEffect(() => {
@@ -48,8 +50,8 @@ export function Tooltip({ anchorRef, engaged, label }: TooltipProps) {
           className="sd-hint"
           role="tooltip"
           style={{ left: pos.left, top: pos.top }}
-          initial={{ opacity: 0, x: '-50%', y: 'calc(-100% - 3.38px)' }}
-          animate={{ opacity: 1, x: '-50%', y: 'calc(-100% - 6.76px)' }}
+          initial={{ opacity: 0, x: '-50%', y: placement === 'below' ? '3.38px' : 'calc(-100% - 3.38px)' }}
+          animate={{ opacity: 1, x: '-50%', y: placement === 'below' ? '6.76px' : 'calc(-100% - 6.76px)' }}
           exit={{ opacity: 0, transition: { duration: 0.1 } }}
           transition={{ duration: 0.14, ease: 'easeOut' }}
         >

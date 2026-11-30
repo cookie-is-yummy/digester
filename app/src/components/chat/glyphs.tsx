@@ -81,3 +81,14 @@ export function PersonGlyph({ size = 11 }: { size?: number }) {
     </svg>
   );
 }
+
+/** More: three dots, 1.54px across and 2.57px apart, as drawn. */
+export function MoreGlyph() {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+      <circle cx="2.43" cy="5" r="0.77" />
+      <circle cx="5" cy="5" r="0.77" />
+      <circle cx="7.57" cy="5" r="0.77" />
+    </svg>
+  );
+}

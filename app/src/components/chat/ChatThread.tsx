@@ -16,6 +16,8 @@ export type ChatThreadProps = {
   onFeedback?: (turnId: string, feedback: ResponseFeedback | null) => void;
   /** "N sources" under an answer was clicked. */
   onSourcesOpen?: (turnId: string) => void;
+  /** The "…" at the end of an answer's footer (a placeholder for its menu). */
+  onMore?: (turnId: string) => void;
 };
 
 const EASE = [0.32, 0.72, 0, 1] as const;
@@ -36,7 +38,7 @@ function ArrowDownGlyph() {
  * When there's more below than fits, a round button above the prompt box
  * scrolls to the end.
  */
-export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0, onFeedback, onSourcesOpen }: ChatThreadProps) {
+export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0, onFeedback, onSourcesOpen, onMore }: ChatThreadProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const lastRef = useRef<HTMLDivElement>(null);
   const [below, setBelow] = useState(false);
@@ -132,6 +134,7 @@ export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0, onFe
                           feedback={turn.feedback}
                           onFeedback={(value) => onFeedback?.(turn.id, value)}
                           onSourcesOpen={() => onSourcesOpen?.(turn.id)}
+                          onMore={onMore && (() => onMore(turn.id))}
                         />
                       </motion.div>
                     )}

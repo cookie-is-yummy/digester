@@ -1,5 +1,5 @@
 import type { ResponseBlock } from '../components/chat/types';
-import type { ChatRequest, ChatTransport, ResponseEvent } from './protocol';
+import type { ChatRequest, ChatTransport, FeedbackTransport, ResponseEvent } from './protocol';
 
 /* ---------- HTTP backend ---------- */
 
@@ -34,6 +34,18 @@ export function createHttpTransport({ url, headers }: HttpTransportOptions): Cha
       if (json === '[DONE]') return;
       yield JSON.parse(json) as ResponseEvent;
     }
+  };
+}
+
+/** Posts feedback on an answer as JSON (a FeedbackRequest). Any 2xx counts as received. */
+export function createHttpFeedback({ url, headers }: HttpTransportOptions): FeedbackTransport {
+  return async (request) => {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(request),
+    });
+    if (!res.ok) throw new Error(`The server answered ${res.status}.`);
   };
 }
 
@@ -82,13 +94,24 @@ const sleep = (ms: number, signal: AbortSignal) =>
     }, { once: true });
   });
 
+/** Takes feedback and does nothing with it, after a short pause, as a server would. */
+export function createMockFeedback({ delayMs = 250 }: { delayMs?: number } = {}): FeedbackTransport {
+  return (request) =>
+    new Promise((resolve) => {
+      console.info('Feedback (mock):', request);
+      window.setTimeout(resolve, delayMs);
+    });
+}
+
 /** Answers every request with a fixed response, streamed in token-sized pieces. */
 export function createMockTransport({
   answer, run = { label: 'Thinking', doneLabel: 'Finished' }, thinkMs = 1800, pieceMs = 45,
 }: MockTransportOptions): ChatTransport {
   let chats = 0;
+  let responses = 0;
   return async function* send(request, signal) {
     if (!request.chatId) yield { type: 'chat', chatId: `mock-${++chats}` };
+    yield { type: 'response', id: `mock-response-${++responses}` };
     yield { type: 'status', id: 'run', label: run.label };
     await sleep(thinkMs, signal);
     let seed = 7;

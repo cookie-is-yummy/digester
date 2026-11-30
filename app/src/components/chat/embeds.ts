@@ -58,3 +58,18 @@ export function thumbnailFor(media: MediaPreview): string | undefined {
   const yt = url && youTubeVideo(url);
   return yt ? `https://i.ytimg.com/vi/${encodeURIComponent(yt.id)}/hqdefault.jpg` : undefined;
 }
+
+/**
+ * What the in-app browser loads for a link. YouTube and Instagram pages
+ * won't show inside another site, but their players will, so a video or
+ * post opens as its player; anything else loads as it is.
+ */
+export function browsableUrl(url: string): string {
+  const u = parse(url);
+  if (!u) return url;
+  const yt = youTubeVideo(u);
+  if (yt) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt.id)}?rel=0`;
+  const ig = instagramPost(u);
+  if (ig) return `${ig}embed/`;
+  return url;
+}

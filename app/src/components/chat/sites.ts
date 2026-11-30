@@ -52,3 +52,14 @@ export function siteFor(url: string): SiteInfo | null {
     icon: known?.icon ?? `https://${domain}/favicon.ico`,
   };
 }
+
+/** Where a link points, without the scheme or "www.": "instagram.com/reel/…". */
+export function shortUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    const path = `${u.pathname}${u.search}`.replace(/\/$/, '');
+    return `${u.hostname.replace(/^www\./, '')}${path}`;
+  } catch {
+    return url;
+  }
+}
