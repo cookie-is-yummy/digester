@@ -120,6 +120,21 @@
   --sd-selection: color-mix(in srgb, var(--sd-icon) 28%, #fff); /* light brown text highlight */
 
   --sd-fade: 160ms ease;
+
+  /* Chat (chat1.svg, chat2.svg: the same 2 units per px as home.svg). */
+  --sd-font-response: 'Petrona Variable', Georgia, serif; /* stands in for FS Brabo */
+  --sd-font-citation: 'PT Mono', ui-monospace, monospace;
+  --sd-response-size: 14.49px;    /* FS Brabo is 14.41px; Petrona needs 0.6% more to set the same width */
+  --sd-response-line: 19.45px;
+  --sd-response-gap: 14.8px;      /* between paragraphs */
+  --sd-chip: rgb(245 242 240);    /* sent prompt bubble, citation chips */
+  --sd-chip-hover: color-mix(in srgb, var(--sd-ink) 7%, var(--sd-chip));
+  --sd-bubble-radius: 14.07px;
+  --sd-citation-size: 7.75px;
+  --sd-citation-height: 14.75px;
+  --sd-citation-radius: 5.5px;
+  --sd-cites-gap: 3.1px;          /* after the space that follows a sentence */
+  --sd-word-in: 420ms cubic-bezier(0.2, 0.6, 0.3, 1);
 }
 
 *,

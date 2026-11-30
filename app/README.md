@@ -4,11 +4,11 @@ Frontend components for MVP 2, the app (`../docs/11-app-mvp.md`). React + TypeSc
 
 ```bash
 npm install
-npm run dev        # playground at http://localhost:5173
+npm run dev        # playground at http://localhost:5173 (chat components at /chat.html)
 npm run build      # type-check + production build into dist/
 ```
 
-`src/main.tsx` is a component playground, not the app shell.
+`src/main.tsx` (the home screen) and `src/chat-preview.tsx` (the chat components on their own, with a fake stream) are component playgrounds, not the app shell.
 
 ## Layout
 
@@ -22,6 +22,14 @@ src/
 │  ├─ PromptOptions.tsx         the row under the prompt box, and its text buttons that open menus
 │  ├─ pickers.tsx               project (searchable, the sidebar's projects), model + effort, permission mode; all from data
 │  └─ glyphs.tsx                "+", microphone and voice-mode icons copied from ask.svg; send arrow
+├─ components/chat/              pieces of the chat (chat1.svg, chat2.svg)
+│  ├─ SentPrompt.tsx            the prompt that was sent: a light grey bubble at the right
+│  ├─ ResponseText.tsx          the answer: serif paragraphs with citation chips; words fade in as it streams
+│  ├─ useWordReveal.ts          lets streamed words out at an even pace so each can fade in
+│  ├─ Citation.tsx              chip: site logo and short name ("instagram +5"), or "personal context"
+│  ├─ sites.ts                  a link's site: short name ("nyt"), bundled logo, else the site's favicon
+│  ├─ site-icons/               logos from chat1.svg (Instagram, YouTube, NYT)
+│  └─ types.ts                  response paragraphs, citations and their sources
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
@@ -67,6 +75,7 @@ src/
 - **Shortcuts:** `SidebarButton` only shows the hint (`shortcut={[modKey(), 'N']}`); the app registers the keys. Browsers reserve ⌘N/Ctrl+N, so it only works in the desktop shell.
 - **Scale:** sizes follow `home.svg`, a 1280 × 721 screen: sidebar sizes are `Sidebar.svg` units × 0.5 (so its labels are 11px); ask screen sizes are `ask.svg` units × 1.0557. The prompt box's shadow in `ask.svg` is placed at 0.47×, so the Affinity shadow values are scaled to match what the design shows.
 - **Scrollbars and selection:** anything that scrolls takes the `sd-scroll` class (thin, light-brown thumb, from `tokens.css`); text selection is the same light brown everywhere (`--sd-selection`).
+- **Fonts:** the design sets responses in FS Brabo, a paid font. Petrona stands in: at 14.49px its letters are the same widths as FS Brabo's at 14.41px (checked against the glyph positions in chat1.svg), so lines break in the same places. Citations are PT Mono. To use FS Brabo later, change `--sd-font-response` and `--sd-response-size`.
 - Colours and sizes come from `tokens.css` (taken from the design files, at the scales above); components don't hard-code them.
 - Animations respect the system's reduced-motion setting (`MotionConfig reducedMotion="user"`).
 - Versions are pinned exactly in `package.json`.

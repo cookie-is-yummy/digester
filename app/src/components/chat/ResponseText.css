@@ -1,0 +1,46 @@
+/*
+ * Response text, as in chat1.svg: FS Brabo 14.41px on 19.45px lines, 14.8px
+ * between paragraphs. Petrona stands in for FS Brabo (a paid font): at
+ * 14.49px its letters are the same widths, so lines break in the same places.
+ */
+.sd-response {
+  color: var(--sd-ink);
+  font-family: var(--sd-font-response);
+  font-size: var(--sd-response-size);
+  line-height: var(--sd-response-line);
+  overflow-wrap: break-word;
+}
+.sd-response__paragraph {
+  margin: 0;
+}
+.sd-response__paragraph + .sd-response__paragraph {
+  margin-top: var(--sd-response-gap);
+}
+
+/* Chips after a sentence: 6.4px from its full stop, 3.8px apart. */
+.sd-response__cites {
+  margin-left: var(--sd-cites-gap);
+}
+.sd-response__cites .sd-citation + .sd-citation {
+  margin-left: 3.8px;
+}
+
+/* Streaming: each word fades in from a slight blur as it arrives. */
+.sd-response--streamed .sd-response__word {
+  animation: sd-word-in var(--sd-word-in) both;
+}
+@keyframes sd-word-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-response--streamed .sd-response__word {
+    animation: none;
+  }
+}
