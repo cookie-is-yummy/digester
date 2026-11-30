@@ -36,6 +36,10 @@
   box-shadow: 0 0 0 rgb(174 102 73 / 0);
   transition: transform var(--sd-nav-move), box-shadow var(--sd-nav-move);
 }
+/* The sidebar fills the panel inside its border (it would cover the border at its own full width). */
+.sd-frame__panel > .sd-sidebar {
+  width: 100%;
+}
 .sd-frame[data-collapsed] .sd-frame__panel {
   transform: translateX(-100%);
 }
