@@ -12,9 +12,15 @@
   --sd-icon: #9a7466;         /* rgb(154,116,102): icons */
   --sd-ink-muted: #b89d92;    /* rgb(184,157,146): section headers, "View all" */
   --sd-ink-faint: #e8e1de;    /* rgb(232,225,222): disabled controls */
-  --sd-hover: rgb(106 79 63 / 0.05);
-  --sd-active: rgb(106 79 63 / 0.09);
+  --sd-guide: #e8e1de;        /* rgb(232,225,222): sub-list guide line */
+  /* Row tints are solid (mixed with the sidebar colour) so a highlighted row
+     covers the guide line instead of letting it show through. */
+  --sd-hover: color-mix(in srgb, var(--sd-ink) 5%, var(--sd-sidebar-bg));
+  --sd-active: color-mix(in srgb, var(--sd-ink) 9%, var(--sd-sidebar-bg));
+  --sd-control: color-mix(in srgb, var(--sd-ink) 8%, transparent); /* small buttons inside a row */
   --sd-focus: rgb(106 79 63 / 0.35);
+  --sd-surface: #ffffff;      /* cards and popovers */
+  --sd-border: rgb(106 79 63 / 0.12);
 
   --sd-label-size: 15px;
   --sd-label-weight: 500;     /* Inter Medium */
@@ -25,6 +31,9 @@
   --sd-row-height: 36px;      /* average row pitch in the design: 53.4 units */
   --sd-icon-size: 20px;       /* 29.33 design units */
   --sd-icon-gap: 17px;        /* icon box to label: label starts 67px from the edge, as drawn */
+  --sd-label-indent: calc(var(--sd-row-inset) + var(--sd-icon-size) + var(--sd-icon-gap)); /* label column */
+  --sd-sub-row-height: 32px;  /* sub-list row pitch in the design: 46.8 units */
+  --sd-guide-width: 1.7px;    /* 2.5 design units */
   --sd-radius-row: 10px;
 
   --sd-fade: 160ms ease;

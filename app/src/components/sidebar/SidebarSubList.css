@@ -1,0 +1,26 @@
+.sd-sub-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Guide line under the project icon's centre, as drawn in the design. */
+.sd-sub-list::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: 2px;
+  bottom: 0;
+  left: calc(var(--sd-row-inset) + var(--sd-icon-size) / 2 - var(--sd-guide-width) / 2);
+  width: var(--sd-guide-width);
+  border-radius: 1px;
+  background: var(--sd-guide);
+}
+
+.sd-sub-list__view-all {
+  height: var(--sd-sub-row-height);
+  color: var(--sd-ink-muted);
+}
+.sd-sub-list__view-all .sd-row__main {
+  padding-left: var(--sd-label-indent);
+}

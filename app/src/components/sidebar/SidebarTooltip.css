@@ -1,0 +1,25 @@
+.sd-tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: 320px;
+  padding: 9px 16px 10px;
+  border: 1px solid var(--sd-border);
+  border-radius: 12px;
+  background: var(--sd-surface);
+  box-shadow: 0 6px 20px rgb(60 40 30 / 0.08), 0 1px 3px rgb(60 40 30 / 0.05);
+  pointer-events: none;
+  font-family: var(--sd-font);
+}
+.sd-tooltip__title {
+  color: var(--sd-ink);
+  font-size: var(--sd-label-size);
+  font-weight: var(--sd-label-weight);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.sd-tooltip__subtitle {
+  margin-top: 3px;
+  color: var(--sd-ink-muted);
+  font-size: 14px;
+  font-weight: 400;
+}

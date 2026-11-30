@@ -18,7 +18,12 @@ src/
 ├─ components/icons/            animated icons, one per file
 │  └─ IconFrame.tsx             shared <svg> shell and helpers
 └─ components/sidebar/
-   └─ SidebarButton.tsx (+.css) one row in the sidebar's top section
+   ├─ row.css                   shared row styling: hover/selected fades, trailing slot
+   ├─ useRowEngagement.ts       hover + keyboard-focus state for a row
+   ├─ SidebarButton.tsx         top-section row: icon, label, optional "+" or shortcut hint
+   ├─ SidebarSubList.tsx        indented list under a project, with the guide line and "View all"
+   ├─ SidebarChatItem.tsx       a chat in a project: "…" on hover, card with title and date
+   └─ SidebarTooltip.tsx        that card, rendered beside the sidebar (`data-sd-sidebar`)
 ```
 
 ## Conventions
@@ -27,7 +32,8 @@ src/
 - **Animated icons** don't listen for hover. Each defines motion variants named `rest` and `hover`; the parent sets `animate="hover"` or `"rest"` and the variants propagate. To add an icon, copy one, keep `IconFrame`, and animate parts with `variants`.
 - To rotate or scale a group about a point, include `<Pivot cx cy />` in the group so its bounding box is centred there.
 - Keep animation small: one move in while hovered, the same move back. Hover and selection are background-colour fades in CSS.
-- **Selection:** the sidebar owns which item is active (one at a time) and passes `active` to each row.
+- **Selection:** the sidebar owns which item is active (one at a time, across nav items and chats) and passes `active` to each row.
+- **Shortcuts:** `SidebarButton` only shows the hint (`shortcut={[modKey(), 'N']}`); the app registers the keys. Browsers reserve ⌘N/Ctrl+N, so it only works in the desktop shell.
 - Colours and sizes come from `tokens.css` (taken from the design file, scaled 15/22); components don't hard-code them.
 - Animations respect the system's reduced-motion setting (`MotionConfig reducedMotion="user"`).
 - Versions are pinned exactly in `package.json`.

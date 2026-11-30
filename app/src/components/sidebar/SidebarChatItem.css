@@ -1,0 +1,10 @@
+/* A chat inside a project. Shared row styling is in row.css. */
+
+.sd-chat-item {
+  height: var(--sd-sub-row-height);
+}
+
+/* The title sits in the same column as the top-section labels. */
+.sd-chat-item .sd-row__main {
+  padding-left: var(--sd-label-indent);
+}

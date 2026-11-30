@@ -1,10 +1,12 @@
-import { useState, type FocusEvent } from 'react';
 import { motion } from 'motion/react';
 import type { AnimatedIcon } from '../icons';
+import { PlusGlyph } from './icons';
+import { useRowEngagement } from './useRowEngagement';
+import './row.css';
 import './SidebarButton.css';
 
 export type SidebarButtonAction = {
-  /** Accessible name, e.g. "New rule". */
+  /** Accessible name, e.g. "New project". */
   label: string;
   onClick: () => void;
 };
@@ -15,66 +17,79 @@ export type SidebarButtonProps = {
   /** Selected item. Only one item in a sidebar should be active at a time. */
   active?: boolean;
   onSelect?: () => void;
-  /** Optional trailing "+" shown on hover or while active. */
+  /** Trailing "+" shown on hover or while active (e.g. Projects, Boards). */
   action?: SidebarButtonAction;
+  /**
+   * Keyboard shortcut hint shown on hover, one string per key,
+   * e.g. [modKey(), 'N']. Display only: the app registers the shortcut.
+   */
+  shortcut?: string[];
 };
 
+/** "⌘" on Apple platforms, "Ctrl" elsewhere. */
+export function modKey(): string {
+  const platform =
+    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
+    navigator.platform;
+  return /mac|iphone|ipad/i.test(platform) ? '⌘' : 'Ctrl';
+}
+
 /**
- * One row in the top section of the sidebar: icon + label.
+ * One row in the top section of the sidebar: icon + label, with an optional
+ * trailing "+" or shortcut hint.
  *
  * Hovering the row (or focusing it from the keyboard) puts the icon into its
  * "hover" variant, so each icon plays its own small animation. Hover and
  * selection are plain background-colour fades, done in CSS.
  */
-export function SidebarButton({ icon: Icon, label, active = false, onSelect, action }: SidebarButtonProps) {
-  const [pointerInside, setPointerInside] = useState(false);
-  const [keyboardFocus, setKeyboardFocus] = useState(false);
-  const engaged = pointerInside || keyboardFocus;
-
-  const onFocus = (e: FocusEvent<HTMLElement>) => {
-    // Only keyboard focus counts as "hover"; a mouse click also focuses.
-    if (e.currentTarget.matches(':focus-visible')) setKeyboardFocus(true);
-  };
-  const onBlur = () => setKeyboardFocus(false);
+export function SidebarButton({ icon: Icon, label, active = false, onSelect, action, shortcut }: SidebarButtonProps) {
+  const { engaged, rowHandlers, focusHandlers } = useRowEngagement();
 
   return (
     <div
-      className="sd-sidebar-button"
+      className="sd-row"
       data-active={active || undefined}
       data-engaged={engaged || undefined}
-      onPointerEnter={() => setPointerInside(true)}
-      onPointerLeave={() => setPointerInside(false)}
+      {...rowHandlers}
     >
       <motion.button
         type="button"
-        className="sd-sidebar-button__main"
+        className="sd-row__main"
         aria-current={active ? 'page' : undefined}
+        aria-keyshortcuts={shortcut ? shortcut.join('+').replace('⌘', 'Meta').replace('Ctrl', 'Control') : undefined}
         onClick={onSelect}
-        onFocus={onFocus}
-        onBlur={onBlur}
+        {...focusHandlers}
         initial={false}
         animate={engaged ? 'hover' : 'rest'}
       >
         <span className="sd-sidebar-button__icon">
           <Icon />
         </span>
-        <span className="sd-sidebar-button__label">{label}</span>
+        <span className="sd-row__label">{label}</span>
       </motion.button>
 
-      {action && (
-        <button
-          type="button"
-          className="sd-sidebar-button__action"
-          aria-label={action.label}
-          title={action.label}
-          onClick={action.onClick}
-          tabIndex={engaged || active ? 0 : -1}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
+      {(action || shortcut) && (
+        <div className="sd-row__trail">
+          {shortcut && (
+            <span className="sd-sidebar-button__shortcut" aria-hidden="true">
+              {shortcut.map((key) => (
+                <span key={key}>{key}</span>
+              ))}
+            </span>
+          )}
+          {action && (
+            <button
+              type="button"
+              className="sd-row__icon-button"
+              aria-label={action.label}
+              title={action.label}
+              onClick={action.onClick}
+              tabIndex={engaged || active ? 0 : -1}
+            >
+              <PlusGlyph />
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

@@ -1,0 +1,91 @@
+/*
+ * Shared row styling for everything in the sidebar: a rounded row whose
+ * background fades between rest, hover ("engaged") and selected ("active"),
+ * a full-width button for the main click, and an optional trailing slot.
+ */
+.sd-row {
+  position: relative;
+  z-index: 1; /* above the sub-list guide line */
+  display: flex;
+  align-items: center;
+  height: var(--sd-row-height);
+  border-radius: var(--sd-radius-row);
+  background-color: transparent;
+  color: var(--sd-ink);
+  transition: background-color var(--sd-fade);
+}
+.sd-row[data-engaged],
+.sd-row[data-pinned-trail] {
+  background-color: var(--sd-hover);
+}
+.sd-row[data-active] {
+  background-color: var(--sd-active);
+}
+
+.sd-row__main {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sd-icon-gap);
+  padding: 0 8px 0 var(--sd-row-inset);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--sd-label-size);
+  font-weight: var(--sd-label-weight);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+}
+.sd-row__main:focus-visible {
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+.sd-row__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Things on the right that only appear on hover or while selected. */
+.sd-row__trail {
+  display: flex;
+  align-items: center;
+  flex: none;
+  margin-right: 6px;
+  opacity: 0;
+  transition: opacity var(--sd-fade);
+}
+.sd-row[data-engaged] .sd-row__trail,
+.sd-row[data-active] .sd-row__trail,
+.sd-row[data-pinned-trail] .sd-row__trail {
+  opacity: 1;
+}
+
+/* Small square button in the trailing slot: "+" or "…". */
+.sd-row__icon-button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+.sd-row__icon-button:hover,
+.sd-row__icon-button[aria-expanded='true'] {
+  background-color: var(--sd-control);
+}
+.sd-row__icon-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
