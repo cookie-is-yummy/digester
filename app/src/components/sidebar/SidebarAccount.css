@@ -1,0 +1,57 @@
+/*
+ * Account bar, as drawn: 52.6px tall, the avatar centred on the icon column,
+ * the name in the label column, then "· Max" and the chevron in muted text.
+ */
+.sd-account {
+  display: flex;
+  align-items: center;
+  height: var(--sd-footer-height);
+}
+.sd-account__row {
+  flex: 1;
+}
+.sd-account__row .sd-row__main {
+  gap: 0;
+  padding-left: calc(var(--sd-row-inset) + var(--sd-icon-size) / 2 - var(--sd-avatar-size) / 2);
+  font-weight: var(--sd-label-weight-regular);
+}
+
+.sd-account__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--sd-avatar-size);
+  height: var(--sd-avatar-size);
+  margin-right: calc(var(--sd-label-indent) - var(--sd-row-inset) - var(--sd-icon-size) / 2 - var(--sd-avatar-size) / 2);
+  border-radius: 50%;
+  /* The design's gradient, as it falls across the circle. */
+  background: linear-gradient(153deg, rgb(147 220 188) 0%, rgb(115 213 193) 68%, rgb(91 205 185) 100%);
+  color: var(--sd-sidebar-bg);
+  font-size: 10.1px; /* 14.86 design units */
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* The name takes only the room it needs, and fades if it runs out. */
+.sd-account__name {
+  flex: 0 1 auto;
+}
+
+.sd-account__plan {
+  display: flex;
+  align-items: baseline;
+  flex: none;
+  gap: 9px;
+  margin-left: 10px;
+  color: var(--sd-ink-muted);
+  font-size: var(--sd-section-size);
+  white-space: nowrap;
+}
+
+.sd-account__chevron {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-left: 5px;
+  color: var(--sd-ink-muted);
+}

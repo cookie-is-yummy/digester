@@ -1,0 +1,51 @@
+.sd-sidebar {
+  display: flex;
+  flex-direction: column;
+  width: var(--sd-sidebar-width);
+  height: 100%;
+  background: var(--sd-sidebar-bg);
+}
+
+.sd-sidebar__top,
+.sd-sidebar__footer {
+  position: relative;
+  flex: none;
+  padding: 0 var(--sd-sidebar-pad);
+}
+
+/* Hairlines that fade in when the list runs under a bar. */
+.sd-sidebar__top::after,
+.sd-sidebar__footer::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--sd-guide);
+  opacity: 0;
+  transition: opacity var(--sd-fade);
+  pointer-events: none;
+}
+.sd-sidebar__top::after {
+  bottom: 0;
+}
+.sd-sidebar__footer::before {
+  top: 0;
+}
+.sd-sidebar[data-scrolled] .sd-sidebar__top::after,
+.sd-sidebar[data-more-below] .sd-sidebar__footer::before {
+  opacity: 1;
+}
+
+.sd-sidebar__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* A thin, faint scrollbar, as drawn. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--sd-guide) transparent;
+}
+.sd-sidebar__content {
+  padding: var(--sd-sidebar-content-top) var(--sd-sidebar-pad) var(--sd-sidebar-content-bottom);
+}

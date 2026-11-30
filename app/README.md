@@ -18,6 +18,10 @@ src/
 ├─ components/icons/            animated icons, one per file
 │  └─ IconFrame.tsx             shared <svg> shell and helpers
 └─ components/sidebar/
+   ├─ Sidebar.tsx               the frame: fixed top bar, scrolling middle, fixed account bar; hairlines appear on scroll
+   ├─ SidebarTopBar.tsx         hide sidebar, back, forward (icons from the design file)
+   ├─ SidebarAccount.tsx        avatar, name, plan and chevron; opens account settings
+   ├─ SidebarLabel.tsx          a row's label: fades out at the right only when it doesn't fit
    ├─ types.ts                  the data the sidebar is drawn from: nav items, projects, chats, chat flags
    ├─ chatFlags.ts              icon and wording for each chat flag (rule, board)
    ├─ row.css                   shared row styling: hover/selected fades, label fade, trailing slot
@@ -41,7 +45,7 @@ src/
 - To rotate or scale a group about a point, include `<Pivot cx cy />` in the group so its bounding box is centred there.
 - Keep animation small: one move in while hovered, the same move back. Hover and selection are background-colour fades in CSS.
 - **Data, not code:** projects and chats are plain data (`SidebarProjectData` in `types.ts`). A new project is a new entry rendered with `<SidebarProject project={…} />`; nothing else changes. Ids are shared across the sidebar, so keep them unique. A chat's `flags` (e.g. `['rule', 'board']`) put icons at the right of its row; a new kind of flag is one entry in `chatFlags.ts`.
-- **Labels** never show "…": a long label fades out at the right edge, as in the design (`--sd-label-fade`). The trailing slot floats over the row, so a hidden button takes no room from the label.
+- **Labels** never show "…": a label that doesn't fit fades out at the right edge (`--sd-label-fade`); one that fits has no fade. Use `SidebarLabel` for any new row. The trailing slot floats over the row, so a hidden button takes no room from the label.
 - Top-section labels are Inter Medium; project, chat and "View all" labels are Inter Regular.
 - **Selection:** the sidebar owns which item is active (one at a time, across nav items and chats) and passes `active` to each row.
 - **Shortcuts:** `SidebarButton` only shows the hint (`shortcut={[modKey(), 'N']}`); the app registers the keys. Browsers reserve ⌘N/Ctrl+N, so it only works in the desktop shell.

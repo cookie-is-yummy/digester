@@ -3,6 +3,7 @@ import type { AnimatedIcon } from '../icons';
 import { PlusGlyph } from './icons';
 import { useRowEngagement } from './useRowEngagement';
 import './row.css';
+import { SidebarLabel } from './SidebarLabel';
 import './SidebarButton.css';
 
 export type SidebarButtonAction = {
@@ -66,7 +67,7 @@ export function SidebarButton({ icon: Icon, label, active = false, onSelect, act
         <span className="sd-row__icon">
           <Icon />
         </span>
-        <span className="sd-row__label">{label}</span>
+        <SidebarLabel>{label}</SidebarLabel>
       </motion.button>
 
       {(action || shortcut) && (

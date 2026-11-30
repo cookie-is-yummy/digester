@@ -4,6 +4,7 @@ import { iconSpring } from '../icons/IconFrame';
 import { ChevronGlyph, MoreGlyph } from './icons';
 import { useRowEngagement } from './useRowEngagement';
 import './row.css';
+import { SidebarLabel } from './SidebarLabel';
 import './SidebarProjectItem.css';
 
 export type SidebarProjectItemProps = {
@@ -56,7 +57,7 @@ export function SidebarProjectItem({
         animate={iconState}
       >
         <span className="sd-row__icon">{!onToggle && <ProjectsIcon />}</span>
-        <span className="sd-row__label">{name}</span>
+        <SidebarLabel>{name}</SidebarLabel>
       </motion.button>
 
       {onToggle && (

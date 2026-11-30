@@ -25,7 +25,7 @@
   --sd-label-weight: 500;     /* Inter Medium: top-section labels */
   --sd-label-weight-regular: 400; /* Inter Regular: project and chat labels */
 
-  --sd-sidebar-width: 323px;  /* 474 design units */
+  --sd-sidebar-width: 288px;  /* narrower than the design's 474 units (323px), by request */
   --sd-sidebar-pad: 12px;     /* sidebar edge to row background */
   /* Row background to icon. A project's chevron box (centred on its icon)
      sits as far from the row's left edge as from its top and bottom: 5px. */
@@ -40,10 +40,10 @@
   --sd-guide-width: 1px;      /* thinner than the design's 1.7px, by request */
   --sd-guide-top: 8px;        /* the guide line starts this far below the project row */
 
-  /* Labels end 10px before the row's right edge and fade out over their last
-     47px: the design's right-edge fade, which ends 301px from the sidebar edge. */
+  /* Labels end 10px before the row's right edge. One that doesn't fit fades
+     out over its last 24px. */
   --sd-label-end: 10px;
-  --sd-label-fade: 47px;
+  --sd-label-fade: 24px;
   --sd-trail-inset: 6px;      /* trailing button to the row's right edge */
   --sd-trail-space: 26px;     /* extra room the label gives up while the trailing button shows */
   /* Section headings ("Pinned"): 18 design units, lined up with the icons'
@@ -60,6 +60,16 @@
 
   --sd-flag-size: 16px;       /* a chat's flag icons (rule, board) at the right of its row */
   --sd-flag-gap: 4px;
+
+  /* Fixed bars, as drawn. The top bar's icons are centred 34.5px from the
+     top; the list starts below it where the design's first row does. */
+  --sd-top-bar-height: 55px;        /* 80.5 design units: where the scrollbar starts */
+  --sd-top-bar-icon-y: 34.5px;
+  --sd-top-bar-button: 32px;
+  --sd-sidebar-content-top: 11px;   /* first row 66px from the top, as before */
+  --sd-sidebar-content-bottom: 12px;
+  --sd-footer-height: 52.6px;       /* 77.1 design units */
+  --sd-avatar-size: 22.7px;         /* 33.3 design units */
 
   --sd-toggle-size: 26px;     /* box around a project's chevron, centred on its icon */
   --sd-radius-row: 10px;

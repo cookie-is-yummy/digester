@@ -5,6 +5,7 @@ import { SidebarTooltip } from './SidebarTooltip';
 import type { SidebarChatFlag } from './types';
 import { useRowEngagement } from './useRowEngagement';
 import './row.css';
+import { SidebarLabel } from './SidebarLabel';
 import './SidebarChatItem.css';
 
 export type SidebarChatItemProps = {
@@ -64,7 +65,7 @@ export function SidebarChatItem({
         onClick={onSelect}
         {...focusHandlers}
       >
-        <span className="sd-row__label">{title}</span>
+        <SidebarLabel>{title}</SidebarLabel>
         {shown.map((flag) => (
           <span key={flag} className="sd-visually-hidden">, {CHAT_FLAGS[flag].label}</span>
         ))}

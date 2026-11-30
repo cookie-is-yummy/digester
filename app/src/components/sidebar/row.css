@@ -56,9 +56,10 @@
 }
 
 /*
- * Labels never wrap or show "…". A long label runs to the end of the row and
- * fades out over its last stretch, as in the design. When the trailing slot
- * is visible, the label ends before it, so the fade finishes under the button.
+ * Labels never wrap or show "…". A label too long for its row fades out over
+ * its last stretch (SidebarLabel sets data-overflow); one that fits doesn't.
+ * When the trailing slot is visible, the label ends before it, so the fade
+ * finishes beside the button.
  */
 .sd-row__label {
   flex: 1;
@@ -66,9 +67,11 @@
   overflow: hidden;
   white-space: nowrap;
   margin-right: 0;
+  transition: margin-right var(--sd-fade);
+}
+.sd-row__label[data-overflow] {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--sd-label-fade)), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - var(--sd-label-fade)), transparent);
-  transition: margin-right var(--sd-fade);
 }
 .sd-row[data-has-trail][data-engaged] .sd-row__label,
 .sd-row[data-has-trail][data-active] .sd-row__label,

@@ -4,7 +4,10 @@ import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
 import './styles/tokens.css';
 import './playground.css';
+import { Sidebar } from './components/sidebar/Sidebar';
+import { SidebarAccount } from './components/sidebar/SidebarAccount';
 import { SidebarButton, modKey } from './components/sidebar/SidebarButton';
+import { SidebarTopBar } from './components/sidebar/SidebarTopBar';
 import { SidebarChatList } from './components/sidebar/SidebarChatList';
 import { SidebarProject } from './components/sidebar/SidebarProject';
 import { SidebarSection } from './components/sidebar/SidebarSection';
@@ -88,7 +91,27 @@ function Playground() {
 
   return (
     <div className="pg">
-      <aside className="pg__sidebar" data-sd-sidebar>
+      <Sidebar
+        top={
+          <SidebarTopBar
+            onToggleSidebar={() => setLog('Hide sidebar (comes with the app shell).')}
+            onBack={() => setLog('Back')}
+            canGoBack
+            canGoForward={false}
+          />
+        }
+        footer={
+          <SidebarAccount
+            name="Derrick"
+            plan="Max"
+            open={menuFor === 'account'}
+            onOpen={() => {
+              setMenuFor(menuFor === 'account' ? null : 'account');
+              setLog('Account settings (the menu itself comes later).');
+            }}
+          />
+        }
+      >
         <nav className="pg__nav" aria-label="Main">
           {NAV.map((item) => (
             <SidebarButton
@@ -149,7 +172,7 @@ function Playground() {
             onViewAll={() => setLog('View all chats')}
           />
         </SidebarSection>
-      </aside>
+      </Sidebar>
       <main className="pg__main">
         <h1>Sidebar parts</h1>
         <p>{log}</p>
