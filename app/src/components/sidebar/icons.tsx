@@ -40,3 +40,13 @@ export function SectionChevronGlyph() {
     </svg>
   );
 }
+
+/** Filter: three lines, each shorter than the one above. */
+export function FilterGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 6.5h16M7 12h10M10 17.5h4" />
+    </svg>
+  );
+}

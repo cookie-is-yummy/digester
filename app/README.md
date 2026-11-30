@@ -18,16 +18,19 @@ src/
 ├─ components/icons/            animated icons, one per file
 │  └─ IconFrame.tsx             shared <svg> shell and helpers
 └─ components/sidebar/
-   ├─ types.ts                  the data the sidebar is drawn from: nav items, projects, chats
+   ├─ types.ts                  the data the sidebar is drawn from: nav items, projects, chats, chat flags
+   ├─ chatFlags.ts              icon and wording for each chat flag (rule, board)
    ├─ row.css                   shared row styling: hover/selected fades, label fade, trailing slot
    ├─ useRowEngagement.ts       hover + keyboard-focus state for a row
    ├─ SidebarButton.tsx         top-section row: icon, label, optional "+" or shortcut hint
-   ├─ SidebarSection.tsx        small heading ("Pinned") with a chevron; collapses what's under it
+   ├─ SidebarSection.tsx        small heading ("Pinned", "Recents") with a chevron; collapses what's under it; optional hover button (filter)
    ├─ SidebarCollapse.tsx       the smooth open/close box shared by sections and projects
    ├─ SidebarProject.tsx        one project from data: its row, then its chats, which collapse smoothly
    ├─ SidebarProjectItem.tsx    the project's own row: icon (a chevron toggle on hover), name, "…" on hover
    ├─ SidebarSubList.tsx        indented list under a project, with the guide line and "View all"
-   ├─ SidebarChatItem.tsx       a chat in a project: "…" on hover, card with title and date
+   ├─ SidebarChatList.tsx       flat list of chats from data (Recents)
+   ├─ SidebarChatItem.tsx       a chat: flag icons at the right, "…" on hover, card with title and date
+   ├─ SidebarViewAll.tsx        the muted "View all" row
    └─ SidebarTooltip.tsx        that card, rendered beside the sidebar (`data-sd-sidebar`)
 ```
 
@@ -37,7 +40,7 @@ src/
 - **Animated icons** don't listen for hover. Each defines motion variants named `rest` and `hover`; the parent sets `animate="hover"` or `"rest"` and the variants propagate. To add an icon, copy one, keep `IconFrame`, and animate parts with `variants`.
 - To rotate or scale a group about a point, include `<Pivot cx cy />` in the group so its bounding box is centred there.
 - Keep animation small: one move in while hovered, the same move back. Hover and selection are background-colour fades in CSS.
-- **Data, not code:** projects and chats are plain data (`SidebarProjectData` in `types.ts`). A new project is a new entry rendered with `<SidebarProject project={…} />`; nothing else changes. Ids are shared across the sidebar, so keep them unique.
+- **Data, not code:** projects and chats are plain data (`SidebarProjectData` in `types.ts`). A new project is a new entry rendered with `<SidebarProject project={…} />`; nothing else changes. Ids are shared across the sidebar, so keep them unique. A chat's `flags` (e.g. `['rule', 'board']`) put icons at the right of its row; a new kind of flag is one entry in `chatFlags.ts`.
 - **Labels** never show "…": a long label fades out at the right edge, as in the design (`--sd-label-fade`). The trailing slot floats over the row, so a hidden button takes no room from the label.
 - Top-section labels are Inter Medium; project, chat and "View all" labels are Inter Regular.
 - **Selection:** the sidebar owns which item is active (one at a time, across nav items and chats) and passes `active` to each row.

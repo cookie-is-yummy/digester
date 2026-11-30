@@ -27,8 +27,3 @@
   padding-left: var(--sd-label-indent);
   font-weight: var(--sd-label-weight-regular);
 }
-
-.sd-sub-list__view-all {
-  height: var(--sd-sub-row-height);
-  color: var(--sd-ink-muted);
-}

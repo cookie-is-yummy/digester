@@ -62,6 +62,7 @@ export function SidebarProject({
                 key={chat.id}
                 title={chat.title}
                 updatedAt={chat.updatedAt}
+              flags={chat.flags}
                 active={activeId === chat.id}
                 onSelect={onSelect && (() => onSelect(chat.id))}
                 menuOpen={menuOpenId === chat.id}

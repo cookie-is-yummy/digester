@@ -5,9 +5,11 @@ import '@fontsource-variable/inter';
 import './styles/tokens.css';
 import './playground.css';
 import { SidebarButton, modKey } from './components/sidebar/SidebarButton';
+import { SidebarChatList } from './components/sidebar/SidebarChatList';
 import { SidebarProject } from './components/sidebar/SidebarProject';
 import { SidebarSection } from './components/sidebar/SidebarSection';
-import type { SidebarNavItemData, SidebarProjectData } from './components/sidebar/types';
+import { FilterGlyph } from './components/sidebar/icons';
+import type { SidebarChatData, SidebarNavItemData, SidebarProjectData } from './components/sidebar/types';
 import {
   BoardsIcon, HistoryIcon, NewIcon, PluginsIcon, ProjectsIcon, RulesIcon, SearchIcon, TrackerIcon,
 } from './components/icons';
@@ -49,6 +51,16 @@ const PROJECTS: SidebarProjectData[] = [
       { id: 'c4', title: 'Finding inspiration for art', updatedAt: daysAgo(41) },
     ],
   },
+];
+
+// Recent chats, as in the design. Flags put a rule or board icon on the row.
+const RECENTS: SidebarChatData[] = [
+  { id: 'r1', title: 'Opportunities on LinkedIn', updatedAt: daysAgo(0), flags: ['rule'] },
+  { id: 'r2', title: 'Videos to prepare for Linear Algebra midterm', updatedAt: daysAgo(1), flags: ['board'] },
+  { id: 'r3', title: 'Easy Blender tutorials', updatedAt: daysAgo(3), flags: ['board'] },
+  { id: 'r4', title: 'Physics problems', updatedAt: daysAgo(5) },
+  { id: 'r5', title: 'Plugins for Digestr', updatedAt: daysAgo(8) },
+  { id: 'r6', title: 'Identifying the best trends', updatedAt: daysAgo(12), flags: ['rule', 'board'] },
 ];
 
 /** Component playground. Not the app shell; just somewhere to see the parts. */
@@ -111,6 +123,32 @@ function Playground() {
             />
           ))}
         </SidebarSection>
+
+        <SidebarSection
+          title="Recents"
+          action={{
+            label: 'Filter chats',
+            icon: <FilterGlyph />,
+            open: menuFor === 'recents-filter',
+            onClick: () => {
+              setMenuFor(menuFor === 'recents-filter' ? null : 'recents-filter');
+              setLog('Filter for Recents (the menu itself comes later).');
+            },
+          }}
+        >
+          <SidebarChatList
+            aria-label="Recent chats"
+            chats={RECENTS}
+            activeId={active}
+            onSelect={setActive}
+            menuOpenId={menuFor}
+            onMore={(id) => {
+              setMenuFor(menuFor === id ? null : id);
+              setLog(`Menu for ${id} (the menu itself comes later).`);
+            }}
+            onViewAll={() => setLog('View all chats')}
+          />
+        </SidebarSection>
       </aside>
       <main className="pg__main">
         <h1>Sidebar parts</h1>
@@ -118,7 +156,8 @@ function Playground() {
         <p className="pg__hint">
           Selected: <strong>{active ?? 'none'}</strong>. Projects and chats show “…” on hover, which
           toggles a stand-in menu state. Projects, Boards and Rules have a “+”; New and Search show
-          their shortcuts. Projects and chats come from the data in <code>main.tsx</code>.
+          their shortcuts. Recents has a filter on hover; chats with a rule or board show its icon.
+          Projects and chats come from the data in <code>main.tsx</code>.
         </p>
       </main>
     </div>

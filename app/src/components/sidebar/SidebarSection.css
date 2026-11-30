@@ -5,6 +5,10 @@
   margin: var(--sd-section-space-above) 0 var(--sd-section-space-below);
 }
 
+.sd-section + .sd-section > .sd-section__header {
+  margin-top: var(--sd-section-space-between);
+}
+
 .sd-section__header .sd-row__main {
   gap: var(--sd-section-chevron-gap);
   padding-left: var(--sd-section-inset);

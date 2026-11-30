@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { useRowEngagement } from './useRowEngagement';
-import './row.css';
+import { SidebarViewAll } from './SidebarViewAll';
 import './SidebarSubList.css';
 
 export type SidebarSubListProps = {
@@ -20,18 +19,7 @@ export function SidebarSubList({ children, onViewAll, 'aria-label': ariaLabel }:
   return (
     <div className="sd-sub-list" role="group" aria-label={ariaLabel}>
       {children}
-      {onViewAll && <ViewAllRow onClick={onViewAll} />}
-    </div>
-  );
-}
-
-function ViewAllRow({ onClick }: { onClick: () => void }) {
-  const { engaged, rowHandlers, focusHandlers } = useRowEngagement();
-  return (
-    <div className="sd-row sd-sub-list__view-all" data-engaged={engaged || undefined} {...rowHandlers}>
-      <button type="button" className="sd-row__main" onClick={onClick} {...focusHandlers}>
-        <span className="sd-row__label">View all</span>
-      </button>
+      {onViewAll && <SidebarViewAll onClick={onViewAll} />}
     </div>
   );
 }

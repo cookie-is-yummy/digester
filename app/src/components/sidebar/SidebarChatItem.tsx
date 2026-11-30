@@ -1,6 +1,8 @@
-import { useRef } from 'react';
+import { useRef, type CSSProperties } from 'react';
+import { CHAT_FLAGS, orderedFlags } from './chatFlags';
 import { MoreGlyph } from './icons';
 import { SidebarTooltip } from './SidebarTooltip';
+import type { SidebarChatFlag } from './types';
 import { useRowEngagement } from './useRowEngagement';
 import './row.css';
 import './SidebarChatItem.css';
@@ -9,6 +11,8 @@ export type SidebarChatItemProps = {
   title: string;
   /** Shown under the title in the hover card, as "Oct 20" (with the year if not this year). */
   updatedAt?: Date;
+  /** Small icons at the right of the row, e.g. ['rule', 'board']. See chatFlags.ts. */
+  flags?: readonly SidebarChatFlag[];
   /** Selected item. Only one item in a sidebar should be active at a time. */
   active?: boolean;
   onSelect?: () => void;
@@ -27,13 +31,19 @@ export function formatShortDate(date: Date, now = new Date()): string {
 }
 
 /**
- * A chat inside a project: a title in the label column, a "…" button on
- * hover, and a card beside the sidebar with the full title and date.
- * Place it inside a SidebarSubList, which draws the guide line.
+ * A chat: its title, any flag icons at the right, a "…" button on hover
+ * (which takes the flags' place), and a card beside the sidebar with the
+ * full title and date.
+ *
+ * Place it in a SidebarSubList (inside a project) or a SidebarChatList
+ * (Recents); the list sets the label column.
  */
-export function SidebarChatItem({ title, updatedAt, active = false, onSelect, onMore, menuOpen = false }: SidebarChatItemProps) {
+export function SidebarChatItem({
+  title, updatedAt, flags, active = false, onSelect, onMore, menuOpen = false,
+}: SidebarChatItemProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const { engaged, rowHandlers, focusHandlers } = useRowEngagement();
+  const shown = orderedFlags(flags);
 
   return (
     <div
@@ -43,6 +53,8 @@ export function SidebarChatItem({ title, updatedAt, active = false, onSelect, on
       data-engaged={engaged || undefined}
       data-pinned-trail={menuOpen || undefined}
       data-has-trail={onMore ? true : undefined}
+      data-flags={shown.length || undefined}
+      style={shown.length ? ({ '--sd-flag-count': shown.length } as CSSProperties) : undefined}
       {...rowHandlers}
     >
       <button
@@ -53,7 +65,23 @@ export function SidebarChatItem({ title, updatedAt, active = false, onSelect, on
         {...focusHandlers}
       >
         <span className="sd-row__label">{title}</span>
+        {shown.map((flag) => (
+          <span key={flag} className="sd-visually-hidden">, {CHAT_FLAGS[flag].label}</span>
+        ))}
       </button>
+
+      {shown.length > 0 && (
+        <div className="sd-chat-item__flags" aria-hidden="true">
+          {shown.map((flag) => {
+            const Icon = CHAT_FLAGS[flag].icon;
+            return (
+              <span key={flag} className="sd-chat-item__flag" data-flag={flag}>
+                <Icon size={16} />
+              </span>
+            );
+          })}
+        </div>
+      )}
 
       {onMore && (
         <div className="sd-row__trail">
