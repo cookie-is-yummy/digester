@@ -1,0 +1,5 @@
+/* A project's own row. Shared row styling is in row.css. */
+
+.sd-project-item .sd-row__main {
+  font-weight: var(--sd-label-weight-regular);
+}

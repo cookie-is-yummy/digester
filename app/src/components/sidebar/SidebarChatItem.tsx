@@ -42,6 +42,7 @@ export function SidebarChatItem({ title, updatedAt, active = false, onSelect, on
       data-active={active || undefined}
       data-engaged={engaged || undefined}
       data-pinned-trail={menuOpen || undefined}
+      data-has-trail={onMore ? true : undefined}
       {...rowHandlers}
     >
       <button

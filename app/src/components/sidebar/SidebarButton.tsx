@@ -17,7 +17,7 @@ export type SidebarButtonProps = {
   /** Selected item. Only one item in a sidebar should be active at a time. */
   active?: boolean;
   onSelect?: () => void;
-  /** Trailing "+" shown on hover or while active (e.g. Projects, Boards). */
+  /** Trailing "+" shown on hover or while active (e.g. Projects, Boards, Rules). */
   action?: SidebarButtonAction;
   /**
    * Keyboard shortcut hint shown on hover, one string per key,
@@ -50,6 +50,7 @@ export function SidebarButton({ icon: Icon, label, active = false, onSelect, act
       className="sd-row"
       data-active={active || undefined}
       data-engaged={engaged || undefined}
+      data-has-trail={action || shortcut ? true : undefined}
       {...rowHandlers}
     >
       <motion.button
@@ -62,7 +63,7 @@ export function SidebarButton({ icon: Icon, label, active = false, onSelect, act
         initial={false}
         animate={engaged ? 'hover' : 'rest'}
       >
-        <span className="sd-sidebar-button__icon">
+        <span className="sd-row__icon">
           <Icon />
         </span>
         <span className="sd-row__label">{label}</span>

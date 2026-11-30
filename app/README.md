@@ -18,9 +18,12 @@ src/
 ├─ components/icons/            animated icons, one per file
 │  └─ IconFrame.tsx             shared <svg> shell and helpers
 └─ components/sidebar/
-   ├─ row.css                   shared row styling: hover/selected fades, trailing slot
+   ├─ types.ts                  the data the sidebar is drawn from: nav items, projects, chats
+   ├─ row.css                   shared row styling: hover/selected fades, label fade, trailing slot
    ├─ useRowEngagement.ts       hover + keyboard-focus state for a row
    ├─ SidebarButton.tsx         top-section row: icon, label, optional "+" or shortcut hint
+   ├─ SidebarProject.tsx        one project from data: its row, then its chats
+   ├─ SidebarProjectItem.tsx    the project's own row: icon, name, "…" on hover
    ├─ SidebarSubList.tsx        indented list under a project, with the guide line and "View all"
    ├─ SidebarChatItem.tsx       a chat in a project: "…" on hover, card with title and date
    └─ SidebarTooltip.tsx        that card, rendered beside the sidebar (`data-sd-sidebar`)
@@ -32,6 +35,9 @@ src/
 - **Animated icons** don't listen for hover. Each defines motion variants named `rest` and `hover`; the parent sets `animate="hover"` or `"rest"` and the variants propagate. To add an icon, copy one, keep `IconFrame`, and animate parts with `variants`.
 - To rotate or scale a group about a point, include `<Pivot cx cy />` in the group so its bounding box is centred there.
 - Keep animation small: one move in while hovered, the same move back. Hover and selection are background-colour fades in CSS.
+- **Data, not code:** projects and chats are plain data (`SidebarProjectData` in `types.ts`). A new project is a new entry rendered with `<SidebarProject project={…} />`; nothing else changes. Ids are shared across the sidebar, so keep them unique.
+- **Labels** never show "…": a long label fades out at the right edge, as in the design (`--sd-label-fade`). The trailing slot floats over the row, so a hidden button takes no room from the label.
+- Top-section labels are Inter Medium; project, chat and "View all" labels are Inter Regular.
 - **Selection:** the sidebar owns which item is active (one at a time, across nav items and chats) and passes `active` to each row.
 - **Shortcuts:** `SidebarButton` only shows the hint (`shortcut={[modKey(), 'N']}`); the app registers the keys. Browsers reserve ⌘N/Ctrl+N, so it only works in the desktop shell.
 - Colours and sizes come from `tokens.css` (taken from the design file, scaled 15/22); components don't hard-code them.

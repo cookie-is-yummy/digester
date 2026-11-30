@@ -13,8 +13,7 @@
   --sd-ink-muted: #b89d92;    /* rgb(184,157,146): section headers, "View all" */
   --sd-ink-faint: #e8e1de;    /* rgb(232,225,222): disabled controls */
   --sd-guide: #e8e1de;        /* rgb(232,225,222): sub-list guide line */
-  /* Row tints are solid (mixed with the sidebar colour) so a highlighted row
-     covers the guide line instead of letting it show through. */
+  /* Row tints are solid colours, mixed with the sidebar colour. */
   --sd-hover: color-mix(in srgb, var(--sd-ink) 5%, var(--sd-sidebar-bg));
   --sd-active: color-mix(in srgb, var(--sd-ink) 9%, var(--sd-sidebar-bg));
   --sd-control: color-mix(in srgb, var(--sd-ink) 8%, transparent); /* small buttons inside a row */
@@ -23,7 +22,8 @@
   --sd-border: rgb(106 79 63 / 0.12);
 
   --sd-label-size: 15px;
-  --sd-label-weight: 500;     /* Inter Medium */
+  --sd-label-weight: 500;     /* Inter Medium: top-section labels */
+  --sd-label-weight-regular: 400; /* Inter Regular: project and chat labels */
 
   --sd-sidebar-width: 323px;  /* 474 design units */
   --sd-sidebar-pad: 12px;     /* sidebar edge to row background */
@@ -33,7 +33,17 @@
   --sd-icon-gap: 17px;        /* icon box to label: label starts 67px from the edge, as drawn */
   --sd-label-indent: calc(var(--sd-row-inset) + var(--sd-icon-size) + var(--sd-icon-gap)); /* label column */
   --sd-sub-row-height: 32px;  /* sub-list row pitch in the design: 46.8 units */
-  --sd-guide-width: 1.7px;    /* 2.5 design units */
+  --sd-sub-list-top: 1.5px;   /* project row to its first chat, as drawn */
+  --sd-project-gap: 8.5px;    /* after a project's chats, before the next project, as drawn */
+  --sd-guide-width: 1px;      /* thinner than the design's 1.7px, by request */
+  --sd-guide-top: 8px;        /* the guide line starts this far below the project row */
+
+  /* Labels end 10px before the row's right edge and fade out over their last
+     47px: the design's right-edge fade, which ends 301px from the sidebar edge. */
+  --sd-label-end: 10px;
+  --sd-label-fade: 47px;
+  --sd-trail-inset: 6px;      /* trailing button to the row's right edge */
+  --sd-trail-space: 26px;     /* extra room the label gives up while the trailing button shows */
   --sd-radius-row: 10px;
 
   --sd-fade: 160ms ease;

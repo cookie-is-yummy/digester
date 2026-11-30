@@ -1,11 +1,11 @@
 /*
  * Shared row styling for everything in the sidebar: a rounded row whose
  * background fades between rest, hover ("engaged") and selected ("active"),
- * a full-width button for the main click, and an optional trailing slot.
+ * a full-width button for the main click, and an optional trailing slot that
+ * floats over the right end of the row.
  */
 .sd-row {
   position: relative;
-  z-index: 1; /* above the sub-list guide line */
   display: flex;
   align-items: center;
   height: var(--sd-row-height);
@@ -29,7 +29,7 @@
   display: flex;
   align-items: center;
   gap: var(--sd-icon-gap);
-  padding: 0 8px 0 var(--sd-row-inset);
+  padding: 0 var(--sd-label-end) 0 var(--sd-row-inset);
   border: 0;
   border-radius: inherit;
   background: none;
@@ -45,27 +45,54 @@
   box-shadow: 0 0 0 2px var(--sd-focus);
 }
 
+/* Icon box at the start of a row. */
+.sd-row__icon {
+  display: grid;
+  place-items: center;
+  width: var(--sd-icon-size);
+  height: var(--sd-icon-size);
+  flex: none;
+  color: var(--sd-icon);
+}
+
+/*
+ * Labels never wrap or show "…". A long label runs to the end of the row and
+ * fades out over its last stretch, as in the design. When the trailing slot
+ * is visible, the label ends before it, so the fade finishes under the button.
+ */
 .sd-row__label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
+  margin-right: 0;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--sd-label-fade)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--sd-label-fade)), transparent);
+  transition: margin-right var(--sd-fade);
+}
+.sd-row[data-has-trail][data-engaged] .sd-row__label,
+.sd-row[data-has-trail][data-active] .sd-row__label,
+.sd-row[data-has-trail][data-pinned-trail] .sd-row__label {
+  margin-right: var(--sd-trail-space);
 }
 
 /* Things on the right that only appear on hover or while selected. */
 .sd-row__trail {
+  position: absolute;
+  top: 50%;
+  right: var(--sd-trail-inset);
   display: flex;
   align-items: center;
-  flex: none;
-  margin-right: 6px;
+  transform: translateY(-50%);
   opacity: 0;
+  pointer-events: none;
   transition: opacity var(--sd-fade);
 }
 .sd-row[data-engaged] .sd-row__trail,
 .sd-row[data-active] .sd-row__trail,
 .sd-row[data-pinned-trail] .sd-row__trail {
   opacity: 1;
+  pointer-events: auto;
 }
 
 /* Small square button in the trailing slot: "+" or "…". */

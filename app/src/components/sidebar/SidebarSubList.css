@@ -4,23 +4,31 @@
   flex-direction: column;
 }
 
-/* Guide line under the project icon's centre, as drawn in the design. */
-.sd-sub-list::before {
+/*
+ * Guide line under the project icon's centre, as drawn in the design. It is
+ * painted above the rows, so a hovered or selected row doesn't hide it, and
+ * it never takes clicks.
+ */
+.sd-sub-list::after {
   content: '';
   position: absolute;
-  z-index: 0;
-  top: 2px;
+  z-index: 1;
+  top: var(--sd-guide-top);
   bottom: 0;
   left: calc(var(--sd-row-inset) + var(--sd-icon-size) / 2 - var(--sd-guide-width) / 2);
   width: var(--sd-guide-width);
   border-radius: 1px;
   background: var(--sd-guide);
+  pointer-events: none;
+}
+
+/* Chat and "View all" labels are Inter Regular, in the label column. */
+.sd-sub-list .sd-row__main {
+  padding-left: var(--sd-label-indent);
+  font-weight: var(--sd-label-weight-regular);
 }
 
 .sd-sub-list__view-all {
   height: var(--sd-sub-row-height);
   color: var(--sd-ink-muted);
-}
-.sd-sub-list__view-all .sd-row__main {
-  padding-left: var(--sd-label-indent);
 }

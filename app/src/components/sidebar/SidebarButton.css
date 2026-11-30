@@ -1,14 +1,5 @@
 /* Top-section row. Shared row styling is in row.css. */
 
-.sd-sidebar-button__icon {
-  display: grid;
-  place-items: center;
-  width: var(--sd-icon-size);
-  height: var(--sd-icon-size);
-  flex: none;
-  color: var(--sd-icon);
-}
-
 /* Keyboard shortcut hint, e.g. "⌘ N". Shown on hover. */
 .sd-sidebar-button__shortcut {
   display: flex;
