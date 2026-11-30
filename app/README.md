@@ -22,6 +22,8 @@ src/
    ├─ row.css                   shared row styling: hover/selected fades, label fade, trailing slot
    ├─ useRowEngagement.ts       hover + keyboard-focus state for a row
    ├─ SidebarButton.tsx         top-section row: icon, label, optional "+" or shortcut hint
+   ├─ SidebarSection.tsx        small heading ("Pinned") with a chevron; collapses what's under it
+   ├─ SidebarCollapse.tsx       the smooth open/close box shared by sections and projects
    ├─ SidebarProject.tsx        one project from data: its row, then its chats, which collapse smoothly
    ├─ SidebarProjectItem.tsx    the project's own row: icon (a chevron toggle on hover), name, "…" on hover
    ├─ SidebarSubList.tsx        indented list under a project, with the guide line and "View all"

@@ -6,6 +6,7 @@ import './styles/tokens.css';
 import './playground.css';
 import { SidebarButton, modKey } from './components/sidebar/SidebarButton';
 import { SidebarProject } from './components/sidebar/SidebarProject';
+import { SidebarSection } from './components/sidebar/SidebarSection';
 import type { SidebarNavItemData, SidebarProjectData } from './components/sidebar/types';
 import {
   BoardsIcon, HistoryIcon, NewIcon, PluginsIcon, ProjectsIcon, RulesIcon, SearchIcon, TrackerIcon,
@@ -94,21 +95,22 @@ function Playground() {
           ))}
         </nav>
 
-        <div className="pg__section-label">Pinned</div>
-        {PROJECTS.map((project) => (
-          <SidebarProject
-            key={project.id}
-            project={project}
-            activeId={active}
-            onSelect={setActive}
-            menuOpenId={menuFor}
-            onMore={(id) => {
-              setMenuFor(menuFor === id ? null : id);
-              setLog(`Menu for ${id} (the menu itself comes later).`);
-            }}
-            onViewAll={(id) => setLog(`View all in ${id}`)}
-          />
-        ))}
+        <SidebarSection title="Pinned">
+          {PROJECTS.map((project) => (
+            <SidebarProject
+              key={project.id}
+              project={project}
+              activeId={active}
+              onSelect={setActive}
+              menuOpenId={menuFor}
+              onMore={(id) => {
+                setMenuFor(menuFor === id ? null : id);
+                setLog(`Menu for ${id} (the menu itself comes later).`);
+              }}
+              onViewAll={(id) => setLog(`View all in ${id}`)}
+            />
+          ))}
+        </SidebarSection>
       </aside>
       <main className="pg__main">
         <h1>Sidebar parts</h1>

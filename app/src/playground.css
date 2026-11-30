@@ -46,11 +46,3 @@
     padding: 24px 16px;
   }
 }
-
-/* "Pinned" heading. Placeholder until the section header component exists. */
-.pg__section-label {
-  margin: 26px 0 6px 19px; /* 31px from the sidebar edge, as drawn */
-  color: var(--sd-ink-muted);
-  font-size: 12.3px; /* 18 design units */
-  font-weight: 500;
-}

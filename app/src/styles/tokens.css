@@ -44,6 +44,16 @@
   --sd-label-fade: 47px;
   --sd-trail-inset: 6px;      /* trailing button to the row's right edge */
   --sd-trail-space: 26px;     /* extra room the label gives up while the trailing button shows */
+  /* Section headings ("Pinned"): 18 design units, 31px from the sidebar edge,
+     with the design's chevron 10px after the text. Spacing above and below
+     puts the baselines where the design has them. */
+  --sd-section-size: 12.3px;
+  --sd-section-inset: 19px;
+  --sd-section-chevron-gap: 8.5px;
+  --sd-section-height: 28px;
+  --sd-section-space-above: 14.5px;
+  --sd-section-space-below: 2px;
+
   --sd-toggle-size: 26px;     /* box around a project's chevron, centred on its icon */
   --sd-radius-row: 10px;
 

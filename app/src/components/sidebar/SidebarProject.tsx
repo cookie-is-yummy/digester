@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
-import { motion, type Transition, type Variants } from 'motion/react';
 import { SidebarChatItem } from './SidebarChatItem';
+import { SidebarCollapse } from './SidebarCollapse';
 import { SidebarProjectItem } from './SidebarProjectItem';
 import { SidebarSubList } from './SidebarSubList';
 import type { SidebarProjectData } from './types';
@@ -21,13 +21,6 @@ export type SidebarProjectProps = {
   /** Called after the project is expanded or collapsed, e.g. to save it. */
   onExpandedChange?: (projectId: string, expanded: boolean) => void;
 };
-
-/** Height and fade of the chats as they open and close. */
-const collapse: Variants = {
-  open: { height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } },
-  closed: { height: 0, opacity: 0, overflow: 'hidden' },
-};
-const collapseTransition: Transition = { duration: 0.28, ease: [0.4, 0, 0.2, 1] };
 
 /**
  * One project, drawn from data: its row, then its chats in a sub-list with
@@ -62,15 +55,7 @@ export function SidebarProject({
         onMore={onMore && ((button) => onMore(id, button))}
       />
       {hasChats && (
-        <motion.div
-          id={listId}
-          className="sd-project__chats"
-          variants={collapse}
-          initial={false}
-          animate={expanded ? 'open' : 'closed'}
-          transition={collapseTransition}
-          inert={!expanded}
-        >
+        <SidebarCollapse open={expanded} id={listId} className="sd-project__chats">
           <SidebarSubList aria-label={`${name} chats`} onViewAll={onViewAll && (() => onViewAll(id))}>
             {chats.map((chat) => (
               <SidebarChatItem
@@ -84,7 +69,7 @@ export function SidebarProject({
               />
             ))}
           </SidebarSubList>
-        </motion.div>
+        </SidebarCollapse>
       )}
     </div>
   );

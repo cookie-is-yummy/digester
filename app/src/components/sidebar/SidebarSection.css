@@ -1,0 +1,26 @@
+/* Section heading, e.g. "Pinned". Shared row styling is in row.css. */
+
+.sd-section__header {
+  height: var(--sd-section-height);
+  margin: var(--sd-section-space-above) 0 var(--sd-section-space-below);
+}
+
+.sd-section__header .sd-row__main {
+  gap: var(--sd-section-chevron-gap);
+  padding-left: var(--sd-section-inset);
+  color: var(--sd-ink-muted);
+  font-size: var(--sd-section-size);
+  font-weight: var(--sd-label-weight);
+}
+
+.sd-section__title {
+  white-space: nowrap;
+}
+
+/* The chevron sits half a pixel below the text's centre, as drawn. */
+.sd-section__chevron {
+  display: grid;
+  place-items: center;
+  position: relative;
+  top: 0.5px;
+}

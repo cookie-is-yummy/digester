@@ -1,11 +1,7 @@
 /*
  * Spacing between a project row, its chats and the next project, as drawn.
  * It sits inside the collapsing box, so it closes along with the chats.
- * flow-root keeps the margins inside the box whether or not it is clipping.
  */
-.sd-project__chats {
-  display: flow-root;
-}
 .sd-project__chats > .sd-sub-list {
   margin: var(--sd-sub-list-top) 0 var(--sd-project-gap);
 }
