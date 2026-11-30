@@ -1,0 +1,152 @@
+"""mvp42: the live draft. The answer's words as the model writes them, shown on the page BEFORE code's check, marked
+as a draft, behind a switch that is off unless asked. No test here calls a live provider."""
+import json
+import os
+import sys
+from types import SimpleNamespace as NS
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
+from mvp.tests.test_mvp import env  # noqa: E402,F401  (fixtures)
+from mvp.tests.test_brain_tools import brain, built, no_real_keys  # noqa: E402,F401
+from mvp.tests.test_slice2 import H  # noqa: E402
+from mvp.tests.test_brain_r36_wire import OCT, OCT_Q, TRUE_LEAD, ga, send, tu, wired  # noqa: E402,F401
+from mvp.tests.test_brain_r41_doc import smart  # noqa: E402,F401
+
+FORM = {"understood": "what they saved", "lead": 'You saved "Pasta "al dente" basics"[r1.items[0]] and '
+        "12[r1.totals.items] more [=diff(r1.a, r1.b)].", "points": ["First one[r1.items[1]].", "Second, with é."],
+        "items": [{"ref": "r1.items[0]"}]}
+
+
+def test_a_form_cut_anywhere_reads_as_its_lead_and_points_without_markers():
+    from mvp.brain import provider as P
+    whole = json.dumps(FORM)
+    assert P.draft_text(whole) == ('You saved "Pasta "al dente" basics" and 12 more.\n'
+                                   "• First one.\n• Second, with é.")
+    last = ""
+    for n in range(len(whole) + 1):               # every cut: never raises, never shows a marker or an escape
+        t = P.draft_text(whole[:n])
+        assert "[" not in t and "\\" not in t and "r1." not in t, (n, t)
+        last = t or last
+    assert last == P.draft_text(whole)
+    assert P.draft_text('{"understood": "the lead is') == "" and P.draft_text("") == ""
+    assert len(P.draft_text(json.dumps({"lead": "word " * 3000}))) <= P.DRAFT_MAX
+
+
+def ev(type_, **kw):
+    return NS(type=type_, **kw)
+
+
+def stream_of(name, text, size=7):
+    yield ev("content_block_start", content_block=NS(type="thinking"))
+    yield ev("content_block_delta", delta=NS(type="thinking_delta", thinking="lead: no"))
+    yield ev("content_block_stop")
+    yield ev("content_block_start", content_block=NS(type="tool_use", name=name))
+    for i in range(0, len(text), size):
+        yield ev("content_block_delta", delta=NS(type="input_json_delta", partial_json=text[i:i + size]))
+    yield ev("content_block_stop")
+
+
+def test_only_the_answer_forms_words_are_fed_and_a_second_form_starts_over():
+    from mvp.brain import provider as P
+    seen, clock = [], [0.0]
+
+    def now():
+        clock[0] += 1.0
+        return clock[0]
+    feed = P.DraftFeed(seen.append, now=now)
+    for e in stream_of("search", json.dumps({"query": "the lead"})):
+        feed.feed(e)
+    assert seen == []                                           # a read tool's input is never a draft
+    for e in stream_of("give_answer", json.dumps(FORM)):
+        feed.feed(e)
+    assert seen and seen[-1] == P.draft_text(json.dumps(FORM))
+    assert all(a != b for a, b in zip(seen, seen[1:]))          # the same words are not sent twice
+    for e in stream_of("give_answer", json.dumps({"lead": "Rewritten."})):
+        feed.feed(e)
+    assert seen[-1] == "Rewritten."
+    feed.feed(NS())                                             # an event of no known shape is passed over
+
+
+def test_the_request_asks_for_the_forms_input_as_written_only_for_a_draft():
+    from mvp.brain import provider as P
+    tools = [{"name": "search", "description": "d", "input_schema": {}},
+             {"name": "give_answer", "description": "d", "input_schema": {}}]
+    plain = P.tool_defs(tools, True, ("give_answer",))
+    eager = P.tool_defs(tools, True, ("give_answer",), ("give_answer",))
+    assert plain == [dict(tools[0], strict=True), tools[1]]                     # the request of before, byte for byte
+    assert eager == [dict(tools[0], strict=True), dict(tools[1], eager_input_streaming=True)]
+    assert P.tool_defs(tools, True, (), ("give_answer",))[1] == dict(tools[1], strict=True)   # never beside strict
+    p = P.AnthropicProvider.__new__(P.AnthropicProvider)
+    p.model, p.max_tokens, p.strict, p.loose, p.cache = "m", 100, True, ("give_answer",), False
+    p.thinking, p.effort, p.stream, p.eager_ok = "adaptive", "low", True, True
+    assert "eager_input_streaming" not in json.dumps(p.body("s", tools, []))
+    assert p.body("s", tools, [], draft=True)["tools"][1]["eager_input_streaming"] is True
+    p.eager_ok = False                                                          # refused once: not asked again
+    assert p.body("s", tools, [], draft=True) == p.body("s", tools, [])
+    p.eager_ok, p.stream = True, False
+    assert p.body("s", tools, [], draft=True) == p.body("s", tools, [])
+
+
+def test_the_switch_is_off_unless_asked_and_takes_only_true_or_false(smart):
+    from mvp import brainwire as BW
+    from mvp.channels.web import WebChannel
+    bot = smart["bot"]
+    ch = WebChannel(serve=False)
+    ch.bot = bot
+    assert BW.draft_on(bot) is False and ch.core_state(H)["draft"] is False
+    assert BW.drafter(bot, H) is None
+    assert not BW.set_draft(bot, "yes") and not BW.set_draft(bot, 1) and BW.draft_on(bot) is False
+    assert BW.set_draft(bot, True) and ch.core_state(H)["draft"] is True
+    assert BW.set_draft(bot, False) and ch.core_state(H)["draft"] is False
+
+
+def test_a_draft_is_held_only_while_the_turn_is_in_hand_and_never_joins_the_thread(smart):
+    from mvp.channels.web import WebChannel
+    ch = WebChannel(serve=False)
+    ch.bot = smart["bot"]
+    ch.draft(H, "too early")
+    assert H not in ch.drafts                                   # nothing in hand: nothing kept
+    ch.busy[H] = 1
+    ch.draft(H, "x" * 9000)
+    assert len(ch.drafts[H]) == 4000
+    ch.draft(H, "Half a sent")
+    assert ch.drafts[H] == "Half a sent" and not ch.threads.get(H)
+    ch.draft(H, None)
+    assert H not in ch.drafts
+    ch.draft(H, "again")
+    ch.done(NS(handle=H))
+    assert H not in ch.drafts
+
+
+def test_the_turn_shows_its_draft_when_switched_on_then_clears_it_and_sends_the_checked_answer(smart):
+    from mvp import brainwire as BW
+    from mvp.brain import provider as P
+    seen, steps = [], []
+    smart["ch"].draft = lambda h, text: seen.append((h, text))
+    smart["ch"].step = lambda h, words: steps.append(words)
+
+    def answer(messages):
+        fn = getattr(P._draft_tl, "fn", None)
+        if fn is not None:
+            fn("You saved")
+            fn("You saved 3")
+        return [ga(TRUE_LEAD)]
+    out, _c, d = send(smart, OCT_Q, [[tu("breakdown", OCT)], answer])                   # off: no draft, the same answer
+    assert d["decision"] == "sent" and [t for _h, t in seen if t] == [] and "Writing a draft" not in " ".join(steps)
+    seen.clear()
+    assert BW.set_draft(smart["bot"], True)
+    out2, _c, d = send(smart, OCT_Q, [[tu("breakdown", OCT)], answer])
+    assert d["decision"] == "sent" and out2 == out
+    assert seen == [(H, "You saved"), (H, "You saved 3"), (H, None)]            # cleared before the answer goes out
+    assert steps.count("Writing a draft, then checking it") == 1
+    assert getattr(P._draft_tl, "fn", None) is None                             # nothing left for the next turn
+
+
+def test_the_page_has_the_switch_and_marks_the_draft_as_unchecked():
+    with open(os.path.join(os.path.dirname(HERE), "channels", "chat_page.html"), encoding="utf-8") as f:
+        page = f.read()
+    for part in ('id="draft"', "/api/draft", "Draft, not checked yet", "esc(s.draft)"):
+        assert part in page, part

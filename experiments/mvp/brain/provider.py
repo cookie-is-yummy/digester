@@ -26,6 +26,7 @@ JSON copy for the record.
 """
 import json
 import os
+import re
 import threading
 import time
 from dataclasses import dataclass, field
@@ -61,6 +62,102 @@ RETRY_MIN_LEFT_S = 3.0
 # strict on the nine read tools; give_answer is sent without it: with all ten strict the API answers 400 "The compiled
 # grammar is too large" (first live request, 26 Nov 2026). The loop validates the form with Pydantic anyway.
 LOOSE = ("give_answer",)
+
+
+# mvp42, the live draft (the page's switch, off unless asked): the answer form's words as they stream, handed to a
+# callback of the turn's thread. A draft is model text BEFORE code's check: the caller shows it marked as one and
+# replaces it with the checked answer. The callback is per thread (the provider is shared by every person's turn).
+DRAFT_TOOL = "give_answer"
+DRAFT_EVERY_S = 0.15
+DRAFT_MAX = 4000
+_draft_tl = threading.local()
+_DRAFT_MARK = re.compile(r"\[(?:[^\[\]]|\[[^\[\]]*\])*\]?")   # a marker, whole or still being written
+_DRAFT_LEAD = re.compile(r'"lead"\s*:\s*"((?:[^"\\]|\\.)*)')
+_DRAFT_POINTS = re.compile(r'"points"\s*:\s*\[')
+_DRAFT_STR = re.compile(r'\s*,?\s*"((?:[^"\\]|\\.)*)("?)')
+
+
+def set_draft(fn):
+    """The draft callback of this thread's requests ((text) -> None), or None for no draft. Returns the one before."""
+    before = getattr(_draft_tl, "fn", None)
+    _draft_tl.fn = fn
+    return before
+
+
+def _unescape(s):
+    """A JSON string's inside, possibly cut mid-escape -> its text ('' when it cannot be read yet)."""
+    for cut in range(0, 7):
+        t = s[:len(s) - cut] if cut else s
+        try:
+            return json.loads('"' + t + '"')
+        except ValueError:
+            continue
+    return ""
+
+
+def draft_text(partial):
+    """The words of a give_answer input that is still streaming: its lead, then its points as lines, markers out.
+    Reads only those two fields, tolerates a cut anywhere, and never raises."""
+    try:
+        out = []
+        m = _DRAFT_LEAD.search(partial)
+        if m:
+            out.append(_unescape(m.group(1)))
+        m = _DRAFT_POINTS.search(partial)
+        if m:
+            at = m.end()
+            while True:
+                s = _DRAFT_STR.match(partial, at)
+                if not s:
+                    break
+                out.append("• " + _unescape(s.group(1)))
+                if not s.group(2):
+                    break
+                at = s.end()
+        lines = []
+        for t in out:
+            t = re.sub(r"\s+([,.;:!?])", r"\1", _DRAFT_MARK.sub("", t))
+            t = " ".join(t.split())
+            if t and t != "•":
+                lines.append(t)
+        return "\n".join(lines)[:DRAFT_MAX]
+    except Exception:  # noqa: BLE001 - a draft is a convenience
+        return ""
+
+
+class DraftFeed:
+    """Stream events in, draft text out: follows the tool_use block named give_answer and calls `fn` with its words,
+    at most every DRAFT_EVERY_S and once more when the block ends. A second form (the repair) starts over."""
+
+    def __init__(self, fn, now=time.monotonic):
+        self.fn, self.now = fn, now
+        self.on, self.buf, self.last, self.said = False, [], 0.0, None
+
+    def feed(self, ev):
+        try:
+            et = getattr(ev, "type", "")
+            if et == "content_block_start":
+                b = ev.content_block
+                self.on = getattr(b, "type", "") == "tool_use" and getattr(b, "name", "") == DRAFT_TOOL
+                self.buf = []
+            elif et == "content_block_delta" and self.on:
+                d = ev.delta
+                if getattr(d, "type", "") == "input_json_delta":
+                    self.buf.append(getattr(d, "partial_json", "") or "")
+                    if self.now() - self.last >= DRAFT_EVERY_S:
+                        self._say()
+            elif et == "content_block_stop" and self.on:
+                self._say()
+                self.on = False
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _say(self):
+        self.last = self.now()
+        text = draft_text("".join(self.buf))
+        if text and text != self.said:
+            self.said = text
+            self.fn(text)
 
 
 class ProviderError(RuntimeError):
@@ -105,13 +202,17 @@ def _block_json(b):
     return d
 
 
-def tool_defs(tools, strict=True, loose=()):
-    """The tools as sent: name, description, input_schema, and `strict` (left off for names in `loose`)."""
+def tool_defs(tools, strict=True, loose=(), eager=()):
+    """The tools as sent: name, description, input_schema, and `strict` (left off for names in `loose`).
+    `eager`: names whose input streams as it is written (eager_input_streaming; only ever a tool without strict,
+    whose form the loop validates itself)."""
     out = []
     for t in tools:
         d = {"name": t["name"], "description": t["description"], "input_schema": t["input_schema"]}
         if strict and t["name"] not in loose:
             d["strict"] = True
+        elif t["name"] in eager:
+            d["eager_input_streaming"] = True
         out.append(d)
     return out
 
@@ -134,6 +235,7 @@ class AnthropicProvider:
         self.stream = STREAM if stream is None else bool(stream)
         self.spent = 0.0
         self.requests = 0
+        self.eager_ok = True   # False once the API refused eager_input_streaming (the draft then comes field by field)
         self._lock = threading.Lock()
 
     def settings(self):
@@ -142,12 +244,14 @@ class AnthropicProvider:
                 "strict_off_for": list(self.loose), "cache": "5m on the system block + automatic tail" if self.cache
                 else "off", "fallbacks": None, "sampling": None, "stream": self.stream}
 
-    def body(self, system, tools, messages, max_tokens=None):
+    def body(self, system, tools, messages, max_tokens=None, draft=False):
         sysb = {"type": "text", "text": system}
         if self.cache:
             sysb["cache_control"] = {"type": "ephemeral"}
+        # the draft's tool streams its input as written, when the tool is not strict and the API has not refused it
+        eager = (DRAFT_TOOL,) if draft and self.stream and self.eager_ok and DRAFT_TOOL in self.loose else ()
         b = {"model": self.model, "max_tokens": max_tokens or self.max_tokens, "system": [sysb],
-             "tools": tool_defs(tools, self.strict, self.loose), "tool_choice": {"type": "auto"},
+             "tools": tool_defs(tools, self.strict, self.loose, eager), "tool_choice": {"type": "auto"},
              "thinking": {"type": self.thinking}, "output_config": {"effort": self.effort}, "messages": messages}
         if self.cache:
             b["cache_control"] = {"type": "ephemeral"}
@@ -155,7 +259,8 @@ class AnthropicProvider:
 
     def send(self, system, tools, messages, max_tokens=None, timeout=None):
         ai = self.ai
-        body = self.body(system, tools, messages, max_tokens)
+        on_draft = getattr(_draft_tl, "fn", None) if self.stream else None
+        body = self.body(system, tools, messages, max_tokens, draft=on_draft is not None)
         est_in = len(json.dumps([system, body["tools"], messages], default=str)) / 3.5
         with ai._pending_lock:
             p = ai._guard("anthropic", self.model, est_in, body["max_tokens"], pending=ai._pending["usd"])
@@ -171,7 +276,7 @@ class AnthropicProvider:
             while True:
                 try:
                     if self.stream:
-                        r, timing = self._stream_once(client, body, deadline)
+                        r, timing = self._stream_once(client, body, deadline, on_draft)
                     else:
                         r = client.beta.messages.create(**body, timeout=limit)
                     break
@@ -180,6 +285,13 @@ class AnthropicProvider:
                                                                   ai.ClaudeConnection)) else e
                     if mine is None:
                         raise
+                    if isinstance(mine, ai.ClaudeHTTPError) and mine.status == 400 and \
+                            any(t.get("eager_input_streaming") for t in body["tools"]):
+                        # the draft's one addition to the request was refused (or something else was: the next
+                        # try says which): the same request without it, once, and no eager for this provider again
+                        self.eager_ok = False
+                        body = self.body(system, tools, messages, max_tokens)
+                        continue
                     # a streamed request that failed after message_start was read by the server and may be billed
                     started = self.stream and (getattr(e, "timing", None) or {}).get("message_start") is not None
                     http = isinstance(mine, ai.ClaudeHTTPError)
@@ -231,7 +343,7 @@ class AnthropicProvider:
                      usage=usage, seconds=secs, cost_usd=cost, model=getattr(r, "model", self.model),
                      retries=retries, timing=timing)
 
-    def _stream_once(self, client, body, deadline):
+    def _stream_once(self, client, body, deadline, on_draft=None):
         """One streamed request -> (the final message, timing). The wall clock holds the turn's limit exactly: the
         stream is read on a worker thread and this thread waits for it until `deadline`, then raises ai.ClaudeTimeout
         (as a created request's timeout does) and leaves the worker to close the stream (closing it from here does not
@@ -250,8 +362,10 @@ class AnthropicProvider:
             try:
                 with client.beta.messages.stream(**body, timeout=anthropic.Timeout(left)) as st:
                     box["stream"] = st
-                    for _ in self._events(st, t0, tm, lock, stop):
-                        pass
+                    feed = DraftFeed(on_draft) if on_draft is not None else None
+                    for ev in self._events(st, t0, tm, lock, stop):
+                        if feed is not None and not stop.is_set():
+                            feed.feed(ev)
                     if not stop.is_set():
                         box["final"] = st.get_final_message()
             except BaseException as e:  # noqa: BLE001 - handed to the waiting thread

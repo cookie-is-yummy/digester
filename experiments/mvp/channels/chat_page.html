@@ -126,6 +126,10 @@
   .tab .sm { display: none; }
   .under { flex-wrap: wrap; row-gap: 4px; }
   .under #model { margin-left: 10px; font-size: 12.5px; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; max-width: none; }
+  .under #draftsw { margin-left: 10px; font-size: 12.5px; color: var(--soft); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .under #draftsw input { margin: 0; accent-color: var(--ink); }
+  .live .draft { border-left: 2px solid var(--line); padding: 2px 0 2px 12px; color: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .live .draft .tag { display: block; font-size: 12px; color: var(--quiet); margin-bottom: 4px; }
   .dbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .dbtn.alt { background: none; color: var(--ink); border: 1px solid var(--line); }
   .dl .q.by { color: var(--soft); }
@@ -203,7 +207,7 @@
           <textarea id="box" placeholder="Ask a follow up" autofocus aria-label="Your message"></textarea>
           <div class="frow"><button class="send" id="send" aria-label="Send"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
         </form>
-        <div class="under"><select id="who" aria-label="Who is asking"></select><span id="core" role="status"></span><select id="model" aria-label="Which model answers" hidden></select></div>
+        <div class="under"><select id="who" aria-label="Who is asking"></select><span id="core" role="status"></span><select id="model" aria-label="Which model answers" hidden></select><label id="draftsw" hidden title="Show the answer while it is being written. A draft is not checked yet: a sentence can change or go when the check ends."><input type="checkbox" id="draft"> Draft</label></div>
       </div>
     </div>
     <aside class="side" id="side" aria-label="The source you opened">
@@ -375,7 +379,7 @@ function live(s) {
   box.innerHTML = steps.map((x, i) => {
     const took = i < steps.length - 1 ? Math.max(0, x.seconds - steps[i + 1].seconds) : x.seconds;
     return `<div class="step ${i < steps.length - 1 ? "done" : "now"}">${esc(x.text.split(" · ")[0])}<span class="t">${esc(took)}s</span></div>`;
-  }).join("");
+  }).join("") + (s.draft ? `<div class="draft" aria-live="off"><span class="tag">Draft, not checked yet</span>${esc(s.draft)}</div>` : "");
   $("thread").appendChild(box);   // always last
 }
 
@@ -411,6 +415,8 @@ function draw(s) {
   ms.hidden = !names.length;
   if (ms.dataset.sig !== mo) { ms.innerHTML = mo; ms.dataset.sig = mo; }
   if (document.activeElement !== ms && c.model) ms.value = c.model;
+  $("draftsw").hidden = !c.on;
+  $("draft").checked = !!c.draft;
   $("status").textContent = s.problem ? s.problem : s.ready ? "" : "loading the library (about a minute)…";
   const t = $("thread"), list = entries(s), keys = new Set(list.map(e => e.key));
   for (const [k, node] of drawn) if (!keys.has(k)) { node.remove(); drawn.delete(k); }
@@ -528,6 +534,7 @@ $("form").addEventListener("submit", e => { e.preventDefault(); send($("box").va
 $("box").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("box").value); } });
 $("box").addEventListener("input", e => { e.target.style.height = ""; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; });
 $("who").addEventListener("change", e => { me = e.target.value; for (const n of drawn.values()) n.remove(); drawn.clear(); SRC.clear(); first = true; $("app").classList.remove("open"); poll(); });
+$("draft").addEventListener("change", e => { api("/api/draft", {handle: me, on: e.target.checked}).then(poll).catch(poll); });
 $("model").addEventListener("change", e => { api("/api/model", {handle: me, model: e.target.value}).then(poll).catch(poll); });
 $("tab-a").addEventListener("click", () => tab("a"));
 $("tab-s").addEventListener("click", () => tab("s"));

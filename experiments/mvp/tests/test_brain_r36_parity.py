@@ -109,7 +109,9 @@ def test_the_wiring_pins_the_measured_configuration_and_the_modules_defaults_sta
                 (BL2.ROUNDS, BL2.SOFT_S, BL2.DEEP_S, BL2.HARD_S), {"now": NOW_WORDS})
     assert hand == ev
     # the expected values (read_core section 7): the prompt file, ten tools, no `strict`, the measured settings
-    assert hand["system_sha"].startswith("e577a8a1a8046f7f") and hand["tool_list_sha"].startswith("757522dde0178ce0")
+    # the tool list is no longer the measured one (757522dde0178ce0): on 30 Nov 2026 `search` gained `min_minutes`
+    # and a longer description (mvp41, the founder's ask). The new list has not been measured.
+    assert hand["system_sha"].startswith("e577a8a1a8046f7f") and hand["tool_list_sha"].startswith("4d463d17c756659c")
     assert '"strict"' not in hand["tools"] and len(json.loads(hand["tools"])) == 10
     assert hand["settings"] == {"model": "claude-haiku-5-5", "thinking": {"type": "adaptive"}, "effort": "low",
                                 "max_tokens": 4000, "tool_choice": "auto", "strict": False,

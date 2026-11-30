@@ -100,6 +100,7 @@ class WebChannel(Channel):
         self.lock = threading.Lock()
         self.threads = {}                 # handle -> [{"id","ref","dir","text","at","reaction"}]
         self.busy = {}                    # handle -> messages received but not yet handled
+        self.drafts = {}                  # handle -> the unchecked draft of the turn in hand (mvp42)
         self.steps = {}                   # handle -> the step lines of the turn in hand (mvp38)
         self.offset = timedelta(0)        # how far the test clock is ahead of the real one
         self.ready = False                # set by the bot once the search engines are loaded
@@ -144,6 +145,7 @@ class WebChannel(Channel):
         with self.lock:
             self.busy[msg.handle] = max(0, self.busy.get(msg.handle, 0) - 1)
             self.steps.pop(msg.handle, None)
+            getattr(self, "drafts", {}).pop(msg.handle, None)
 
     def wants_tick(self):
         t, self._tick = self._tick, False
@@ -196,6 +198,7 @@ class WebChannel(Channel):
         from .. import brainwire as BW
         on = config.brain_on(handle)
         return {"on": on, "smart": SW.smart(), "model": BW.current_model(self.bot) if on else None,
+                "draft": bool(on and BW.draft_on(self.bot)),
                 "models": list(BW.MODELS),
                 "parts": [p for p in SW.PARTS + SW.ALONE if SW.on(p)] if on else [],
                 "last": dict(getattr(self, "core", {}).get(handle) or {}) or None}
@@ -231,6 +234,7 @@ class WebChannel(Channel):
         n = next(self._ids)
         with self.lock:
             self.steps.pop(handle, None)
+            getattr(self, "drafts", {}).pop(handle, None)
             self.threads.setdefault(handle, []).append(
                 {"id": n, "ref": f"web-{self.stamp}-{n}", "dir": "out", "text": "", "at": self.clock().isoformat(),
                  "reaction": None, "link": None, "meta": self._embed_fields(meta)})
@@ -241,6 +245,15 @@ class WebChannel(Channel):
             rows = self.steps.setdefault(handle, [])
             if not rows or rows[-1]["text"] != words:
                 rows.append({"text": str(words)[:120], "at": time.monotonic()})
+
+    def draft(self, handle, text):
+        """mvp42: the answer as the model writes it, BEFORE code's check (None clears it). Shown only while the turn
+        is in hand, marked as a draft; the page escapes it. Never stored in the thread."""
+        with self.lock:
+            if text and self.busy.get(handle, 0) > 0:
+                self.drafts[handle] = str(text)[:4000]
+            else:
+                getattr(self, "drafts", {}).pop(handle, None)
 
     def send_link(self, handle, part):
         """A link part becomes a card on the page. Only the URL, our own title and a YouTube video ID are kept: the page
@@ -370,6 +383,7 @@ class WebChannel(Channel):
             busy = self.busy.get(me["handle"], 0) > 0
             steps = [{"text": x["text"], "seconds": int(time.monotonic() - x["at"])}
                      for x in self.steps.get(me["handle"], [])] if busy else []
+            draft = getattr(self, "drafts", {}).get(me["handle"]) if busy else None
         todos = self.todos_panel(me["handle"], tz)
         outbox = [{"id": o["id"], "kind": o["kind"], "subject": o["subject"], "via": o["via"],
                    "time": _local(datetime.fromisoformat(o["at"]), tz)} for o in bot.store.outbox(me["handle"])]
@@ -381,7 +395,7 @@ class WebChannel(Channel):
         profile = self.profile_panel(me["handle"])
         return {"people": [{"handle": p["handle"], "name": p["name"] or p["handle"]} for p in people],
                 "me": me["handle"], "agreed": bool(me["consent_version"]), "ready": self.ready, "busy": busy,
-                "steps": steps, "problem": self.problem,
+                "steps": steps, "draft": draft, "problem": self.problem,
                 "now": _local(now, tz), "timezone": tz, "ahead_minutes": int(self.offset.total_seconds() // 60),
                 "messages": msgs, "rules": rules, "todos": todos, "outbox": outbox, "imports": imports,
                 "importing": importing, "profile": profile,
@@ -598,6 +612,10 @@ class WebChannel(Channel):
                     from .. import brainwire as BW
                     if ch.bot is None or not BW.set_model(ch.bot, body.get("model")):
                         return self._json(400, {"error": "model"})
+                elif self.path == "/api/draft":   # mvp42: the page's draft switch (true or false only)
+                    from .. import brainwire as BW
+                    if ch.bot is None or not BW.set_draft(ch.bot, body.get("on")):
+                        return self._json(400, {"error": "draft"})
                 elif self.path == "/api/context":   # mvp40: their own text, or one line removed
                     got = ch.context_post(body)
                     if got is None:

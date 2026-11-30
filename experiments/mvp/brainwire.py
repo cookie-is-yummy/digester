@@ -81,6 +81,7 @@ EFFORT = os.environ.get("MVP_BRAIN_EFFORT") if os.environ.get("MVP_BRAIN_EFFORT"
 THINKING = "adaptive"
 MAX_TOKENS = 4000
 STREAM = True
+DRAFT = os.environ.get("MVP_BRAIN_DRAFT", "0") == "1"   # mvp42: the live draft's starting state (the page switches it)
 STRICT = False                      # strict off on every tool (the run's MVP_BRAIN_STRICT=0)
 LOOSE = ("give_answer",)            # as the run's --loose give_answer (the settings it records)
 ROUNDS, SOFT_S, DEEP_S, HARD_S = limits_of(MODEL)
@@ -239,6 +240,39 @@ def set_model(bot, name):
     return True
 
 
+def draft_on(bot):
+    """mvp42: the page's draft switch (MVP_BRAIN_DRAFT=1 starts with it on). Off unless asked."""
+    v = getattr(bot, "brain_draft", None)
+    return DRAFT if v is None else bool(v)
+
+
+def set_draft(bot, on):
+    if not isinstance(on, bool):
+        return False
+    bot.brain_draft = on
+    return True
+
+
+def drafter(bot, h, step=None):
+    """(text) -> None for the provider: the answer's words as they stream, to a channel that can show a draft.
+    None when the switch is off or the channel has no place for one. The words are the model's, unchecked: the
+    channel shows them marked as a draft and drops them when the turn ends."""
+    ch = getattr(bot, "channel", None)
+    if not draft_on(bot) or not hasattr(ch, "draft"):
+        return None
+    first = [True]
+
+    def say(text):
+        try:
+            if first[0] and step is not None:
+                first[0] = False
+                step("drafting")
+            ch.draft(h, text)
+        except Exception:  # noqa: BLE001
+            pass
+    return say
+
+
 def new_provider(model=None):
     """The provider with the measured settings, every one passed explicitly."""
     return P.AnthropicProvider(model=model or MODEL, effort=EFFORT, max_tokens=MAX_TOKENS, prompt_version=prompt_version(),
@@ -319,6 +353,7 @@ STEP_WORDS = {"thinking": "Thinking", "search": "Searching your items", "items":
               "compare": "Comparing two periods", "timeline": "Reading your history over time",
               "first_last": "Finding the first and last", "find": "Looking up a name", "learned": "Reading your saves",
               "notes": "Reading your notes", "give_answer": "Writing the answer",
+              "drafting": "Writing a draft, then checking it",
               "outside_search": "Searching the web for new ideas"}
 # what the line says while the model reads a tool's result (the tools themselves take milliseconds, so a line that
 # only named the running tool would never be seen)
@@ -771,6 +806,7 @@ def run(bot, person, text, now, st):
         turn.outside = OW.engine(bot, person, now)
         web = turn.outside is not None
     prov = StopAtSearch(provider(bot), step)
+    was = P.set_draft(drafter(bot, person["handle"], step))
     before = getattr(llm._tl, "person", None)
     llm._tl.person = person["handle"]   # every request's ledger row names the person, so the day's cap sees it
     try:
@@ -781,6 +817,13 @@ def run(bot, person, text, now, st):
                           system=system_text(), tools=tool_list(web), check=CHECK)
     finally:
         llm._tl.person = before
+        P.set_draft(was)
+        ch = getattr(bot, "channel", None)
+        if hasattr(ch, "draft"):
+            try:
+                ch.draft(person["handle"], None)   # the check is over: what is sent next is the checked answer
+            except Exception:  # noqa: BLE001
+                pass
     return rec, turn, prov, screen, last
 
 

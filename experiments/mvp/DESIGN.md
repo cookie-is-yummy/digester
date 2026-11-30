@@ -9668,7 +9668,7 @@ prompt file changed. Evidence in `mvp36/build/`.
 - **Pinned configuration (parity).** One process, both ways: the handler's with no brain setting in the environment,
   the eval's under `MVP_BRAIN_PROMPT=brain_v4d`, `MVP_BRAIN_STRICT=0`, `--check values`, `--loose give_answer`. Equal:
   sha256 of the system text (e577a8a1a8046f7f...), the tool definitions (ten, no `strict`; tool list
-  757522dde0178ce0...),
+  757522dde0178ce0... when measured; 4d463d17c756659c... since mvp41 changed `search`, not measured),
   the request body minus messages, `settings()`, the check mode (name, rules, the 20 values rules, off, loose), the
   loop numbers, the user turn for the same screen. One fake script through `run_turn` the eval's way and through
   `brainwire.run` gives the same record but for seconds (and a tool's milliseconds), the same requests, and the same
@@ -10216,6 +10216,16 @@ The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are gu
   ("Searching your items for “…”") and what came back ("Found 6 of your items to read"). The query is the model's
   text, neutralised and clipped to 60 characters; this changes 36.4's rule that no argument is in a step line.
   The answer itself is not streamed: code checks every number and name before any of it is shown.
+- **The live draft (mvp42, off unless asked).** The founder asked for "a toggle to enable draft streaming".
+  A "Draft" box beside the model picker (`POST /api/draft`, or `MVP_BRAIN_DRAFT=1` to start with it on) shows the
+  answer's lead and points while the model writes them. The provider reads them from the stream of the
+  `give_answer` call (`provider.DraftFeed`, `draft_text`); markers are taken out. With the switch on, that one
+  tool is sent with `eager_input_streaming`, so its input arrives as written. If the API refuses the field, the
+  request is sent again without it and the draft then arrives a field at a time.
+  **A draft is model text before code's check.** It can hold a number or a name the check would refuse.
+  The page marks it "Draft, not checked yet", shows it only while the turn is in hand, and never stores it.
+  When the check ends the draft goes and the checked answer (or the fallback) takes its place.
+  With the switch off the request and the page are as before. Not run against a live model here.
 - **Why in the thread.** When the older bot wrote the newest reply, the chat view puts code's reason under it.
 
 ### 37.2 The personal context document

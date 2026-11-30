@@ -74,6 +74,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 3. A "personal context" document. The person edits it. The assistant reads it, adds to it from prompts and from the digest of their exports, and cites it in every personal answer.
 4. (Follow-up, 30 Nov.) The assistant's notes live in the same document, not in a separate list. The document is markdown with sections built for retrieval: lasting ones ("overall direction") and a recent memory split by age. Old lines are deleted; after 7 days only lasting lines and dated items still ahead remain.
 5. (Follow-up, 30 Nov.) A control on the page picks which model answers. Outside searches must be better than a bare topic search: "we dont want to suggest some slop."
+6. (Follow-up, 30 Nov.) "a toggle to enable draft streaming": the answer shown while it is written, before code's check, because the wait for a checked answer is long.
 
 **Why the requester wants it**
 "We are still limited by the user's data and our knowledge of their data. The answers still do not feel smart enough."
@@ -94,6 +95,7 @@ No measurement yet. The expected gains: a larger model plans more rounds and joi
 | A caption or title steers what is stored. | The same private-topic and never-mention checks run on model lines. A change is at most 8 lines and 600 characters. |
 | The query leaks the library. | Code strips links, handles, emails and digits. It refuses private topics, never-mention words, and any channel name or whole title from this turn's results. Topic words learned from the library **can** leave: without that the tool cannot fit their taste. |
 | The model says they saved an outside row. | Outside rows are their own result kind, drawn as "New · from the web", and never counted as items. The prompt forbids the claim; **no code check enforces it yet.** |
+| The draft shows text code has not checked (A-021 says code verifies values before anything is shown). | Off unless the person switches it on. It is marked "Draft, not checked yet", shown only on their own page while the turn runs, never stored, and replaced by the checked answer. A wrong number can be seen for a few seconds. |
 | Consent. | Outside search needs its own switch and the person's own "allow web search". The reply names what leaves and where it goes. The stored consent text is not yet changed. |
 | Instagram has no keyword search in its official API. | Only Hashtag Search exists (30 hashtags a week, Meta App Review needed). An adapter is written and stays off without a token. Nothing is scraped. |
 | The person's free text may hold private topics. | It is their own text, shown to the model as written, minus never-mention lines. This is a choice to confirm. |
