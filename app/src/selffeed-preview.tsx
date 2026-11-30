@@ -13,14 +13,27 @@ import './selffeed-preview.css';
 import { AskHero } from './components/ask/AskHero';
 import { SearchGlyph } from './components/ask/glyphs';
 import { PromptBox } from './components/ask/PromptBox';
+import { MediaEmbedCard } from './components/embed/MediaEmbedCard';
+import { embedTarget, type EmbedShape } from './components/embed/platforms';
+import type { EmbedFeedback } from './components/embed/types';
 import { FeedQuery } from './components/selffeed/FeedQuery';
+import { FeedResults } from './components/selffeed/FeedResults';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
 import type { FeedSearch } from './components/selffeed/types';
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
 import { Switch } from './components/switch/Switch';
+import { FEED_RESULTS } from './mock/feedResults';
 import { createMockFeedSearch } from './mock/feedSearch';
+
+const SHAPES: { shape: EmbedShape; note: string }[] = [
+  { shape: 'landscape', note: 'Long video: YouTube, Vimeo' },
+  { shape: 'portrait', note: 'Short video: TikTok, YouTube Shorts, Instagram Reels' },
+  { shape: 'post', note: 'Posts: X, Bluesky, Threads (they size themselves)' },
+  { shape: 'audio', note: 'Audio: Spotify songs and podcasts, Apple Podcasts, SoundCloud' },
+  { shape: 'article', note: 'Articles: no player; the picture and opening lines open in the browser' },
+];
 
 const QUERY = 'things that might inspire my next project';
 const STARTED = Date.now();
@@ -63,6 +76,8 @@ function Preview() {
   const feed = useFeedSearch(run);
   const [outside, setOutside] = useState(false);
   const [switchOn, setSwitchOn] = useState(true);
+  const [ratings, setRatings] = useState<Record<string, EmbedFeedback | undefined>>({});
+  const rate = (id: string, value: EmbedFeedback | null) => setRatings((r) => ({ ...r, [id]: value ?? undefined }));
 
   return (
     <main className="sf">
@@ -95,9 +110,24 @@ function Preview() {
             setOutside(value);
             if (feed.current) feed.search(feed.current.query, { includeOutside: value });
           }}
+          results={<FeedResults items={FEED_RESULTS} feedback={ratings} onFeedback={rate} />}
           askComposer={<PromptBox placeholder="Ask a question about what’s going on" onSubmit={() => {}} />}
         />
       </div>
+
+      <section className="sf__section">
+        <h2 className="sf__heading">Media embed cards</h2>
+        <div className="sf__states">
+          {SHAPES.map(({ shape, note }) => (
+            <div key={shape} className="sf__cards">
+              <p className="sf__label">{note}</p>
+              {FEED_RESULTS.filter((item) => embedTarget(item.url, item.atUri).shape === shape).map((item) => (
+                <MediaEmbedCard key={item.id} item={item} feedback={ratings[item.id] ?? null} onFeedback={(value) => rate(item.id, value)} />
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section className="sf__section">
         <h2 className="sf__heading">Query bar</h2>

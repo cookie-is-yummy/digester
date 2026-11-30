@@ -1,39 +1,19 @@
+import { instagramPost as instagramLink, parseUrl, youTubeVideo } from '../embed/platforms';
 import type { MediaPreview } from './types';
+
+/** An Instagram post's own address. */
+const instagramPost = (url: URL) => instagramLink(url)?.url ?? null;
 
 /** The player a media card pops out: where it loads from and its shape. */
 export type EmbedInfo = { src: string; /** Width over height. */ aspect: number };
 
 /*
- * The one place the app reads YouTube and Instagram links: to find a video's
- * player and thumbnail when the answer doesn't give them. Both players are
+ * Chat media cards' players and thumbnails, when the answer doesn't give
+ * them; the links themselves are read in embed/platforms.ts. Both players are
  * the sites' own embeds, loaded only when the person opens one.
  */
 
-function parse(url: string): URL | null {
-  try {
-    return new URL(url);
-  } catch {
-    return null;
-  }
-}
-
-/** "https://www.youtube.com/watch?v=abc" → { id: "abc", short: false }. */
-function youTubeVideo(url: URL): { id: string; short: boolean } | null {
-  const host = url.hostname.replace(/^(www|m)\./, '');
-  if (host === 'youtu.be') return url.pathname.slice(1) ? { id: url.pathname.slice(1), short: false } : null;
-  if (host !== 'youtube.com') return null;
-  const v = url.searchParams.get('v');
-  if (v) return { id: v, short: false };
-  const m = url.pathname.match(/^\/(shorts|embed|live)\/([^/?#]+)/);
-  return m ? { id: m[2], short: m[1] === 'shorts' } : null;
-}
-
-/** "https://www.instagram.com/reel/abc/" → "https://www.instagram.com/reel/abc/". */
-function instagramPost(url: URL): string | null {
-  if (url.hostname.replace(/^www\./, '') !== 'instagram.com') return null;
-  const m = url.pathname.match(/^\/(?:[^/]+\/)?(reel|reels|p|tv)\/([^/?#]+)/);
-  return m ? `https://www.instagram.com/${m[1] === 'p' ? 'p' : 'reel'}/${m[2]}/` : null;
-}
+const parse = parseUrl;
 
 /** The player for a card, or null if the site has none to embed. */
 export function embedFor(media: MediaPreview): EmbedInfo | null {

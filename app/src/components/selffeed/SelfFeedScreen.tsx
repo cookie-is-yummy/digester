@@ -131,7 +131,7 @@ export function SelfFeedScreen({
       </AnimatePresence>
 
       {search && (
-        <div className="sd-feed">
+        <div className="sd-feed" data-asking={(askComposer && status?.state === 'done') || undefined}>
           <div className="sd-feed__top">
             <div className="sd-feed__column sd-feed__head">
               <div ref={barRef} className="sd-feed__bar">

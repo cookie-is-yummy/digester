@@ -1,0 +1,243 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * Media embed card, as in selffeedcard.svg (drawn at the self-feed's scale:
+ * 1 image pixel = 0.5px here; sizes with the query bar, by the chrome scale).
+ * The card is the column's width (as the bar is in selffeed.svg) with 12.5px
+ * corners, the session cards' border (#e8e1de running to #dbccbb low down)
+ * and the prompt box's shadow. The player covers its top and sides, with
+ * 6.5px corners; the footer under it is 45.5px tall: the site's mark 18.25px
+ * in, the title 56.25px in (Inter 12.38px, ink), thumbs 10.5px across and
+ * 18px apart, the last 18.75px from the right. The footer has the prompt
+ * box's shadow on the inside along its top, under the player.
+ *
+ * Short videos and posts are narrower: a 9:16 player at 330px wide, and
+ * posts at most 550px (X's widest).
+ */
+.sd-embed {
+  --sd-embed-radius: 12.5px;
+  --sd-embed-media-radius: 6.5px;
+  --sd-embed-foot-height: 45.5px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: var(--sd-embed-radius);
+  background:
+    linear-gradient(var(--sd-bg), var(--sd-bg)) padding-box,
+    linear-gradient(to bottom, var(--sd-card-border) 65%, var(--sd-card-border-low)) border-box;
+  box-shadow: 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha));
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+}
+.sd-embed[data-shape='portrait'] {
+  width: min(100%, 330px);
+}
+.sd-embed[data-shape='post'] {
+  width: min(100%, 550px);
+}
+
+/* The player: over the card's top and side borders. */
+.sd-embed__media {
+  position: relative;
+  display: block;
+  margin: -1px -1px 0;
+  overflow: hidden;
+  border-radius: var(--sd-embed-media-radius);
+  background: #000;
+}
+.sd-embed[data-shape='post'] .sd-embed__media {
+  background: var(--sd-surface);
+}
+/* Spotify and Apple Podcasts draw 12px corners of their own; the card's match. */
+.sd-embed[data-shape='audio'] .sd-embed__media {
+  border-radius: calc(var(--sd-embed-radius) - 0.5px);
+  background: none;
+}
+.sd-embed__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sd-embed__player {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+.sd-embed__player[data-loaded] {
+  opacity: 1;
+}
+
+/* Open elsewhere, over the top right of a video or picture, on a soft dark corner. */
+.sd-embed__open {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--sd-icon);
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+.sd-embed__open:hover {
+  background-color: var(--sd-control);
+  color: var(--sd-ink);
+}
+.sd-embed__open:focus-visible,
+.sd-embed__rate:focus-visible,
+.sd-embed__article:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+.sd-embed__open--over {
+  position: absolute;
+  top: calc(6.25px - 1px);
+  right: calc(4.75px - 1px);
+  isolation: isolate;
+  color: rgb(255 255 255 / 0.92);
+}
+.sd-embed__open--over svg {
+  filter: drop-shadow(0 0 2px rgb(43 31 24 / 0.5));
+}
+.sd-embed__open--over::before {
+  content: '';
+  position: absolute;
+  top: calc(-6.25px + 1px);
+  right: calc(-4.75px + 1px);
+  z-index: -1;
+  width: 72px;
+  height: 58px;
+  border-radius: 0 var(--sd-embed-media-radius) 0 0;
+  background: radial-gradient(ellipse 100% 100% at 100% 0, rgb(43 31 24 / 0.62), rgb(43 31 24 / 0.24) 45%, transparent 75%);
+  pointer-events: none;
+}
+.sd-embed__open--over:hover {
+  background-color: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+
+/* An article: its picture where the player would be, then its byline and opening lines. */
+.sd-embed__article {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--sd-embed-radius) var(--sd-embed-radius) 0 0;
+  color: inherit;
+  text-decoration: none;
+}
+.sd-embed__media--picture {
+  aspect-ratio: 1.91;
+  background: var(--sd-hover);
+}
+.sd-embed__picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sd-embed__text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 17.25px 2px;
+}
+.sd-embed__byline {
+  color: var(--sd-ink-muted);
+  font-size: 10.02px;
+}
+.sd-embed__excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--sd-ink);
+  font-size: 11.72px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.sd-embed__foot {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 21px;
+  height: calc(var(--sd-embed-foot-height) - 1px);
+  padding: 0 12px 0 17.25px;
+}
+/* The player's shadow on the footer. */
+.sd-embed__foot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 0 0 calc(var(--sd-embed-radius) - 1px) calc(var(--sd-embed-radius) - 1px);
+  box-shadow: inset 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha));
+  pointer-events: none;
+}
+.sd-embed[data-shape='article'] .sd-embed__foot::before {
+  display: none;
+}
+.sd-embed__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+}
+.sd-embed__mark img {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: contain;
+}
+.sd-embed__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--sd-ink);
+  font-size: 12.38px;
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sd-embed__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6.5px;
+}
+.sd-embed__rate {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+.sd-embed__rate[data-engaged] {
+  background-color: var(--sd-control);
+}
+.sd-embed__rate[aria-pressed='true'] {
+  color: var(--sd-ink);
+}
+.sd-embed__rate .sd-thumb__body {
+  transition: fill-opacity var(--sd-fade);
+}
+.sd-embed__rate[aria-pressed='true'] .sd-thumb__body {
+  fill-opacity: 1;
+}

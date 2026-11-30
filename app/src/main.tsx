@@ -24,7 +24,10 @@ import { useChat } from './chat/useChat';
 import { RECIPE_ANSWER } from './mock/recipeAnswer';
 import { PromptBox } from './components/ask/PromptBox';
 import { SearchGlyph } from './components/ask/glyphs';
+import { FeedResults } from './components/selffeed/FeedResults';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
+import type { EmbedFeedback } from './components/embed/types';
+import { FEED_RESULTS } from './mock/feedResults';
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
 import { createMockFeedSearch } from './mock/feedSearch';
 import { RecentSessions } from './components/sessions/RecentSessions';
@@ -173,6 +176,7 @@ function Playground() {
   const browser = useInAppBrowser();
   const feed = useFeedSearch(FEED_SEARCH);
   const [feedOutside, setFeedOutside] = useState(false);
+  const [feedRatings, setFeedRatings] = useState<Record<string, EmbedFeedback | undefined>>({});
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const sourceGroups = useMemo(
     () => chat.turns.map((t) => ({ id: t.id, title: t.prompt, sources: collectSources(t.blocks) })),
@@ -364,6 +368,16 @@ function Playground() {
                 setFeedOutside(value);
                 if (feed.current) feed.search(feed.current.query, { includeOutside: value });
               }}
+              results={
+                <FeedResults
+                  items={FEED_RESULTS}
+                  feedback={feedRatings}
+                  onFeedback={(id, value) => {
+                    setFeedRatings((r) => ({ ...r, [id]: value ?? undefined }));
+                    setLog(value ? `Rated suggestion ${id}: ${value}.` : `Took the rating of ${id} back.`);
+                  }}
+                />
+              }
               askComposer={composerFor({
                 placeholder: 'Ask a question about what’s going on',
                 onSubmit: (text) => setLog(`Asked about the results: “${text}”`),

@@ -32,7 +32,7 @@ src/
 │  ├─ sources.ts                collects an answer's sources (citations and cards) without repeats, and the sites behind them
 │  ├─ MediaCard.tsx             a link shown as a card: an article beside its picture, or a video/reel thumbnail with its credit; the "Site ↗" corner opens a new tab
 │  ├─ MediaPopout.tsx           a video or reel's own player over the page; the card's thumbnail grows into it
-│  ├─ embeds.ts                 the one place that reads YouTube and Instagram links: their players and YouTube thumbnails
+│  ├─ embeds.ts                 chat media cards' players and YouTube thumbnails (the links are read in embed/platforms.ts)
 │  ├─ ResponseFooter.tsx        under a finished answer: copy, good/bad response, "N sources" (opens the Sources tab), "N integrations", "…" (placeholder)
 │  ├─ integrations.ts           apps the assistant acts in (Gmail, Google Calendar): names and logos; which an answer used
 │  ├─ glyphs.tsx                the cards' and footer's icons (arrow, play, copy, thumbs from chat2.svg)
@@ -48,6 +48,7 @@ src/
 ├─ components/selffeed/          the self-feed (selffeed.svg): searching what you've watched and saved
 │  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it; while searching, a status in the middle of the page; once done, an ask box rises from the bottom (`askComposer`)
 │  ├─ FeedLoadingStatus.tsx     the status while a search runs: "Processing your request", "Browsing your library", "Searching for good fits", swapping through a blur, in the chat's status style
+│  ├─ FeedResults.tsx           what a search found: a media embed card for each, one under another
 │  ├─ FeedQuery.tsx             the query bar over the results: greyed and read-only while searching ("Searching 2s"); then "1028 results 3s" beside the edit button, and editable in place (the button turns into search)
 │  ├─ useFeedSearch.ts          the current search: search(query, options) runs one (a newer one replaces it), status goes searching → done or failed
 │  ├─ glyphs.tsx                the edit button's pen from selffeed.svg
@@ -65,7 +66,13 @@ src/
 │  └─ useChat.ts                one chat's turns, send, stop, reset, rate
 ├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
 ├─ mock/feedSearch.ts           a stand-in self-feed search: 6–10 seconds, then a count
+├─ mock/feedResults.ts          stand-in results, one of each kind of card (public posts by organisations, a site's own examples)
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
+├─ components/embed/             media embed cards (selffeedcard.svg): the site's own player in a card, with its mark, the title and thumbs up/down
+│  ├─ platforms.ts              the one place links to media are read: site, card shape (landscape, portrait, post, audio, article) and player URL for YouTube (and Shorts), Vimeo, TikTok, Instagram, X, Bluesky, Threads, Spotify, Apple Podcasts, SoundCloud
+│  ├─ MediaEmbedCard.tsx        the card: player (lazy, over its poster), "open" in the in-app browser, rating; articles show their picture and opening lines instead
+│  ├─ useEmbedHeight.ts         posts that size themselves (X, Bluesky, Instagram, Threads) report their height; a Bluesky handle is looked up for its DID
+│  └─ platformMarks.tsx         each site's mark in its colour (Simple Icons paths, CC0)
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
 │  ├─ RecentSessions.tsx        heading, "View all", a card per session from data

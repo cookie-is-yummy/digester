@@ -1,0 +1,240 @@
+/*
+ * The one place the app reads links to media: which site a link is on and,
+ * where the site offers one, the player (embed) that shows it inside a card.
+ * Each site's own embed is used, with the options it documents to make it
+ * quieter (no related videos, light theme, Do Not Track where offered).
+ * Anything without a player (a news article, a blog post) is shown as an
+ * article card instead.
+ */
+
+/** The shape of card a link gets. */
+export type EmbedShape =
+  /** A landscape video (16:9): YouTube, Vimeo. */
+  | 'landscape'
+  /** Short vertical video (9:16): Reels, TikToks, Shorts. */
+  | 'portrait'
+  /** A social post whose embed sizes itself: X, Bluesky, Threads. */
+  | 'post'
+  /** A song, episode or show: Spotify, Apple Podcasts, SoundCloud. */
+  | 'audio'
+  /** No player: the article's picture and opening lines, which open in the browser. */
+  | 'article';
+
+/** How an embed tells the page its height, for those that size themselves (useEmbedHeight.ts). */
+export type ResizeProtocol = 'x' | 'bluesky' | 'meta';
+
+export type EmbedPlayer = {
+  src: string;
+  /** Width over height, for players with a fixed shape. */
+  aspect?: number;
+  /** A fixed height (audio), or the height to start at until the embed reports its own. */
+  height?: number;
+  resize?: ResizeProtocol;
+};
+
+export type PlatformId =
+  | 'youtube'
+  | 'vimeo'
+  | 'tiktok'
+  | 'instagram'
+  | 'x'
+  | 'bluesky'
+  | 'threads'
+  | 'spotify'
+  | 'apple-podcasts'
+  | 'soundcloud'
+  | 'web';
+
+export type EmbedTarget = {
+  platform: PlatformId;
+  shape: EmbedShape;
+  /**
+   * The player, or null for an article. For a Bluesky post linked by handle
+   * the player needs the account's DID first: `bluesky` says what to look up.
+   */
+  player: EmbedPlayer | null;
+  bluesky?: { handle: string; rkey: string };
+};
+
+/** The names shown for each site (logo labels, "Open on …"). */
+export const PLATFORM_NAMES: Record<PlatformId, string> = {
+  youtube: 'YouTube',
+  vimeo: 'Vimeo',
+  tiktok: 'TikTok',
+  instagram: 'Instagram',
+  x: 'X',
+  bluesky: 'Bluesky',
+  threads: 'Threads',
+  spotify: 'Spotify',
+  'apple-podcasts': 'Apple Podcasts',
+  soundcloud: 'SoundCloud',
+  web: 'the web',
+};
+
+export function parseUrl(url: string): URL | null {
+  try {
+    return new URL(url);
+  } catch {
+    return null;
+  }
+}
+
+function hostOf(url: URL): string {
+  return url.hostname.toLowerCase().replace(/^(www|m|mobile)\./, '');
+}
+
+const enc = encodeURIComponent;
+
+/** "https://www.youtube.com/watch?v=abc" → { id: "abc", short: false }. */
+export function youTubeVideo(url: URL): { id: string; short: boolean } | null {
+  const host = hostOf(url);
+  if (host === 'youtu.be') return url.pathname.slice(1) ? { id: url.pathname.slice(1), short: false } : null;
+  if (host !== 'youtube.com' && host !== 'youtube-nocookie.com') return null;
+  const v = url.searchParams.get('v');
+  if (v) return { id: v, short: false };
+  const m = url.pathname.match(/^\/(shorts|embed|live)\/([^/?#]+)/);
+  return m ? { id: m[2], short: m[1] === 'shorts' } : null;
+}
+
+/** "https://www.instagram.com/reel/abc/" → the post's own address, and whether it's a reel. */
+export function instagramPost(url: URL): { url: string; reel: boolean } | null {
+  if (hostOf(url) !== 'instagram.com') return null;
+  const m = url.pathname.match(/^\/(?:[^/]+\/)?(reel|reels|p|tv)\/([^/?#]+)/);
+  if (!m) return null;
+  const reel = m[1] !== 'p';
+  return { url: `https://www.instagram.com/${reel ? 'reel' : 'p'}/${m[2]}/`, reel };
+}
+
+type Matcher = (url: URL) => EmbedTarget | null;
+
+/** Each site's link shapes and its player. Order matters only where hosts overlap (none do). */
+const MATCHERS: Matcher[] = [
+  // YouTube: videos are landscape; Shorts are portrait.
+  (url) => {
+    const yt = youTubeVideo(url);
+    if (!yt) return null;
+    const src = `https://www.youtube-nocookie.com/embed/${enc(yt.id)}?rel=0&playsinline=1`;
+    return yt.short
+      ? { platform: 'youtube', shape: 'portrait', player: { src, aspect: 9 / 16 } }
+      : { platform: 'youtube', shape: 'landscape', player: { src, aspect: 16 / 9 } };
+  },
+  // Vimeo: the player without its title, byline and portrait over the video; dnt turns off its tracking.
+  (url) => {
+    if (hostOf(url) !== 'vimeo.com') return null;
+    const id = url.pathname.match(/^\/(?:video\/)?(\d+)/)?.[1];
+    if (!id) return null;
+    return {
+      platform: 'vimeo',
+      shape: 'landscape',
+      player: { src: `https://player.vimeo.com/video/${id}?dnt=1&title=0&byline=0&portrait=0`, aspect: 16 / 9 },
+    };
+  },
+  // TikTok: the embed player (developers.tiktok.com/doc/embed-player), with the caption and sound name.
+  (url) => {
+    if (hostOf(url) !== 'tiktok.com') return null;
+    const id = url.pathname.match(/\/video\/(\d+)/)?.[1];
+    if (!id) return null;
+    return {
+      platform: 'tiktok',
+      shape: 'portrait',
+      player: { src: `https://www.tiktok.com/player/v1/${id}?music_info=1&description=1&rel=0&native_context_menu=0`, aspect: 9 / 16 },
+    };
+  },
+  // Instagram: the post's own embed page (header, media, likes); it reports its height.
+  (url) => {
+    const ig = instagramPost(url);
+    if (!ig) return null;
+    return { platform: 'instagram', shape: 'portrait', player: { src: `${ig.url}embed/`, height: 620, resize: 'meta' } };
+  },
+  // X: the post embed widgets.js would make, light, Do Not Track, without the thread above it.
+  (url) => {
+    const host = hostOf(url);
+    if (host !== 'x.com' && host !== 'twitter.com') return null;
+    const id = url.pathname.match(/^\/[^/]+\/status(?:es)?\/(\d+)/)?.[1];
+    if (!id) return null;
+    return {
+      platform: 'x',
+      shape: 'post',
+      player: { src: `https://platform.twitter.com/embed/Tweet.html?id=${id}&theme=light&dnt=true&hideThread=true`, height: 260, resize: 'x' },
+    };
+  },
+  // Bluesky: embed.bsky.app needs the post's at:// address, so a handle is looked up first (useBlueskyPlayer).
+  (url) => {
+    if (hostOf(url) !== 'bsky.app') return null;
+    const m = url.pathname.match(/^\/profile\/([^/]+)\/post\/([^/?#]+)/);
+    if (!m) return null;
+    const [, actor, rkey] = m;
+    if (actor.startsWith('did:')) return { platform: 'bluesky', shape: 'post', player: blueskyPlayer(`${actor}/app.bsky.feed.post/${rkey}`) };
+    return { platform: 'bluesky', shape: 'post', player: null, bluesky: { handle: actor, rkey } };
+  },
+  // Threads: the post's embed page, as Threads' own embed script loads it.
+  (url) => {
+    const host = hostOf(url);
+    if (host !== 'threads.net' && host !== 'threads.com') return null;
+    const m = url.pathname.match(/^\/(@[^/]+)\/post\/([^/?#]+)/);
+    if (!m) return null;
+    return { platform: 'threads', shape: 'post', player: { src: `https://www.threads.com/${m[1]}/post/${m[2]}/embed`, height: 420, resize: 'meta' } };
+  },
+  // Spotify: the compact player for a song or an episode, the tall one (with its list) for the rest.
+  (url) => {
+    if (hostOf(url) !== 'open.spotify.com') return null;
+    const m = url.pathname.match(/^\/(?:intl-[a-z-]+\/)?(track|episode|album|playlist|show|artist)\/([A-Za-z0-9]+)/);
+    if (!m) return null;
+    const compact = m[1] === 'track' || m[1] === 'episode';
+    return {
+      platform: 'spotify',
+      shape: 'audio',
+      player: { src: `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator`, height: compact ? 152 : 352 },
+    };
+  },
+  // Apple Podcasts: the same path on the embed host; an episode (?i=) gets the short player.
+  (url) => {
+    if (hostOf(url) !== 'podcasts.apple.com') return null;
+    if (!/\/podcast\/.*id\d+/.test(url.pathname)) return null;
+    const episode = url.searchParams.has('i');
+    return {
+      platform: 'apple-podcasts',
+      shape: 'audio',
+      player: { src: `https://embed.podcasts.apple.com${url.pathname}${url.search}`, height: episode ? 175 : 450 },
+    };
+  },
+  // SoundCloud: the classic player, in the app's ink colour, without the waveform comments.
+  (url) => {
+    if (hostOf(url) !== 'soundcloud.com' || url.pathname.split('/').filter(Boolean).length < 2) return null;
+    const params = 'color=%236a4f3f&auto_play=false&visual=false&show_comments=false&show_reposts=false&hide_related=true';
+    return {
+      platform: 'soundcloud',
+      shape: 'audio',
+      player: { src: `https://w.soundcloud.com/player/?url=${enc(url.href)}&${params}`, height: 166 },
+    };
+  },
+];
+
+/** The Bluesky player for "did:plc:…/app.bsky.feed.post/…". */
+export function blueskyPlayer(path: string): EmbedPlayer {
+  return { src: `https://embed.bsky.app/embed/${path}?colorMode=light`, height: 300, resize: 'bluesky' };
+}
+
+/**
+ * What a link gets: its site, the card's shape and the player. `atUri` is a
+ * Bluesky post's at:// address when the data has it, which saves a lookup.
+ */
+export function embedTarget(link: string, atUri?: string): EmbedTarget {
+  if (atUri?.startsWith('at://did:')) return { platform: 'bluesky', shape: 'post', player: blueskyPlayer(atUri.slice('at://'.length)) };
+  const url = parseUrl(link);
+  if (url) {
+    for (const match of MATCHERS) {
+      const target = match(url);
+      if (target) return target;
+    }
+  }
+  return { platform: 'web', shape: 'article', player: null };
+}
+
+/** A video's poster while its player loads: the one given, or YouTube's own thumbnail. */
+export function posterFor(link: string, image?: string): string | undefined {
+  if (image) return image;
+  const url = parseUrl(link);
+  const yt = url && youTubeVideo(url);
+  return yt ? `https://i.ytimg.com/vi/${enc(yt.id)}/hqdefault.jpg` : undefined;
+}
