@@ -32,6 +32,9 @@ from . import config, llm
 from .brain import answer as A
 from .brain import loop as BL
 from .brain import provider as P
+from .brain import searchback as SB
+from .brain import sources as S
+from .brain import switches as SW
 from .brain import tools as TL
 from .brain import verify as V
 
@@ -63,6 +66,12 @@ ASK_INTENTS = ("ask", "chat", "library_stats", "clarify", "unsupported", "confir
 # a write is never lost
 OWN_INTENTS = ("follow_up",)
 STOP_TOOLS = ("search", "learned")  # their backends are unset in this slice: a turn that calls one is declined
+
+
+def stop_tools():
+    """mvp38: with MVP_BRAIN_SEARCH=1 the search has its backend (brain/searchback.py: today's engine), so only
+    `learned` still declines the turn."""
+    return ("learned",) if SW.on("search") else STOP_TOOLS
 STOPPED = "stopped_at_search"       # the provider error the proxy raises (code's words)
 
 # ---------------------------------------------------------------- claimed actions (the send decision, not verify.py)
@@ -207,12 +216,13 @@ class StopAtSearch:
     request passes through unchanged, so a turn that calls neither gives the same record. Attributes are the
     provider's own (the loop holds calls to the schema when the provider says it has a `strict`)."""
 
-    def __init__(self, inner):
+    def __init__(self, inner, step=None):
         self._inner = inner
+        self._step = step
         self.stopped_at = None
 
     def __getattr__(self, k):
-        if k == "_inner":
+        if k in ("_inner", "_step"):
             raise AttributeError(k)
         return getattr(self._inner, k)
 
@@ -220,6 +230,8 @@ class StopAtSearch:
         if asked_stop_tool(messages):
             self.stopped_at = time.monotonic()
             raise P.ProviderError(STOPPED)
+        if self._step is not None:
+            self._step("thinking")
         return self._inner.send(system, tools, messages, max_tokens=max_tokens, timeout=timeout)
 
 
@@ -231,9 +243,32 @@ def asked_stop_tool(messages):
     for m in messages or ():
         if not isinstance(m, dict) or m.get("role") != "assistant" or not isinstance(m.get("content"), list):
             continue
-        if any(_field(b, "type") == "tool_use" and _field(b, "name") in STOP_TOOLS for b in m["content"]):
+        if any(_field(b, "type") == "tool_use" and _field(b, "name") in stop_tools() for b in m["content"]):
             return True
     return False
+
+
+# ---------------------------------------------------------------- code's step lines (mvp38, DESIGN 36.4)
+STEP_WORDS = {"thinking": "Thinking", "search": "Searching your items", "items": "Listing from your history",
+              "breakdown": "Counting your history", "changes": "Looking at what changed",
+              "compare": "Comparing two periods", "timeline": "Reading your history over time",
+              "first_last": "Finding the first and last", "find": "Looking up a name", "learned": "Reading your saves",
+              "notes": "Reading your notes", "give_answer": "Writing the answer"}
+
+
+def stepper(bot, h):
+    """(name) -> None: code's words for a step, sent to a channel that draws them; None when the part is off or the
+    channel has no place for them. No argument, title or model text is ever in a step line."""
+    ch = getattr(bot, "channel", None)
+    if not SW.on("steps") or not hasattr(ch, "step"):
+        return None
+
+    def step(name):
+        try:
+            ch.step(h, STEP_WORDS.get(name, "Working"))
+        except Exception:  # noqa: BLE001
+            pass
+    return step
 
 
 # ---------------------------------------------------------------- the state: who owns the screen
@@ -512,9 +547,11 @@ def run(bot, person, text, now, st):
     last = window_of(st)
     carry = (st or {}).get("carry")
     who = {"handle": person["handle"], "library": person["library"], "timezone": tz}
-    turn = TL.Turn(bot, who, now, message=text, screen="", last_window=last, search=None, learned=None,
-                   carried_unlock=carry)
-    prov = StopAtSearch(provider(bot))
+    step = stepper(bot, person["handle"])
+    turn = TL.Turn(bot, who, now, message=text, screen="", last_window=last,
+                   search=SB.engine_search(bot) if SW.on("search") else None, learned=None,
+                   carried_unlock=carry, on_step=step)
+    prov = StopAtSearch(provider(bot), step)
     before = getattr(llm._tl, "person", None)
     llm._tl.person = person["handle"]   # every request's ledger row names the person, so the day's cap sees it
     try:
@@ -585,7 +622,7 @@ def decide(rec, turn, site, intent=None):
     if not isinstance(rec, dict) or not isinstance(rec.get("answer"), dict):
         return "no_record"
     ev = rec.get("events") or []
-    if any(n in STOP_TOOLS for n in called(rec)):
+    if any(n in stop_tools() for n in called(rec)):
         return "search_or_learned"
     if rec.get("error") or "provider_error" in ev or "refusal" in ev:
         return "provider"
@@ -658,7 +695,18 @@ def render(bot, person, rec, turn):
     ledger = V.Ledger(turn.results)
     head = ([ans["lead"]] if ans.get("lead") else []) + ["- " + p for p in ans.get("points") or []]
     head += [x for x in ans.get("limits") or [] if isinstance(x, str)]
-    cards = ans.get("cards") or []
+    cards = list(ans.get("cards") or [])
+    if SW.on("sources"):
+        # mvp38: every item a sent sentence cites goes out as a source (a card with its link), after the model's own
+        # picks; the sources as data stay on the record for a channel that draws them (send)
+        links = BL._links(turn)
+        src = rec["sources"] = S.build(ledger, rec.get("cited"), links, cards)
+        if not ans.get("ask"):
+            have = {c.get("ref") for c in cards}
+            for ref in S.item_refs(src):
+                c = A.card(ledger, ref, links) if ref not in have and len(cards) < A.CARDS_MAX else None
+                if c:
+                    cards.append(c)
     if cards and ans.get("ask"):
         head.append(A.ASK_LINE)
     parts = [{"type": "text", "text": "\n".join(head)}] if head else []
@@ -731,7 +779,15 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
         "run_id": run_id, "at": now_iso(now), "screen": BL.screen_after(rec),
         "window": win.model_dump(mode="json") if win is not None else None,
         "carry": BL.unlock_after(turn, rec)})
-    return bot.send(h, reply, run_id)
+    ref = bot.send(h, reply, run_id)
+    ch = getattr(bot, "channel", None)
+    if rec.get("sources") is not None and hasattr(ch, "send_meta"):
+        try:   # the sources as data, and how long the turn took, for a channel with a place to draw them
+            ch.send_meta(h, dict(rec["sources"], seconds=rec.get("seconds"),
+                                 steps=[STEP_WORDS.get(n, "Working") for n in shapes(rec)["tools"]]))
+        except Exception:  # noqa: BLE001 - the answer is out; its footer is a convenience
+            pass
+    return ref
 
 
 def ledger_purpose_rows(path=None):

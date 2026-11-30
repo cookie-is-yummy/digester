@@ -455,6 +455,9 @@ def _finish(rec, turn, vturn, verdicts, cm=None):
     if carried:
         rec["carried_in"] = carried
     rec["answer"] = out
+    # mvp38: what each sentence that goes out cites (the checked paths of the verdict sent), for code's sources
+    rec["cited"] = [{"where": o.where, "index": o.index, "sent": o.sent, "paths": [str(p) for p in (o.cells or {})]}
+                    for o in (sent_v.outcomes if sent_v is not None else []) if o.kept and o.sent]
     rec["lead_source"] = source
     rec["code_lead"] = code
     written = len(_sentences_of(v1)) if (v1 is not None and not v1.form_error) else \

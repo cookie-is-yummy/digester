@@ -155,6 +155,7 @@ class Turn:
     learned: Optional[Callable] = None    # (turn, topic, query) -> {"points": [...], "cost_usd"}
     last_window: Any = None
     carried_unlock: Optional[str] = None  # mvp25 toolgaps 5: the topic the last answer resolved a name to (code's)
+    on_step: Optional[Callable] = None    # mvp38: (tool name) -> None, called before each tool runs (code's step line)
     results: dict = field(default_factory=dict)
     windows: dict = field(default_factory=dict)
     counts: dict = field(default_factory=dict)
@@ -2155,6 +2156,11 @@ def call(turn, name, args, sent=False):
     code's reason, never an exception. `sent` (the model's own calls, loop.run_turn): the arguments are first held to
     the schema sent to the model (sent_problems); code's own calls (hand plans, tests) keep the models' defaults."""
     t = REGISTRY.get(name)
+    if t is not None and t.run is not None and getattr(turn, "on_step", None) is not None:
+        try:
+            turn.on_step(name)
+        except Exception:  # noqa: BLE001 - a step line is a convenience; it never fails a call
+            pass
     if t is None:
         return R.error(f"no tool named {name!r}",
                        next=f"use one of {', '.join(n for n in sorted(REGISTRY) if REGISTRY[n].run)}")

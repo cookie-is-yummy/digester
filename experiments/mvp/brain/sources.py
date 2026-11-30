@@ -1,0 +1,100 @@
+"""Code's citations for a chat core answer (DESIGN 36.2): what each sentence that goes out rests on, read from the
+paths the check verified (loop._finish's `cited`), never from the model's say-so.
+
+Two kinds of source:
+  item    one of their own items a sentence names (a row of an items, search or first_last result): its title, channel,
+          platform, link, and what they did on which day
+  count   a counted result a sentence takes a number or a name from: which tool, over what ("of what you opened"), and
+          the window in code's words
+
+-> {"sources": [...], "sentences": [{"where", "index", "refs": [n, ...]}], "chips": [{"platform", "items"}],
+    "counts": {"items", "results"}}. Every title and name is already neutral (the tools wrote the rows)."""
+from __future__ import annotations
+
+import re
+
+from . import answer as A
+from . import results as R
+from . import verify as V
+
+ITEM = re.compile(r"^(r\d+)\.(items\[\d+\])(?:\.\w+)?$")
+RID = re.compile(r"^(r\d+|ctx\d)\.")
+SOURCES_MAX = 12
+TOOL_WORDS = {"breakdown": "a count of your history", "changes": "what changed in your history",
+              "compare": "two periods of your history compared", "timeline": "your history over time",
+              "first_last": "the first and last of your history", "items": "a list from your history",
+              "search": "a search of your items", "find": "names in your history", "learned": "your saved items",
+              "ctx1": "your last four weeks", "ctx2": "your last year"}
+
+
+def _item(ledger, ref, links):
+    row = A._row(ledger, ref) or {}
+    title = R.title_shown(row.get("title"))
+    if not isinstance(title, str) or not title.strip():
+        return None
+    iid = row.get("item_id")
+    return {"kind": "item", "ref": ref, "item_id": iid, "title": title.strip(),
+            "channel": row.get("channel") if isinstance(row.get("channel"), str) else None,
+            "platform": row.get("platform") if isinstance(row.get("platform"), str) else None,
+            "url": links(iid) if (links and iid) else None,
+            "event": row.get("how") if isinstance(row.get("how"), str) else None, "when": row.get("when")}
+
+
+def _count(ledger, rid):
+    r = ledger.get(rid)
+    if r is None:
+        return None
+    meta = r.meta or {}
+    return {"kind": "count", "ref": rid, "tool": r.tool or rid, "what": TOOL_WORDS.get(r.tool or rid, "your history"),
+            "base": meta.get("base"), "window": meta.get("window_said"), "filters": meta.get("filters_said")}
+
+
+def build(ledger, cited, links=None, cards=()):
+    """`cited`: the record's list (loop._finish); `cards`: the answer's item cards (the model's picks), which are
+    sources too, after the cited ones."""
+    if not isinstance(ledger, V.Ledger):
+        ledger = V.Ledger(ledger)
+    sources, by_ref, sentences = [], {}, []
+
+    def add(ref, make):
+        if ref in by_ref:
+            return by_ref[ref]
+        if len(sources) >= SOURCES_MAX:
+            return None
+        s = make()
+        if s is None:
+            return None
+        s["n"] = len(sources) + 1
+        sources.append(s)
+        by_ref[ref] = s["n"]
+        return s["n"]
+
+    for c in cited or []:
+        refs = []
+        for path in c.get("paths") or []:
+            m = ITEM.match(path)
+            if m:
+                ref = f"{m.group(1)}.{m.group(2)}"
+                n = add(ref, lambda ref=ref: _item(ledger, ref, links))
+            else:
+                m = RID.match(path)
+                n = add(m.group(1), lambda rid=m.group(1): _count(ledger, rid)) if m else None
+            if n and n not in refs:
+                refs.append(n)
+        sentences.append({"where": c.get("where"), "index": c.get("index"), "refs": refs})
+    for card in cards or []:
+        ref = card.get("ref")
+        if isinstance(ref, str) and ITEM.match(ref):
+            add(ref, lambda ref=ref: _item(ledger, ref, links))
+    plats = {}
+    for s in sources:
+        if s["kind"] == "item":
+            plats[s.get("platform") or "other"] = plats.get(s.get("platform") or "other", 0) + 1
+    chips = [{"platform": p, "items": n} for p, n in sorted(plats.items(), key=lambda kv: (-kv[1], kv[0]))]
+    return {"sources": sources, "sentences": sentences, "chips": chips,
+            "counts": {"items": sum(1 for s in sources if s["kind"] == "item"),
+                       "results": sum(1 for s in sources if s["kind"] == "count")}}
+
+
+def item_refs(src):
+    return [s["ref"] for s in (src or {}).get("sources") or [] if s["kind"] == "item"]

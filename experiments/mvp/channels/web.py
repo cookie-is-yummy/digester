@@ -21,6 +21,7 @@ import queue
 import re
 import secrets
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from zoneinfo import ZoneInfo
@@ -98,6 +99,7 @@ class WebChannel(Channel):
         self.lock = threading.Lock()
         self.threads = {}                 # handle -> [{"id","ref","dir","text","at","reaction"}]
         self.busy = {}                    # handle -> messages received but not yet handled
+        self.steps = {}                   # handle -> the step lines of the turn in hand (mvp38)
         self.offset = timedelta(0)        # how far the test clock is ahead of the real one
         self.ready = False                # set by the bot once the search engines are loaded
         self.problem = None               # a start-up problem to show on the page
@@ -140,6 +142,7 @@ class WebChannel(Channel):
     def done(self, msg):
         with self.lock:
             self.busy[msg.handle] = max(0, self.busy.get(msg.handle, 0) - 1)
+            self.steps.pop(msg.handle, None)
 
     def wants_tick(self):
         t, self._tick = self._tick, False
@@ -153,6 +156,23 @@ class WebChannel(Channel):
                 {"id": n, "ref": ref, "dir": "out", "text": text, "at": self.clock().isoformat(), "reaction": None,
                  "link": link})
         return ref
+
+    def send_meta(self, handle, meta):
+        """mvp38: the footer of a chat core answer (code's sources, platform chips, steps and seconds), drawn by the
+        page under the answer. Data built by code from checked rows; the page escapes every string."""
+        n = next(self._ids)
+        with self.lock:
+            self.steps.pop(handle, None)
+            self.threads.setdefault(handle, []).append(
+                {"id": n, "ref": f"web-{self.stamp}-{n}", "dir": "out", "text": "", "at": self.clock().isoformat(),
+                 "reaction": None, "link": None, "meta": meta})
+
+    def step(self, handle, words):
+        """mvp38: a step line of the turn in hand (code's words), shown beside "typing" until the answer is out."""
+        with self.lock:
+            rows = self.steps.setdefault(handle, [])
+            if not rows or rows[-1]["text"] != words:
+                rows.append({"text": str(words)[:60], "at": time.monotonic()})
 
     def send_link(self, handle, part):
         """A link part becomes a card on the page. Only the URL, our own title and a YouTube video ID are kept: the page
@@ -278,6 +298,8 @@ class WebChannel(Channel):
         with self.lock:
             msgs = [dict(m, time=_local(datetime.fromisoformat(m["at"]), tz)) for m in self.threads.get(me["handle"], [])]
             busy = self.busy.get(me["handle"], 0) > 0
+            steps = [{"text": x["text"], "seconds": int(time.monotonic() - x["at"])}
+                     for x in self.steps.get(me["handle"], [])] if busy else []
         todos = self.todos_panel(me["handle"], tz)
         outbox = [{"id": o["id"], "kind": o["kind"], "subject": o["subject"], "via": o["via"],
                    "time": _local(datetime.fromisoformat(o["at"]), tz)} for o in bot.store.outbox(me["handle"])]
@@ -289,7 +311,7 @@ class WebChannel(Channel):
         profile = self.profile_panel(me["handle"])
         return {"people": [{"handle": p["handle"], "name": p["name"] or p["handle"]} for p in people],
                 "me": me["handle"], "agreed": bool(me["consent_version"]), "ready": self.ready, "busy": busy,
-                "problem": self.problem,
+                "steps": steps, "problem": self.problem,
                 "now": _local(now, tz), "timezone": tz, "ahead_minutes": int(self.offset.total_seconds() // 60),
                 "messages": msgs, "rules": rules, "todos": todos, "outbox": outbox, "imports": imports,
                 "importing": importing, "profile": profile,

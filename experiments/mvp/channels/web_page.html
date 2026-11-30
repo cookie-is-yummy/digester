@@ -120,6 +120,10 @@
     .wrap { grid-template-columns: minmax(0, 1fr); height: auto; }
     .chat { height: 78vh; }
   }
+.srcs { font-size: 13px; max-width: 520px; }
+.srcs summary { cursor: pointer; list-style: none; }
+.srcs ol { margin: 6px 0 0 18px; padding: 0; }
+.chip { display: inline-block; border: 1px solid #c8c8c8; border-radius: 10px; padding: 1px 8px; margin-right: 5px; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -242,7 +246,8 @@ function draw(s) {
   $("status").textContent = s.problem ? s.problem : s.ready ? "test thread · same bot as iMessage" : "loading the library (about a minute)…";
   $("now").textContent = s.now;
   $("ahead").innerHTML = s.ahead_minutes ? `<span class="ahead">${fmtAhead(s.ahead_minutes)} ahead of real time</span> · ${esc(s.timezone)}` : `real time · ${esc(s.timezone)}`;
-  $("typing").textContent = s.busy ? (s.ready ? "typing…" : "waiting for the library to load…") : "";
+  const st = (s.steps || []).slice(-1)[0];
+  $("typing").textContent = s.busy ? (s.ready ? (st ? `${st.text} · ${st.seconds}s` : "typing…") : "waiting for the library to load…") : "";
   const pr = s.profile || {};
   $("profile").innerHTML = (pr.interests || []).map(i =>
     `<div class="rule"><b>${esc(i.topic)}</b><div class="small">${i.level ? esc(i.level) + " · " : ""}${i.confirmed ? "confirmed" : "a guess"}${i.counts ? " · " + esc(i.counts) : ""}</div></div>`).join("")
@@ -272,6 +277,7 @@ function draw(s) {
     lastSig = sig;
     const t = $("thread");
     t.innerHTML = s.messages.map(m => {
+      if (m.meta) return metaRow(m.meta);
       const taps = m.dir === "out"
         ? `<button class="tap ${m.reaction === "up" ? "on" : ""}" data-ref="${m.ref}" data-kind="up">👍</button><button class="tap ${m.reaction === "down" ? "on" : ""}" data-ref="${m.ref}" data-kind="down">👎</button>` : "";
       const body = m.link ? card(m) : `<div class="bubble">${linkify(m.text)}</div>`;
@@ -288,6 +294,20 @@ function draw(s) {
 // (privacy-enhanced, at least 480 by 270) on click. Instagram: a plain card; on click, Instagram's own embed is loaded
 // by this browser, and the plain card stays if it does not render (private posts never do). The bot's server fetches
 // no Instagram or YouTube media: everything below is loaded by the viewer's browser from those sites.
+// The footer of a chat core answer: platform chips, how many sources, how long it took, and the sources themselves
+// (each an item of theirs with its link, or a count of their history with what it counted). All of it is code's data.
+function metaRow(x) {
+  const chips = (x.chips || []).map(c => `<span class="chip">${esc(c.platform)}${c.items > 1 ? " +" + (c.items - 1) : ""}</span>`).join("");
+  const src = x.sources || [];
+  const list = src.map(s => {
+    if (s.kind !== "item") return `<li>${esc(s.what || "your history")}<span class="small"> · ${esc([s.base, s.window, s.filters].filter(Boolean).join(" · "))}</span></li>`;
+    const ok = s.url && /^https?:\/\//i.test(s.url);
+    const t = ok ? `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>` : esc(s.title);
+    return `<li>${t}<span class="small"> · ${esc([s.channel, s.platform, s.event && s.when ? s.event + " " + s.when : ""].filter(Boolean).join(" · "))}</span></li>`;
+  }).join("");
+  const took = x.seconds != null ? ` · finished ${Math.round(x.seconds)}s` : "";
+  return `<div class="row out"><details class="srcs"><summary>${chips}<span class="small">${src.length} source${src.length === 1 ? "" : "s"}${took}</span></summary><ol>${list}</ol></details></div>`;
+}
 const playing = new Set();
 const ytPlayer = (vid, auto) => `<iframe width="480" height="270" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?playsinline=1${auto ? "&autoplay=1" : ""}" title="YouTube video player" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
 function card(m) {
