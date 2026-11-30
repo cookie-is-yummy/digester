@@ -1,3 +1,4 @@
+/* sd-scale: --sd-chrome-scale */
 /*
  * Chat top bar, as in chat1.svg: 50.25px tall over a 0.65px hairline across
  * the whole width. The tabs start at the conversation's left edge, 23.08px
@@ -10,7 +11,7 @@
   align-self: stretch;
   height: 50.25px;
   /* With a right panel out, the tabs stay over the conversation beside it. */
-  padding: 0 calc(27.03px + var(--sd-aside-inset, 0px)) 0 27.03px;
+  padding: 0 calc(var(--sd-home-gutter) + var(--sd-aside-inset, 0px)) 0 var(--sd-home-gutter);
   transition: padding-right var(--sd-aside-move, 0.45s ease);
 }
 /* The panel's button mirrors the sidebar toggle: as far in from the right edge, at the same height. */

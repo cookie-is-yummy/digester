@@ -14,3 +14,12 @@ export function scaled(px: number): number {
   if (typeof document === 'undefined') return px;
   return (px * parseFloat(getComputedStyle(document.documentElement).fontSize)) / 16;
 }
+
+/**
+ * A design px length in the prompt box or the chat's top bar, which are
+ * scaled again by `--sd-chrome-scale`. For inline styles only: SVG size
+ * attributes can't read a CSS variable.
+ */
+export function chromeRem(px: number): string {
+  return `calc(${rem(px)} * var(--sd-chrome-scale))`;
+}

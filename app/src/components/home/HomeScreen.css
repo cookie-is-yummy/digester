@@ -9,6 +9,7 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  --sd-home-gutter: 27.03px; /* window edge to the prompt box and column when the window is narrow */
   --sd-aside-width: 334.4px; /* the right panel, as in chat2.svg */
   --sd-aside-move: 0.45s cubic-bezier(0.32, 0.72, 0, 1);
 }
@@ -41,7 +42,6 @@
  * bottom, its top 169.96px above the window's bottom edge, as in chat1.svg.
  */
 .sd-home {
-  --sd-home-gutter: 27.03px; /* window edge to the prompt box when the window is narrow */
   position: relative; /* fading pieces are laid over it while they leave */
   display: flex;
   flex: 1;
@@ -85,7 +85,7 @@
 .sd-home--chat .sd-home__composer {
   width: calc(100% - 2 * var(--sd-home-gutter));
   max-width: var(--sd-prompt-width);
-  padding-bottom: 30.35px;
+  padding-bottom: calc(30.35px * var(--sd-chrome-scale));
 }
 .sd-home__top {
   flex: none;

@@ -32,7 +32,7 @@
 
 /* Narrow windows: the sidebar keeps its width; the notes area gets less room. */
 @media (max-width: 640px) {
-  .pg__main .sd-home {
+  .pg__main .sd-home-frame {
     --sd-home-gutter: 13.51px;
   }
   .pg__main .sd-thread__scroller {

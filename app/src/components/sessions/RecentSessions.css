@@ -15,7 +15,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 0 12.08px 0 18.33px;
+  /* In line with the prompt's text and "Auto", so at the prompt box's scale. */
+  padding: 0 calc(12.08px * var(--sd-chrome-scale)) 0 calc(18.33px * var(--sd-chrome-scale));
   line-height: 18.58px;
 }
 .sd-recent-sessions__title {

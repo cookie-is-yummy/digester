@@ -12,6 +12,10 @@
    * screen comfortably.
    */
   --sd-ui-scale: 1.2;
+  /* The prompt box (with the options under it) and the chat's top bar, on top
+     of that: CSS files marked `sd-scale: --sd-chrome-scale` are multiplied by
+     it. 0.85 puts them about at the design's size. */
+  --sd-chrome-scale: 0.85;
 
   --sd-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --sd-font-display: 'Figtree Variable', 'Inter Variable', system-ui, sans-serif; /* headings */
@@ -71,10 +75,10 @@
   --sd-flag-size: 11.73px;       /* a chat's flag icons (rule, board) at the right of its row */
   --sd-flag-gap: 2.93px;
 
-  /* Fixed bars, as drawn. The top bar's icons are centred 25.3px from the
-     top; the list starts below it where the design's first row does. */
+  /* Fixed bars, as drawn. The top bar's icons are centred on the chat's top
+     bar; the list starts below it where the design's first row does. */
   --sd-top-bar-height: 40.33px;        /* 80.5 design units: where the scrollbar starts */
-  --sd-top-bar-icon-y: 25.3px;
+  --sd-top-bar-icon-y: calc(50.25px * var(--sd-chrome-scale) / 2); /* centred on the chat's top bar (was 25.3px, as drawn) */
   --sd-top-bar-button: 23.47px;
   /* The sidebar toggle's centre, from the window's left edge. The browser
      toggle sits the same distance from the right edge. */

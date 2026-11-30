@@ -1,4 +1,4 @@
-import { rem } from '../../styles/scale';
+import { chromeRem, rem } from '../../styles/scale';
 
 /*
  * Small glyphs for menus and the options under the prompt box. The down
@@ -9,7 +9,7 @@ import { rem } from '../../styles/scale';
 /** Down chevron after "Project", from ask.svg. Butt ends and a mitred point, as drawn. */
 export function ChevronDownGlyph() {
   return (
-    <svg width={rem(8.18)} height={rem(4.09)} viewBox="112 184 288 144" fill="none" stroke="currentColor" strokeWidth={48} strokeMiterlimit={4} aria-hidden="true" style={{ overflow: 'visible' }}>
+    <svg viewBox="112 184 288 144" fill="none" stroke="currentColor" strokeWidth={48} strokeMiterlimit={4} aria-hidden="true" style={{ overflow: 'visible', width: chromeRem(8.18), height: chromeRem(4.09) }}>
       <path d="M112,184L256,328L400,184" />
     </svg>
   );

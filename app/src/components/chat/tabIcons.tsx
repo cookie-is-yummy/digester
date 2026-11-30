@@ -1,4 +1,4 @@
-import { rem } from '../../styles/scale';
+import { chromeRem } from '../../styles/scale';
 
 /*
  * Icons for the chat's top bar, from chat1.svg: drawn on a 512 grid with a
@@ -16,7 +16,7 @@ const STROKE = {
 /** Answer: books on a shelf (library-outline), 15.75px. */
 export function AnswerIcon() {
   return (
-    <svg width={rem(15.75)} height={rem(15.75)} viewBox="0 0 512 512" aria-hidden="true" {...STROKE}>
+    <svg style={{ width: chromeRem(15.75), height: chromeRem(15.75) }} viewBox="0 0 512 512" aria-hidden="true" {...STROKE}>
       <path d="M96,112L96,448C96,456.831 88.831,464 80,464L48,464C39.169,464 32,456.831 32,448L32,112C32,103.169 39.169,96 48,96L80,96C88.831,96 96,103.169 96,112Z" />
       <path d="M112,224L240,224" />
       <path d="M112,400L240,400" />
@@ -30,7 +30,7 @@ export function AnswerIcon() {
 /** Sources: a globe (globe-outline), 14.87px. */
 export function SourcesIcon() {
   return (
-    <svg width={rem(14.87)} height={rem(14.87)} viewBox="0 0 512 512" aria-hidden="true" {...STROKE}>
+    <svg style={{ width: chromeRem(14.87), height: chromeRem(14.87) }} viewBox="0 0 512 512" aria-hidden="true" {...STROKE}>
       <path d="M256 48C141.13 48 48 141.13 48 256s93.13 208 208 208 208-93.13 208-208S370.87 48 256 48z" />
       <path d="M256 48c-58.07 0-112.67 93.13-112.67 208S197.93 464 256 464s112.67-93.13 112.67-208S314.07 48 256 48z" />
       <path d="M117.33 117.33c38.24 27.15 86.38 43.34 138.67 43.34s100.43-16.19 138.67-43.34M394.67 394.67c-38.24-27.15-86.38-43.34-138.67-43.34s-100.43 16.19-138.67 43.34" />

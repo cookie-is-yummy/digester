@@ -1,3 +1,4 @@
+/* sd-scale: --sd-chrome-scale */
 /*
  * Prompt box, as drawn in ask.svg (1 design unit = 1.0557px): 538.42 x 102.4px,
  * 17.57px corners, a 0.8pt (1px) #e8e1de border and an outer shadow of
@@ -8,18 +9,18 @@
   flex-direction: column;
   width: 100%;
   max-width: var(--sd-prompt-width);
-  min-height: var(--sd-prompt-min-height);
+  min-height: calc(var(--sd-prompt-min-height) * var(--sd-chrome-scale));
   border: var(--sd-prompt-border-width) solid var(--sd-prompt-border);
-  border-radius: var(--sd-prompt-radius);
+  border-radius: calc(var(--sd-prompt-radius) * var(--sd-chrome-scale));
   background: var(--sd-surface);
-  box-shadow: 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha));
+  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(174 102 73 / var(--sd-prompt-shadow-alpha));
   cursor: text;
   transition: border-color var(--sd-fade), box-shadow var(--sd-fade);
 }
 /* While typing: border a little darker, shadow a little stronger. */
 .sd-prompt:focus-within {
   border-color: var(--sd-prompt-border-focus);
-  box-shadow: 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha-focus));
+  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(174 102 73 / var(--sd-prompt-shadow-alpha-focus));
 }
 
 /* Text starts 18.33px in, its first baseline 28.55px down, as drawn
@@ -38,7 +39,7 @@
   background: none;
   color: var(--sd-ink);
   font: inherit;
-  font-size: var(--sd-prompt-text-size);
+  font-size: calc(var(--sd-prompt-text-size) * var(--sd-chrome-scale));
   line-height: 18.58px;
   overflow-y: hidden;
 }
