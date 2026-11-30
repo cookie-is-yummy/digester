@@ -71,6 +71,9 @@ answer code cannot see is a history answer, stays today's bot. With the switch o
 - The chat view: with the web channel running, open `/chat` beside the test page at `/` (same thread, same bot). It
   draws a chat core answer as serif paragraphs with source chips and cards under each, a Sources tab, a side panel
   that opens a source on click, and the steps while a turn runs (DESIGN 36.10).
+- The smarter version (A-023, Proposed; DESIGN 37; not measured): add `MVP_BRAIN_MODEL=claude-sonnet-5-5`,
+  `MVP_BRAIN_CONTEXT=1` and `MVP_BRAIN_WEB=1` to the second slice's switches. Outside search also needs
+  `YOUTUBE_API_KEY` and the person's own "allow web search". "Personal context" on the chat view opens the document.
 - Consent: a person the switch names is shown a consent text that names Anthropic, and agreeing stores the
   `+anthropic` version; "what leaves this computer" says their messages and the history rows read (titles, channel
   names, dates, counts) go to Anthropic, once their stored consent holds `+anthropic`. The chat core answers only such

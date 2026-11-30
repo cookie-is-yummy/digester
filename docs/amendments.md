@@ -56,6 +56,49 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-023 · A larger model as a version, a personal context document the assistant also writes, and an outside search tool for the model
+- **Date:** 2026-11-30
+- **Requested by:** the founder, on 30 Nov 2026, after reading answers of the chat core's second slice. Written by the coding agent.
+- **Status:** Proposed. Accepted by the requesting founder (it is their request); the other founder's decision is pending. It needs **both founders** (stored personal data, a new recipient of data, the model). Prototyped on `experiments/search-loop`, behind switches that are off by default. Not measured with a live model.
+- **Conflicts with:**
+  - A-021 › What is requested: "**Claude Haiku 5.5** reads every message … Sonnet 5.5 is tried later only if Haiku is not good enough." Here Sonnet 5.5 is a selectable version now (`MVP_BRAIN_MODEL=claude-sonnet-5-5`). Haiku stays the default.
+  - A-021 › Memory and the personal context document, rule 1: "A note is saved only with a verbatim quote from the person's own message of that turn." And rule 2: "No free model prose is stored." Here the assistant may store short lines of its own, and the person may type free text into the document.
+  - A-009 and `experiments/mvp/outside.py`: "No model call reads, ranks, describes or rewords them." And: a search word is sent "only when it also appears in the person's own message". Here the model writes the query and reads the rows.
+  - `docs/00-vision.md` › Out of scope for now: "**Recommendations from outside the user's own data, habits, screen-time measurement.**" As in A-009 and A-022 part 1.
+  - `docs/07-privacy-and-safety.md` › Personal data: a new recipient. The outside query goes to Google (YouTube Data API), and to Meta if Instagram search is ever connected.
+  - `AGENTS.md` rule 2 ("Anything the user created … is never regenerated"). Holds: the assistant never edits the person's own text. Named because the document now has two authors.
+
+**What is requested**
+1. A version of the chat that runs on Sonnet 5.5 with the processor's tools and the search by meaning.
+2. A tool that looks outside the library for new ideas: YouTube through its API, and Instagram if an official route exists.
+3. A "personal context" document. The person edits it. The assistant reads it, adds to it from prompts and from the digest of their exports, and cites it in every personal answer.
+
+**Why the requester wants it**
+"We are still limited by the user's data and our knowledge of their data. The answers still do not feel smart enough."
+
+**Why it is better than the current approach**
+No measurement yet. The expected gains: a larger model plans more rounds and joins results better; outside rows answer "what should I try next" when the library has nothing new; a document the person can edit fixes wrong guesses at the source.
+
+**Costs and risks**
+
+| Risk | What the prototype does about it |
+| --- | --- |
+| Cost: Sonnet 5.5 lists at 20 times Haiku 5.5 (`lib/ai_prices.json`). | Haiku stays the default. The Claude cap stops spending. A per-turn estimate comes from the first live run. |
+| Speed: the 8 s median and 11 s p90 bars were set for Haiku. | The larger model gets 5 rounds and a 40 s limit. Both are first guesses. The bars need a new decision. |
+| A model line stored today is "backed" tomorrow. | A model line holds no digit, no quotation mark, no link and no handle. It is labelled as the assistant's note and can never pass as the person's words. |
+| A caption or title steers what is stored. | The same private-topic and never-mention checks run on model lines. The line is one plain sentence, cut to 200 characters. |
+| The query leaks the library. | Code strips links, handles, emails and digits. It refuses private topics, never-mention words, and a channel name from this turn's results. Topic words learned from the library **can** leave: without that the tool cannot fit their taste. |
+| The model says they saved an outside row. | Outside rows are their own result kind, drawn as "New · from the web", and never counted as items. The prompt forbids the claim; **no code check enforces it yet.** |
+| Consent. | Outside search needs its own switch and the person's own "allow web search". The reply names what leaves and where it goes. The stored consent text is not yet changed. |
+| Instagram has no keyword search in its official API. | Only Hashtag Search exists (30 hashtags a week, Meta App Review needed). An adapter is written and stays off without a token. Nothing is scraped. |
+| The person's free text may hold private topics. | It is their own text, shown to the model as written, minus never-mention lines. This is a choice to confirm. |
+
+**Agent's assessment**
+Agree with changes. Keep Haiku as the default until a live run on the same lines shows Sonnet is better enough for 20 times the price. Keep the assistant's lines short, figure-free and removable. Do not turn outside search on for testers until the consent text names Google. Add a code check that an outside row is never said to be theirs before this leaves the founder's machine.
+
+**Affected**
+Docs: `experiments/mvp/DESIGN.md` 37, `experiments/mvp/README.md`; on acceptance `docs/03-data-contract.md`, `docs/05-processor.md`, `docs/07-privacy-and-safety.md`, `docs/10-decisions.md` · Code: `experiments/mvp/brain/{notes,tools,sources,switches,outsideweb}.py`, `brainwire.py`, `channels/web.py`, `channels/chat_page.html`, `prompts/brain_v6.md` · Contract change: yes (the document's two new parts; a new result kind) · Needs both founders: yes
+
 
 ### A-022 · The assistant acts toward a person's goals: new recommendations, goal plans as cards, proactive check-ins, more connectors, linked exports, a cheaper model
 - **Date:** 2026-11-25

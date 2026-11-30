@@ -183,6 +183,29 @@ class WebChannel(Channel):
         out["sources"] = rows
         return out
 
+    def context_doc(self, handle):
+        """mvp40: the personal context document of one person of people.json, each part by who wrote it."""
+        from ..brain import notes as NT
+        from ..brain import switches as SW
+        person = self.bot.store.person(handle) if self.bot is not None and handle else None
+        if not person:
+            return None
+        return dict(NT.page_data(self.bot, dict(person)), on=SW.on("context"))
+
+    def context_post(self, body):
+        """mvp40: the person's own edit from the page: their text replaced, or one kept line removed by its number.
+        The page's token guards it, as it guards every write."""
+        from ..brain import notes as NT
+        handle = (body or {}).get("handle")
+        person = self.bot.store.person(handle) if self.bot is not None and handle else None
+        if not person:
+            return False
+        if isinstance(body.get("mine"), str):
+            NT.set_mine(self.bot.store, handle, body["mine"])
+        if isinstance(body.get("remove"), int) and not isinstance(body.get("remove"), bool):
+            NT.forget(self.bot.store, handle, body["remove"])
+        return True
+
     def send_meta(self, handle, meta):
         """mvp38: the footer of a chat core answer (code's sources, platform chips, steps and seconds), drawn by the
         page under the answer. Data built by code from checked rows; the page escapes every string."""
@@ -490,6 +513,12 @@ class WebChannel(Channel):
                     if not self._ok():
                         return self._json(403, {"error": "token"})
                     return self._json(200, connections_state())
+                if path == "/api/context":   # mvp40: the personal context document, for the page's panel
+                    if not self._ok():
+                        return self._json(403, {"error": "token"})
+                    from urllib.parse import parse_qs
+                    got = ch.context_doc((parse_qs(query).get("as") or [None])[0])
+                    return self._json(200, got) if got else self._json(404, {"error": "not found"})
                 # ---------- end round 10, slice D ----------
                 if path == "/api/outbox":
                     if not self._ok():
@@ -543,6 +572,9 @@ class WebChannel(Channel):
                     ch.post_tapback(body.get("handle"), body.get("ref"), body.get("kind"))
                 elif self.path == "/api/control":
                     ch.post_control(body)
+                elif self.path == "/api/context":   # mvp40: their own text, or one line removed
+                    if not ch.context_post(body):
+                        return self._json(404, {"error": "not found"})
                 elif self.path == "/api/connections":   # round 10, slice D: seal or remove one value
                     code, out = connections_post(body)
                     body = None   # the value is not kept a moment longer than the seal needs

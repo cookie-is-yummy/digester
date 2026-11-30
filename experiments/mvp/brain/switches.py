@@ -7,11 +7,17 @@ on every part that is not set by its own name.
   notes     MVP_BRAIN_NOTES     the personal context document (notes.py)
   steps     MVP_BRAIN_STEPS     code's step lines, sent to a channel that can draw them
   prompt    MVP_BRAIN_PROMPT5   the prompt written for the parts above (prompts/brain_v5.md), not yet measured
+
+mvp40 (A-023, Proposed), each only by its own name (MVP_BRAIN_NEXT turns neither on):
+  context   MVP_BRAIN_CONTEXT   the document as a result the model cites (r0), their own text, the assistant's lines
+  web       MVP_BRAIN_WEB       the outside search tool (YouTube's API; Instagram's when a token is set); a person must
+                                also say "allow web search"
 """
 import os
 
 PARTS = ("search", "sources", "thread", "notes", "steps", "prompt")
 ENV = {"prompt": "MVP_BRAIN_PROMPT5"}
+ALONE = ("context", "web")
 
 
 def on(part, environ=None):
@@ -19,4 +25,6 @@ def on(part, environ=None):
     own = env.get(ENV.get(part, "MVP_BRAIN_" + part.upper()))
     if own is not None:
         return own == "1"
+    if part in ALONE:
+        return False
     return env.get("MVP_BRAIN_NEXT", "0") == "1"

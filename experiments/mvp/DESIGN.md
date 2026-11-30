@@ -10162,10 +10162,10 @@ surface in `experiments/`, not the product's front end (which stays deferred).
   each paragraph, then a small chip per platform ("youtube +1") and a "personal context" chip, then the named items
   as cards. A chip opens the source in the panel, or the Sources tab when it stands for several.
   When a paragraph is not a line of the text that was sent, the page draws the text as sent.
-- **Cards and the panel.** A card holds the title on the left and the media on the right. A YouTube card plays in
-  place on click (the privacy-enhanced player). The expand button, or an Instagram card, opens the source in a panel
-  on the right with its link on top. The video id and the permalink are read by the channel from the item's own link,
-  only for those two sites. The viewer's browser loads the media, on a click; the bot's server fetches none.
+- **Cards and the panel.** A card holds the title on the left and the media on the right. A YouTube card shows its
+  thumbnail and plays in place on click (the privacy-enhanced player). An Instagram card loads Instagram's own embed
+  when it nears the screen (mvp40, the founder's ask). The expand button opens the source in a panel on the right. The video id and the permalink are read by the channel from the item's own link,
+  only for those two sites. The viewer's browser loads the media; the bot's server fetches none.
 - **Tabs.** "Answer" is the thread. "Sources" lists every source of each answer under its question.
 - **Progress.** While a turn runs the page lists each step as a line with its seconds (polled every half second).
   After the answer, a "Finished Ns" line holds the steps.
@@ -10179,3 +10179,74 @@ surface in `experiments/`, not the product's front end (which stays deferred).
 
 Driven once in a browser at 1045 px (light) and 390 px (dark) with a scripted model and a made-up library: no page
 error, no sideways scroll.
+
+## 37. A larger model, the personal context document, outside search (mvp40, 30 Nov 2026)
+
+Built for `docs/amendments.md` A-023 (Proposed). Everything here is off by default and not measured with a live model.
+`MVP_BRAIN_NEXT=1` turns none of it on.
+
+### 37.1 Switches
+
+| Switch | What it turns on |
+| --- | --- |
+| `MVP_BRAIN_MODEL=claude-sonnet-5-5` | The larger model. Only the two known names are accepted; anything else is Haiku 5.5. |
+| `MVP_BRAIN_CONTEXT=1` | The document as result `r0`, the person's own text, the assistant's lines, `update_context`. |
+| `MVP_BRAIN_WEB=1` | `outside_search`, only for a person who said "allow web search". |
+
+With either of the last two, the prompt is `brain_v6` (v5 plus two sections) and `learned` is not sent to the model.
+The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are guesses, not measurements.
+
+### 37.2 The personal context document
+
+| Part | Written by | Changed by |
+| --- | --- | --- |
+| `yours` | The person, as free text on the page (4,000 characters). | Only the person. |
+| `told` | The person, in chat; kept word for word (36.5). | The person ("forget note 2", or the page). |
+| `setup` | The person, at setup. Read, not copied. | Setup. |
+| `assistant_notes` | The model, through `update_context`. | The model (add, remove) and the person (remove). |
+| `from_history` | Code, from the last four weeks and the last year of the export. Rebuilt on every read. | Nobody. |
+
+- **A result, not a screen note.** The document is registered as result `r0` before the model's first request. A
+  sentence cites a line (`[r0.yours[1].text]`) and the values check reads it like any result. The footer marks that
+  paragraph `personal`, and the sources list holds one source of kind `context`.
+- **The assistant's lines.** One plain sentence of 8 to 200 characters. No digit, no quotation mark, no link, no
+  handle. Never a private topic or a never-mention word. At most 2 changes a turn and 30 lines kept.
+  So a line cannot carry a figure into a later answer, and cannot read as the person's words.
+- **Shown, never claimed.** The model may not say it noted something. Code puts the change in the footer, and the
+  page draws "Added to your personal context: …" under the answer.
+- **The page.** "Personal context" under the composer, and every "personal context" chip, open the document in the
+  panel. The person edits their text and removes any kept line. `GET` and `POST /api/context` carry the page's token.
+- **Deletion.** Every part is in the one state key that "delete my data" already clears.
+
+### 37.3 Outside search
+
+- `outside_search(query, site, limit)` returns rows of kind "web". YouTube rows pass the same checks as section 11.
+  The day's caps and the 24-hour cache are section 11's tables. At most 2 searches a turn.
+- **The query.** Code strips links, handles, emails and digits, and allows 8 words. It refuses a private topic, a
+  never-mention word, and a channel name out of this turn's results. Topic words may leave; names never do.
+- **The rows.** Marked `outside`, with a note that they are not the person's items. Sources of kind `web` are drawn
+  as "New · from the web", never counted with items, and get no card in a text channel yet.
+- **Not enforced by code yet:** a sentence that says the person saved an outside row. Only the prompt forbids it.
+- **Consent.** "allow web search" stores a yes for that person; code's reply names YouTube (Google) and what leaves.
+  "stop web search" ends it. The stored consent text does not name Google yet.
+
+### 37.4 Instagram: what the official API offers (read 30 Nov 2026)
+
+| Route | What it gives | What it needs |
+| --- | --- | --- |
+| Hashtag Search | Top or recent public posts of one hashtag. | A Business or Creator account, Meta App Review for "Instagram Public Content Access", 30 hashtags per 7 days. |
+| Business Discovery | Posts of one named professional account. | The same kind of token. No search by topic. |
+| oEmbed | The embed of one known post. | Nothing since May 2026. No search. |
+| Content Library API | Keyword search of public posts. | Meta's research programme; not open to products. |
+
+There is no general keyword search. `brain/outsideweb.py` holds a Hashtag Search adapter (the query's words joined
+into one hashtag, permalinks only). It answers "not connected" until `INSTAGRAM_GRAPH_TOKEN` and `INSTAGRAM_USER_ID`
+are set. It is tested with a made-up transport only. Meta's listed uses for the feature are brand and campaign
+monitoring, so App Review may refuse this use.
+
+### 37.5 What was checked
+
+18 tests with a scripted model and a made-up YouTube (`tests/test_brain_r40_smart.py`). One browser drive with
+Instagram and YouTube hosts blocked: the embed frame is set, the document opens and saves, no page error.
+Not checked: any live model, cost per turn, speed, answer quality.
+

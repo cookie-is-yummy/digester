@@ -34,6 +34,15 @@ def _item(ledger, ref, links, via=None):
     if not isinstance(title, str) or not title.strip():
         return None
     iid = row.get("item_id")
+    if row.get("outside"):
+        # mvp40: a row of an outside search: a new find from the web, never an item of theirs
+        vid, link = row.get("video_id"), row.get("permalink")
+        url = (f"https://www.youtube.com/watch?v={vid}" if isinstance(vid, str) and re.fullmatch(r"[A-Za-z0-9_-]{6,20}", vid)
+               else link if isinstance(link, str) and link.startswith("https://www.instagram.com/") else None)
+        return {"kind": "web", "ref": ref, "item_id": None, "title": title.strip(),
+                "channel": row.get("channel") if isinstance(row.get("channel"), str) else None,
+                "platform": row.get("platform") if isinstance(row.get("platform"), str) else None,
+                "url": url, "event": None, "when": None, "via": None}
     return {"kind": "item", "ref": ref, "item_id": iid, "title": title.strip(),
             "channel": row.get("channel") if isinstance(row.get("channel"), str) else None,
             "platform": row.get("platform") if isinstance(row.get("platform"), str) else None,
@@ -52,6 +61,8 @@ def _count(ledger, rid):
     if r is None:
         return None
     meta = r.meta or {}
+    if r.tool == "personal_context":
+        return {"kind": "context", "ref": rid, "tool": r.tool, "what": "your personal context"}
     return {"kind": "count", "ref": rid, "tool": r.tool or rid, "what": TOOL_WORDS.get(r.tool or rid, "your history"),
             "base": meta.get("base"), "window": meta.get("window_said"), "filters": meta.get("filters_said")}
 
@@ -115,7 +126,10 @@ def build(ledger, cited, links=None, cards=()):
     chips = [{"platform": p, "items": n} for p, n in sorted(plats.items(), key=lambda kv: (-kv[1], kv[0]))]
     return {"sources": sources, "sentences": sentences, "chips": chips,
             "counts": {"items": sum(1 for s in sources if s["kind"] == "item"),
-                       "results": sum(1 for s in sources if s["kind"] == "count")}}
+                       "results": sum(1 for s in sources if s["kind"] == "count"),
+                       # mvp40: new finds from an outside search, only when there are any
+                       **({"web": sum(1 for s in sources if s["kind"] == "web")}
+                          if any(s["kind"] == "web" for s in sources) else {})}}
 
 
 def item_refs(src):

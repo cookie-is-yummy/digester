@@ -32,6 +32,7 @@ from . import config, llm
 from .brain import answer as A
 from .brain import loop as BL
 from .brain import notes as NT
+from .brain import outsideweb as OW
 from .brain import provider as P
 from .brain import searchback as SB
 from .brain import sources as S
@@ -45,16 +46,39 @@ PROMPT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts"
 PROMPT_NEXT = "brain_v5"            # mvp38: written for the second slice's parts; not measured (DESIGN 36.6)
 
 
+PROMPT_SMART = "brain_v6"           # mvp40: v5 plus the personal context document and the outside search; not measured
+
+
 def prompt_version():
+    if SW.on("context") or SW.on("web"):
+        return PROMPT_SMART
     return PROMPT_NEXT if SW.on("prompt") else PROMPT_VERSION
-MODEL = "claude-haiku-5-5"
+
+
+# mvp40 (A-023): the model is the measured one unless MVP_BRAIN_MODEL names the larger one. Nothing about the larger
+# model is measured: its limits below are a first guess, and the 8 s / 11 s bars were set for the small one.
+MODELS = ("claude-haiku-5-5", "claude-sonnet-5-5")
+
+
+def model_of(environ=None):
+    name = (os.environ if environ is None else environ).get("MVP_BRAIN_MODEL")
+    return name if name in MODELS else MODELS[0]
+
+
+def limits_of(model):
+    """(rounds, soft, deep, hard seconds): the measured ones for the small model; more of each for the larger one
+    (unmeasured)."""
+    return (3, 7.0, 11.0, 15.0) if model == MODELS[0] else (5, 15.0, 25.0, 40.0)
+
+
+MODEL = model_of()
 EFFORT = "low"
 THINKING = "adaptive"
 MAX_TOKENS = 4000
 STREAM = True
 STRICT = False                      # strict off on every tool (the run's MVP_BRAIN_STRICT=0)
 LOOSE = ("give_answer",)            # as the run's --loose give_answer (the settings it records)
-ROUNDS, SOFT_S, DEEP_S, HARD_S = 3, 7.0, 11.0, 15.0
+ROUNDS, SOFT_S, DEEP_S, HARD_S = limits_of(MODEL)
 NUMBER_WORDS = "refuse"
 # the values check with its default rules (the environment's MVP_BRAIN_VALUES_RULES is not read here)
 CHECK_RULES = V.VALUES_RULES | V.VALUES_RULES_R30 | V.VALUES_RULES_R31 | V.VALUES_RULES_R32
@@ -183,12 +207,17 @@ def system_text():
         return f.read()
 
 
-def tool_list():
-    """The measured list; with the notes part on, `remember` beside the read tools (sorted, give_answer last)."""
-    if not SW.on("notes"):
+def tool_list(web=False):
+    """The measured list; with the notes part on, `remember` beside the read tools (sorted, give_answer last).
+    mvp40: `update_context` with the context part, `outside_search` for a person who allowed it (`web`); and with
+    either, `learned` is left out (it has no backend here, and a call to it declines the turn)."""
+    kinds = (("note",) if SW.on("notes") else ()) + (("context",) if SW.on("context") else ()) + \
+        (("web",) if web else ())
+    if not kinds:
         return BL.tool_list()
     tools = BL.tool_list()
-    return sorted(tools[:-1] + TL.schemas(kinds=("note",)), key=lambda t: t["name"]) + tools[-1:]
+    read = [t for t in tools[:-1] if not (t["name"] == "learned" and (SW.on("context") or web))]
+    return sorted(read + TL.schemas(kinds=kinds), key=lambda t: t["name"]) + tools[-1:]
 
 
 def new_provider():
@@ -265,13 +294,17 @@ STEP_WORDS = {"thinking": "Thinking", "search": "Searching your items", "items":
               "breakdown": "Counting your history", "changes": "Looking at what changed",
               "compare": "Comparing two periods", "timeline": "Reading your history over time",
               "first_last": "Finding the first and last", "find": "Looking up a name", "learned": "Reading your saves",
-              "notes": "Reading your notes", "give_answer": "Writing the answer"}
+              "notes": "Reading your notes", "give_answer": "Writing the answer",
+              "outside_search": "Searching the web for new ideas"}
 # what the line says while the model reads a tool's result (the tools themselves take milliseconds, so a line that
 # only named the running tool would never be seen)
 STEP_DONE = {"search": "Searched your items", "items": "Listed from your history", "breakdown": "Counted your history",
              "changes": "Looked at what changed", "compare": "Compared two periods",
              "timeline": "Read your history over time", "first_last": "Found the first and last",
-             "find": "Looked up a name", "learned": "Read your saves"}
+             "find": "Looked up a name", "learned": "Read your saves", "outside_search": "Searched the web"}
+
+
+QUIET_TOOLS = ("remember", "update_context")
 
 
 def stepper(bot, h):
@@ -284,7 +317,7 @@ def stepper(bot, h):
     last = [None]
 
     def step(name):
-        if name == "remember":
+        if name in QUIET_TOOLS:
             return   # holding a line of theirs is no step of the answer
         words = STEP_WORDS.get(name, "Working")
         if name == "thinking" and last[0] in STEP_DONE:
@@ -439,12 +472,14 @@ def at_h0(bot, person, text, now):
     """H0 (mvp38, before the history read): the person's own commands on their context document ("my notes", "forget
     note 2", "never mention X"), answered by code with no model call. None when the part is off, the person is not
     eligible, or the message is not one of them."""
-    if not SW.on("notes"):
+    if not (SW.on("notes") or SW.on("web")):
         return None
     try:
         if not_eligible(bot, person, now) not in (None, "cap", "claude_cap", "no_key"):
             return None
-        reply = NT.command(bot, person, text, now)
+        reply = NT.command(bot, person, text, now) if SW.on("notes") else None
+        if reply is None and SW.on("web"):
+            reply = OW.command(bot, person, text, now)
     except Exception:  # noqa: BLE001 - any failure reads: today's bot
         return None
     if reply is None:
@@ -622,6 +657,19 @@ def try_turn(bot, person, text, now, site, intent=None):
         for line in (getattr(turn, "remembered", None) or []) if SW.on("notes") else []:
             # their own words of this message, checked by code (notes.problem): kept whoever answers the message
             NT.add(bot.store, h, line["category"], line["quote"], text, now)
+        changes = []
+        for e in (getattr(turn, "context_edits", None) or []) if SW.on("context") else []:
+            # the assistant's own lines, checked by code when the tool ran (notes.ai_problem), and again here
+            if e["action"] == "add":
+                line = NT.ai_add(bot.store, h, e["text"], e["basis"], now)
+                if line:
+                    changes.append({"action": "added", "text": line["text"]})
+            else:
+                gone = NT.ai_remove(bot.store, h, e["line"])
+                if gone:
+                    changes.append({"action": "removed", "text": gone.get("text")})
+        if rec is not None:
+            rec["context_changes"] = changes
         reason = decide(rec, turn, site, intent)
         if reason is None and (SW.on("notes") or SW.on("thread")) and not said_backed(bot, person, rec, text):
             reason = "unbacked_quote"
@@ -661,14 +709,24 @@ def run(bot, person, text, now, st):
     if SW.on("notes"):
         turn.own_words = NT.own_words(bot, person)   # a quote of a kept line passes the check as one of the message
         pc = NT.screen_block(bot, person)
-        if pc:
+        if pc and not SW.on("context"):
             screen = dict(screen, personal_context=pc)
+    if SW.on("context"):
+        # mvp40: the document is a result of the turn (r0), so a sentence that cites it is checked like any other
+        env = NT.context_result(bot, person)
+        turn.results[NT.CONTEXT_RID] = env
+        turn.own_words = NT.own_words(bot, person)
+        screen = dict(screen, personal_context=dict(env["sheet"], rid=NT.CONTEXT_RID, note=NT.CONTEXT_NOTE))
+    web = False
+    if SW.on("web"):
+        turn.outside = OW.engine(bot, person, now)
+        web = turn.outside is not None
     prov = StopAtSearch(provider(bot), step)
     before = getattr(llm._tl, "person", None)
     llm._tl.person = person["handle"]   # every request's ledger row names the person, so the day's cap sees it
     try:
         rec = BL.run_turn(prov, turn, text, screen, rounds=ROUNDS, soft_s=SOFT_S, deep_s=DEEP_S, hard_s=HARD_S,
-                          system=system_text(), tools=tool_list(), check=CHECK)
+                          system=system_text(), tools=tool_list(web), check=CHECK)
     finally:
         llm._tl.person = before
     return rec, turn, prov, screen, last
@@ -918,8 +976,9 @@ def answer_blocks(rec):
 
     def block(kind, text, r):
         # `personal`: the paragraph reports their own words (said_backed checked the quote), for a channel's mark
+        ctx = {x.get("n") for x in src.get("sources") or [] if x.get("kind") == "context"}
         return {"kind": kind, "text": text, "refs": r[0], "counted": r[1],
-                "personal": bool(SAID.search(str(text).replace("’", "'")))}
+                "personal": bool(SAID.search(str(text).replace("’", "'"))) or bool(ctx & set(r[0]))}
 
     blocks = []
     if ans.get("lead"):
@@ -973,7 +1032,9 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
     if rec.get("sources") is not None and hasattr(ch, "send_meta"):
         try:   # the sources as data, and how long the turn took, for a channel with a place to draw them
             ch.send_meta(h, dict(rec["sources"], seconds=rec.get("seconds"),
-                                 steps=[STEP_WORDS.get(n, "Working") for n in shapes(rec)["tools"] if n != "remember"],
+                                 steps=[STEP_WORDS.get(n, "Working") for n in shapes(rec)["tools"]
+                                        if n not in QUIET_TOOLS],
+                                 context_changes=rec.get("context_changes") or [],
                                  blocks=answer_blocks(rec),
                                  covers=(ch.count(h) - mark) if mark is not None else None))
         except Exception:  # noqa: BLE001 - the answer is out; its footer is a convenience
