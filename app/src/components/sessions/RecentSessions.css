@@ -1,0 +1,52 @@
+/*
+ * Measured from ask.svg against the prompt box above (1 unit = 1.25px):
+ * "Recent sessions" starts 21.7px in, its baseline 122.45px below the box;
+ * "View all" ends 14.3px in from the right; the cards start 20.62px below
+ * that baseline, 12.52px in from the left and 9.88px from the right (as
+ * drawn: the design has them slightly off centre), 17.16px apart.
+ * The row of options above ends 44.05px below the box, hence the margin.
+ */
+.sd-recent-sessions {
+  width: 100%;
+  max-width: var(--sd-prompt-width);
+  margin-top: 62.41px;
+}
+.sd-recent-sessions__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 14.3px 0 21.7px;
+  line-height: 22px;
+}
+.sd-recent-sessions__title {
+  margin: 0;
+  color: var(--sd-ink-muted);
+  font-size: var(--sd-prompt-text-size);
+  font-weight: 400;
+}
+.sd-recent-sessions__view-all {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--sd-ink-muted);
+  font: inherit;
+  font-size: var(--sd-prompt-text-size);
+  cursor: pointer;
+  transition: color var(--sd-fade);
+}
+.sd-recent-sessions__view-all:hover {
+  color: var(--sd-ink);
+}
+.sd-recent-sessions__view-all:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+.sd-recent-sessions__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 17.16px;
+  margin-top: 14.63px;
+  padding: 0 9.88px 0 12.52px;
+}

@@ -23,6 +23,12 @@ src/
 │  ├─ pickers.tsx               project (searchable, the sidebar's projects), model + effort, permission mode; all from data
 │  └─ glyphs.tsx                "+", microphone and voice-mode icons copied from ask.svg; send arrow
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
+├─ components/sessions/          "Recent sessions" on the ask screen
+│  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
+│  ├─ RecentSessions.tsx        heading, "View all", a card per session from data
+│  ├─ types.ts                  session data and flags ('board' = vision board, 'calendar')
+│  ├─ sessionFlags.tsx          each flag's illustration and screen-reader label
+│  └─ illustrations/            vision board (bitmap from ask.svg) and calendar (vectors from ask.svg)
 ├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items, flyout submenus
 ├─ components/tooltip/          small tooltip above a button, and the shared open/close timing
 ├─ components/icons/            animated icons, one per file

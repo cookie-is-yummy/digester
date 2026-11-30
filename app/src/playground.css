@@ -26,6 +26,7 @@
   flex-direction: column;
   align-items: center;
   padding-top: max(24px, calc(43vh - 154.27px));
+  padding-bottom: 48px;
 }
 .pg__log {
   margin: 28px 0 0;

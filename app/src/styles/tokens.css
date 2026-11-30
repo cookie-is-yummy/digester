@@ -98,6 +98,15 @@
   --sd-heading-top: 46.43px;    /* logo to heading line box */
   --sd-heading-bottom: 40.35px; /* heading line box to the prompt box */
 
+  /* Session cards (ask screen) */
+  --sd-card-height: 204.24px;
+  --sd-card-media-height: 153.94px;   /* 154.94px from the card's outer top, less the border */
+  --sd-card-radius: 19.2px;
+  --sd-card-border: #e8e1de;          /* the border runs to the next colour over its lower third */
+  --sd-card-border-low: #dbccbb;
+  --sd-card-rule: rgb(230 221 216);   /* hairline over the label */
+  --sd-card-date-size: 14.28px;
+
   /* Menus (project, model, permission mode) */
   --sd-menu-radius: 14px;
   --sd-menu-pad: 6px;

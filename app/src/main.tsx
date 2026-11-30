@@ -7,6 +7,8 @@ import './styles/tokens.css';
 import './playground.css';
 import { AskHero } from './components/ask/AskHero';
 import { PromptBox } from './components/ask/PromptBox';
+import { RecentSessions } from './components/sessions/RecentSessions';
+import type { SessionCardData } from './components/sessions/types';
 import { PromptOptions } from './components/ask/PromptOptions';
 import {
   ModelPicker, PermissionPicker, ProjectPicker,
@@ -98,6 +100,12 @@ const EFFORTS: EffortChoice[] = [
 const PERMISSION_MODES: PermissionModeChoice[] = [
   { id: 'manual', name: 'Manual', description: 'Asks before using new tools or opening new sites.' },
   { id: 'auto', name: 'Auto', description: 'Runs on its own and pauses to ask if anything looks unsafe.' },
+];
+
+// Recent sessions, as in the design. The flag picks each card's illustration.
+const SESSIONS: SessionCardData[] = [
+  { id: 's1', title: 'Monet Moodboard', updatedAt: new Date(2026, 10, 24), flags: ['board'] },
+  { id: 's2', title: 'Upcoming Opportunities', updatedAt: new Date(2026, 10, 22), flags: ['calendar'] },
 ];
 
 /** Component playground. Not the app shell; just somewhere to see the parts. */
@@ -246,6 +254,11 @@ function Playground() {
                 <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
               </>
             }
+          />
+          <RecentSessions
+            sessions={SESSIONS}
+            onOpen={(id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`)}
+            onViewAll={() => setLog('View all sessions')}
           />
           <p className="pg__log">{log}</p>
         </div>
