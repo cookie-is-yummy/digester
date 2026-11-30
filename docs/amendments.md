@@ -104,6 +104,7 @@ Not measured. Step 2 is what A-003 proposes for Instagram items, whose captions 
 | What is sent, and to whom? | The video's public text to Google (Gemini). The reading to OpenAI. No video id, no person, no watch date. |
 | How long is it kept? | As long as the API data it was read from: 30 days. Then the row and its vector are deleted. |
 | What does it cost? | About $0.27 per 1,000 videos by the price table, estimated before any call. Not measured. |
+| Which videos? | By default only those over a minute, not Shorts, with at least 10,000 views, the newest published first (the founder, 30 Nov). The rest get no reading. |
 | Who decides the rest? | Both founders: whether a reading may outlive the API data (the open derived-data check), and the contract fields. |
 
 Keeping a reading only 30 days means paying for the pass again each month. That is the cautious default, not a recommendation. If the derived-data check allows it, the founders can let readings stay.

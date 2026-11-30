@@ -10448,6 +10448,7 @@ library, and no model or embedding call was made while building it.
 | Part | What it does |
 | --- | --- |
 | Input | For each YouTube video with a fresh step 1 row: title, channel name, length, topic names, tags, the description's start. Links and handles are removed first. |
+| Filter | By default a video is read only when it is worth a paid reading: over a minute, not a Short, at least 10,000 views (`--min-seconds`, `--min-views`). The newest published go first; `--newest N` reads at most N. `--all` turns the filter off. A hidden view count or an unknown length is a skip. The dry run prints how many pass and how many each rule drops. Asked by the founder on 30 Nov; the thresholds are theirs. A channel's subscriber count is not read: step 1 does not store it. |
 | Reading | One `gemini-3.1-flash-lite` call returns JSON held to a schema: `summary`, `form` (14 kinds), `depth` (5 levels), `style`, `topics`, `basis`. Code clips and cleans it; a reply that is no reading is recorded as failed and never used. |
 | Vectors | Each reading (with its title) is embedded with `text-embedding-3-large` at 1,024 dimensions, the main item space. `meta.json` names the model. Only new or changed readings are embedded again. |
 | Life | A reading carries the `refresh_by` of the step 1 row it came from. Past that day it is not loaded, and the next run deletes it and its vector. |

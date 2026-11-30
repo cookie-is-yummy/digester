@@ -32,8 +32,12 @@ Rules it keeps:
   still text made from third-party text, and is neutralised before another model reads it.
 - Every call is logged to the ledger; a run stops at its cap. `plan` prints an estimate with no call made.
 
-    python3 -m mvp.videotext <library> --dry-run          the estimate, no call
+    python3 -m mvp.videotext <library> --dry-run          the estimate and the filter's counts, no call
     python3 -m mvp.videotext <library> --cap 1.00         run, stopping before $1.00
+
+By default only videos worth a paid reading are read (mvp46): over a minute, not a Short, at least 10,000 views;
+`--min-seconds`, `--min-views` and `--newest N` change that, `--all` reads every video. The counts never hold a
+title or an id.
 """
 import concurrent.futures as cf
 import hashlib
@@ -222,24 +226,68 @@ def _hash(text):
     return hashlib.sha256((PROMPT_VERSION + "\n" + text).encode()).hexdigest()[:16]
 
 
-def plan(lib, now=None, prices=None):
-    """What a run would do and about what it would cost, with no call made."""
+# mvp46 (the founder, 30 Nov: "filter out the videos such that we end up with the ones that are actually worth
+# analysing"): a reading is paid for only when the video passes these. All from step 1's row and the title.
+MIN_SECONDS = 61        # over a minute; also YouTube's own line for a Short
+MIN_VIEWS = 10000
+SHORT_MARK = re.compile(r"#\s*shorts?\b", re.I)
+SKIP_WHY = ("short", "few_views", "views_unknown", "length_unknown")
+
+
+def skip_why(title, row, min_seconds=MIN_SECONDS, min_views=MIN_VIEWS):
+    """Why a video is not worth a paid reading, or None. A hidden view count or an unknown length is a skip: the
+    video cannot be judged."""
+    secs, views = row.get("length_s"), row.get("views")
+    if SHORT_MARK.search(f"{title} {' '.join(row.get('tags') or [])}"):
+        return "short"
+    if not secs:
+        return "length_unknown"
+    if secs < min_seconds:
+        return "short"
+    if views is None:
+        return "views_unknown"
+    if views < min_views:
+        return "few_views"
+    return None
+
+
+def plan(lib, now=None, prices=None, pick=None):
+    """What a run would do and about what it would cost, with no call made. `pick`: None reads every video with a
+    step 1 row; {"min_seconds", "min_views", "newest"} reads only those worth it, the newest published first, at
+    most `newest` of them."""
     now = now or datetime.now(timezone.utc)
     info = VI.load(now)
     have = _read_rows(os.path.join(folder(), "text.jsonl"))
     now_s = VI._iso(now)
     vids = videos(lib)
     todo, chars = [], 0
+    skipped = {k: 0 for k in SKIP_WHY}
+    passed = done = 0
     for v, title, channel in vids:
         row = info.get(v)
         if row is None:
             continue
+        if pick is not None:
+            why = skip_why(title, row, pick.get("min_seconds", MIN_SECONDS), pick.get("min_views", MIN_VIEWS))
+            if why:
+                skipped[why] += 1
+                continue
+        passed += 1
         b = block(title, channel, row)
         old = have.get(v)
         if old and _fresh(old, now_s) and old.get("input_hash") == _hash(b):
+            done += 1
             continue
-        todo.append((v, title, b, row["refresh_by"]))
-        chars += len(SYSTEM) + len(b)
+        todo.append((v, title, b, row["refresh_by"], str(row.get("published") or "")))
+    left_out = 0
+    if pick is not None:
+        todo.sort(key=lambda j: j[4], reverse=True)   # the newest published first (stable: the items' order within)
+        n = pick.get("newest")
+        if n is not None and len(todo) > max(n - done, 0):
+            left_out = len(todo) - max(n - done, 0)
+            todo = todo[:max(n - done, 0)]
+    todo = [j[:4] for j in todo]
+    chars = sum(len(SYSTEM) + len(j[2]) for j in todo)
     if prices is None:
         from . import llm
         prices = llm.ai.prices()
@@ -247,11 +295,16 @@ def plan(lib, now=None, prices=None):
     tin = chars / 3.5
     est = tin / 1e6 * pm.get("input_per_m", 0) + len(todo) * EST_OUT_TOKENS / 1e6 * pm.get("output_per_m", 0)
     with_info = sum(1 for v, _t, _c in vids if v in info)
-    est_emb = with_info * 90 / 1e6 * pe.get("input_per_m", 0)
-    return {"version": VERSION, "model": MODEL, "videos": len(vids), "with_step1_info": with_info,
-            "without_step1_info": len(vids) - with_info, "already_read": with_info - len(todo),
-            "to_read": len(todo), "est_text_usd": round(est, 4), "est_embed_usd": round(est_emb, 4),
-            "est_total_usd": round(est + est_emb, 4), "todo": todo}
+    est_emb = (done + len(todo)) * 90 / 1e6 * pe.get("input_per_m", 0)
+    out = {"version": VERSION, "model": MODEL, "videos": len(vids), "with_step1_info": with_info,
+           "without_step1_info": len(vids) - with_info, "already_read": done,
+           "to_read": len(todo), "est_text_usd": round(est, 4), "est_embed_usd": round(est_emb, 4),
+           "est_total_usd": round(est + est_emb, 4), "todo": todo}
+    if pick is not None:
+        out["filter"] = {"min_seconds": pick.get("min_seconds", MIN_SECONDS),
+                         "min_views": pick.get("min_views", MIN_VIEWS), "newest": pick.get("newest"),
+                         "passed": passed, "skipped": skipped, "passed_but_over_newest": left_out}
+    return out
 
 
 def ask_gemini(text):
@@ -280,7 +333,7 @@ def embed_openai(texts):
     return V, cost
 
 
-def run(lib, ask=None, embed=None, cap=1.0, workers=6, now=None, log=print, prices=None):
+def run(lib, ask=None, embed=None, cap=1.0, workers=6, now=None, log=print, prices=None, pick=None):
     """Read every video that has a fresh step 1 row and no fresh reading of the same input; then rebuild the vectors
     of the fresh readings. Stops before `cap` dollars. Returns the run's numbers."""
     import numpy as np
@@ -289,7 +342,7 @@ def run(lib, ask=None, embed=None, cap=1.0, workers=6, now=None, log=print, pric
     path = os.path.join(folder(), "text.jsonl")
     extended = extend(lib, path, now)
     dropped = compact(path, now)
-    p = plan(lib, now, prices=prices if prices is not None else ({} if ask is not None else None))
+    p = plan(lib, now, prices=prices if prices is not None else ({} if ask is not None else None), pick=pick)
     todo = p["todo"]
     ask = ask or ask_gemini
     lock = threading.Lock()
@@ -397,7 +450,7 @@ def run(lib, ask=None, embed=None, cap=1.0, workers=6, now=None, log=print, pric
              "cost_usd": round(spent[0] + emb_cost, 4), "wall_s": wall,
              "items_per_s": round(done[0] / wall, 1) if wall else None, "expired_rows_deleted": dropped,
              "kept_with_refreshed_api_data": extended,
-             "without_step1_info": p["without_step1_info"]}
+             "without_step1_info": p["without_step1_info"], **({"filter": p["filter"]} if pick is not None else {})}
     with open(os.path.join(folder(), "runs.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps(stats) + "\n")
     log(json.dumps(stats))
@@ -495,9 +548,14 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true", help="print the estimate; make no call")
     ap.add_argument("--cap", type=float, default=1.0, help="stop before this many dollars (default 1.00)")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--all", action="store_true", help="read every video with a step 1 row (no filter)")
+    ap.add_argument("--min-seconds", type=int, default=MIN_SECONDS, help="skip shorter videos (default 61)")
+    ap.add_argument("--min-views", type=int, default=MIN_VIEWS, help="skip videos with fewer views (default 10000)")
+    ap.add_argument("--newest", type=int, default=None, help="read at most this many, the newest published first")
     a = ap.parse_args(argv)
     lib = os.path.abspath(a.library)
-    p = plan(lib)
+    pick = None if a.all else {"min_seconds": a.min_seconds, "min_views": a.min_views, "newest": a.newest}
+    p = plan(lib, pick=pick)
     p.pop("todo")
     print(json.dumps(p, indent=1))
     if p["without_step1_info"]:
@@ -508,7 +566,7 @@ def main(argv=None):
     if p["est_total_usd"] > a.cap:
         print(f"The estimate (${p['est_total_usd']:.2f}) is over the cap (${a.cap:.2f}): the run will stop at the cap "
               "and can be continued later with a higher one.", file=sys.stderr)
-    run(lib, cap=a.cap, workers=a.workers)
+    run(lib, cap=a.cap, workers=a.workers, pick=pick)
     return 0
 
 

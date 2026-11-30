@@ -218,3 +218,26 @@ def test_a_reading_lives_on_when_step_one_fetched_the_same_text_again(read, smar
     s = VT.run(str(smart["lib"]), ask=fake_ask(calls), embed=fake_embed, log=lambda x: None)
     assert not calls and s["kept_with_refreshed_api_data"] == read["stats"]["read_ok"] and s["to_read"] == 0
     assert all(r["refresh_by"] == later for r in VT.load().values())
+
+
+def test_only_videos_worth_a_reading_are_paid_for_newest_first(info, smart):
+    from mvp import videotext as VT
+    row = {"length_s": 600, "views": 50000, "tags": []}
+    assert VT.skip_why("A talk", row) is None
+    assert VT.skip_why("A clip #Shorts", row) == "short" and VT.skip_why("x", dict(row, tags=["#shorts"])) == "short"
+    assert VT.skip_why("x", dict(row, length_s=45)) == "short" and VT.skip_why("x", dict(row, length_s=None)) == "length_unknown"
+    assert VT.skip_why("x", dict(row, views=9000)) == "few_views" and VT.skip_why("x", dict(row, views=None)) == "views_unknown"
+    lib = str(smart["lib"])
+    every = VT.plan(lib, prices={})
+    p = VT.plan(lib, prices={}, pick={})
+    f = p["filter"]
+    assert 0 < p["to_read"] == f["passed"] < every["to_read"]             # the made-up clips have 400 views
+    assert f["skipped"]["few_views"] > 0 and f["passed"] + sum(f["skipped"].values()) == p["with_step1_info"]
+    assert "todo" in p and not any(k in json.dumps(f) for k in ("Title", "watercolor"))
+    two = VT.plan(lib, prices={}, pick={"newest": 2})
+    assert two["to_read"] == 2 and two["filter"]["passed_but_over_newest"] == f["passed"] - 2
+    calls = []
+    s = VT.run(lib, ask=fake_ask(calls), embed=fake_embed, log=lambda x: None, pick={"newest": 2})
+    assert len(calls) == 2 and s["read_ok"] == 2 and s["vectors"] == 2 and s["filter"]["newest"] == 2
+    again = VT.plan(lib, prices={}, pick={"newest": 2})
+    assert again["to_read"] == 0 and again["already_read"] == 2            # the two are done; no third is started
