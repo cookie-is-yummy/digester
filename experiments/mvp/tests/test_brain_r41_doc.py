@@ -319,7 +319,7 @@ def test_an_ask_for_new_finds_is_the_chat_cores_and_it_searches_outside_only_aft
     from mvp.brain import outsideweb as OW
     seen = []
     real = BW.tool_list
-    monkeypatch.setattr(BW, "tool_list", lambda web=False: seen.append(web) or real(web))
+    monkeypatch.setattr(BW, "tool_list", lambda web=False, open_web=False: seen.append(web) or real(web, open_web))
     own = [[tu("search", {"query": "watercolor ideas", "limit": 6})], [ga(
         "You saved Watercolor portrait lesson 1[r1.items[0]] on 3 October 2026[r1.items[0].when].")]]
     _o, _c, d = send(smart, "find me new watercolor videos", own, NEW_FINDS)
@@ -422,7 +422,7 @@ def test_the_one_switch_allows_more_searches_a_turn_and_gives_the_larger_model_m
         assert "at most" not in str(TL.call(t, "search", {"query": "pasta", "how": "saved"}).get("error"))
     assert TL.call(t, "search", {"query": "pasta", "how": "saved"})["error"] == f"at most {TL.SEARCH_SMART} searches a turn"
     assert BW.limits_of("claude-sonnet-5-5") == (8, 40.0, 70.0, 100.0)
-    with open(os.path.join(os.path.dirname(HERE), "prompts", "brain_v8.md"), encoding="utf-8") as f:
+    with open(os.path.join(os.path.dirname(HERE), "prompts", "brain_v9.md"), encoding="utf-8") as f:
         prompt = f.read()
     for part in ("Finding things for them", "min_minutes", "in quotation marks", "once per angle"):
         assert part in prompt, part

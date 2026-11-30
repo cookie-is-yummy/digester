@@ -297,6 +297,8 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
             else:
                 calls_made += 1
                 env = TL.call(turn, u.get("name"), args, sent=held)
+                if u.get("name") == "web_search":
+                    mark("web_back")   # mvp46: a second model's request sits inside this call
             if u.get("name") == "learned":
                 deep = True
             rec["calls"].append({"round": tool_rounds, "id": u["id"], "name": u.get("name"), "args": args,

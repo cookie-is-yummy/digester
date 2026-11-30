@@ -10382,6 +10382,44 @@ channel's name can hold one); a number standing alone is still removed.
 - Still owed for step 1: the consent text (the ids of every YouTube item go to Google), the contract fields, a
   live call (the `fields` string has never met the real API), and thresholds for `reception` set from real data.
 
+### 37.3d The open web, and the daily cap of the one-switch version (mvp46)
+
+Asked by the founder on 30 Nov: "it should also have access to web search in general, not just social media
+search." Recorded as A-023 follow-up 10 (Proposed). Nothing here was run against a live model or a live search.
+
+**The tool.** `web_search` (`brain/tools.py`, kind `openweb`) takes a query and a limit. Its backend is
+`brain/websearch.py`.
+
+| Question | Answer |
+| --- | --- |
+| Who runs the search? | Anthropic's web search server tool, inside one separate small request (`MVP_WEB_MODEL`, default `claude-haiku-5-5`; tool type `MVP_WEB_TOOL`, default `web_search_20250305`). This computer fetches no page. |
+| What leaves this computer? | The query code cleaned, and nothing else. No history, no screen, no name of the person. |
+| What is the query guard? | The outside search's own (`tools._query_out`): links, handles, addresses and long numbers out; a private topic, a barred word and a title from their history refused. A channel is allowed only when the person named it in this message. A year stays. Up to 12 words. |
+| What comes back? | Rows from the result blocks only: title, site, address, page age. A row's `snippet` is a passage the reply cited from that page (the page's words, 200 characters at most). The small model's own sentences are dropped. |
+| What if the small model changes the query? | The query really run is read from the reply. If it holds a word code did not send, the results are dropped (status `changed`). |
+| Who may use it? | A person who said "allow web search" while the part is on. That reply names the web and Anthropic. An older yes covers YouTube only. "stop web search" ends both. |
+| Limits | 2 searches a turn (3 under `MVP_SMART`), 30 a day per person (`MVP_WEB_PER_DAY`). |
+| Cost | The request's tokens plus $0.01 a search, logged under the person with purpose `brain_web_search`. The daily cap and the Claude cap count it. The cap's guard runs before the request. |
+| Switch | `MVP_WEB_SEARCH` (1 or 0). On under `MVP_SMART` unless set to 0. Needs the `web` part on. |
+| Failures | Each status has code's own line for the model. A 400 on the forced call is retried once without it; a second refusal reads "not turned on for this Anthropic account". |
+
+**In an answer.** A web row is an outside row with `platform` "web" and its `url`. The sources give it kind "web",
+so the page draws a link card and never an item card. The prompt (`brain_v9.md`, "The open web") tells the model to
+say what a page says as that page's claim, to name it with its marker, and never to use a page's number as a count
+of their history. The step lines show "Searching the web for ..." and a timing mark "Web search back".
+
+**The daily cap.** A per-person cap of $1.00 a day ended a day of testing after a few asks on the larger model.
+`config.daily_cap()` now gives $5.00 under `MVP_SMART` unless `MVP_DAILY_CAP_USD` is set. The total caps are
+unchanged. When the cap answers, the page's note names the limit and the variable.
+
+**Known and owed.**
+- Code does not yet stop a number from an outside or web row from backing a count of their history (the same gap as
+  the YouTube rows; the prompt forbids it).
+- The tool type and model fit were read from the tool's page on 30 Nov, not tried. The newer tool types need code
+  execution beside them and were not wired.
+- No eval: a prompt changed (v9), so a before and after run is owed on the founder's Mac.
+- Pages are not checked for quality or safety beyond the search provider's own filtering.
+
 ### 37.4 Instagram: what the official API offers (read 30 Nov 2026)
 
 | Route | What it gives | What it needs |

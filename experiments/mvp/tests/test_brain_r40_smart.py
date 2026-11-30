@@ -60,7 +60,7 @@ def test_the_tools_follow_their_switches_and_the_persons_own_yes(smart):
     assert "update_context" in names and "outside_search" not in names and "learned" not in names
     names = [t["name"] for t in BW.tool_list(web=True)]
     assert "outside_search" in names and names[-1] == "give_answer" and names[:-1] == sorted(names[:-1])
-    assert BW.prompt_version() == "brain_v8" and "outside_search" in BW.system_text()
+    assert BW.prompt_version() == "brain_v9" and "outside_search" in BW.system_text()
 
 
 def test_only_the_two_known_models_can_be_named():

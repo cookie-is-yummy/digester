@@ -34,6 +34,7 @@ from .brain import answer as A
 from .brain import loop as BL
 from .brain import notes as NT
 from .brain import outsideweb as OW
+from .brain import websearch as WS
 from .brain import provider as P
 from .brain import searchback as SB
 from .brain import sources as S
@@ -47,7 +48,7 @@ PROMPT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts"
 PROMPT_NEXT = "brain_v5"            # mvp38: written for the second slice's parts; not measured (DESIGN 36.6)
 
 
-PROMPT_SMART = "brain_v8"           # mvp45: v7 plus what a video says about itself and a channel's name outside; not measured
+PROMPT_SMART = "brain_v9"           # mvp46: v8 plus the open web (web_search); not measured
 
 
 def prompt_version():
@@ -217,16 +218,16 @@ def system_text():
         return f.read()
 
 
-def tool_list(web=False):
+def tool_list(web=False, open_web=False):
     """The measured list; with the notes part on, `remember` beside the read tools (sorted, give_answer last).
     mvp40: `update_context` with the context part, `outside_search` for a person who allowed it (`web`); and with
     either, `learned` is left out (it has no backend here, and a call to it declines the turn)."""
     kinds = (("note",) if SW.on("notes") else ()) + (("context",) if SW.on("context") else ()) + \
-        (("web",) if web else ())
+        (("web",) if web else ()) + (("openweb",) if open_web else ())
     if not kinds:
         return BL.tool_list()
     tools = BL.tool_list()
-    read = [t for t in tools[:-1] if not (t["name"] == "learned" and (SW.on("context") or web))]
+    read = [t for t in tools[:-1] if not (t["name"] == "learned" and (SW.on("context") or web or open_web))]
     return sorted(read + TL.schemas(kinds=kinds), key=lambda t: t["name"]) + tools[-1:]
 
 
@@ -383,7 +384,7 @@ def round_kind(messages):
     return "thinking"
 
 
-MARK_WORDS = {"draft": "Draft started", "answer_back": "Whole answer back", "checked": "Checked",
+MARK_WORDS = {"draft": "Draft started", "web_back": "Web search back", "answer_back": "Whole answer back", "checked": "Checked",
               "rewrite_asked": "A part failed the check, rewrite asked", "rewrite_back": "Rewrite back",
               "rewrite_checked": "Rewrite checked", "answer_with_reads": "Answer came beside reads, sent back"}
 
@@ -421,14 +422,14 @@ STEP_WORDS = {"thinking": "Thinking", "search": "Searching your items", "items":
               "drafting": "Writing a draft, then checking it",
               "repair": "A part of the draft did not pass the check; writing it again",
               "regroup": "Reading more before the answer",
-              "outside_search": "Searching the web for new ideas",
+              "outside_search": "Searching the web for new ideas", "web_search": "Searching the open web",
               "similar_channels": "Comparing channels in your history"}
 # what the line says while the model reads a tool's result (the tools themselves take milliseconds, so a line that
 # only named the running tool would never be seen)
 STEP_DONE = {"search": "Searched your items", "items": "Listed from your history", "breakdown": "Counted your history",
              "changes": "Looked at what changed", "compare": "Compared two periods",
              "timeline": "Read your history over time", "first_last": "Found the first and last",
-             "find": "Looked up a name", "learned": "Read your saves", "outside_search": "Searched the web",
+             "find": "Looked up a name", "learned": "Read your saves", "outside_search": "Searched the web", "web_search": "Searched the open web",
              "similar_channels": "Compared channels"}
 
 
@@ -437,6 +438,9 @@ QUIET_TOOLS = ("remember", "update_context")
 
 def found_words(name, env):
     """mvp41: a step line for what a search brought back: code's words and code's count, nothing of the rows."""
+    if name == "web_search" and isinstance(env, dict):   # mvp46
+        n = 0 if env.get("is_error") else len(((env.get("sheet") or {}).get("items")) or [])
+        return f"Found {n} pages on the web" if n else "Nothing came back from the web"
     if name not in ("search", "outside_search") or not isinstance(env, dict):
         return None
     if env.get("is_error"):
@@ -470,11 +474,13 @@ def stepper(bot, h):
                     STEP_DONE[last[0]] + " · reading the result"
             elif name in STEP_DONE:
                 last[0] = name
-                q = (args or {}).get("query") if SW.smart() and name in ("search", "outside_search") else None
+                q = (args or {}).get("query") if SW.smart() and name in ("search", "outside_search",
+                                                                         "web_search") else None
                 if isinstance(q, str) and q.strip():
                     # mvp41 (the founder: "it would be nice to know it is actually coming"): what is being looked
                     # for, on the person's own page. The query is the model's text: neutralised, clipped, never run.
-                    words = ("Searching YouTube for" if name == "outside_search" else "Searching your items for") + \
+                    words = ("Searching YouTube for" if name == "outside_search" else "Searching the web for"
+                             if name == "web_search" else "Searching your items for") + \
                         f" “{R.neutral(' '.join(q.split()), 60)}”"
         try:
             ch.step(h, words)
@@ -632,6 +638,12 @@ def at_h0(bot, person, text, now):
         reply = NT.command(bot, person, text, now) if SW.on("notes") else None
         if reply is None and SW.on("web"):
             reply = OW.command(bot, person, text, now)
+            if reply == OW.ALLOWED_LINE and WS.on():
+                # mvp46: a yes said while the open web part is on covers it too, and its reply names it; a yes
+                # given under the older line stays YouTube only (WS.allowed)
+                key = OW.ALLOW_STATE.format(h=person["handle"])
+                bot.store.set_state(key, dict(bot.store.get_state(key) or {}, open_web=True))
+                reply = WS.ALLOWED_LINE
     except Exception:  # noqa: BLE001 - any failure reads: today's bot
         return None
     if reply is None:
@@ -874,6 +886,7 @@ def run(bot, person, text, now, st):
     if SW.on("web"):
         turn.outside = OW.engine(bot, person, now)
         web = turn.outside is not None
+    turn.web = WS.engine(bot, person, now) if SW.on("web") else None   # mvp46: the open web, by its own yes
     prov = StopAtSearch(provider(bot), step)
     dr = drafter(bot, person["handle"], step)
     was = P.set_draft(dr)
@@ -885,7 +898,7 @@ def run(bot, person, text, now, st):
             rounds, soft_s, deep_s, hard_s = ROUNDS, SOFT_S, DEEP_S, HARD_S
         t_run = time.monotonic()
         rec = BL.run_turn(prov, turn, text, screen, rounds=rounds, soft_s=soft_s, deep_s=deep_s, hard_s=hard_s,
-                          system=system_text(), tools=tool_list(web), check=CHECK)
+                          system=system_text(), tools=tool_list(web, turn.web is not None), check=CHECK)
         if dr is not None and getattr(dr, "first", None) is not None:
             rec.setdefault("marks", []).insert(0, ["draft", round(dr.first - t_run, 2)])
     finally:

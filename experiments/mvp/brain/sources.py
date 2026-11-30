@@ -38,7 +38,10 @@ def _item(ledger, ref, links, via=None):
         # mvp40: a row of an outside search: a new find from the web, never an item of theirs
         vid, link = row.get("video_id"), row.get("permalink")
         url = (f"https://www.youtube.com/watch?v={vid}" if isinstance(vid, str) and re.fullmatch(r"[A-Za-z0-9_-]{6,20}", vid)
-               else link if isinstance(link, str) and link.startswith("https://www.instagram.com/") else None)
+               else link if isinstance(link, str) and link.startswith("https://www.instagram.com/")
+               # mvp46: a page of the open web carries its own address (https only)
+               else row["url"] if row.get("platform") == "web" and isinstance(row.get("url"), str)
+               and row["url"].startswith("https://") else None)
         return {"kind": "web", "ref": ref, "item_id": None, "title": title.strip(),
                 "channel": row.get("channel") if isinstance(row.get("channel"), str) else None,
                 "platform": row.get("platform") if isinstance(row.get("platform"), str) else None,
