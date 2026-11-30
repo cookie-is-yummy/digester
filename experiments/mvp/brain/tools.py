@@ -122,6 +122,8 @@ class SearchArgs(_Args):
     window: Optional[WindowArg] = None
     limit: int = Field(default=5, ge=1, le=8)
     min_minutes: Optional[int] = Field(default=None, ge=1, le=240)   # mvp41: only items known to be at least this long
+    # mvp44: channels left out, for "others like this channel" (their names as the rows give them)
+    not_channels: list[str] = Field(default_factory=list, max_length=3)
 
 
 class LearnedArgs(_Args):
@@ -1754,6 +1756,8 @@ def _item_rows(turn, raw, rows, q, rid, offset=0):
             # answer said the export holds no lengths): its official length in minutes, where it is known
             row["minutes"] = mins
         _clipped(row, it)
+        if series_of(turn, it)[0] is not None:
+            row["series"] = SERIES_CELL
         out.append(row)
     return out
 
@@ -1764,6 +1768,61 @@ def minutes_of(seconds):
         return None
     m = round(float(seconds) / 60, 1)
     return int(m) if m == int(m) else m
+
+
+def _chan(name):
+    return " ".join(str(name or "").lower().lstrip("@").split())
+
+
+# mvp44 (the founder: "if it identifies that things are from the same series, it should also recommend rewatching
+# that same series"): a numbered part of a series, read by code from the titles of one channel, so the model has a
+# result to cite and does not guess a series from two titles.
+SERIES_MARK = re.compile(r"(?:\b(?:chapter|part|episode|lesson|lecture|ep|pt|ch|vol|day|week)\.?\s*|#\s*)(\d{1,3})\b", re.I)
+SERIES_SPLIT = re.compile(r"\s*[|:\u2013\u2014]\s*|\s+-\s+")
+SERIES_MIN = 8   # letters a shared series name needs (a judgment: "part 2" alone names nothing)
+# a text cell with no digit: measured, a number in a cell passes the check as a count when a sentence cites the cell
+# ("3[r1.items[0].series] lessons" went out), so the part numbers stay in the titles, where they are
+SERIES_CELL = "a numbered part of a series by this channel; other parts of it are in their history"
+SERIES_NOTE = ("`series`: by its title this item is a numbered part of a series by that channel, and their history "
+               "holds other parts of it (read by code from the titles alone). The part numbers are in the titles. "
+               "How many parts the series has is not known.")
+
+
+def series_names(title):
+    """(part number, the names a title gives its series) or (None, ()). The names: the words before the number's
+    marker in its own segment, and every other segment of the title, lower case; only those long enough."""
+    t = " ".join(str(title or "").split())
+    m = SERIES_MARK.search(t)
+    if not m:
+        return None, ()
+    names = set()
+    for seg in SERIES_SPLIT.split(t):
+        sm = SERIES_MARK.search(seg)
+        name = (seg[:sm.start()] if sm else seg).strip(" ,.-").lower()
+        if sum(c.isalpha() for c in name) >= SERIES_MIN:
+            names.add(name)
+    return int(m.group(1)), tuple(sorted(names))
+
+
+def series_of(turn, it):
+    """(this item's part number, the sorted part numbers of the same series in their history) or (None, None).
+    The same series: the same channel and a shared series name. Only items they may see; at least two parts."""
+    from . import switches as SW
+    if it is None or not it.creator or not SW.smart():   # only the one-switch version: the measured rows stay as run
+        return None, None
+    part, names = series_names(item_title(it))
+    if part is None or not names:
+        return None, None
+    cache = turn.__dict__.setdefault("_series", {})
+    if it.creator not in cache:
+        cache[it.creator] = [(p, set(n)) for p, n in
+                             (series_names(item_title(o)) for i, o in turn.lib.view.items.items()
+                              if o.creator == it.creator and turn.lib.is_visible(i) and not turn.carried_hidden(i))
+                             if p is not None and n]
+    parts = sorted({p for p, n in cache[it.creator] if n & set(names)})
+    if len(parts) < 2:
+        return None, None
+    return part, parts[:40]
 
 
 def _clipped(row, it):
@@ -1967,7 +2026,10 @@ def run_search(turn, a: SearchArgs):
         start, end = Hm.resolve(w, rec, plats, turn.today)
     turn.counts["search"] = turn.counts.get("search", 0) + 1
     # mvp41: a length ask reads more candidates, since most of them will be too short or of unknown length
-    got = turn.search(turn, a.query, a.how, start, end, a.limit if a.min_minutes is None else SEARCH_POOL) or {}
+    wide = a.min_minutes is not None or bool(a.not_channels)   # most candidates may be dropped: read more of them
+    got = turn.search(turn, a.query, a.how, start, end, SEARCH_POOL if wide else a.limit) or {}
+    left_out = {_chan(c) for c in a.not_channels}
+    out_hit = set()
     kinds = set(Hm.HOW_KINDS[HOW[a.how]])
     from .. import lengths as LN
     rid = turn.next_rid()
@@ -1988,6 +2050,11 @@ def run_search(turn, a: SearchArgs):
             secs, short = None, None
         if a.min_minutes is not None and not (secs and secs >= a.min_minutes * 60):
             continue
+        if left_out:
+            mine = {_chan(it.creator), _chan(R.neutral(it.creator, R.NAME_MAX))} & left_out
+            if mine:
+                out_hit |= mine
+                continue
         seen.add(iid)
         why = _why(it.caption or "", x.get("why"), a.query)
         fit = x.get("fit") if x.get("fit") in ("clear", "close", "weak") else _fit(x.get("score"))
@@ -2010,9 +2077,16 @@ def run_search(turn, a: SearchArgs):
                 rows[-1]["last_opened"] = max(od).isoformat() if od else None
                 rows[-1]["never_opened"] = not od
         _clipped(rows[-1], it)
+        part, parts = series_of(turn, it)
+        if part is not None:
+            rows[-1]["series"] = SERIES_CELL
         if len(rows) >= a.limit:
             break
     sheet = {"kind": "search", "query": R.neutral(a.query), "how": a.how, "items": rows}
+    if a.not_channels:
+        sheet["not_channels"] = [R.neutral(c, R.NAME_MAX) for c in a.not_channels]
+        # a name that left no row out: maybe not spelled as the rows give it (so the model can look it up with find)
+        sheet["not_channels_no_row"] = [R.neutral(c, R.NAME_MAX) for c in a.not_channels if _chan(c) not in out_hit]
     if a.min_minutes is not None:
         sheet["min_minutes"] = a.min_minutes
     meta = {"window_said": None if w is None else _window_said(turn, w), "base": BASE[a.how], "filters_said": None,
@@ -2024,6 +2098,8 @@ def run_search(turn, a: SearchArgs):
         meta["notes"].append(f"Only items whose length is known and at least {a.min_minutes} minutes. Many items "
                              "have no known length and Instagram reels are short: few or no rows here does not "
                              "mean they have nothing on the subject.")
+    if any("series" in r for r in rows):
+        meta["notes"].append(SERIES_NOTE)
     if opens_known and any("never_opened" in r for r in rows):
         meta["notes"].append(OPENED_NOTE)
     if opens_known and rows:
@@ -2399,7 +2475,8 @@ REGISTRY = {t.name: t for t in (
     ToolDef("search", "Find saved or opened items by meaning, with the line of their own text that matched. This is "
             "the tool for \"find me\", \"anything on\", \"something for\": word the query as what a good item "
             "would be about, and call it several times at once with different angles of what they asked. "
-            "`min_minutes` keeps only items known to be that long (long form: 10 or more).",
+            "`min_minutes` keeps only items known to be that long (long form: 10 or more). `not_channels` leaves "
+            "out up to 3 channels, for others like a channel they named.",
             SearchArgs, run_search, "read", "embedding", frozenset({"chat"})),
     ToolDef("learned", "What their own saved items say about a topic, as checked points with their sources.",
             LearnedArgs, run_learned, "read", "paid", frozenset({"chat"})),

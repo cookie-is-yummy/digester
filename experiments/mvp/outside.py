@@ -396,7 +396,15 @@ class Outside:
         since = _iso(now - timedelta(hours=config.OUTSIDE_CACHE_HOURS))
         self.store.x("DELETE FROM outside_cache WHERE at<?", (since,))   # results are dropped after 24 hours
         dur = video_duration(max_minutes)
-        ck = hashlib.sha256(json.dumps([q.lower(), config.OUTSIDE_REGION] + ([dur] if dur else [])).encode()).hexdigest()
+        # mvp44: in the one-switch version this older path picks as the chat core does (brain/outsideweb.pick): more
+        # results fetched, each with its views, likes and description, then no Shorts unless a short one was asked
+        # for, nothing barely seen, no title in capitals, one per channel, best fit first. The founder saw this
+        # path's first three in YouTube's order: "low quality and not what im looking for".
+        from .brain import switches as SW
+        from .brain import outsideweb as OW
+        better = SW.smart()
+        ck = hashlib.sha256(json.dumps([q.lower(), config.OUTSIDE_REGION] + ([dur] if dur else [])
+                                       + (["picked"] if better else [])).encode()).hexdigest()
         row = self.store.one("SELECT results FROM outside_cache WHERE key=? AND at>=?", (ck, since))
         if row is not None:
             checked = json.loads(row["results"])
@@ -414,7 +422,8 @@ class Outside:
             try:
                 self.searches += 1
                 params = {"part": "snippet", "type": "video", "videoEmbeddable": "true", "safeSearch": "strict",
-                          "maxResults": config.OUTSIDE_FETCH, "regionCode": config.OUTSIDE_REGION, "q": q}
+                          "maxResults": OW.FETCH if better else config.OUTSIDE_FETCH,
+                          "regionCode": config.OUTSIDE_REGION, "q": q}
                 if dur:   # fix pass 2, finding 57: YouTube's own length filter for a request with a length bound
                     params["videoDuration"] = dur
                 resp = self.http(SEARCH_API, params, key)
@@ -426,9 +435,12 @@ class Outside:
                 checked = []
                 if ids:
                     self.checks += 1
-                    checked = check_videos(self.http(VIDEOS_API, {"part": "snippet,status,contentDetails",
-                                                                  "id": ",".join(ids), "maxResults": len(ids)}, key),
-                                           ids, region=config.OUTSIDE_REGION)
+                    parts = "snippet,status,contentDetails" + (",statistics" if better else "")
+                    vresp = self.http(VIDEOS_API, {"part": parts, "id": ",".join(ids), "maxResults": len(ids)}, key)
+                    checked = check_videos(vresp, ids, region=config.OUTSIDE_REGION)
+                    if better:
+                        more = OW.details(vresp)
+                        checked = [dict(v, **more.get(v["video_id"], {})) for v in checked]
             except Exception as e:  # noqa: BLE001 - an HTTP error, a timeout, quota used up: the type only is kept
                 self.store.x("UPDATE outside_searches SET status=? WHERE id=?", (f"error:{type(e).__name__}", sid))
                 return stop("error", T.OUTSIDE_ERROR)
@@ -438,6 +450,12 @@ class Outside:
         have, skip = set(have_ids), set(skip_ids)
         checked = keep_results(checked, query_words(spec, texts), texts)   # finding 67: on the topic, no news
         left = [v for v in checked if v["video_id"] not in have and v["video_id"] not in skip]
+        if better:
+            # the views, likes and description are read by code for the pick and go no further (A-009: no model
+            # reads an outside row on this path)
+            keep = ("video_id", "title", "channel", "duration_s", "category")
+            left = [{k: v[k] for k in keep if k in v}
+                    for v in OW.pick(left, q, length="short" if dur == "short" else "any")]
         over = 0
         if max_minutes:   # findings 57 and 59: a video over the length the request allows is never shown
             over = sum(1 for v in left if v["duration_s"] > max_minutes * 60)

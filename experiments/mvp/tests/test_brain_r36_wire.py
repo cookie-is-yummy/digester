@@ -550,7 +550,7 @@ def test_a_sent_answer_writes_what_todays_follow_up_reads_need(wired):
     run = bot.store.one("SELECT * FROM runs WHERE kind='brain' ORDER BY id DESC")
     steps = json.loads(run["steps"])["brain"]
     assert steps["decision"] == "sent" and steps["site"] == "H1" and steps["tools"] == ["items"]
-    assert set(steps) == {"tools", "calls", "results", "lead_source", "events", "seconds", "requests", "check", "cards",
+    assert set(steps) == {"tools", "calls", "results", "lead_source", "events", "seconds", "requests", "check", "cards", "marks",
                           "site", "intent", "decision", "reason", "prompt"}
     last = bot.store.last_answer(H)
     assert last["run_id"] == run["id"] and last["goal"] == "history: brain"

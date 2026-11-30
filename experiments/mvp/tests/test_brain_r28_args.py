@@ -32,7 +32,7 @@ FULL = {   # every read tool's arguments as strict grammar makes the model send 
     "compare": {"a": dict(W, words="2024"), "b": dict(W, words="2023"), "by": "none", "scope": SC},
     "first_last": {"scope": SC, "subject": "Home cooking", "which": "first"},
     "items": {"limit": 5, "offset": 0, "order": "most_opened", "scope": SC, "window": W},
-    "search": {"how": "saved", "limit": 5, "query": "sourdough bread", "window": None, "min_minutes": None},
+    "search": {"how": "saved", "limit": 5, "query": "sourdough bread", "window": None, "min_minutes": None, "not_channels": []},
     "learned": {"scope": SC, "topic": "sourdough"},
 }
 MSG = "what did i watch in october and in 2024, and how did 2023 compare?"

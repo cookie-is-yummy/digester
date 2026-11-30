@@ -154,7 +154,7 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
     tools = tools if tools is not None else tool_list()
     t0 = now()
     rec = {"message": message, "screen": screen, "calls": [], "forms": [], "verdicts": [], "repair_message": None,
-           "requests": [], "events": [], "lead_source": None, "error": None, "answer": None, "check": cm.name,
+           "requests": [], "events": [], "marks": [], "lead_source": None, "error": None, "answer": None, "check": cm.name,
            # mvp25 toolgaps 5: the topic this turn unlocked (code's, from their message or carried from the answer
            # before), so an offline re-read of the record reads the same rows
            "unlock": turn.unlock, "unlock_carried": bool(turn.carried_unlock and turn.unlock == turn.carried_unlock)}
@@ -170,6 +170,11 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
 
     def elapsed():
         return now() - t0
+
+    def mark(label):
+        """mvp44: when each part of the answer's last stretch happened (seconds into the turn), so a slow check can
+        be told from a slow rewrite. Labels are code's; no text."""
+        rec["marks"].append([label, round(elapsed(), 2)])
 
     def send(max_tokens=None):
         left = max(1.0, hard_s - elapsed())
@@ -218,24 +223,29 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
             for u in reads:
                 results.append(_err(u["id"], REPAIR_ONLY))
             if ga:
+                mark("rewrite_back")
                 form = _take_form(ga[0], rec)
                 forms.append(form)
                 v = V.check_answer(form, turn.results, vturn, mode=cm)
                 verdicts.append(v)
+                mark("rewrite_checked")
             else:
                 rec["events"].append("repair_without_answer")
             break
         if ga and not reads:
+            mark("answer_back")
             form = _take_form(ga[0], rec)
             forms.append(form)
             v = V.check_answer(form, turn.results, vturn, mode=cm)
             verdicts.append(v)
+            mark("checked")
             if not v.repair:
                 break
             if elapsed() >= hard_s - 3.0:
                 rec["events"].append("no_time_for_repair")
                 break
             repair_used = True
+            mark("rewrite_asked")
             msg = _form_error_text(form) if v.form_error else V.repair_message(v)
             rec["repair_message"] = msg
             results.append(_err(ga[0]["id"], msg))
@@ -245,6 +255,8 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
             continue
         for u in ga:
             results.append(_err(u["id"], ALONE))
+        if ga:
+            mark("answer_with_reads")   # an answer sent beside reads is refused: its draft was seen, then more rounds
         limit = deep_s if deep else soft_s
         # mvp28 limitonly: "time is up, answer with the results you already have" is never sent with no result in
         # hand (every call so far errored, or none ran): the model then answered with a limit alone, or said it

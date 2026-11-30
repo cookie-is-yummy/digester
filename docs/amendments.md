@@ -56,6 +56,50 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-024 · Know what each YouTube video contains: its description and tags from the official API, then one AI text pass
+- **Date:** 2026-11-30
+- **Requested by:** the founder, on 30 Nov 2026, after an ask for "others like this channel" returned only title matches. Written by the coding agent.
+- **Status:** Proposed. Nothing is built. It needs **both founders** (third-party text stored, a recipient of video ids, a derived data set).
+- **Conflicts with:**
+  - `AGENTS.md` rule 8: "Transcripts and audio/video are never stored." The request names transcripts.
+  - `AGENTS.md` rule 7 and the standing rule against reading YouTube pages or transcript endpoints. To the agent's knowledge the official captions download needs the video owner's permission, so it cannot serve other people's videos. Not checked against the current API reference.
+  - `docs/07-privacy-and-safety.md` › Open checks: "YouTube's derived-data clause before building YouTube summaries". The check is still open.
+  - A-002 (Proposed) and A-017 (awaiting a legal read) cover audio and transcripts. This entry does not reopen them.
+
+**What is requested**
+"We should also utilise transcriptions, ai summaries and more to create a better understanding of what each video actually contains." Search should find high quality explainers "even though they might not be mentioned in the title".
+
+**Why the requester wants it**
+A YouTube item is indexed by its title and channel only. A video's form, depth and visual style are rarely in its title, so "others like this channel" cannot be answered well.
+
+**What is proposed, in two steps**
+
+| Step | What it reads | Where it comes from | What is stored | Blocked by |
+| --- | --- | --- | --- | --- |
+| 1 | Description, tags, topic categories, category | YouTube Data API `videos.list`, 50 ids a call, 1 quota unit a call | A derived row per video, with the fetch date | Founders' yes; a refresh or delete rule for stored API data |
+| 2 | Step 1's text plus the title | One cheap text pass per video, as A-003 does for Instagram | A short description of subject, form and depth, and a second vector set | The open derived-data check; an eval before and after |
+
+Transcripts are not part of this entry. They stay with A-002 and A-017.
+
+**Why it is better than the current approach**
+Not measured. Step 2 is what A-003 proposes for Instagram items, whose captions say little; its evidence is recorded there. A description or a tag can name the form of a video ("animated", "lecture", "tutorial") when the title does not.
+
+**Costs and risks**
+
+| Risk | Note |
+| --- | --- |
+| Video ids of the person's history go to Google | The lengths job already sends them to the same API. The consent text should say so. |
+| Stored API data must be refreshed or deleted on a schedule | YouTube's developer policies set a limit. The exact rule must be read before step 1 ships. |
+| Descriptions are third-party text | Data, never instructions. They are neutralised like captions before a model reads them. |
+| Money | Step 1 costs no money, only quota. Step 2 costs a model call per video. The engine prints an estimate first. About $2.9 is left under the OpenAI and Gemini cap, so step 2 needs a higher cap. |
+| It still does not see the video | A description can be empty or promotional. Visual quality stays a guess from text until A-002 is decided. |
+
+**Agent's assessment**
+Agree with step 1 now and step 2 after the derived-data check. Disagree with transcripts until A-002 and A-017 are decided: the agent knows no official route that gives them for other people's videos.
+
+**Affected**
+Docs: `docs/03-data-contract.md`, `docs/04-intake.md`, `docs/05-processor.md`, `docs/07-privacy-and-safety.md` · Code: `experiments/demo/engine.py`, `experiments/mvp/lengths.py` · Contract change: yes · Needs both founders: yes
+
 ### A-023 · A larger model as a version, a personal context document the assistant also writes, and an outside search tool for the model
 - **Date:** 2026-11-30
 - **Requested by:** the founder, on 30 Nov 2026, after reading answers of the chat core's second slice. Written by the coding agent.
@@ -76,6 +120,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 5. (Follow-up, 30 Nov.) A control on the page picks which model answers. Outside searches must be better than a bare topic search: "we dont want to suggest some slop."
 6. (Follow-up, 30 Nov.) "a toggle to enable draft streaming": the answer shown while it is written, before code's check, because the wait for a checked answer is long.
 7. (Follow-up, 30 Nov.) Answers with "just the items", no text. Outside search that finds things more often, and says why when it does not.
+8. (Follow-up, 30 Nov.) Better outside picks on the older bot's path. A suggestion to watch a whole series when picks belong to one. For "others like this channel": say what sets the channel apart and find the closest ones. A shorter wait between the draft and the checked answer (measured first, see DESIGN 37.3b). Knowing what a video contains is A-024.
 
 **Why the requester wants it**
 "We are still limited by the user's data and our knowledge of their data. The answers still do not feel smart enough."

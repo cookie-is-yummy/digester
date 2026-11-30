@@ -123,6 +123,7 @@ class Runtime:
                     report(e2)
         finally:
             self.bot._tl.trace = None
+            self._older_note(handle, trace)
             seconds = round(time.time() - t0, 2)
             for inbound_id, msg in batch:
                 self.store.inbound_done(inbound_id, status, intent=trace.get("intent"), run_id=trace.get("run_id"),
@@ -130,6 +131,25 @@ class Runtime:
                 self.channel.done(msg)
             with self.lock:
                 self.in_flight.discard(handle)
+
+    def _older_note(self, handle, trace):
+        """mvp44: when the chat core left no note for this message (it was never asked), the test page is told which
+        of the older bot's paths took it: code's own label of the path, never text."""
+        ch = self.channel
+        try:
+            if not hasattr(ch, "core_note") or (getattr(ch, "core", None) or {}).get(handle) or not trace.get("intent"):
+                return
+            from . import config
+            if not config.brain_on(handle):
+                return
+            label = str(trace["intent"])[:40]
+            if label.startswith("brain"):   # the chat core's own code answers (their notes, a declined follow-up)
+                return
+            ch.core_note(handle, {"answered": False, "site": None, "reason": "older:" + label,
+                                  "words": f"its own path \u201c{label}\u201d took this message before the chat "
+                                           "core was asked"})
+        except Exception:  # noqa: BLE001 - a status line never fails a message
+            pass
 
     # ---------- the scheduler ----------
     def tick(self):

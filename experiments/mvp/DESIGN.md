@@ -10194,7 +10194,7 @@ Built for `docs/amendments.md` A-023 (Proposed). Everything here is off by defau
 | `MVP_BRAIN_CONTEXT=1` | The document as result `r0` and `update_context`. |
 | `MVP_BRAIN_WEB=1` | `outside_search`, only for a person who said "allow web search". |
 
-With context or web on, the prompt is `brain_v6` and `learned` is not sent to the model.
+With context or web on, the prompt is `brain_v7` (mvp44; `brain_v6` before) and `learned` is not sent to the model.
 The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are guesses, not measurements.
 
 - **The model picker (mvp41).** The chat view has a select with the two known models. `POST /api/model` sets it on
@@ -10312,6 +10312,35 @@ One markdown document per person. The person and the assistant both edit it (mvp
   `MVP_OUTSIDE_PER_PERSON` sets it). Five a day was used up by one or two asks. The day's total stays 80.
 - An ask for new reels is searched on YouTube with `length` short. Instagram's official API still has no
   keyword search, so new reels cannot be found there.
+
+**The older bot's own outside picks (mvp44).** Some messages never reach the chat core: one of the older bot's
+paths takes them first. Its outside block showed the first three results in YouTube's order, and the founder
+called them "low quality and not what im looking for". Under `MVP_SMART` that block now fetches 25, reads views,
+likes and description, and picks with the chat core's `pick`. The page names the older path that took a message.
+Not known: which path took the founder's message. The page will say on the next try.
+
+### 37.3b A series, others like a channel, and where the wait goes (mvp44)
+
+| Ask | What code gives the model | What the prompt (`brain_v7`) asks |
+| --- | --- | --- |
+| Items of one series | `series` on a search row: the part number and the parts in their history, read from titles of one channel | Say it is a series; suggest watching it in order, or again |
+| "Others like X" | `not_channels` on `search`, which leaves X out | Say what sets X apart, search by those traits without X, name the closest channels, search outside too |
+
+- A series needs a marker word or `#` before the number and a shared name of 8 letters or more. `series` is one
+  text cell with no digit: a number in a cited cell can pass the check as a count. Part numbers stay in the titles.
+- `series` is on `search` and `items` rows, only under `MVP_SMART`. The measured rows are unchanged.
+- Not tried on real titles. Numbered episodes with one shared name ("... #12") also read as a series.
+- The prompt keeps its rule against claims from outside their history. So "what sets X apart" is read from X's
+  titles, lengths and how they return to X, not from what the model knows about X. Lifting that is the founders' call.
+- "Others like X" still judges by titles and channel names. A YouTube item's description, tags and content are
+  not indexed. A-024 proposes that; nothing of it is built.
+- A channel's name still never leaves in an outside query, even when the person typed it. That rule is unchanged.
+
+**Where the wait after the draft goes.** The founder: "The response comes back quickly but checking takes a while."
+The cause is not known. Each turn now records marks in seconds: draft started, whole answer back, checked,
+rewrite asked, rewrite back, rewrite checked, and an answer that came beside reads and was sent back. The page
+lists them under the answer. While a rewrite runs, the step line says a part did not pass the check. Nothing was
+tuned: the marks come first.
 
 ### 37.4 Instagram: what the official API offers (read 30 Nov 2026)
 

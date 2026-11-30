@@ -47,7 +47,7 @@ PROMPT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts"
 PROMPT_NEXT = "brain_v5"            # mvp38: written for the second slice's parts; not measured (DESIGN 36.6)
 
 
-PROMPT_SMART = "brain_v6"           # mvp40: v5 plus the personal context document and the outside search; not measured
+PROMPT_SMART = "brain_v7"           # mvp44: v6 plus a series and "others like a channel"; not measured
 
 
 def prompt_version():
@@ -291,13 +291,16 @@ def drafter(bot, h, step=None):
         try:
             if say.closed:
                 return   # a stream left behind by a time-up must not write over the next turn
-            if first[0] and step is not None:
+            if first[0]:
                 first[0] = False
-                step("drafting")
+                say.first = time.monotonic()
+                if step is not None:
+                    step("drafting")
             ch.draft(h, text)
         except Exception:  # noqa: BLE001
             pass
     say.closed = False
+    say.first = None
     return say
 
 
@@ -358,8 +361,42 @@ class StopAtSearch:
             self.stopped_at = time.monotonic()
             raise P.ProviderError(STOPPED)
         if self._step is not None:
-            self._step("thinking")
+            self._step(round_kind(messages))
         return self._inner.send(system, tools, messages, max_tokens=max_tokens, timeout=timeout)
+
+
+def round_kind(messages):
+    """mvp44: what the next request is, for the step line: "repair" (the answer came back, a part failed the check,
+    the model rewrites it), "regroup" (the answer came beside reads and was refused) or "thinking"."""
+    try:
+        last, prev = messages[-1], messages[-2]
+        if last.get("role") != "user" or not isinstance(last.get("content"), list):
+            return "thinking"
+        names = {_field(b, "id"): _field(b, "name") for b in prev.get("content") or ()
+                 if _field(b, "type") == "tool_use"}
+        bad = [names.get(b.get("tool_use_id")) for b in last["content"]
+               if isinstance(b, dict) and b.get("type") == "tool_result" and b.get("is_error")]
+        if BL.GIVE_ANSWER in bad:
+            return "repair" if set(names.values()) == {BL.GIVE_ANSWER} else "regroup"
+    except Exception:  # noqa: BLE001 - a step line never fails a request
+        pass
+    return "thinking"
+
+
+MARK_WORDS = {"draft": "Draft started", "answer_back": "Whole answer back", "checked": "Checked",
+              "rewrite_asked": "A part failed the check, rewrite asked", "rewrite_back": "Rewrite back",
+              "rewrite_checked": "Rewrite checked", "answer_with_reads": "Answer came beside reads, sent back"}
+
+
+def timing_lines(rec):
+    """mvp44: the turn's marks as lines for the page's steps (code's words and seconds only)."""
+    out = []
+    for m in rec.get("marks") or ():
+        try:
+            out.append(f"{MARK_WORDS[m[0]]} at {float(m[1]):.0f} s")
+        except Exception:  # noqa: BLE001
+            continue
+    return out
 
 
 def _field(b, k):
@@ -382,6 +419,8 @@ STEP_WORDS = {"thinking": "Thinking", "search": "Searching your items", "items":
               "first_last": "Finding the first and last", "find": "Looking up a name", "learned": "Reading your saves",
               "notes": "Reading your notes", "give_answer": "Writing the answer",
               "drafting": "Writing a draft, then checking it",
+              "repair": "A part of the draft did not pass the check; writing it again",
+              "regroup": "Reading more before the answer",
               "outside_search": "Searching the web for new ideas"}
 # what the line says while the model reads a tool's result (the tools themselves take milliseconds, so a line that
 # only named the running tool would never be seen)
@@ -834,15 +873,19 @@ def run(bot, person, text, now, st):
         turn.outside = OW.engine(bot, person, now)
         web = turn.outside is not None
     prov = StopAtSearch(provider(bot), step)
-    was = P.set_draft(drafter(bot, person["handle"], step))
+    dr = drafter(bot, person["handle"], step)
+    was = P.set_draft(dr)
     before = getattr(llm._tl, "person", None)
     llm._tl.person = person["handle"]   # every request's ledger row names the person, so the day's cap sees it
     try:
         rounds, soft_s, deep_s, hard_s = limits_of(current_model(bot))
         if current_model(bot) == MODEL and not SW.smart():
             rounds, soft_s, deep_s, hard_s = ROUNDS, SOFT_S, DEEP_S, HARD_S
+        t_run = time.monotonic()
         rec = BL.run_turn(prov, turn, text, screen, rounds=rounds, soft_s=soft_s, deep_s=deep_s, hard_s=hard_s,
                           system=system_text(), tools=tool_list(web), check=CHECK)
+        if dr is not None and getattr(dr, "first", None) is not None:
+            rec.setdefault("marks", []).insert(0, ["draft", round(dr.first - t_run, 2)])
     finally:
         llm._tl.person = before
         mine = P.set_draft(was)
@@ -1111,7 +1154,8 @@ def shapes(rec):
                            and not (c.get("result") or {}).get("is_error")),
             "lead_source": rec.get("lead_source"), "events": list(rec.get("events") or []),
             "seconds": rec.get("seconds"), "requests": rec.get("n_requests"), "check": rec.get("check"),
-            "cards": len((rec.get("answer") or {}).get("cards") or [])}
+            "cards": len((rec.get("answer") or {}).get("cards") or []),
+            "marks": [list(m) for m in rec.get("marks") or ()]}
 
 
 def answer_blocks(rec):
@@ -1202,7 +1246,7 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
         try:   # the sources as data, and how long the turn took, for a channel with a place to draw them
             ch.send_meta(h, dict(rec["sources"], seconds=rec.get("seconds"),
                                  steps=[STEP_WORDS.get(n, "Working") for n in shapes(rec)["tools"]
-                                        if n not in QUIET_TOOLS],
+                                        if n not in QUIET_TOOLS] + timing_lines(rec),
                                  context_changes=rec.get("context_changes") or [],
                                  outside_notes=[OUTSIDE_WHY.get(x.get("status"), OUTSIDE_WHY["none"])
                                                 for x in getattr(turn, "outside_notes", None) or []][:2],
