@@ -1,0 +1,99 @@
+/*
+ * Prompt box, as drawn in ask.svg (1 design unit = 1.25px): 637.5 x 121.25px,
+ * 20.8px corners, a 0.8pt (1px) #e8e1de border and an outer shadow of
+ * #ae6649 at 13%, 8.6pt radius, 4.8pt straight down.
+ */
+.sd-prompt {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--sd-prompt-width);
+  min-height: var(--sd-prompt-min-height);
+  border: var(--sd-prompt-border-width) solid var(--sd-prompt-border);
+  border-radius: var(--sd-prompt-radius);
+  background: var(--sd-surface);
+  box-shadow: 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha));
+  cursor: text;
+  transition: border-color var(--sd-fade), box-shadow var(--sd-fade);
+}
+/* While typing: border a little darker, shadow a little stronger. */
+.sd-prompt:focus-within {
+  border-color: var(--sd-prompt-border-focus);
+  box-shadow: 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha-focus));
+}
+
+/* Text starts 21.7px in, its first baseline 33.8px down, as drawn
+   (measured from the outer edge, so the 1px border is taken off). */
+.sd-prompt__input {
+  display: block;
+  width: 100%;
+  max-height: 40vh;
+  padding: 16.25px 20.7px 23px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: none;
+  color: var(--sd-ink);
+  font: inherit;
+  font-size: var(--sd-prompt-text-size);
+  line-height: 22px;
+  overflow-y: auto;
+}
+.sd-prompt__input::placeholder {
+  color: var(--sd-ink-muted);
+  opacity: 1;
+}
+
+/* Button centres sit 30px above the outer bottom edge, "+" 28px in from the
+   left and voice mode 29.4px in from the right, as drawn. */
+.sd-prompt__toolbar {
+  display: flex;
+  align-items: center;
+  height: 58px;
+  margin-top: auto;
+  padding: 0 12.13px 0 12.06px;
+}
+.sd-prompt__spacer {
+  flex: 1;
+}
+
+.sd-prompt-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+.sd-prompt-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+/* Ghost buttons get the sidebar's soft circle on hover. */
+.sd-prompt-button--ghost[data-engaged] {
+  background-color: var(--sd-control);
+}
+
+/* "+" sits 1.9px lower than the others, as drawn. */
+.sd-prompt__add {
+  position: relative;
+  top: 1.9px;
+}
+
+/* Voice mode: the dark 32.5px circle, 5.75px right of the dictation button. */
+.sd-prompt__voice {
+  width: 32.5px;
+  height: 32.5px;
+  margin-left: 5.75px;
+  background-color: var(--sd-voice);
+  color: #fff;
+}
+.sd-prompt__voice[data-engaged] {
+  background-color: var(--sd-voice-hover);
+}

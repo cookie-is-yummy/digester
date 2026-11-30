@@ -15,6 +15,11 @@ npm run build      # type-check + production build into dist/
 ```
 src/
 ├─ styles/tokens.css            colours, sizes, font (one place to change the look)
+├─ components/ask/              the ask (home) screen
+│  ├─ PromptBox.tsx             white box with border and shadow; darker border and shadow while typing
+│  ├─ PromptIconButton.tsx      round button with a hover circle and a tooltip naming the feature
+│  └─ glyphs.tsx                "+", microphone and voice-mode icons, copied from ask.svg
+├─ components/tooltip/          small tooltip above a button, and the shared open/close timing
 ├─ components/icons/            animated icons, one per file
 │  └─ IconFrame.tsx             shared <svg> shell and helpers
 └─ components/sidebar/
@@ -49,6 +54,7 @@ src/
 - Top-section labels are Inter Medium; project, chat and "View all" labels are Inter Regular.
 - **Selection:** the sidebar owns which item is active (one at a time, across nav items and chats) and passes `active` to each row.
 - **Shortcuts:** `SidebarButton` only shows the hint (`shortcut={[modKey(), 'N']}`); the app registers the keys. Browsers reserve ⌘N/Ctrl+N, so it only works in the desktop shell.
+- **Scale:** sidebar sizes are `Sidebar.svg` units × 15/22; ask screen sizes are `ask.svg` units × 1.25 (so its 0.8pt border is 1px). The prompt box's shadow in `ask.svg` is placed at 0.47×, so the Affinity shadow values are scaled to match what the design shows.
 - Colours and sizes come from `tokens.css` (taken from the design file, scaled 15/22); components don't hard-code them.
 - Animations respect the system's reduced-motion setting (`MotionConfig reducedMotion="user"`).
 - Versions are pinned exactly in `package.json`.

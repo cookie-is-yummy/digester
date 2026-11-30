@@ -1,0 +1,48 @@
+/*
+ * The prompt box's icons, copied from the design file (ask.svg): the paths
+ * are unchanged and drawn at the design's size (1 design unit = 1.25px).
+ */
+
+/** "+": 9 design units across, 1-unit stroke. */
+export function PlusIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={32} strokeLinecap="round" aria-hidden="true">
+      <path d="M256,112L256,400" />
+      <path d="M400,256L112,256" />
+    </svg>
+  );
+}
+
+/** Microphone (dictation). */
+export function MicIcon() {
+  return (
+    <svg width="16.92" height="16.92" viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={32} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M192,448L320,448" />
+      <path d="M384,208L384,240C384,310.4 326.4,368 256,368C185.6,368 128,310.4 128,240L128,208" />
+      <path d="M256,368L256,448" />
+      <path d="M256,64C255.893,63.999 255.786,63.999 255.679,63.999C220.745,63.999 191.999,92.745 191.999,127.679C191.999,127.786 191.999,127.893 192,128L192,239C192,274.2 221,304 256,304C291,304 320,275 320,239L320,128C320,92 292,64 256,64Z" />
+    </svg>
+  );
+}
+
+/**
+ * Voice mode: five white bars, tallest in the middle, inside the dark
+ * circle. Drawn in the design's coordinates around the circle's centre.
+ */
+export function VoiceBarsIcon() {
+  const bars = [
+    { x: 721.65, h: 1.52, w: 1.04 },
+    { x: 723.82, h: 5.56, w: 0.47 },
+    { x: 726.0, h: 7.56, w: 0.35 },
+    { x: 728.17, h: 5.56, w: 0.47 },
+    { x: 730.35, h: 1.52, w: 1.04 },
+  ];
+  const cy = 365.23;
+  return (
+    <svg width="32.5" height="32.5" viewBox="713 352.23 26 26" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true">
+      {bars.map((b) => (
+        <line key={b.x} x1={b.x} x2={b.x} y1={cy - b.h / 2} y2={cy + b.h / 2} strokeWidth={b.w} />
+      ))}
+    </svg>
+  );
+}

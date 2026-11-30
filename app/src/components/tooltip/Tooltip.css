@@ -1,0 +1,16 @@
+/* Small one-line container above a button. Same card as the sidebar's. */
+.sd-hint {
+  position: fixed;
+  z-index: 100;
+  padding: 6px 11px 7px;
+  border: 1px solid var(--sd-border);
+  border-radius: 9px;
+  background: var(--sd-surface);
+  box-shadow: 0 6px 20px rgb(60 40 30 / 0.08), 0 1px 3px rgb(60 40 30 / 0.05);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+}

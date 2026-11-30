@@ -13,7 +13,8 @@
   padding: 0 var(--sd-sidebar-pad);
 }
 
-/* Hairlines that fade in when the list runs under a bar. */
+/* Hairline under the top bar fades in once the list scrolls under it; the
+   one above the account bar is always there, as drawn. */
 .sd-sidebar__top::after,
 .sd-sidebar__footer::before {
   content: '';
@@ -33,7 +34,7 @@
   top: 0;
 }
 .sd-sidebar[data-scrolled] .sd-sidebar__top::after,
-.sd-sidebar[data-more-below] .sd-sidebar__footer::before {
+.sd-sidebar__footer::before {
   opacity: 1;
 }
 

@@ -4,6 +4,7 @@ import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
 import './styles/tokens.css';
 import './playground.css';
+import { PromptBox } from './components/ask/PromptBox';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { SidebarAccount } from './components/sidebar/SidebarAccount';
 import { SidebarButton, modKey } from './components/sidebar/SidebarButton';
@@ -174,14 +175,15 @@ function Playground() {
         </SidebarSection>
       </Sidebar>
       <main className="pg__main">
-        <h1>Sidebar parts</h1>
-        <p>{log}</p>
-        <p className="pg__hint">
-          Selected: <strong>{active ?? 'none'}</strong>. Projects and chats show “…” on hover, which
-          toggles a stand-in menu state. Projects, Boards and Rules have a “+”; New and Search show
-          their shortcuts. Recents has a filter on hover; chats with a rule or board show its icon.
-          Projects and chats come from the data in <code>main.tsx</code>.
-        </p>
+        <div className="pg__ask">
+          <PromptBox
+            onSubmit={(text) => setLog(`Sent: “${text}”`)}
+            onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
+            onDictate={() => setLog('Dictation')}
+            onVoiceMode={() => setLog('Voice mode')}
+          />
+          <p className="pg__log">{log}</p>
+        </div>
       </main>
     </div>
   );

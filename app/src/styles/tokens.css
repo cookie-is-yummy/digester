@@ -74,6 +74,21 @@
   --sd-toggle-size: 26px;     /* box around a project's chevron, centred on its icon */
   --sd-radius-row: 10px;
 
+  /* Prompt box (ask.svg, 1 design unit = 1.25px). */
+  --sd-prompt-width: 637.5px;
+  --sd-prompt-min-height: 121.25px;
+  --sd-prompt-radius: 20.8px;
+  --sd-prompt-text-size: 15.3px;
+  --sd-prompt-border-width: 1px;          /* 0.8pt */
+  --sd-prompt-border: #e8e1de;
+  --sd-prompt-border-focus: color-mix(in srgb, #e8e1de 86%, var(--sd-ink)); /* a little darker while typing */
+  --sd-prompt-shadow-y: 2.84px;           /* 4.8 in Affinity, straight down (the design places the shadow at 0.47x) */
+  --sd-prompt-shadow-blur: 5.1px;         /* 8.6 radius in Affinity, at the same 0.47x */
+  --sd-prompt-shadow-alpha: 0.13;         /* #ae6649 at 13% */
+  --sd-prompt-shadow-alpha-focus: 0.19;   /* a little stronger while typing */
+  --sd-voice: rgb(51 36 29);              /* voice mode circle */
+  --sd-voice-hover: rgb(74 56 47);
+
   --sd-fade: 160ms ease;
 }
 

@@ -14,8 +14,7 @@ export type SidebarProps = {
 /**
  * The sidebar's frame: a bar fixed at the top, one at the bottom, and the
  * rest scrolling between them. A hairline appears under the top bar once
- * the list has scrolled under it, and above the bottom bar while there is
- * more of the list below.
+ * the list has scrolled under it; the bottom bar always has one.
  */
 export function Sidebar({ top, footer, children, 'aria-label': ariaLabel = 'Sidebar' }: SidebarProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
