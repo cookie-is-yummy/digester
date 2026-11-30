@@ -684,7 +684,7 @@ def try_turn(bot, person, text, now, site, intent=None):
         for line in (getattr(turn, "remembered", None) or []) if SW.on("notes") else []:
             # their own words of this message, checked by code (notes.problem): kept whoever answers the message
             if SW.on("context"):   # mvp41: one document: their own words become a line of theirs in it
-                NT.person_line(bot.store, h, line["quote"], now)
+                NT.person_line(bot.store, h, line["quote"], NT.day_of(person, now), line.get("category"))
             else:
                 NT.add(bot.store, h, line["category"], line["quote"], text, now)
         reason = decide(rec, turn, site, intent)
@@ -1078,8 +1078,16 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
     ref = bot.send(h, reply, run_id)
     # mvp41: the assistant's changes to their document, checked when the tool ran and again here; applied only now
     # that the chat core's answer is out (a declined turn changes nothing), and shown under it when the channel can
-    changes = NT.ai_apply(bot.store, h, getattr(turn, "context_edits", None) or [], now) if SW.on("context") else []
+    changes = NT.ai_apply(bot.store, h, getattr(turn, "context_edits", None) or [],
+                          NT.day_of(person, now)) if SW.on("context") else []
     rec["context_changes"] = changes
+    try:   # mvp41: an outside find that went out in this answer is not handed to them again (outsideweb.shown)
+        shown = [s.get("video_id") for s in (rec.get("sources") or {}).get("sources") or []
+                 if s.get("kind") == "web" and s.get("video_id")]
+        if shown:
+            OW.mark_shown(bot.store, h, shown, now)
+    except Exception:  # noqa: BLE001 - the answer is out; this only spares a repeat
+        pass
     if rec.get("sources") is not None and hasattr(ch, "send_meta"):
         try:   # the sources as data, and how long the turn took, for a channel with a place to draw them
             ch.send_meta(h, dict(rec["sources"], seconds=rec.get("seconds"),

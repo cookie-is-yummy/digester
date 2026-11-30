@@ -10221,17 +10221,21 @@ One markdown document per person. The person and the assistant both edit it (mvp
 | `from_history` | Code, from the last four weeks and the last year of the export. Rebuilt on every read. | Nobody. |
 | The never-mention list | The person, in chat. | The person. |
 
-- **Ageing is code.** Every read drops the lines past their time (`notes.aged`). No model call decides it.
+- **Ageing is code.** Every read leaves out the lines past their time (`notes.aged`). No model call decides it.
+  The day is the person's own (their timezone). A read deletes nothing; the old lines leave the store with the
+  next change to the document.
   A dated line outlives the week when its date is still ahead. A recent line the assistant finds lasting is
   replaced into About me or Overall direction by `update_context`.
 - **Authors.** Each line records `by`: "you" or "assistant". A line the person changes becomes theirs.
-  Only a line by "you" counts as the person's own words (`own_words`). Lines kept by `remember` go to Recent memory.
+  Only a line by "you" counts as the person's own words (`own_words`). A line kept by `remember` goes by its
+  category: a goal to Overall direction, a level or taste to About me, a situation to Recent memory.
 - **A result, not a screen note.** The document is result `r0`, registered before the model's first request, by
   section. Recent lines come newest first with an `age` word. A sentence cites a line (`[r0.recent[0].text]`) and
   the values check reads it like any result. The footer marks that paragraph `personal`.
 - **The assistant's changes.** `update_context(action, text, old, section, until)`: add lines, or replace or remove
   the one line `old` names. No digit, link or handle; never a private topic or a never-mention word.
   `coming_up` needs `until`, a real day from today to two years ahead. At most 6 changes a turn; 150 lines.
+  A new line goes to Recent memory unless a section is named. A replaced line keeps its section and date.
 - **Stored only with a sent answer.** A declined turn changes nothing.
 - **Shown, never claimed, and undoable.** Code puts each change under the answer ("Added to your personal context
   (Recent memory): …"). The document as it was is kept for one undo.
@@ -10255,7 +10259,7 @@ One markdown document per person. The person and the assistant both edit it (mvp
   a video under 1,000 views, a title in capitals, a title with an avoided word, and a video sharing no word with
   the query. The rest are ranked by fit, likes per view and reach, one per channel. The numbers are first guesses.
 - The model may set `length`, `newer_than_years` and `avoid`. `avoid` words never leave this computer.
-- A video handed to a person is not handed again for 30 days. When nothing passes, the tool says so; the prompt
+- A video that went out in a sent answer is not handed to that person again for 30 days. When nothing passes, the tool says so; the prompt
   tells the model to say no find was good enough.
 - **Not enforced by code yet:** a sentence that says the person saved an outside row. Only the prompt forbids it.
 - **Consent.** "allow web search" stores a yes for that person; code's reply names YouTube (Google) and what leaves.
@@ -10278,7 +10282,9 @@ monitoring, so App Review may refuse this use.
 ### 37.5 What was checked
 
 24 tests with a scripted model and a made-up YouTube (`tests/test_brain_r40_smart.py`), and 17 more for mvp41
-(`tests/test_brain_r41_doc.py`: sections, ageing, authors, undo, the model picker, the quality pick). One browser drive with
+(`tests/test_brain_r41_doc.py`: sections, ageing, authors, undo, the move from mvp40's parts, the model picker,
+the quality pick, and who takes a new-finds ask or a lasting-fact message under `MVP_SMART`).
+`brain_v6.md` was changed in place for mvp41. It had never run against a live model, so no `ai_runs` row names it. One browser drive with
 Instagram and YouTube hosts blocked: the embed frame is set, the document opens and saves, no page error.
 Not checked: any live model, cost per turn, speed, answer quality. The request settings were written for Haiku 5.5
 and were not re-read for Sonnet 5.5, so the first live call may be refused. `MVP_BRAIN_EFFORT` (medium, high) raises

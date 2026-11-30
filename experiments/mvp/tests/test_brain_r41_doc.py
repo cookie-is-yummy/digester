@@ -59,14 +59,42 @@ def test_a_recent_line_lasts_a_week_and_a_dated_line_until_its_day():
     assert NT.aged(lasting, T + timedelta(days=4000)) == lasting
 
 
-def test_reading_the_document_later_drops_the_old_lines_from_the_store(brain):
+def test_a_read_leaves_old_lines_out_and_only_a_change_deletes_them(brain):
     from mvp.brain import notes as NT
     st = brain["bot"].store
     assert NT.set_text(st, H, DOC, None, T)
     assert len(NT.lines_of(st, H)) == 4
-    later = datetime(2026, 12, 8, 9, 0, tzinfo=timezone.utc)
+    later = date(2026, 12, 8)
     assert [x["sec"] for x in NT.lines_of(st, H, later)] == ["about", "direction"]
-    assert [x["sec"] for x in NT.load(st, H)["lines"]] == ["about", "direction"]
+    assert len(NT.load(st, H)["lines"]) == 4                     # a read (or a moved clock) deleted nothing
+    NT.person_line(st, H, "i want to learn bread", later, "goal")
+    assert [x["sec"] for x in NT.load(st, H)["lines"]] == ["about", "direction", "direction"]
+
+
+def test_the_day_is_the_persons_own_so_a_line_until_today_lasts_their_whole_evening():
+    from mvp.brain import notes as NT
+    late = datetime(2026, 12, 1, 1, 30, tzinfo=timezone.utc)     # 8:30 pm on 30 November in New York
+    day = NT.day_of({"timezone": "America/New_York"}, late)
+    assert day == date(2026, 11, 30) and NT.day_of({}, late) == date(2026, 12, 1)
+    line = [{"sec": "coming_up", "text": "Essay due", "at": "2026-11-20", "until": "2026-11-30"}]
+    assert NT.aged(line, day) == line
+
+
+def test_parts_kept_the_older_ways_move_into_the_document_once(brain):
+    from mvp.brain import notes as NT
+    st = brain["bot"].store
+    doc = NT.load(st, H)
+    doc["mine"] = "I prefer short videos."
+    doc["told"] = [{"id": 1, "category": "goal", "quote": "i want to cook at home more", "at": "2026-11-20T10:00:00"},
+                   {"id": 2, "category": "skill", "quote": "i'm a beginner", "at": "2026-11-21T10:00:00"}]
+    doc["ai"] = [{"id": 3, "text": "Likes quick dinners", "at": "2026-11-21T10:00:00"}]
+    NT._save(st, H, doc)
+    got = [(x["sec"], x["text"], x["by"]) for x in NT.lines_of(st, H, date(2027, 6, 1))]
+    assert got == [("about", "I prefer short videos.", "you"), ("direction", "i want to cook at home more", "you"),
+                   ("about", "i'm a beginner", "you"), ("about", "Likes quick dinners", "assistant")]
+    after = NT.load(st, H)
+    assert after["mine"] == "" and after["told"] == [] and after["ai"] == [] and len(NT.lines_of(st, H)) == 4
+    assert "i'm a beginner" in " ".join(str(x) for x in NT.own_words(brain["bot"], {"handle": H}))
 
 
 def test_the_sheet_is_by_section_with_the_recent_lines_newest_first_and_their_age(brain):
@@ -121,8 +149,7 @@ def test_a_deadline_goes_to_coming_up_and_a_passing_remark_to_recent(smart):
     assert [(x["sec"], x["until"], x["by"]) for x in lines] == [("coming_up", day, "assistant"),
                                                                ("recent", None, "assistant")]
     assert [c["section"] for c in got[0]["context_changes"]] == ["Coming up", "Recent memory"]
-    assert NT.lines_of(smart["bot"].store, H, now + timedelta(days=11)) == []     # both gone by then
-    assert NT.undo(smart["bot"].store, H) is False                                # ageing leaves nothing to undo
+    assert NT.lines_of(smart["bot"].store, H, (now + timedelta(days=11)).date()) == []     # both gone by then
 
 
 def test_the_assistant_moves_a_recent_line_to_a_lasting_section_by_replacing_it(brain):
@@ -136,6 +163,27 @@ def test_the_assistant_moves_a_recent_line_to_a_lasting_section_by_replacing_it(
     assert [(x["sec"], x["text"]) for x in NT.lines_of(st, H, T + timedelta(days=60))] == [
         ("about", "Prefers vegetarian dinners")]
     assert NT.undo(st, H) and NT.lines_of(st, H)[0]["sec"] == "recent"
+
+
+def test_a_replaced_line_stays_in_its_section_unless_another_is_named(brain):
+    from mvp.brain import notes as NT
+    st = brain["bot"].store
+    NT.set_text(st, H, "## About me\n- Likes spicy food\n## Coming up\n- Essay due (until 2026-12-20)\n", None, T)
+    r, t = call(brain, "update_context", {"action": "replace", "old": "Likes spicy food", "text": "Likes mild food"})
+    assert not r.get("is_error"), r
+    NT.ai_apply(st, H, t.context_edits + [{"action": "replace", "old": "Essay due", "text": "History essay due"}], T)
+    assert [(x["sec"], x["text"], x["until"]) for x in NT.lines_of(st, H)] == [
+        ("about", "Likes mild food", None), ("coming_up", "History essay due", "2026-12-20")]
+
+
+def test_a_line_kept_from_chat_goes_where_its_category_says(brain):
+    from mvp.brain import notes as NT
+    st = brain["bot"].store
+    for cat, text in (("skill", "i'm still a beginner"), ("goal", "i want to bake bread"),
+                      ("situation", "i'm travelling this week")):
+        NT.person_line(st, H, text, T, cat)
+    assert [(x["sec"], x["by"]) for x in NT.lines_of(st, H)] == [("about", "you"), ("direction", "you"),
+                                                                 ("recent", "you")]
 
 
 # ---------------------------------------------------------------- the one switch and the model picked on the page
@@ -259,3 +307,37 @@ def test_the_tool_passes_the_models_choices_and_the_rows_carry_what_it_needs_to_
     row = r["sheet"]["items"][0]
     assert row["views"] == 52000 and row["published"] == "2026-02" and row["outside"] is True and row["about"]
     assert "never pad" in r["meta"]["notes"][0]
+
+
+# ---------------------------------------------------------------- who takes the message under the one switch
+NEW_FINDS = {"intent": "ask", "spec": {"when": {"type": "now"}, "content": {
+    "goal": "watercolor ideas", "searches": ["watercolor"], "count": 3, "outside": "some"}}}
+
+
+def test_an_ask_for_new_finds_is_the_chat_cores_only_after_the_persons_yes(smart, monkeypatch):
+    from mvp.brain import outsideweb as OW
+    _o, _c, d = send(smart, "find me new watercolor videos", None, NEW_FINDS)
+    assert d["decision"] == "not_eligible" and d["reason"] == "ask_does_more", d
+    send(smart, "allow web search")
+    monkeypatch.setattr(OW, "youtube", lambda store, h, q, limit, http=None, now=None, opts=None: {
+        "status": "ok", "rows": [{"title": "Loose watercolor skies", "channel": "Paper Tide",
+                                  "video_id": "vidAAAAAAA1", "minutes": 9.0, "views": 80000, "likes": 4000}]})
+    r1 = [tu("search", {"query": "watercolor ideas", "limit": 6}),
+          tu("outside_search", {"query": "loose watercolor skies tutorial", "limit": 1})]
+    lead = "A new find from YouTube is Loose watercolor skies[r2.items[0].title]."
+    _o, _c, d = send(smart, "find me new watercolor videos", [r1, [ga(lead)]], NEW_FINDS)
+    assert d["site"] == "H2" and d["decision"] == "sent", d
+    assert "vidAAAAAAA1" in OW.shown(smart["bot"].store, H, smart["bot"].clock())   # it went out: not handed again
+    # a find the model was handed in a turn that was not sent is not used up
+    monkeypatch.setattr(OW, "youtube", lambda store, h, q, limit, http=None, now=None, opts=None: {
+        "status": "ok", "rows": [{"title": "Wet on wet basics", "channel": "Paper Tide", "video_id": "vidBBBBBBB2"}]})
+    bad = [tu("outside_search", {"query": "wet on wet basics", "limit": 1}), tu("learned", {"topic": "art"})]
+    _o, _c, d = send(smart, "find me new watercolor videos", [bad, [ga(lead)]], NEW_FINDS)
+    assert d["decision"] != "sent" and "vidBBBBBBB2" not in OW.shown(smart["bot"].store, H, smart["bot"].clock())
+
+
+def test_a_lasting_fact_in_a_message_no_longer_sends_it_to_the_older_bot(smart, wired):
+    form = {"intent": "chat", "reply": "Good to know.", "profile_note": "learning to make pasta by hand"}
+    _o, _c, d = send(smart, "what did i watch in october? i'm learning to make pasta by hand",
+                     [[tu("breakdown", OCT)], [ga(TRUE_LEAD)]], form)
+    assert d["site"] == "H2" and d["decision"] == "sent", d

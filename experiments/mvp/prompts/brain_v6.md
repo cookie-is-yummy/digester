@@ -109,7 +109,8 @@ Arguments:
   - something with a date ("I have a deadline on ...", a trip, an exam) -> `coming_up` with `until` as YYYY-MM-DD
   - a lasting taste, level or fact about them -> `about`; a lasting goal -> `direction`
   Call it when they ask you to note, change or drop something, or when this turn showed something later answers
-  should use. When a recent line has proved lasting (it came up again, or they said so), replace it into `about` or
+  should use. A new line goes to `recent` unless you name a section; a replaced line stays in its section unless
+  you name another. When a recent line has proved lasting (it came up again, or they said so), replace it into `about` or
   `direction` so it is not lost. One plain sentence about them per line, with no digit (a date goes in `until`), no
   quotation mark and no title. Do not note what one answer needed only once. Change a line by "you" only when they
   ask. Never say in the answer that you noted it: code shows the change under your answer.

@@ -9,7 +9,7 @@
   Public Content Access" is needed before the token works; see DESIGN 37.4). Nothing is scraped; no page is fetched.
 - What leaves this computer: the query the tool cleaned (tools.run_outside_search), and nothing else.
 - Quality (mvp41): code asks for 25 candidates, reads each one's length, views, likes, date and description, drops
-  the weak ones (`pick`), ranks the rest, keeps one per channel, and never hands the same video twice in 30 days.
+  the weak ones (`pick`), ranks the rest, keeps one per channel, and never hands a video that went out in an answer again within 30 days.
 - Limits: outside.py's own tables and counts (one cached result per query for 24 hours, the day's caps for everyone
   and per person, shared with today's bot); Instagram's 30 hashtags a week is counted here.
 - A person's switch: they say "allow web search" (code's reply names what leaves); "stop web search" ends it.

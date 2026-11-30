@@ -42,7 +42,8 @@ def _item(ledger, ref, links, via=None):
         return {"kind": "web", "ref": ref, "item_id": None, "title": title.strip(),
                 "channel": row.get("channel") if isinstance(row.get("channel"), str) else None,
                 "platform": row.get("platform") if isinstance(row.get("platform"), str) else None,
-                "url": url, "event": None, "when": None, "via": None}
+                "url": url, "event": None, "when": None, "via": None,
+                **({"video_id": vid} if url and isinstance(vid, str) and "youtube" in url else {})}
     return {"kind": "item", "ref": ref, "item_id": iid, "title": title.strip(),
             "channel": row.get("channel") if isinstance(row.get("channel"), str) else None,
             "platform": row.get("platform") if isinstance(row.get("platform"), str) else None,

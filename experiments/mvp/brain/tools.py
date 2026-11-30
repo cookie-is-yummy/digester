@@ -148,7 +148,7 @@ class UpdateContextArgs(_Args):   # mvp41 (A-023): a change of the assistant's t
     action: Literal["add", "replace", "remove"]
     text: str = Field(default="", max_length=600)   # the new line or lines (add, replace)
     old: str = Field(default="", max_length=300)    # the text of the one line to replace or remove
-    section: Literal["about", "direction", "coming_up", "recent"] = "recent"
+    section: Optional[Literal["about", "direction", "coming_up", "recent"]] = None   # add: recent; replace: as it was
     until: Optional[str] = Field(default=None, max_length=10)   # YYYY-MM-DD: the day after which the line goes
 
 
@@ -2216,8 +2216,8 @@ def run_update_context(turn, a: UpdateContextArgs):
     if len(held) >= NT.AI_PER_TURN:
         raise ToolError(f"at most {NT.AI_PER_TURN} changes a turn", next="go on with the answer")
     h = turn.person["handle"]
-    bad = NT.ai_problem(a.action, a.text, a.old, a.section, a.until, NT.lines_of(turn.bot.store, h, turn.now),
-                        NT.load(turn.bot.store, h)["never"], NT._today(turn.now))
+    bad = NT.ai_problem(a.action, a.text, a.old, a.section, a.until, NT.lines_of(turn.bot.store, h, turn.today),
+                        NT.load(turn.bot.store, h)["never"], turn.today)
     if bad:
         raise ToolError(bad, next="go on with the answer")
     held.append({"action": a.action, "text": a.text, "old": a.old, "section": a.section, "until": a.until})
@@ -2314,12 +2314,6 @@ def run_outside_search(turn, a: OutsideSearchArgs):
     if not rows:
         raise ToolError("the outside search found nothing that passed the checks",
                         next="answer from their own items, and say in one short sentence that no new find came back")
-    try:   # the same find is not handed to them twice (outsideweb.shown)
-        from . import outsideweb as OW
-        OW.mark_shown(turn.bot.store, turn.person["handle"], [r["video_id"] for r in rows if r.get("video_id")],
-                      turn.now)
-    except Exception:  # noqa: BLE001 - a store without state: the rows still stand
-        pass
     env = R.envelope(rid, "outside_search", {"notes": [OUTSIDE_NOTE], "outside": True, "query_sent": q,
                                              "site": a.site}, {"items": rows},
                      took_ms=(time.monotonic() - t0) * 1000)
@@ -2363,7 +2357,7 @@ REGISTRY = {t.name: t for t in (
             "ask you to note, correct or drop something about them, when they ask you to fill the document in from "
             "their history, or when this turn showed something lasting about their taste, level or goals. Plain "
             "lines about them, no digits, no links, no handles. `section` says how long a line lasts: about and "
-            "direction stay; recent goes after a week; coming_up needs `until` (YYYY-MM-DD) and goes after that "
+            "direction stay; recent (the default for a new line) goes after a week; coming_up needs `until` (YYYY-MM-DD) and goes after that "
             "day. Change a line they wrote only when they ask.",
             UpdateContextArgs, run_update_context, "context", "free", frozenset({"chat"})),
     ToolDef("outside_search", "Search OUTSIDE their library for new things (inspiration, what to try next): YouTube "

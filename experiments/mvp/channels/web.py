@@ -221,7 +221,8 @@ class WebChannel(Channel):
             return {"ok": NT.undo(self.bot.store, handle)}
         if isinstance(body.get("text"), str):
             ver = body.get("ver") if isinstance(body.get("ver"), int) and not isinstance(body.get("ver"), bool) else None
-            return {"ok": NT.set_text(self.bot.store, handle, body["text"], ver, self.bot.clock())}
+            return {"ok": NT.set_text(self.bot.store, handle, body["text"], ver,
+                                      NT.day_of(dict(person), self.bot.clock()))}
         return {"ok": False}
 
     def send_meta(self, handle, meta):

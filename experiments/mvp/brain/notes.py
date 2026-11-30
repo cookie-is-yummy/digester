@@ -228,6 +228,21 @@ def _today(now):
     return now.date() if isinstance(now, datetime) else now
 
 
+def day_of(person, now):
+    """The person's own calendar day at `now` (their timezone): what "today" and "until" mean for them."""
+    if not isinstance(now, datetime):
+        return now
+    try:
+        from zoneinfo import ZoneInfo
+        return now.astimezone(ZoneInfo((person or {}).get("timezone") or "UTC")).date() if now.tzinfo else now.date()
+    except Exception:  # noqa: BLE001 - an unknown zone: the clock's own day
+        return now.date()
+
+
+SECTION_OF = {"goal": "direction", "skill": "about", "preference": "about", "wording": "about",
+              "situation": "recent"}   # where a line kept by `remember` goes, by its category
+
+
 def parse(text, today):
     """Markdown -> [{sec, text, at, until}] (no author yet). A heading that names a section opens it; any other
     line is a line of the section in hand (before any heading: About me). A stamp at a line's end gives its date."""
@@ -285,27 +300,25 @@ def aged(lines, today):
 
 def lines_of(store, h, now=None):
     """The document's lines [{sec, text, by, at, until}]. Parts kept the older ways (their own text, the kept quotes,
-    the assistant's separate lines) are moved into it once; with `now`, lines past their time are dropped."""
+    the assistant's separate lines) are moved into it once. With `now` (a day), lines past their time are left out
+    of what is returned; they leave the store only with the next change (set_text, ai_apply, person_line), so a
+    read never deletes."""
     doc = load(store, h)
     changed = False
     if doc["mine"] or doc["ai"] or doc["told"]:
         day = (_today(now) if now is not None else datetime.now().date())
         moved = [dict(x, by="you") for x in parse(doc["mine"], day)]
-        moved += [{"sec": "about", "text": x.get("quote"), "by": "you", "at": str(x.get("at") or "")[:10] or
-                   day.isoformat(), "until": None} for x in doc["told"] if x.get("quote")]
+        moved += [{"sec": "direction" if x.get("category") == "goal" else "about", "text": x.get("quote"),
+                   "by": "you", "at": str(x.get("at") or "")[:10] or day.isoformat(), "until": None}
+                  for x in doc["told"] if x.get("quote")]
         moved += [{"sec": "about", "text": x.get("text"), "by": "assistant", "at": str(x.get("at") or "")[:10] or
                    day.isoformat(), "until": None} for x in doc["ai"] if x.get("text")]
         doc["lines"] = (doc["lines"] + moved)[:DOC_LINES]
         doc["mine"], doc["ai"], doc["told"] = "", [], []
         changed = True
-    if now is not None:
-        keep = aged(doc["lines"], _today(now))
-        if len(keep) != len(doc["lines"]):
-            doc["lines"], doc["prev"], changed = keep, None, True
-            doc["ver"] += 1
     if changed:
         _save(store, h, doc)
-    return doc["lines"]
+    return aged(doc["lines"], _today(now)) if now is not None else doc["lines"]
 
 
 def text_of(lines):
@@ -336,15 +349,19 @@ def set_text(store, h, text, ver=None, now=None):
     return True
 
 
-def person_line(store, h, text, now=None):
-    """A line of the person's own words, kept from chat (the `remember` tool, checked by `problem`): recent memory."""
+def person_line(store, h, text, now=None, category=None):
+    """A line of the person's own words, kept from chat (the `remember` tool, checked by `problem`). Its category
+    says where it goes: a goal to Overall direction, a level or a taste to About me, what is going on now to
+    Recent memory."""
     today = _today(now) if now is not None else datetime.now().date()
     lines_of(store, h)
     doc = load(store, h)
+    doc["lines"] = aged(doc["lines"], today)
     t = " ".join(str(text or "").split())[:LINE_MAX]
     if not t or any(_squash(x["text"]) == _squash(t) for x in doc["lines"]):
         return None
-    doc["lines"] = (doc["lines"] + [{"sec": "recent", "text": t, "by": "you", "at": today.isoformat(),
+    doc["lines"] = (doc["lines"] + [{"sec": SECTION_OF.get(category, "recent"), "text": t, "by": "you",
+                                    "at": today.isoformat(),
                                     "until": None}])[-DOC_LINES:]
     doc["ver"] += 1
     _save(store, h, doc)
@@ -371,6 +388,10 @@ def ai_problem(action, text, old, section, until, doc_lines, never_list, today):
         return "`old` must be the text of exactly one line of the document"
     if action == "remove":
         return None
+    if action == "replace" and section is None:   # a replaced line stays where it was, with its date
+        was = doc_lines[_find(doc_lines, old)]
+        section, until = was.get("sec"), until or was.get("until")
+    section = section or "recent"
     if section not in SECTIONS:
         return "section is not one of " + ", ".join(SECTIONS)
     if until:
@@ -404,8 +425,9 @@ def ai_apply(store, h, edits, now):
     """Apply the assistant's changes of one sent answer (each checked again). The document as it was is kept for one
     undo. -> what changed, for the line under the answer."""
     today = _today(now)
-    lines_of(store, h, now)
+    lines_of(store, h)
     doc = load(store, h)
+    doc["lines"] = aged(doc["lines"], today)
     before = [dict(x) for x in doc["lines"]]
     changes = []
     for e in edits or []:
@@ -416,16 +438,20 @@ def ai_apply(store, h, edits, now):
             k = _find(doc["lines"], e.get("old"))
             changes.append({"action": "removed", "text": doc["lines"].pop(k)["text"]})
             continue
-        new = [{"sec": e["section"], "text": x["text"], "by": "assistant", "at": today.isoformat(),
-                "until": e.get("until") or None} for x in parse(e.get("text"), today)]
-        if e["action"] == "add":
+        k = _find(doc["lines"], e.get("old")) if e["action"] == "replace" else None
+        sec, until = e.get("section"), e.get("until") or None
+        if k is not None and sec is None:
+            sec, until = doc["lines"][k].get("sec"), until or doc["lines"][k].get("until")
+        sec = sec or "recent"
+        new = [{"sec": sec, "text": x["text"], "by": "assistant", "at": today.isoformat(), "until": until}
+               for x in parse(e.get("text"), today)]
+        if k is None:
             doc["lines"] += new
-            changes.append({"action": "added", "text": text_of(new), "section": TITLES[e["section"]]})
+            changes.append({"action": "added", "text": text_of(new), "section": TITLES[sec]})
         else:
-            k = _find(doc["lines"], e.get("old"))
             was = doc["lines"][k]["text"]
             doc["lines"][k:k + 1] = new
-            changes.append({"action": "changed", "text": was, "to": text_of(new), "section": TITLES[e["section"]]})
+            changes.append({"action": "changed", "text": was, "to": text_of(new), "section": TITLES[sec]})
     if changes:
         doc["prev"] = before
         doc["ver"] += 1
@@ -461,9 +487,9 @@ def context_sheet(bot, person, now=None):
     """The document as a result the model may cite (rid r0), by section, the recent lines newest first with their
     age: every string neutralised, nothing never-listed, nothing past its time."""
     now = now or _now_of(bot)
-    today = _today(now)
+    today = day_of(person, now)
     never_list = load(bot.store, person["handle"])["never"]
-    lines = [x for x in lines_of(bot.store, person["handle"], now) if not _blocked(x["text"], never_list)]
+    lines = [x for x in lines_of(bot.store, person["handle"], today) if not _blocked(x["text"], never_list)]
     out = {}
     for sec in SECTIONS:
         rows = [x for x in lines if x.get("sec") == sec]
@@ -487,7 +513,7 @@ def context_result(bot, person, now=None):
 def page_data(bot, person):
     """What the page's document view draws and edits: the markdown, who wrote each line, and code's derived parts."""
     h = person["handle"]
-    lines = lines_of(bot.store, h, _now_of(bot))
+    lines = lines_of(bot.store, h, day_of(person, _now_of(bot)))
     doc = load(bot.store, h)
     return {"text": render(lines), "ver": doc["ver"], "can_undo": isinstance(doc.get("prev"), list),
             "sections": [{"title": TITLES[s], "lines": [{"text": x["text"], "by": x.get("by") or "you",
