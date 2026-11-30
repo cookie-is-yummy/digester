@@ -188,6 +188,15 @@ OUTSIDE_FETCH = 8             # maxResults of the one search
 OUTSIDE_CACHE_HOURS = 24      # one search text reuses its results this long; then they are dropped
 OUTSIDE_PER_DAY = 80          # searches a day for everyone (the project's search bucket is 100; the rest is headroom)
 OUTSIDE_PER_PERSON = 5        # searches a day per person
+# mvp43: under MVP_SMART one turn may search outside four times, so five a day ended after one or two asks (the
+# founder's own test). MVP_OUTSIDE_PER_PERSON sets it; under MVP_SMART the default is 40 (half the day's bucket).
+
+
+def outside_per_person():
+    v = os.environ.get("MVP_OUTSIDE_PER_PERSON", "")
+    if v.isdigit() and 1 <= int(v) <= OUTSIDE_PER_DAY:
+        return int(v)
+    return 40 if os.environ.get("MVP_SMART", "0") == "1" else OUTSIDE_PER_PERSON
 OUTSIDE_DAY_TZ = "America/Los_Angeles"   # YouTube's quota day ends at midnight Pacific
 OUTSIDE_REGION = os.environ.get("MVP_OUTSIDE_REGION", "US")
 OUTSIDE_SHOWN_DAYS = 30       # a rule (or "another") does not show the same outside video again within this

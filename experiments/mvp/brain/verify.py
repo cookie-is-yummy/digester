@@ -459,6 +459,7 @@ class AnswerForm(BaseModel):
     setup: Optional[SetupPick] = None
     corrects_previous: bool = False
     hand_back: Optional[HandBack] = None
+    items_only: bool = False   # mvp43: they asked for the items alone; no lead and no points, the cards are the answer
 
 
 @dataclass
@@ -6522,7 +6523,11 @@ def check_answer_values(form, ledger, turn=None, mode=None):
     def sentences(skip=None):
         out = []
         lead_s = _split(f.lead)
-        if not lead_s:
+        if not lead_s and f.items_only and f.items and not (f.lead or "").strip():
+            # mvp43: the items alone were asked for. No sentence to check; the picks are checked as items below, and
+            # the form fails as "empty" when none of them is a row of a result
+            out.append(Outcome("lead", 0, ""))
+        elif not lead_s:
             out.append(Outcome("lead", 0, f.lead or "", reasons=["garbled" if (f.lead or "").strip() else "empty"]))
         else:
             long_lead = len(strip_markers(f.lead)) > LEAD_MAX or len(lead_s) > 2
@@ -6571,6 +6576,10 @@ def check_answer_values(form, ledger, turn=None, mode=None):
                         "kept": "not_item" not in reasons, "reasons": reasons, "flags": fl})
     v.outside = vc.outside
     v.chart = vc.chart
+    if f.items_only and not any(it["kept"] for it in v.items):
+        for o in v.outcomes:
+            if o.where == "lead" and not o.text and not o.reasons:
+                o.reasons.append("empty")   # items alone, and no pick is an item: nothing would go out
     sents = [o for o in v.outcomes if o.where in ("lead", "point")]
     failed = [o for o in sents if not o.kept]
     v.repair = (not v.lead_ok) or (len(sents) > 0 and len(failed) * 2 > len(sents))

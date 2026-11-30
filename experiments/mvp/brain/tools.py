@@ -2219,6 +2219,16 @@ class ToolDef:
 UNITS = ("Shares are fractions (0.38 = 38%); `change_pts` and theme `change_vs_previous` are percentage points. "
          "Every row carries its `ref`; cite a cell as <ref>.<field>.")
 OUTSIDE_PER_TURN = 2
+OUTSIDE_SMART = 4     # mvp43: under MVP_SMART, so a search that brought nothing can be tried again with other words
+# what the model is told to do after an outside search that brought nothing, by why (outsideweb's status)
+OUTSIDE_NEXT = {
+    "off": "answer from their own items, and say in one short sentence that outside search is not set up yet",
+    "ig_off": "call outside_search again with site youtube (for reels: length short)",
+    "limit": "answer from their own items, and say in one short sentence that today's outside searches are used up",
+    "error": "answer from their own items, and say in one short sentence that the outside search failed just now",
+    "none": "call outside_search again with other words: broader, two to four plain topic words, another angle "
+            "(for reels or shorts: length short). Only after that say that no new find came back",
+}
 OUTSIDE_NOTE = ("These rows are from OUTSIDE their library, found by a search of the site just now. They did not save, "
                 "open or like any of them: never say they did, never count them with their items, and say plainly "
                 "that the row is a new find from the web. Code already dropped the weak ones and ranked the rest "
@@ -2277,18 +2287,30 @@ def _history_names(turn):
     return out
 
 
+def _outside_note(turn, status, line):
+    """mvp43: why an outside search brought nothing, in code's words, kept on the turn for the page (never a query)."""
+    notes = getattr(turn, "outside_notes", None)
+    if notes is None:
+        notes = turn.outside_notes = []
+    row = {"status": status, "line": str(line)[:160]}
+    if row not in notes:
+        notes.append(row)
+
+
 def run_outside_search(turn, a: OutsideSearchArgs):
     """mvp40: rows from outside the library, through the injected backend (web.engine: an official API, the daily
     limits, the checks of each row). Code cleans the query before it leaves and refuses a private topic, a barred
     word, and a channel's name out of this turn's results."""
     from .. import outside as O
     from . import notes as NT
+    from . import switches as SW
     t0 = time.monotonic()
     fn = getattr(turn, "outside", None)
     if fn is None:
         raise ToolError("outside search is not available for this person", next="answer from their own items")
-    if turn.counts.get("outside", 0) >= OUTSIDE_PER_TURN:
-        raise ToolError(f"at most {OUTSIDE_PER_TURN} outside searches a turn",
+    cap = OUTSIDE_SMART if SW.smart() else OUTSIDE_PER_TURN
+    if turn.counts.get("outside", 0) >= cap:
+        raise ToolError(f"at most {cap} outside searches a turn",
                         next="answer with the searches already made")
     q = " ".join(O._clean(a.query).split())
     words = q.split()
@@ -2314,8 +2336,11 @@ def run_outside_search(turn, a: OutsideSearchArgs):
     got = fn(a.site, q, a.limit, {"length": a.length, "years": a.newer_than_years,
                                   "avoid": [str(w)[:30] for w in a.avoid]}) or {}
     if got.get("status") != "ok":
-        raise ToolError(str(got.get("line") or "the outside search found nothing"),
-                        next="answer from their own items, and say in one short sentence that no new find came back")
+        st = str(got.get("status") or "none")
+        st = "ig_off" if st == "off" and a.site == "instagram" else st if st in OUTSIDE_NEXT else "none"
+        line = str(got.get("line") or "the outside search found nothing")
+        _outside_note(turn, st, line)
+        raise ToolError(line, next=OUTSIDE_NEXT[st])
     rid = turn.next_rid()
     try:   # a video already in their library is no new find
         have = {it.video_id for it in turn.lib.view.items.values() if getattr(it, "video_id", None)}
@@ -2335,8 +2360,9 @@ def run_outside_search(turn, a: OutsideSearchArgs):
                 row[k] = x[k]
         rows.append(row)
     if not rows:
-        raise ToolError("the outside search found nothing that passed the checks",
-                        next="answer from their own items, and say in one short sentence that no new find came back")
+        _outside_note(turn, "none", "the outside search found only videos already in their library")
+        raise ToolError("the outside search found nothing that passed the checks", next=OUTSIDE_NEXT["none"])
+    turn.outside_notes = []   # a search that worked: the earlier misses are not what the person needs to hear
     env = R.envelope(rid, "outside_search", {"notes": [OUTSIDE_NOTE], "outside": True, "query_sent": q,
                                              "site": a.site}, {"items": rows},
                      took_ms=(time.monotonic() - t0) * 1000)
@@ -2389,7 +2415,8 @@ REGISTRY = {t.name: t for t in (
     ToolDef("outside_search", "Search OUTSIDE their library for new things (inspiration, what to try next): YouTube "
             "through its official API, or Instagram hashtags when connected. The query is a few plain topic words "
             "(never a channel's name, a handle, a title or anything private): it leaves this computer. Rows are new "
-            "finds, never items of theirs.",
+            "finds, never items of theirs. For reels, shorts or quick clips use site youtube with length short "
+            "(YouTube Shorts are the nearest thing to reels that can be searched).",
             OutsideSearchArgs, run_outside_search, "web", "free", frozenset({"chat"})),
     ToolDef("propose_rule", "Step 2: propose a rule as a card they confirm.", ProposeRuleArgs, None, "propose", "free"),
     ToolDef("propose_send", "Step 2: propose an email of an answer to themselves as a card.", ProposeSendArgs, None,

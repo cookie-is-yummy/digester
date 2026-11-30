@@ -70,7 +70,11 @@ def model_of(environ=None):
 def limits_of(model):
     """(rounds, soft, deep, hard seconds): the measured ones for the small model; more of each for the larger one
     (unmeasured)."""
-    return (3, 7.0, 11.0, 15.0) if model == MODELS[0] else (8, 40.0, 70.0, 100.0)
+    if model == MODELS[0]:
+        # mvp43: under MVP_SMART a find-me ask takes several rounds of searches; the measured limits (3 rounds,
+        # 15 s) ended those turns with code's fallback line. More of each, unmeasured.
+        return (6, 20.0, 35.0, 50.0) if SW.smart() else (3, 7.0, 11.0, 15.0)
+    return (8, 40.0, 70.0, 100.0)
 
 
 MODEL = model_of()
@@ -237,7 +241,28 @@ def set_model(bot, name):
     if name not in MODELS:
         return False
     bot.brain_model = name
+    if getattr(bot, "brain_provider", None) is None:
+        # mvp43: the picked model's connections are opened now, not inside its first timed turn (the first turn
+        # after a switch ran out of time)
+        try:
+            p = provider(bot)
+            if not getattr(p, "_warmed", False):
+                p._warmed = True
+                threading.Thread(target=_warm, args=(p,), daemon=True, name="brain-warm").start()
+        except Exception:  # noqa: BLE001 - warming is a convenience
+            pass
     return True
+
+
+# mvp43: why an outside search brought nothing, as code's line under the answer (the founder: "it didnt end up finding
+# things outside of my saves"; the answer said only that nothing came back)
+OUTSIDE_WHY = {
+    "off": "Outside search is not set up on this computer: it needs a YouTube API key (YOUTUBE_API_KEY).",
+    "ig_off": "Instagram cannot be searched for new reels: its official API has no keyword search. YouTube was used.",
+    "limit": "Today's outside searches are used up.",
+    "error": "The outside search failed just now (YouTube did not answer, or refused the key).",
+    "none": "The outside search ran, but nothing it found passed the quality checks.",
+}
 
 
 def draft_on(bot):
@@ -814,7 +839,7 @@ def run(bot, person, text, now, st):
     llm._tl.person = person["handle"]   # every request's ledger row names the person, so the day's cap sees it
     try:
         rounds, soft_s, deep_s, hard_s = limits_of(current_model(bot))
-        if current_model(bot) == MODEL:
+        if current_model(bot) == MODEL and not SW.smart():
             rounds, soft_s, deep_s, hard_s = ROUNDS, SOFT_S, DEEP_S, HARD_S
         rec = BL.run_turn(prov, turn, text, screen, rounds=rounds, soft_s=soft_s, deep_s=deep_s, hard_s=hard_s,
                           system=system_text(), tools=tool_list(web), check=CHECK)
@@ -1053,6 +1078,12 @@ def render(bot, person, rec, turn):
         iid = row.get("item_id")
         it = view.items.get(iid) if iid else None
         link = it is not None and bool(getattr(it, "url", None))
+        web = S._item(ledger, c.get("ref"), None) if row.get("outside") else None
+        if web and web.get("url"):
+            # mvp43: a new find shown as a card (the items alone, or the model's pick): its line carries its link for
+            # a channel that draws no cards; the page draws the card from the sources and leaves this line out
+            parts.append({"type": "text", "text": "• " + _plain_card(c) + "\n" + web["url"], "card_alt": True})
+            continue
         parts.append({"type": "text", "text": "• " + _plain_card(c), **({"card_alt": True} if link else {})})
         if link:
             parts.append(link_part(it, c.get("title") or ""))
@@ -1173,6 +1204,8 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
                                  steps=[STEP_WORDS.get(n, "Working") for n in shapes(rec)["tools"]
                                         if n not in QUIET_TOOLS],
                                  context_changes=rec.get("context_changes") or [],
+                                 outside_notes=[OUTSIDE_WHY.get(x.get("status"), OUTSIDE_WHY["none"])
+                                                for x in getattr(turn, "outside_notes", None) or []][:2],
                                  blocks=answer_blocks(rec),
                                  covers=(ch.count(h) - mark) if mark is not None else None))
         except Exception:  # noqa: BLE001 - the answer is out; its footer is a convenience

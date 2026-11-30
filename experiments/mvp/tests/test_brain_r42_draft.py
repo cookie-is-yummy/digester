@@ -202,3 +202,65 @@ def test_a_streamed_request_hands_the_draft_to_the_turns_thread_and_a_refusal_of
     P, prov, seen = provider(cl, monkeypatch, [{"sse": form_sse(FORM)}], stream=True)
     prov.send(SYSTEM, TOOLS, MSGS, timeout=10)
     assert "eager_input_streaming" not in json.dumps(seen[0]["body"])
+
+
+# ---------------------------------------------------------------- mvp43: the items alone, and why outside found nothing
+def test_an_ask_for_the_items_alone_goes_out_as_cards_with_no_sentence(smart):
+    from mvp.tests.test_brain_r38_search import ASK, SAVES_Q, backend
+    backend(smart)
+    r1 = [tu("search", {"query": "watercolor ideas", "limit": 6})]
+    form = P_().tool_use("give_answer", {"lead": "", "points": [], "items_only": True,
+                                         "items": [{"ref": "r1.items[0]"}, {"ref": "r1.items[1]"}]})
+    out, _c, d = send(smart, SAVES_Q, [r1, [form]], ASK)
+    assert d["decision"] == "sent", d
+    lines = [x for x in out.splitlines() if x.strip()]
+    assert lines and all(x.startswith(("•", "http", "▶")) for x in lines), lines   # cards and their links only
+    assert "Watercolor portrait lesson 1" in out
+    # no pick is a row of a result: nothing would go out, so the form fails and code's fallback answers
+    bad = P_().tool_use("give_answer", {"lead": "", "points": [], "items_only": True, "items": [{"ref": "r9.items[0]"}]})
+    _out, _c, d = send(smart, SAVES_Q, [r1, [bad], [bad]], ASK)
+    assert (smart["bot"]._tl.brain_last or {}).get("lead_source") != "model" or d["decision"] != "sent"
+
+
+def P_():
+    from mvp.brain import provider as P
+    return P
+
+
+@pytest.mark.parametrize("status,site,word", [
+    ("off", "youtube", "not set up"), ("off", "instagram", "site youtube"), ("limit", "youtube", "used up"),
+    ("error", "youtube", "failed"), ("none", "youtube", "other words")])
+def test_an_outside_search_that_brings_nothing_says_why_and_what_to_do_next(brain, monkeypatch, status, site, word):
+    from mvp import brainwire as BW
+    from mvp.brain import tools as TL
+    from mvp.tests.test_brain_tools import turn
+    t = turn(brain, "anything new to try")
+    t.outside = lambda s, q, limit, opts=None: {"status": status, "line": "why it stopped"}
+    r = TL.call(t, "outside_search", {"query": "motion design inspiration", "site": site})
+    assert r.get("is_error") and word in json.dumps(r), r
+    notes = t.outside_notes
+    assert len(notes) == 1 and notes[0]["status"] in BW.OUTSIDE_WHY and "motion" not in json.dumps(notes)
+    t.outside = lambda s, q, limit, opts=None: {"status": "ok", "rows": [{"title": "A", "channel": "B",
+                                                                           "video_id": "vidNEW00001"}]}
+    TL.call(t, "outside_search", {"query": "motion design showreel"})
+    assert t.outside_notes == []                                # a later search that worked: nothing to explain
+
+
+def test_the_one_switch_gives_more_outside_searches_a_turn_and_a_day_and_the_small_model_more_time(brain, monkeypatch):
+    from mvp import brainwire as BW, config
+    from mvp.brain import tools as TL
+    from mvp.tests.test_brain_tools import turn
+    assert config.outside_per_person() == 5 and BW.limits_of(BW.MODELS[0]) == (3, 7.0, 11.0, 15.0)
+    monkeypatch.setenv("MVP_SMART", "1")
+    assert config.outside_per_person() == 40 and BW.limits_of(BW.MODELS[0]) == (6, 20.0, 35.0, 50.0)
+    monkeypatch.setenv("MVP_OUTSIDE_PER_PERSON", "12")
+    assert config.outside_per_person() == 12
+    t = turn(brain, "anything new to try")
+    t.outside = lambda s, q, limit, opts=None: {"status": "none", "line": "nothing"}
+    errs = [TL.call(t, "outside_search", {"query": f"motion design idea {w}"}) for w in "abcde"]
+    assert "at most 4" in json.dumps(errs[4]) and "at most" not in json.dumps(errs[3])
+
+
+def test_the_page_draws_why_outside_found_nothing():
+    with open(os.path.join(os.path.dirname(HERE), "channels", "chat_page.html"), encoding="utf-8") as f:
+        assert "x.outside_notes" in f.read()

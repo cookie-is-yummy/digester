@@ -185,7 +185,7 @@ def youtube(store, handle, q, limit, http=None, now=None, opts=None):
         used_all = max(store.one("SELECT COUNT(*) n FROM outside_searches WHERE day=?", (day,))["n"],
                        O._shared_count(day))
         used_me = store.one("SELECT COUNT(*) n FROM outside_searches WHERE day=? AND handle=?", (day, handle))["n"]
-        if used_all >= config.OUTSIDE_PER_DAY or used_me >= config.OUTSIDE_PER_PERSON:
+        if used_all >= config.OUTSIDE_PER_DAY or used_me >= config.outside_per_person():
             return _stop("limit", "the day's outside searches are used up; none can be made until tomorrow")
         sid = store.x("INSERT INTO outside_searches(handle,day,at,status) VALUES(?,?,?,?)",
                       (handle, day, O._iso(now), "sent")).lastrowid

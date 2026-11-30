@@ -75,6 +75,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 4. (Follow-up, 30 Nov.) The assistant's notes live in the same document, not in a separate list. The document is markdown with sections built for retrieval: lasting ones ("overall direction") and a recent memory split by age. Old lines are deleted; after 7 days only lasting lines and dated items still ahead remain.
 5. (Follow-up, 30 Nov.) A control on the page picks which model answers. Outside searches must be better than a bare topic search: "we dont want to suggest some slop."
 6. (Follow-up, 30 Nov.) "a toggle to enable draft streaming": the answer shown while it is written, before code's check, because the wait for a checked answer is long.
+7. (Follow-up, 30 Nov.) Answers with "just the items", no text. Outside search that finds things more often, and says why when it does not.
 
 **Why the requester wants it**
 "We are still limited by the user's data and our knowledge of their data. The answers still do not feel smart enough."

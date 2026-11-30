@@ -283,6 +283,7 @@ function card(src, id, hidden) {
 }
 
 const CARDS_SHOWN = 3;
+const cardLine = l => /^[•▶]/.test(l.trim()) || /^https:\/\/\S+$/.test(l.trim());
 function group(e, old) {
   const x = e.meta, src = x.sources || [], byN = new Map(src.map(s => [s.n, s])), gid = e.key;
   src.forEach(s => SRC.set(`${gid}-${s.n}`, s));
@@ -320,14 +321,18 @@ function group(e, old) {
   let h = `<details class="fin"><summary class="step done">Finished<span class="t">${esc(took)}</span></summary>${steps ? `<div class="steps">${steps}</div>` : ""}</details>`;
   if (inline) {
     for (const b of blocks) h += `<p class="p">${linkify(b.text)}${chips(b)}</p>` + under(b.refs);
-    const rest = lines.filter(l => l.trim() && !want.includes(l.trim()) && !/^[•▶]/.test(l.trim()));
+    const rest = lines.filter(l => l.trim() && !want.includes(l.trim()) && !cardLine(l));
     if (rest.length) h += `<p class="notes">${linkify(rest.join("\n"))}</p>`;
-  } else h += texts.map(prose).join("");
+  } else if (!blocks.length && src.some(s => s.kind === "item" || s.kind === "web"))
+    // the items alone: each card line (and a new find's bare link) is drawn as its card below, not as text too
+    h += texts.map(t => t.split("\n").filter(l => !cardLine(l)).join("\n")).map(prose).join("");
+  else h += texts.map(prose).join("");
   // an item the answer picked that no paragraph showed still gets its card
   const left = src.filter(s => (s.kind === "item" || s.kind === "web") && !shown.has(s.n) && s.via !== "found").map(s => s.n);
   if (left.length) h += under(left);
   for (const c of x.context_changes || [])
     h += `<button class="ctxline" data-notes="1">${I.doc}<span>${c.action === "removed" ? "Removed from" : c.action === "changed" ? "Changed in" : "Added to"} your personal context${c.section ? " (" + esc(c.section) + ")" : ""}: ${esc(c.to || c.text || "")}</span></button>`;
+  for (const w of x.outside_notes || []) h += `<p class="notes onote">${esc(w)}</p>`;
   const last = e.msgs.filter(m => !m.link).slice(-1)[0] || e.msgs.slice(-1)[0];
   const plats = [...new Set(src.filter(s => s.kind === "item" || s.kind === "web").map(s => s.platform))].filter(Boolean);
   const set = src.length ? `<button class="srcs" data-tab="s"><span class="set">${plats.map(pico).join("")}${src.some(s => s.kind === "count") ? pico("history") : ""}</span>${src.length} source${src.length === 1 ? "" : "s"}</button>` : "";

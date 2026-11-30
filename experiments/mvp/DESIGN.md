@@ -9668,7 +9668,7 @@ prompt file changed. Evidence in `mvp36/build/`.
 - **Pinned configuration (parity).** One process, both ways: the handler's with no brain setting in the environment,
   the eval's under `MVP_BRAIN_PROMPT=brain_v4d`, `MVP_BRAIN_STRICT=0`, `--check values`, `--loose give_answer`. Equal:
   sha256 of the system text (e577a8a1a8046f7f...), the tool definitions (ten, no `strict`; tool list
-  757522dde0178ce0... when measured; 4d463d17c756659c... since mvp41 changed `search`, not measured),
+  757522dde0178ce0... when measured; baeaeea9413d392b... since mvp41 changed `search` and mvp43 added `items_only`, not measured),
   the request body minus messages, `settings()`, the check mode (name, rules, the 20 values rules, off, loose), the
   loop numbers, the user turn for the same screen. One fake script through `run_turn` the eval's way and through
   `brainwire.run` gives the same record but for seconds (and a tool's milliseconds), the same requests, and the same
@@ -10226,6 +10226,14 @@ The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are gu
   The page marks it "Draft, not checked yet", shows it only while the turn is in hand, and never stores it.
   When the check ends the draft goes and the checked answer (or the fallback) takes its place.
   With the switch off the request and the page are as before. Not run against a live model here.
+- **The items alone (mvp43).** The founder: "simply request items without any output or description text. just
+  the items." The answer form has `items_only`. With it set, an empty lead is allowed and the reply is the cards
+  of the model's picks only: rows of their own results and rows of an outside result alike. Code still checks that
+  every pick is a row of a result; when none is, the form fails and the fallback answers. A new find's card line
+  carries its link for a channel that draws no cards.
+- **The small model under `MVP_SMART` (mvp43).** Haiku gets 6 rounds and 20, 35 and 50 seconds there (guesses).
+  The measured 3 rounds and 15 seconds ended find-me turns with code's fallback line. Picking a model on the page
+  now opens its connections at once, so its first turn is not the cold one.
 - **Why in the thread.** When the older bot wrote the newest reply, the chat view puts code's reason under it.
 
 ### 37.2 The personal context document
@@ -10288,6 +10296,22 @@ One markdown document per person. The person and the assistant both edit it (mvp
 - **Not enforced by code yet:** a sentence that says the person saved an outside row. Only the prompt forbids it.
 - **Consent.** "allow web search" stores a yes for that person; code's reply names YouTube (Google) and what leaves.
   "stop web search" ends it. The stored consent text does not name Google yet.
+
+**When an outside search brings nothing (mvp43).** The founder's test answered only "no new find came back".
+
+| Why (code's status) | What the model is told to do | Line under the answer |
+| --- | --- | --- |
+| No YouTube key, or `MVP_OUTSIDE=0` | Answer from their items and say it is not set up | Names the missing key |
+| Instagram asked, not connected | Search again on YouTube (`length` short for reels) | Says Instagram has no keyword search |
+| The day's cap is reached | Answer from their items and say so | Says the day's searches are used up |
+| The request failed | Answer from their items and say so | Says the search failed |
+| Nothing passed the checks | Search again with broader or other words | Says nothing passed the checks |
+
+- The line under the answer is code's, drawn only when the turn's last outside search failed. It holds no query.
+- Under `MVP_SMART` a turn may search outside 4 times (was 2) and a person 40 times a day (was 5;
+  `MVP_OUTSIDE_PER_PERSON` sets it). Five a day was used up by one or two asks. The day's total stays 80.
+- An ask for new reels is searched on YouTube with `length` short. Instagram's official API still has no
+  keyword search, so new reels cannot be found there.
 
 ### 37.4 Instagram: what the official API offers (read 30 Nov 2026)
 
