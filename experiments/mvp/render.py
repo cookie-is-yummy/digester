@@ -187,8 +187,11 @@ def details_lines(pick, extract, asked=None, lang=None):
     facts = pick.get("facts") or {}
     food = "ingredients" in (extract or [])
     shown, seen = False, set()
+    from .brain import switches as SW
     for kind in [k for k in ("ingredients", "steps", "key_points") if k in facts or k in (extract or [])]:
         if kind == "ingredients" and not food:
+            continue
+        if kind == "key_points" and SW.smart():   # mvp41: caption sentences passed off as "key points": not shown
             continue
         lines = [x for x in facts.get(kind) or [] if x not in seen]
         seen.update(lines)

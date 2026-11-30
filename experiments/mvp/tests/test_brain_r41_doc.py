@@ -314,10 +314,16 @@ NEW_FINDS = {"intent": "ask", "spec": {"when": {"type": "now"}, "content": {
     "goal": "watercolor ideas", "searches": ["watercolor"], "count": 3, "outside": "some"}}}
 
 
-def test_an_ask_for_new_finds_is_the_chat_cores_only_after_the_persons_yes(smart, monkeypatch):
+def test_an_ask_for_new_finds_is_the_chat_cores_and_it_searches_outside_only_after_the_persons_yes(smart, monkeypatch):
+    from mvp import brainwire as BW
     from mvp.brain import outsideweb as OW
-    _o, _c, d = send(smart, "find me new watercolor videos", None, NEW_FINDS)
-    assert d["decision"] == "not_eligible" and d["reason"] == "ask_does_more", d
+    seen = []
+    real = BW.tool_list
+    monkeypatch.setattr(BW, "tool_list", lambda web=False: seen.append(web) or real(web))
+    own = [[tu("search", {"query": "watercolor ideas", "limit": 6})], [ga(
+        "You saved Watercolor portrait lesson 1[r1.items[0]] on 3 October 2026[r1.items[0].when].")]]
+    _o, _c, d = send(smart, "find me new watercolor videos", own, NEW_FINDS)
+    assert d["site"] == "H2" and d["decision"] == "sent" and True not in seen, d    # theirs; no outside tool yet
     send(smart, "allow web search")
     monkeypatch.setattr(OW, "youtube", lambda store, h, q, limit, http=None, now=None, opts=None: {
         "status": "ok", "rows": [{"title": "Loose watercolor skies", "channel": "Paper Tide",
@@ -341,3 +347,34 @@ def test_a_lasting_fact_in_a_message_no_longer_sends_it_to_the_older_bot(smart, 
     _o, _c, d = send(smart, "what did i watch in october? i'm learning to make pasta by hand",
                      [[tu("breakdown", OCT)], [ga(TRUE_LEAD)]], form)
     assert d["site"] == "H2" and d["decision"] == "sent", d
+
+
+@pytest.mark.parametrize("form", [{"intent": "more"}, {"intent": "follow_up", "question": "longer ones"}])
+def test_a_follow_up_goes_to_the_chat_core_even_after_an_answer_of_the_older_bot(smart, wired, form):
+    _o, _c, d = send(smart, "could you find some longer ones from october?",
+                     [[tu("breakdown", OCT)], [ga(TRUE_LEAD)]], form)
+    assert d["site"] == "H2" and d["decision"] == "sent", d
+
+
+def test_without_the_one_switch_a_follow_up_of_the_older_bots_answer_stays_the_older_bots(wired, monkeypatch):
+    monkeypatch.setenv("MVP_BRAIN_NEXT", "1")
+    _o, _c, d = send(wired, "more", [[tu("breakdown", OCT)], [ga(TRUE_LEAD)]], {"intent": "more"})
+    assert not d or d.get("decision") != "sent"
+
+
+def test_the_older_bots_key_points_are_not_shown_under_the_one_switch(monkeypatch):
+    from mvp import render
+    pick = {"facts": {"key_points": ["I was named after a film.", "A reminder to dream bigger."],
+                      "steps": ["Boil the pasta."]}, "title": "A post", "lines": [],
+            "item": type("It", (), {"platform": "youtube"})()}
+    import inspect
+    fn = next(f for n, f in inspect.getmembers(render, inspect.isfunction)
+              if "for kind in [k for k in (\"ingredients\", \"steps\", \"key_points\") if k in facts or k in"
+              in inspect.getsource(f))
+    args = {"pick": pick, "extract": ["steps", "key_points"]}
+    params = inspect.signature(fn).parameters
+    call_it = lambda: "\n".join(fn(**{k: v for k, v in args.items() if k in params}))   # noqa: E731
+    assert "Key points" in call_it()
+    monkeypatch.setenv("MVP_SMART", "1")
+    out = call_it()
+    assert "Key points" not in out and "dream bigger" not in out and "Boil the pasta" in out

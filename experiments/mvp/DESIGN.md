@@ -10201,8 +10201,12 @@ The larger model gets 5 rounds and limits of 15, 25 and 40 seconds. These are gu
   the running bot; the next turn uses that model's own provider, rounds and limits. It lasts until the bot stops.
 - **Who answered (mvp41).** The chat view shows "chat core on", or why the older bot took the last message, in
   code's words (`brainwire.WHY`). The older bot's replies are the stiff ones with no sources.
-- **Routing under `MVP_SMART` (mvp41).** An ask for new finds goes to the chat core once the person allowed web
-  search. A lasting fact in a message no longer sends it to the older bot's profile; the model notes it in the document.
+- **Routing under `MVP_SMART` (mvp41).** The chat core is also tried for: an ask for new finds (it searches
+  outside only after the person's "allow web search"; before that it answers from their items and names the phrase);
+  a follow-up or "more", whoever answered before; a message that states a lasting fact (the model notes it in the
+  document). Writes (rules, to-dos, email) and code commands stay the older bot's.
+- **The older bot's "Key points" are not shown under `MVP_SMART`.** They were caption sentences, not points.
+- **Why in the thread.** When the older bot wrote the newest reply, the chat view puts code's reason under it.
 
 ### 37.2 The personal context document
 

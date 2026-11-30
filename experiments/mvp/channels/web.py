@@ -281,6 +281,8 @@ class WebChannel(Channel):
             self.threads.setdefault(handle, []).append(
                 {"id": n, "ref": ref, "dir": "in", "text": text, "at": self.clock().isoformat(), "reaction": None})
             self.busy[handle] = self.busy.get(handle, 0) + 1
+            if hasattr(self, "core"):   # mvp41: who answers this message is not known yet
+                self.core.pop(handle, None)
         self.inbox.put(("msg", Inbound(handle=handle, text=text, ref=ref)))
 
     def post_tapback(self, handle, ref, kind):

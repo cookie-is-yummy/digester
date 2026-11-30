@@ -130,6 +130,7 @@
   .dbtn.alt { background: none; color: var(--ink); border: 1px solid var(--line); }
   .dl .q.by { color: var(--soft); }
   .dl.none { color: var(--quiet); font-size: 14px; }
+  #whynot { font-size: 12.5px; color: var(--soft); border: 1px dashed var(--line); border-radius: 8px; padding: 6px 10px; margin: 2px 0 10px; }
   .under #core { margin-left: auto; color: var(--quiet); font-size: 12.5px; text-align: right; }
   .under #core.warn { color: var(--soft); }
   .dsec { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -429,6 +430,17 @@ function draw(s) {
     if (!empty) t.insertAdjacentHTML("afterbegin", `<div class="empty" id="empty"><h1>Ask your history anything</h1>What you saved, what you keep coming back to, what to pick up next.</div>`);
   } else if (empty) empty.remove();
   live(s);
+  // the same, in the thread, under the newest reply the chat core did not write (so it is seen where the answer is)
+  const lastMsg = (s.messages || []).slice(-1)[0], busy = s.busy || (lastMsg && lastMsg.dir === "in");
+  const whyNot = !c.on ? "Chat core off: start the bot with MVP_SMART=1"
+    : (c.last && !c.last.answered) ? "Older bot answered: " + (c.last.words || c.last.reason || "")
+    : (!c.last && lastMsg && lastMsg.dir === "out" && !lastMsg.meta) ? "Older bot answered: one of its own code paths took this message before the chat core was asked" : "";
+  let wn = $("whynot");
+  if (whyNot && !busy && lastMsg && lastMsg.dir === "out") {
+    if (!wn) { wn = document.createElement("div"); wn.id = "whynot"; }
+    wn.textContent = whyNot;
+    $("thread").appendChild(wn);
+  } else if (wn) wn.remove();
   if (added || (s.busy && near) || first) sc.scrollTop = sc.scrollHeight;
   first = false;
 }

@@ -516,6 +516,7 @@ def at_h1(bot, person, text, now):
     return try_turn(bot, person, text, now, "H1")
 
 
+SMART_INTENTS = ("follow_up", "more")   # mvp41: under MVP_SMART these go to the chat core too
 PLAIN_SOURCES = ("library", "recent")   # (fix2, X1) "recent": what they kept lately, read as a history question too
 
 
@@ -588,8 +589,11 @@ def h2_refusal(bot, person, it, text, now):
     if getattr(it, "also", None) is not None:
         return "skip"
     intent = getattr(it, "intent", None)
-    if intent in OWN_INTENTS:
-        if not owns_screen(bot, person["handle"], now):
+    smart = SW.smart()
+    if intent in OWN_INTENTS or (smart and intent in SMART_INTENTS):
+        # mvp41: in the one-switch version a follow-up ("more", "longer ones") is the chat core's whoever answered
+        # before: the older bot's reading of it ("that's all I have for ...") is what the founder saw as broken
+        if not smart and not owns_screen(bot, person["handle"], now):
             return "skip"
     elif intent not in ASK_INTENTS:
         return "skip"
@@ -597,10 +601,10 @@ def h2_refusal(bot, person, it, text, now):
         return "courtesy"
     if not SW.on("thread") and todays_screen(bot, person["handle"], now):
         return "todays_screen"
-    # mvp41: in the one-switch version an ask for new finds is the chat core's too, once the person allowed the
-    # outside search; and a lasting fact goes into their document (the model's update_context), not the old profile
-    web_ok = SW.smart() and SW.on("web") and OW.allowed(bot.store, person["handle"])
-    if intent == "ask" and not plain_ask(getattr(it, "spec", None), web_ok):
+    # mvp41: in the one-switch version an ask for new finds is the chat core's too: with the person's yes it
+    # searches outside; without it the model answers from their own items and says how to allow the search. And a
+    # lasting fact goes into their document (the model's update_context), not the old profile
+    if intent == "ask" and not plain_ask(getattr(it, "spec", None), smart and SW.on("web")):
         return "ask_does_more"
     if intent == "clarify" and getattr(it, "draft", None) is not None:
         return "clarify_draft"   # (F06) today's clarify keeps the half-made rule as the pending question
