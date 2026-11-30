@@ -36,7 +36,9 @@ Rules it keeps:
     python3 -m mvp.videotext <library> --cap 1.00         run, stopping before $1.00
 
 By default only videos worth a paid reading are read (mvp46): over a minute, not a Short, at least 10,000 views;
-`--min-seconds`, `--min-views` and `--newest N` change that, `--all` reads every video. The counts never hold a
+`--min-seconds`, `--min-views`, `--min-subscribers` and `--top N` change that, `--all` reads every video. The order
+is one priority figure (WEIGHTS): recently watched, recently published, well received, a larger channel, kept or
+rewatched by the person. It is worked out when a run is planned and never stored or sent. The counts never hold a
 title or an id.
 """
 import concurrent.futures as cf
@@ -231,13 +233,80 @@ def _hash(text):
 MIN_SECONDS = 61        # over a minute; also YouTube's own line for a Short
 MIN_VIEWS = 10000
 SHORT_MARK = re.compile(r"#\s*shorts?\b", re.I)
-SKIP_WHY = ("short", "few_views", "views_unknown", "length_unknown")
+MIN_SUBSCRIBERS = 1000
+SKIP_WHY = ("short", "few_views", "views_unknown", "length_unknown", "small_channel")
+# the order of reading: one figure from 0 to 1 out of these parts (first guesses, not measured). It is worked out
+# when a run is planned and never stored.
+WEIGHTS = {"watched": 0.35, "published": 0.15, "reception": 0.20, "channel": 0.15, "yours": 0.15}
+WATCHED_HALF_DAYS, PUBLISHED_HALF_DAYS = 365.0, 730.0
+KEPT_KINDS = ("like", "save", "playlist", "collection", "share_self")
 
 
-def skip_why(title, row, min_seconds=MIN_SECONDS, min_views=MIN_VIEWS):
+def signals(lib):
+    """{video_id: {"watched": the latest ISO time of anything they did with it, "kept": liked, saved or put in a
+    playlist, "times": how often watched}} from the library's own items and interactions. Read to order a run; never
+    sent anywhere."""
+    by_item, out = {}, {}
+    with open(os.path.join(lib, "corpus", "items.jsonl"), encoding="utf-8") as f:
+        for line in f:
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            pd = r.get("platform_data") or {}
+            v = pd.get("video_id") if r.get("platform") == "youtube" else None
+            if isinstance(v, str) and VI._ID.fullmatch(v):
+                by_item[r.get("id")] = v
+                s = out.setdefault(v, {"watched": "", "kept": False, "times": 0})
+                s["kept"] = s["kept"] or bool(set(r.get("interaction_kinds") or []) & set(KEPT_KINDS))
+                s["times"] = max(s["times"], pd.get("watch_count") or 0)
+    path = os.path.join(lib, "corpus", "interactions.jsonl")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                v = by_item.get(r.get("item_id"))
+                if v and isinstance(r.get("at"), str) and r["at"] > out[v]["watched"]:
+                    out[v]["watched"] = r["at"]
+    return out
+
+
+def _age_days(iso, now):
+    try:
+        d = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=timezone.utc)
+        return max((now - d).total_seconds() / 86400.0, 0.0)
+    except (TypeError, ValueError):
+        return None
+
+
+def priority(row, sig, chan, now):
+    """How early a video is read, 0 to 1: how recently they watched it, how recently it was published, how it was
+    received, how large its channel is, and whether they kept or rewatched it. An unknown part counts as middling."""
+    import math
+    sig, w = sig or {}, WEIGHTS
+    aw, ap = _age_days(sig.get("watched"), now), _age_days(row.get("published"), now)
+    watched = 0.5 ** (aw / WATCHED_HALF_DAYS) if aw is not None else 0.3
+    published = 0.5 ** (ap / PUBLISHED_HALF_DAYS) if ap is not None else 0.3
+    rec = VI.reception(row.get("views"), row.get("likes"))[0]
+    subs = (chan or {}).get("subscribers")
+    channel = min(math.log10(subs) / 7.0, 1.0) if subs and subs > 0 else 0.4
+    yours = 1.0 if sig.get("kept") else 0.5 if (sig.get("times") or 0) > 1 else 0.0
+    return round(w["watched"] * watched + w["published"] * published + w["reception"] * (rec if rec is not None else 0.4)
+                 + w["channel"] * channel + w["yours"] * yours, 4)
+
+
+def skip_why(title, row, min_seconds=MIN_SECONDS, min_views=MIN_VIEWS, chan=None, min_subscribers=0):
     """Why a video is not worth a paid reading, or None. A hidden view count or an unknown length is a skip: the
-    video cannot be judged."""
+    video cannot be judged. A channel is too small only when its subscriber count is known and under the floor."""
     secs, views = row.get("length_s"), row.get("views")
+    subs = (chan or {}).get("subscribers")
+    if min_subscribers and subs is not None and subs < min_subscribers:
+        return "small_channel"
     if SHORT_MARK.search(f"{title} {' '.join(row.get('tags') or [])}"):
         return "short"
     if not secs:
@@ -262,13 +331,18 @@ def plan(lib, now=None, prices=None, pick=None):
     vids = videos(lib)
     todo, chars = [], 0
     skipped = {k: 0 for k in SKIP_WHY}
-    passed = done = 0
+    passed = done = known = 0
+    chans = VI.load_channels(now) if pick is not None else {}
+    sigs = signals(lib) if pick is not None else {}
     for v, title, channel in vids:
         row = info.get(v)
         if row is None:
             continue
         if pick is not None:
-            why = skip_why(title, row, pick.get("min_seconds", MIN_SECONDS), pick.get("min_views", MIN_VIEWS))
+            ch = chans.get(row.get("channel_id"))
+            known += ch is not None and ch.get("subscribers") is not None
+            why = skip_why(title, row, pick.get("min_seconds", MIN_SECONDS), pick.get("min_views", MIN_VIEWS),
+                           ch, pick.get("min_subscribers", MIN_SUBSCRIBERS))
             if why:
                 skipped[why] += 1
                 continue
@@ -278,11 +352,12 @@ def plan(lib, now=None, prices=None, pick=None):
         if old and _fresh(old, now_s) and old.get("input_hash") == _hash(b):
             done += 1
             continue
-        todo.append((v, title, b, row["refresh_by"], str(row.get("published") or "")))
+        todo.append((v, title, b, row["refresh_by"],
+                     priority(row, sigs.get(v), chans.get(row.get("channel_id")), now) if pick is not None else 0))
     left_out = 0
     if pick is not None:
-        todo.sort(key=lambda j: j[4], reverse=True)   # the newest published first (stable: the items' order within)
-        n = pick.get("newest")
+        todo.sort(key=lambda j: j[4], reverse=True)   # the highest priority first (stable: the items' order within)
+        n = pick.get("top")
         if n is not None and len(todo) > max(n - done, 0):
             left_out = len(todo) - max(n - done, 0)
             todo = todo[:max(n - done, 0)]
@@ -302,8 +377,10 @@ def plan(lib, now=None, prices=None, pick=None):
            "est_total_usd": round(est + est_emb, 4), "todo": todo}
     if pick is not None:
         out["filter"] = {"min_seconds": pick.get("min_seconds", MIN_SECONDS),
-                         "min_views": pick.get("min_views", MIN_VIEWS), "newest": pick.get("newest"),
-                         "passed": passed, "skipped": skipped, "passed_but_over_newest": left_out}
+                         "min_views": pick.get("min_views", MIN_VIEWS),
+                         "min_subscribers": pick.get("min_subscribers", MIN_SUBSCRIBERS), "top": pick.get("top"),
+                         "subscriber_count_known": known, "passed": passed, "skipped": skipped,
+                         "passed_but_over_top": left_out, "order": dict(WEIGHTS)}
     return out
 
 
@@ -551,16 +628,24 @@ def main(argv=None):
     ap.add_argument("--all", action="store_true", help="read every video with a step 1 row (no filter)")
     ap.add_argument("--min-seconds", type=int, default=MIN_SECONDS, help="skip shorter videos (default 61)")
     ap.add_argument("--min-views", type=int, default=MIN_VIEWS, help="skip videos with fewer views (default 10000)")
-    ap.add_argument("--newest", type=int, default=None, help="read at most this many, the newest published first")
+    ap.add_argument("--min-subscribers", type=int, default=MIN_SUBSCRIBERS,
+                    help="skip channels known to have fewer subscribers (default 1000; needs `videoinfo --channels`)")
+    ap.add_argument("--top", "--newest", dest="top", type=int, default=None,
+                    help="read at most this many, the highest priority first (recently watched, recently "
+                         "published, well received, a larger channel, kept or rewatched by you)")
     a = ap.parse_args(argv)
     lib = os.path.abspath(a.library)
-    pick = None if a.all else {"min_seconds": a.min_seconds, "min_views": a.min_views, "newest": a.newest}
+    pick = None if a.all else {"min_seconds": a.min_seconds, "min_views": a.min_views, "top": a.top,
+                               "min_subscribers": a.min_subscribers}
     p = plan(lib, pick=pick)
     p.pop("todo")
     print(json.dumps(p, indent=1))
     if p["without_step1_info"]:
-        print(f"{p['without_step1_info']} videos have no fresh step 1 row: run `python3 -m mvp.videoinfo` first.",
-              file=sys.stderr)
+        print(f"{p['without_step1_info']} videos have no step 1 data: YouTube returned nothing for them (removed or "
+              "private), or `python3 -m mvp.videoinfo` has not asked for them yet.", file=sys.stderr)
+    if pick is not None and not p["filter"]["subscriber_count_known"]:
+        print("No subscriber counts are stored, so no channel is skipped for its size: run "
+              "`python3 -m mvp.videoinfo <library> --channels` first.", file=sys.stderr)
     if a.dry_run:
         return 0
     if p["est_total_usd"] > a.cap:

@@ -104,7 +104,9 @@ Not measured. Step 2 is what A-003 proposes for Instagram items, whose captions 
 | What is sent, and to whom? | The video's public text to Google (Gemini). The reading to OpenAI. No video id, no person, no watch date. |
 | How long is it kept? | As long as the API data it was read from: 30 days. Then the row and its vector are deleted. |
 | What does it cost? | About $0.27 per 1,000 videos by the price table, estimated before any call. Not measured. |
-| Which videos? | By default only those over a minute, not Shorts, with at least 10,000 views, the newest published first (the founder, 30 Nov). The rest get no reading. |
+| Which videos? | By default only those over a minute, not Shorts, with at least 10,000 views, from channels not known to be under 1,000 subscribers (the founder, 30 Nov). The rest get no reading. |
+| In what order? | By one priority figure: recently watched, recently published, well received, a larger channel, kept or rewatched. It is computed for the run and not stored. |
+| What more does step 1 store for this? | Each video's channel id, and each channel's public subscriber, video and view counts, from the official `channels.list`, kept 30 days. This widens step 1's stored fields; asked by one founder on 30 Nov, so it is Proposed until both agree. |
 | Who decides the rest? | Both founders: whether a reading may outlive the API data (the open derived-data check), and the contract fields. |
 
 Keeping a reading only 30 days means paying for the pass again each month. That is the cautious default, not a recommendation. If the derived-data check allows it, the founders can let readings stay.

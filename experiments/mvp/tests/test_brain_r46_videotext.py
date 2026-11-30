@@ -234,10 +234,81 @@ def test_only_videos_worth_a_reading_are_paid_for_newest_first(info, smart):
     assert 0 < p["to_read"] == f["passed"] < every["to_read"]             # the made-up clips have 400 views
     assert f["skipped"]["few_views"] > 0 and f["passed"] + sum(f["skipped"].values()) == p["with_step1_info"]
     assert "todo" in p and not any(k in json.dumps(f) for k in ("Title", "watercolor"))
-    two = VT.plan(lib, prices={}, pick={"newest": 2})
-    assert two["to_read"] == 2 and two["filter"]["passed_but_over_newest"] == f["passed"] - 2
+    two = VT.plan(lib, prices={}, pick={"top": 2})
+    assert two["to_read"] == 2 and two["filter"]["passed_but_over_top"] == f["passed"] - 2
     calls = []
-    s = VT.run(lib, ask=fake_ask(calls), embed=fake_embed, log=lambda x: None, pick={"newest": 2})
-    assert len(calls) == 2 and s["read_ok"] == 2 and s["vectors"] == 2 and s["filter"]["newest"] == 2
-    again = VT.plan(lib, prices={}, pick={"newest": 2})
+    s = VT.run(lib, ask=fake_ask(calls), embed=fake_embed, log=lambda x: None, pick={"top": 2})
+    assert len(calls) == 2 and s["read_ok"] == 2 and s["vectors"] == 2 and s["filter"]["top"] == 2
+    again = VT.plan(lib, prices={}, pick={"top": 2})
     assert again["to_read"] == 0 and again["already_read"] == 2            # the two are done; no third is started
+
+
+def test_channel_sizes_come_from_one_more_official_call_and_small_known_channels_are_skipped(smart, tmp_path, monkeypatch):
+    from mvp import videoinfo as VI, videotext as VT
+    from mvp.tests.test_brain_r45_videoinfo import fake_fetch
+    monkeypatch.setenv("MVP_DERIVED_HOME", str(tmp_path / "d"))
+    lib = str(smart["lib"])
+    old = fake_fetch(lib)                                                   # rows as step 1 first stored them: no channel id
+    VI.run(lib, key="made-up-key", fetch=old, log=lambda s: None)
+    path = os.path.join(VI.folder(), "info.jsonl")
+    rows = [json.loads(x) for x in open(path, encoding="utf-8") if x.strip()]
+    with open(path, "w", encoding="utf-8") as f:
+        for r in rows:
+            r.pop("channel_id", None)
+            f.write(json.dumps(r) + "\n")
+    with VI._LOCK:
+        VI._CACHE.clear()
+    assert VI.plan(lib)["to_ask"] == 0 and VI.plan(lib, need_channel=True)["to_ask"] == len(VI.video_ids(lib))
+    assert VI.run_channels(dry=True)["channels"] == 0
+
+    def with_channel(ids, key):
+        r = old(ids, key)
+        for it in r["items"]:
+            paint = "watercolor" in it["snippet"]["title"]
+            it["snippet"]["channelId"] = "UC" + ("p" if paint else "c") * 22
+        return r
+    VI.run(lib, key="made-up-key", fetch=with_channel, log=lambda s: None, need_channel=True)
+    asked = []
+
+    def channels(ids, key):
+        asked.append(list(ids))
+        return {"items": [{"id": "UC" + "p" * 22, "statistics": {"subscriberCount": "480000", "videoCount": "90"}},
+                          {"id": "UC" + "c" * 22, "statistics": {"subscriberCount": "120"}}]}
+    s = VI.run_channels(key="made-up-key", fetch=channels, log=lambda x: None)
+    assert s["answered"] == 2 and s["quota_units"] == 1 and len(asked) == 1
+    ch = VI.load_channels()
+    assert ch["UC" + "p" * 22]["subscribers"] == 480000 and VI.run_channels(dry=True)["to_ask"] == 0
+    f = VT.plan(lib, prices={}, pick={"min_views": 0})["filter"]
+    assert f["skipped"]["small_channel"] > 0 and f["subscriber_count_known"] > 0 and f["min_subscribers"] == 1000
+    assert VT.plan(lib, prices={}, pick={"min_views": 0, "min_subscribers": 0})["filter"]["skipped"]["small_channel"] == 0
+    row = {"length_s": 600, "views": 50000}
+    assert VT.skip_why("x", row, chan={"subscribers": None}, min_subscribers=1000) is None   # hidden: not judged
+
+
+def test_the_order_of_reading_joins_recency_reception_channel_size_and_what_they_kept():
+    from mvp import videotext as VT
+    now = datetime(2026, 11, 30, tzinfo=timezone.utc)
+    row = {"published": "2026-06-01", "views": 100000, "likes": 6000}
+    recent = VT.priority(row, {"watched": "2026-11-20T10:00:00+00:00"}, None, now)
+    old = VT.priority(row, {"watched": "2021-11-20T10:00:00+00:00"}, None, now)
+    assert 0 <= old < recent <= 1
+    assert VT.priority(dict(row, published="2016-06-01"), {"watched": "2026-11-20T10:00:00+00:00"}, None, now) < recent
+    assert VT.priority(row, {"watched": "2026-11-20T10:00:00+00:00", "kept": True}, None, now) > recent
+    assert VT.priority(row, {"watched": "2026-11-20T10:00:00+00:00"}, {"subscribers": 2000000}, now) > recent
+    assert VT.priority(dict(row, likes=10), {"watched": "2026-11-20T10:00:00+00:00"}, None, now) < recent
+    assert abs(sum(VT.WEIGHTS.values()) - 1.0) < 1e-9 and VT.priority({}, None, None, now) > 0   # nothing known: no crash
+
+
+def test_the_run_reads_the_most_recently_watched_first(info, smart):
+    from mvp import videotext as VT
+    lib = str(smart["lib"])
+    sig = VT.signals(lib)
+    assert sig and all(set(s) == {"watched", "kept", "times"} for s in sig.values())
+    p = VT.plan(lib, prices={}, pick={"top": 3, "min_views": 0})
+    every = VT.plan(lib, prices={}, pick={"min_views": 0})
+    first = [j[0] for j in p["todo"]]
+    assert first == [j[0] for j in every["todo"][:3]] and p["filter"]["order"] == VT.WEIGHTS
+    from mvp import videoinfo as VI
+    rows, now = VI.load(), datetime.now(timezone.utc)
+    pr = [VT.priority(rows[j[0]], sig.get(j[0]), None, now) for j in every["todo"]]
+    assert all(a >= b - 1e-3 for a, b in zip(pr, pr[1:])) and pr[0] > pr[-1]   # the highest priority first

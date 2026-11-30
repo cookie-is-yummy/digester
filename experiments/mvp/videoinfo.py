@@ -42,11 +42,14 @@ ABOUT_MAX = 600
 TAGS_MAX = 15
 API = "https://www.googleapis.com/youtube/v3/videos"
 PARTS = "snippet,contentDetails,topicDetails,statistics"
-FIELDS = ("items(id,snippet(title,description,tags,categoryId,channelTitle,publishedAt),contentDetails/duration,"
+FIELDS = ("items(id,snippet(title,description,tags,categoryId,channelId,channelTitle,publishedAt),contentDetails/duration,"
           "topicDetails/topicCategories,statistics(viewCount,likeCount,commentCount))")
 _LOCK = threading.Lock()
 _CACHE = {}
 _ID = re.compile(r"[A-Za-z0-9_-]{6,20}")
+_CH = re.compile(r"UC[A-Za-z0-9_-]{22}")
+CH_API = "https://www.googleapis.com/youtube/v3/channels"
+CH_FIELDS = "items(id,statistics(subscriberCount,hiddenSubscriberCount,videoCount,viewCount))"
 
 
 def folder():
@@ -99,6 +102,8 @@ def parse(resp, ids):
         out[vid] = {"ok": True, "about": _line(A.clean_description(sn.get("description"), []), ABOUT_MAX), "tags": tags,
                     "topics": [_line(t, 60) for t in A.topic_names((v.get("topicDetails") or {}).get("topicCategories"))],
                     "category_id": _line(sn.get("categoryId"), 6) or None, "channel": _line(sn.get("channelTitle"), 120),
+                    # mvp46: the channel's id, so its public subscriber count can be asked for (channels.list)
+                    "channel_id": sn.get("channelId") if _CH.fullmatch(str(sn.get("channelId") or "")) else None,
                     "length_s": A.parse_duration(((v.get("contentDetails") or {}).get("duration")) or "") or None,
                     "published": pub[:10] if isinstance(pub, str) and re.match(r"\d{4}-\d\d-\d\d", pub) else None,
                     "views": _int(st.get("viewCount")), "likes": _int(st.get("likeCount")),
@@ -159,11 +164,13 @@ def compact(path, now):
     return total - len(keep)
 
 
-def plan(lib, now=None):
-    """What a run would do, with no call made: ids in the library, already fresh, to ask, calls and quota units."""
+def plan(lib, now=None, need_channel=False):
+    """What a run would do, with no call made: ids in the library, already fresh, to ask, calls and quota units.
+    `need_channel` (mvp46): an answered row stored before the channel's id was kept is asked again."""
     now = now or datetime.now(timezone.utc)
     have = _read_rows(os.path.join(folder(), "info.jsonl"))
-    fresh = {v for v, r in have.items() if str(r.get("refresh_by") or "") > _iso(now)}
+    fresh = {v for v, r in have.items() if str(r.get("refresh_by") or "") > _iso(now)
+             and not (need_channel and r.get("ok") and "channel_id" not in r)}
     ids = video_ids(lib)
     want = [v for v in ids if v not in fresh]
     calls = -(-len(want) // BATCH)
@@ -171,7 +178,7 @@ def plan(lib, now=None):
             "calls": calls, "quota_units": calls, "want": want}
 
 
-def run(lib, key=None, fetch=None, max_units=MAX_UNITS, now=None, log=print):
+def run(lib, key=None, fetch=None, max_units=MAX_UNITS, now=None, log=print, need_channel=False):
     """Ask for every YouTube item with no fresh row; append each batch. Returns the run's numbers."""
     from .settings import secret
     key = key or secret(config.YOUTUBE_KEY_ENV)
@@ -181,7 +188,7 @@ def run(lib, key=None, fetch=None, max_units=MAX_UNITS, now=None, log=print):
     os.makedirs(folder(), exist_ok=True)
     path = os.path.join(folder(), "info.jsonl")
     dropped = compact(path, now)
-    p = plan(lib, now)
+    p = plan(lib, now, need_channel)
     want = p["want"]
     t0 = time.monotonic()
     calls = got = missing = errors = 0
@@ -224,6 +231,104 @@ def run(lib, key=None, fetch=None, max_units=MAX_UNITS, now=None, log=print):
     with _LOCK:
         _CACHE.clear()
     return stats
+
+
+# ---------------------------------------------------------------- channels (mvp46): public subscriber counts
+def fetch_channels(ids, key, timeout=20):
+    """One channels.list call (1 quota unit, 50 ids). Raises on any error; the error never carries the key."""
+    q = urllib.parse.urlencode({"part": "statistics", "id": ",".join(ids), "maxResults": BATCH, "fields": CH_FIELDS})
+    req = urllib.request.Request(f"{CH_API}?{q}", headers={"X-Goog-Api-Key": key, "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout, context=_api()._ssl_ctx()) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def parse_channels(resp, ids):
+    """channels.list response -> {channel_id: {ok, subscribers (None when hidden), videos, views}}."""
+    if not isinstance(resp, dict) or not isinstance(resp.get("items") or [], list):
+        raise ValueError("unexpected channels.list response")
+    want, out = set(ids), {}
+    for c in resp.get("items") or []:
+        cid = c.get("id") if isinstance(c, dict) else None
+        if cid not in want:
+            continue
+        st = c.get("statistics") or {}
+        out[cid] = {"ok": True, "subscribers": None if st.get("hiddenSubscriberCount") else _int(st.get("subscriberCount")),
+                    "videos": _int(st.get("videoCount")), "views": _int(st.get("viewCount"))}
+    for cid in ids:
+        out.setdefault(cid, {"ok": False})
+    return out
+
+
+def _channel_rows(path):
+    rows = {}
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(r, dict) and r.get("channel_id") and r.get("version") == VERSION:
+                    rows[r["channel_id"]] = r
+    return rows
+
+
+def run_channels(key=None, fetch=None, now=None, log=print, dry=False):
+    """Ask for every channel of the fresh video rows with no fresh channel row. The file is rewritten without rows
+    past their 30 days. Returns the run's numbers (with `dry`: what it would ask, no call)."""
+    from .settings import secret
+    now = now or datetime.now(timezone.utc)
+    path = os.path.join(folder(), "channels.jsonl")
+    have = {c: r for c, r in _channel_rows(path).items() if str(r.get("refresh_by") or "") > _iso(now)}
+    ids = sorted({r["channel_id"] for r in load(now).values() if r.get("channel_id")})
+    want = [c for c in ids if c not in have]
+    calls = -(-len(want) // BATCH)
+    if dry:
+        return {"channels": len(ids), "already_fresh": len(ids) - len(want), "to_ask": len(want), "quota_units": calls}
+    key = key or secret(config.YOUTUBE_KEY_ENV)
+    if not key and fetch is None:
+        raise RuntimeError("no YouTube key in the environment")
+    os.makedirs(folder(), exist_ok=True)
+    t0 = time.monotonic()
+    got = errors = done = 0
+    for i in range(0, len(want), BATCH):
+        chunk = want[i:i + BATCH]
+        try:
+            parsed = parse_channels((fetch or fetch_channels)(chunk, key), chunk)
+        except Exception as e:  # noqa: BLE001 - the type only
+            errors += 1
+            log(f"channel batch {i // BATCH}: {type(e).__name__}")
+            if errors >= 5:
+                break
+            continue
+        at = datetime.now(timezone.utc) if fetch is None else now
+        for cid in chunk:
+            have[cid] = dict(parsed[cid], channel_id=cid, fetched_at=_iso(at),
+                             refresh_by=_iso(at + timedelta(days=KEEP_DAYS)), version=VERSION)
+            got += bool(parsed[cid].get("ok"))
+            done += 1
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        for r in have.values():
+            f.write(json.dumps(r) + "\n")
+    os.replace(tmp, path)
+    with _LOCK:
+        _CACHE.pop("ch_key", None)
+    wall = round(time.monotonic() - t0, 2)
+    stats = {"version": VERSION, "at": _iso(now), "channels": len(ids), "asked": len(want), "processed": done,
+             "answered": got, "quota_units": -(-done // BATCH), "errors": errors, "wall_s": wall,
+             "items_per_s": round(done / wall, 1) if wall else None}
+    with open(os.path.join(folder(), "runs.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps(dict(stats, job="channels")) + "\n")
+    log(json.dumps(stats))
+    return stats
+
+
+def load_channels(now=None):
+    """{channel_id: row} of the answered channel rows still inside their 30 days."""
+    path = os.path.join(folder(), "channels.jsonl")
+    now_s = _iso(now or datetime.now(timezone.utc))
+    return {c: r for c, r in _channel_rows(path).items() if r.get("ok") and str(r.get("refresh_by") or "") > now_s}
 
 
 def load(now=None):
@@ -285,10 +390,17 @@ if __name__ == "__main__":   # python3 -m mvp.videoinfo <library> [--dry-run]
     ap.add_argument("library")
     ap.add_argument("--max-units", type=int, default=MAX_UNITS)
     ap.add_argument("--dry-run", action="store_true", help="print how many videos and quota units; call nothing")
+    ap.add_argument("--channels", action="store_true",
+                    help="also keep each channel's public subscriber count: videos stored without their channel's "
+                         "id are asked again, then every channel is asked once")
     a = ap.parse_args()
     if a.dry_run:
-        d = plan(os.path.abspath(a.library))
+        d = plan(os.path.abspath(a.library), need_channel=a.channels)
         d.pop("want")
         print(json.dumps(d))
+        if a.channels:
+            print(json.dumps(dict(run_channels(dry=True), note="channels known so far; more after the videos run")))
     else:
-        run(os.path.abspath(a.library), max_units=a.max_units)
+        run(os.path.abspath(a.library), max_units=a.max_units, need_channel=a.channels)
+        if a.channels:
+            run_channels()
