@@ -1,0 +1,36 @@
+/*
+ * The self-feed screen. Searched, as in selffeed.svg (1 unit = 1.0557px): the
+ * bar's top 29.57px below the top of the page, the switch 11.73px under the
+ * bar and 17.6px in, both sized with the bar (chrome scale). The column is the
+ * prompt box's width, less a gutter each side when the window is narrow.
+ */
+.sd-feed-screen {
+  position: relative;
+  height: 100%;
+}
+.sd-feed-screen__start,
+.sd-feed {
+  position: absolute;
+  inset: 0;
+}
+.sd-feed {
+  --sd-feed-gutter: 27.03px;
+  overflow-y: auto;
+  padding: calc(29.57px * var(--sd-chrome-scale)) var(--sd-feed-gutter) 40px;
+}
+.sd-feed__column {
+  width: 100%;
+  max-width: var(--sd-prompt-width);
+  margin: 0 auto;
+}
+.sd-feed__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.sd-feed__scope {
+  margin: calc(11.73px * var(--sd-chrome-scale)) 0 0 calc(17.6px * var(--sd-chrome-scale));
+}
+.sd-feed__results {
+  margin-top: 40px;
+}

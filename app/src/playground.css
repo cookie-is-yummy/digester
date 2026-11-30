@@ -28,6 +28,9 @@
   .pg__main .sd-home-frame {
     --sd-home-gutter: 13.51px;
   }
+  .pg__main .sd-feed {
+    --sd-feed-gutter: 13.51px;
+  }
   .pg__main .sd-thread__scroller {
     padding-right: 13.51px;
     padding-left: 13.51px;

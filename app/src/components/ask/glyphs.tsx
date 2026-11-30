@@ -60,3 +60,13 @@ export function SendArrowIcon() {
     </svg>
   );
 }
+
+/** Magnifier for a button that searches (the self-feed's send). Same size and stroke as the send arrow. */
+export function SearchGlyph() {
+  return (
+    <svg style={{ width: chromeRem(13.51), height: chromeRem(13.51) }} viewBox="40 40 432 432" fill="none" stroke="currentColor" strokeWidth={44} strokeLinecap="round" aria-hidden="true">
+      <circle cx="226" cy="226" r="140" />
+      <path d="M330,330L430,430" />
+    </svg>
+  );
+}

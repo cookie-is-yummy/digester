@@ -1,6 +1,6 @@
-/* Self-feed components preview: one column, the prompt box's width. */
+/* Self-feed preview: the screen in a window-sized frame, then its pieces in a column. */
 .sf {
-  width: min(var(--sd-prompt-width), 100% - 32px);
+  width: min(1100px, 100% - 32px);
   margin: 0 auto;
   padding: 24px 0 64px;
 }
@@ -9,7 +9,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  margin-bottom: 28px;
+  margin-bottom: 20px;
   font-size: 12px;
 }
 .sf__button {
@@ -23,8 +23,12 @@
   cursor: pointer;
   transition: background-color var(--sd-fade);
 }
-.sf__button:hover {
+.sf__button:hover:not(:disabled) {
   background: var(--sd-hover);
+}
+.sf__button:disabled {
+  color: var(--sd-ink-muted);
+  cursor: default;
 }
 .sf__button:focus-visible {
   outline: none;
@@ -35,20 +39,17 @@
   color: var(--sd-ink-muted);
   font-size: 11px;
 }
-.sf__stage {
-  min-height: 140px;
-}
-.sf__top,
-.sf__ask {
-  animation: sf-in 0.3s ease both;
-}
-@keyframes sf-in {
-  from {
-    opacity: 0;
-  }
+/* A stand-in for the page beside the sidebar: 721px tall, as home.svg is. */
+.sf__window {
+  height: 721px;
+  overflow: hidden;
+  border: 1px solid var(--sd-guide);
+  border-radius: 12px;
+  background: var(--sd-bg);
 }
 .sf__section {
-  margin-top: 44px;
+  max-width: var(--sd-prompt-width);
+  margin: 44px auto 0;
   padding-top: 20px;
   border-top: 1px solid var(--sd-guide);
 }
@@ -60,7 +61,11 @@
 }
 .sf__states {
   display: grid;
+  justify-items: start;
   gap: 22px;
+}
+.sf__states > div {
+  justify-self: stretch;
 }
 .sf__label {
   margin: 0 0 8px;

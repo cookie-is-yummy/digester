@@ -1,0 +1,79 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * Switch, as in selffeed.svg (1 unit = 1.0557px), sized with the query bar it
+ * sits under (chrome scale): a 29.98 x 12.98px track, the knob a 13.61 x
+ * 9.97px pill inset 1.5px, a faint shadow under each. The label (Inter, 10px,
+ * muted) starts 9.08px after the track.
+ */
+.sd-switch {
+  --sd-switch-width: 29.98px;
+  --sd-switch-height: 12.98px;
+  --sd-switch-knob: 13.61px;
+  --sd-switch-inset: 1.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9.08px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-ink-muted);
+  font: inherit;
+  font-size: 10.02px;
+  line-height: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--sd-fade);
+}
+.sd-switch:hover,
+.sd-switch[aria-checked='true'] {
+  color: var(--sd-ink);
+}
+.sd-switch:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.sd-switch:focus-visible {
+  outline: none;
+}
+.sd-switch:focus-visible .sd-switch__track {
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+.sd-switch__track {
+  position: relative;
+  flex: none;
+  width: var(--sd-switch-width);
+  height: var(--sd-switch-height);
+  border-radius: 999px;
+  background: var(--sd-guide);
+  box-shadow: 0 1.2px 2px rgb(174 102 73 / 0.08);
+  transition: background-color var(--sd-fade);
+}
+.sd-switch:hover .sd-switch__track {
+  background: color-mix(in srgb, var(--sd-guide) 88%, var(--sd-ink));
+}
+.sd-switch__knob {
+  position: absolute;
+  top: var(--sd-switch-inset);
+  bottom: var(--sd-switch-inset);
+  left: var(--sd-switch-inset);
+  width: var(--sd-switch-knob);
+  border-radius: 999px;
+  background: var(--sd-surface);
+  box-shadow: 0 1px 2.4px rgb(174 102 73 / 0.22);
+  transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sd-switch[aria-checked='true'] .sd-switch__track {
+  background: var(--sd-ink);
+}
+.sd-switch[aria-checked='true']:hover .sd-switch__track {
+  background: color-mix(in srgb, var(--sd-ink) 88%, white);
+}
+.sd-switch[aria-checked='true'] .sd-switch__knob {
+  transform: translateX(calc(var(--sd-switch-width) - var(--sd-switch-knob) - 2 * var(--sd-switch-inset)));
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-switch__knob {
+    transition: none;
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { SendArrowIcon } from '../ask/glyphs';
+import { SearchGlyph } from '../ask/glyphs';
 import { PromptIconButton } from '../ask/PromptIconButton';
 import { StatusLine } from '../chat/StatusLine';
 import type { ResponseStatus } from '../chat/types';
@@ -37,7 +37,7 @@ function statusLine(status: FeedSearchStatus): ResponseStatus {
  * status ("Searching 2s") counts up where the edit button will be. Once it's
  * done the button fades in and the count slides left to sit beside it. Then
  * the query can be edited in place (the button puts the cursor in it): once
- * the text differs, the button becomes a send arrow, Enter sends it, and
+ * the text differs, the button becomes a search button, Enter sends it, and
  * Escape puts the query back.
  */
 export function FeedQuery({ query, status, onSubmit }: FeedQueryProps) {
@@ -104,7 +104,7 @@ export function FeedQuery({ query, status, onSubmit }: FeedQueryProps) {
                   exit={{ opacity: 0, scale: 0.7 }}
                   transition={{ duration: 0.16, ease: 'easeOut' }}
                 >
-                  {changed ? <SendArrowIcon /> : <PenIcon />}
+                  {changed ? <SearchGlyph /> : <PenIcon />}
                 </motion.span>
               </AnimatePresence>
             }

@@ -21,8 +21,15 @@ export type FeedSearchStatus =
       seconds: number;
     };
 
-/** One search: the query as sent, and where it is. */
+/** What a search looks through, besides the query. */
+export type FeedSearchOptions = {
+  /** Also look beyond what the person has watched and saved. */
+  includeOutside: boolean;
+};
+
+/** One search: the query as sent, what it looks through, and where it is. */
 export type FeedSearch = {
   query: string;
+  options: FeedSearchOptions;
   status: FeedSearchStatus;
 };

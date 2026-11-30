@@ -22,7 +22,7 @@ src/
 │  ├─ PromptIconButton.tsx      round button with a hover circle and a tooltip naming the feature
 │  ├─ PromptOptions.tsx         the row under the prompt box, and its text buttons that open menus
 │  ├─ pickers.tsx               project (searchable, the sidebar's projects), model + effort, permission mode; all from data
-│  └─ glyphs.tsx                "+", microphone and voice-mode icons copied from ask.svg; send arrow
+│  └─ glyphs.tsx                "+", microphone and voice-mode icons copied from ask.svg; send arrow; magnifier (PromptBox takes it as submitIcon to search)
 ├─ components/chat/              pieces of the chat (chat1.svg, chat2.svg)
 │  ├─ ChatTopBar.tsx            the bar over a chat: Answer and Sources tabs (data-driven; arrow keys move between them)
 │  ├─ tabIcons.tsx              the tabs' icons from chat1.svg (books, globe)
@@ -46,8 +46,9 @@ src/
 │  ├─ site-icons/               logos from chat1.svg and chat2.svg (Instagram, YouTube, NYT, Gmail, Google Calendar)
 │  └─ types.ts                  response paragraphs, status lines, media cards, citations and their sources
 ├─ components/selffeed/          the self-feed (selffeed.svg): searching what you've watched and saved
-│  ├─ FeedQuery.tsx             the query bar over the results: greyed and read-only while searching ("Searching 2s"); then "1028 results 3s" beside the edit button, and editable in place
-│  ├─ useFeedSearch.ts          the current search: search(query) runs one (a newer one replaces it), status goes searching → done or failed
+│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); once searched, the query bar at the top with the switch under it
+│  ├─ FeedQuery.tsx             the query bar over the results: greyed and read-only while searching ("Searching 2s"); then "1028 results 3s" beside the edit button, and editable in place (the button turns into search)
+│  ├─ useFeedSearch.ts          the current search: search(query, options) runs one (a newer one replaces it), status goes searching → done or failed
 │  ├─ glyphs.tsx                the edit button's pen from selffeed.svg
 │  └─ types.ts                  a search's query and status
 ├─ components/home/HomeScreen.tsx  the ask screen turning into a chat: heading and recent sessions fade, the prompt box glides to the bottom; a panel slides out at the right
@@ -67,9 +68,10 @@ src/
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
 │  ├─ RecentSessions.tsx        heading, "View all", a card per session from data
-│  ├─ types.ts                  session data and flags ('board' = vision board, 'calendar')
+│  ├─ types.ts                  session data and flags ('board' = vision board, 'calendar', 'scroll' = scroll session)
 │  ├─ sessionFlags.tsx          each flag's illustration and screen-reader label
-│  └─ illustrations/            vision board (bitmap from ask.svg) and calendar (vectors from ask.svg)
+│  └─ illustrations/            vision board (bitmap from ask.svg), calendar (vectors from ask.svg), scroll session (film strip and fanned reels, drawn to match)
+├─ components/switch/Switch.tsx  a small on/off switch with its label (role "switch"), as under the self-feed's query bar
 ├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items, flyout submenus
 ├─ components/tooltip/          small tooltip above or below a button, HintButton (a button with one), and the shared open/close timing
 ├─ components/icons/            animated icons, one per file

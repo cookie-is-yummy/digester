@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useMemo, useState } from 'react';
+import { StrictMode, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
@@ -23,6 +23,10 @@ import { createHttpFeedback, createHttpTransport, createMockFeedback, createMock
 import { useChat } from './chat/useChat';
 import { RECIPE_ANSWER } from './mock/recipeAnswer';
 import { PromptBox } from './components/ask/PromptBox';
+import { SearchGlyph } from './components/ask/glyphs';
+import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
+import { useFeedSearch } from './components/selffeed/useFeedSearch';
+import { createMockFeedSearch } from './mock/feedSearch';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
 import { PromptOptions } from './components/ask/PromptOptions';
@@ -131,6 +135,15 @@ const SESSIONS: SessionCardData[] = [
   { id: 's2', title: 'Upcoming Opportunities', updatedAt: new Date(2026, 10, 22), flags: ['calendar'] },
 ];
 
+// The self-feed's start screen lists recent scroll sessions instead.
+const SCROLL_SESSIONS: SessionCardData[] = [
+  { id: 'f1', title: 'Blender showreels', updatedAt: new Date(2026, 10, 27), flags: ['scroll'] },
+  { id: 'f2', title: 'Late-night design reels', updatedAt: new Date(2026, 10, 25), flags: ['scroll'] },
+];
+
+// Self-feed searches: a stand-in until the query API is wired up.
+const FEED_SEARCH = createMockFeedSearch();
+
 // Where chats are answered. Set VITE_CHAT_URL (e.g. in .env.local) to a
 // backend that streams ResponseEvents (src/chat/protocol.ts); without it, a
 // mock answers every prompt with the design's recipe answer.
@@ -158,6 +171,8 @@ function Playground() {
   const mode = chat.turns.length > 0 ? 'chat' : 'ask';
   const [tab, setTab] = useState('answer');
   const browser = useInAppBrowser();
+  const feed = useFeedSearch(FEED_SEARCH);
+  const [feedOutside, setFeedOutside] = useState(false);
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const sourceGroups = useMemo(
     () => chat.turns.map((t) => ({ id: t.id, title: t.prompt, sources: collectSources(t.blocks) })),
@@ -173,11 +188,53 @@ function Playground() {
       if (!item) return;
       e.preventDefault();
       setActive(item.id);
+      if (item.id === 'search') feed.reset(); // a fresh search
       setLog(`${mod} ${item.shortcutKey} → ${item.label}`);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mod]);
+  }, [mod, feed.reset]);
+
+  // The prompt box with its options, on the ask screen and the self-feed's start screen.
+  const composerFor = (box: { placeholder?: string; onSubmit: (text: string) => void; submitIcon?: ReactNode; submitLabel?: string }) => (
+    <>
+      <PromptBox
+        placeholder={box.placeholder}
+        onSubmit={box.onSubmit}
+        submitIcon={box.submitIcon}
+        submitLabel={box.submitLabel}
+        onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
+        onDictate={() => setLog('Dictation')}
+        onVoiceMode={() => setLog('Voice mode')}
+      />
+      <PromptOptions
+        start={
+          <ProjectPicker
+            groups={PROJECT_GROUPS}
+            value={project}
+            onChange={setProject}
+            onNewProject={() => setLog('New project')}
+            onAddFolder={() => setLog('Add folder')}
+            onFilter={() => setLog('Filter projects (the menu comes later).')}
+          />
+        }
+        end={
+          <>
+            <ModelPicker
+              models={MODELS}
+              moreModels={MORE_MODELS}
+              value={model}
+              onChange={setModel}
+              efforts={EFFORTS}
+              effort={effort}
+              onEffortChange={setEffort}
+            />
+            <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
+          </>
+        }
+      />
+    </>
+  );
 
   return (
     <SidebarFrame
@@ -220,6 +277,7 @@ function Playground() {
                     chat.reset(); // back to the ask screen
                     setTab('answer');
                   }
+                  if (item.id === 'search') feed.reset(); // the self-feed's start screen
                 }}
                 shortcut={item.shortcutKey ? [mod, item.shortcutKey] : undefined}
                 action={
@@ -279,95 +337,92 @@ function Playground() {
       <main className="pg__main">
         {/* Links in answers open in the in-app browser at the right. */}
         <LinkOpenerProvider value={browser.navigate}>
-          <HomeScreen
-            mode={mode}
-            hero={<AskHero heading="What you want, when you want it." />}
-            composer={
-              <>
-                <PromptBox
-                  placeholder={mode === 'chat' ? 'Ask a follow up' : undefined}
-                  onSubmit={(text) => {
-                    if (mode === 'ask') browser.setOpen(false); // a new chat starts with the browser closed
-                    chat.send(text, { projectId: project, model, effort, permission });
-                    setTab('answer'); // a new prompt shows its answer
-                    setLog(`Sent: “${text}”`);
-                  }}
-                  onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
-                  onDictate={() => setLog('Dictation')}
-                  onVoiceMode={() => setLog('Voice mode')}
+          {active === 'search' ? (
+            <SelfFeedScreen
+              search={feed.current}
+              hero={<AskHero heading="Find it in what you've already seen." />}
+              composer={composerFor({
+                placeholder: 'Search what you’ve watched and saved',
+                submitIcon: <SearchGlyph />,
+                submitLabel: 'Search',
+                onSubmit: (text) => {
+                  feed.search(text, { includeOutside: feedOutside });
+                  setLog(`Searched: “${text}”`);
+                },
+              })}
+              below={
+                <RecentSessions
+                  title="Scroll sessions"
+                  sessions={SCROLL_SESSIONS}
+                  onOpen={(id) => setLog(`Open scroll session ${SCROLL_SESSIONS.find((s) => s.id === id)?.title}`)}
+                  onViewAll={() => setLog('View all scroll sessions')}
                 />
-                <PromptOptions
-                  start={
-                    <ProjectPicker
-                      groups={PROJECT_GROUPS}
-                      value={project}
-                      onChange={setProject}
-                      onNewProject={() => setLog('New project')}
-                      onAddFolder={() => setLog('Add folder')}
-                      onFilter={() => setLog('Filter projects (the menu comes later).')}
-                    />
-                  }
-                  end={
-                    <>
-                      <ModelPicker
-                        models={MODELS}
-                        moreModels={MORE_MODELS}
-                        value={model}
-                        onChange={setModel}
-                        efforts={EFFORTS}
-                        effort={effort}
-                        onEffortChange={setEffort}
-                      />
-                      <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
-                    </>
-                  }
+              }
+              onSearch={(query, options) => feed.search(query, options)}
+              includeOutside={feedOutside}
+              onIncludeOutsideChange={(value) => {
+                setFeedOutside(value);
+                if (feed.current) feed.search(feed.current.query, { includeOutside: value });
+              }}
+            />
+          ) : (
+            <HomeScreen
+              mode={mode}
+              hero={<AskHero heading="What you want, when you want it." />}
+              composer={composerFor({
+                placeholder: mode === 'chat' ? 'Ask a follow up' : undefined,
+                onSubmit: (text) => {
+                  if (mode === 'ask') browser.setOpen(false); // a new chat starts with the browser closed
+                  chat.send(text, { projectId: project, model, effort, permission });
+                  setTab('answer'); // a new prompt shows its answer
+                  setLog(`Sent: “${text}”`);
+                },
+              })}
+              below={
+                <RecentSessions
+                  sessions={SESSIONS}
+                  onOpen={(id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`)}
+                  onViewAll={() => setLog('View all sessions')}
                 />
-              </>
-            }
-            below={
-              <RecentSessions
-                sessions={SESSIONS}
-                onOpen={(id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`)}
-                onViewAll={() => setLog('View all sessions')}
-              />
-            }
-            top={
-              <ChatTopBar
-                tabs={CHAT_TABS}
-                value={tab}
-                onChange={setTab}
-                end={<BrowserToggle open={browser.open} onToggle={browser.toggle} controls="sd-browser" />}
-              />
-            }
-            aside={<BrowserPanel browser={browser} id="sd-browser" />}
-            asideOpen={browser.open}
-            thread={
-              <ChatPanels
-                value={tab}
-                panels={[
-                  {
-                    id: 'answer',
-                    content: (
-                      <ChatThread
-                        turns={chat.turns}
-                        firstEntranceDelay={HOME_MOVE.duration * 0.45} /* once the heading has faded */
-                        onFeedback={(id, value) => {
-                          chat.rate(id, value);
-                          setLog(value ? `Rated the answer: ${value}.` : 'Took the rating back.');
-                        }}
-                        onSourcesOpen={() => setTab('sources')}
-                        onMore={(id) => setLog(`More for answer ${id} (the menu comes later).`)}
-                      />
-                    ),
-                  },
-                  {
-                    id: 'sources',
-                    content: <SourcesList groups={sourceGroups} empty={chat.busy ? 'Sources show up here as the answer cites them.' : 'Nothing cited yet.'} />,
-                  },
-                ]}
-              />
-            }
-          />
+              }
+              top={
+                <ChatTopBar
+                  tabs={CHAT_TABS}
+                  value={tab}
+                  onChange={setTab}
+                  end={<BrowserToggle open={browser.open} onToggle={browser.toggle} controls="sd-browser" />}
+                />
+              }
+              aside={<BrowserPanel browser={browser} id="sd-browser" />}
+              asideOpen={browser.open}
+              thread={
+                <ChatPanels
+                  value={tab}
+                  panels={[
+                    {
+                      id: 'answer',
+                      content: (
+                        <ChatThread
+                          turns={chat.turns}
+                          firstEntranceDelay={HOME_MOVE.duration * 0.45} /* once the heading has faded */
+                          onFeedback={(id, value) => {
+                            chat.rate(id, value);
+                            setLog(value ? `Rated the answer: ${value}.` : 'Took the rating back.');
+                          }}
+                          onSourcesOpen={() => setTab('sources')}
+                          onMore={(id) => setLog(`More for answer ${id} (the menu comes later).`)}
+                        />
+                      ),
+                    },
+                    {
+                      id: 'sources',
+                      content: <SourcesList groups={sourceGroups} empty={chat.busy ? 'Sources show up here as the answer cites them.' : 'Nothing cited yet.'} />,
+                    },
+                  ]}
+                />
+              }
+            />
+          )}
         </LinkOpenerProvider>
         <p className="pg__log" aria-live="polite">{log}</p>
       </main>

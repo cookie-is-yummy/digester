@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { CalendarIllustration } from './illustrations/CalendarIllustration';
+import { ScrollSessionIllustration } from './illustrations/ScrollSessionIllustration';
 import { VisionBoardIllustration } from './illustrations/VisionBoardIllustration';
 import type { SessionFlag } from './types';
 
@@ -10,6 +11,7 @@ import type { SessionFlag } from './types';
 export const SESSION_FLAGS: Record<SessionFlag, { illustration: ComponentType; label: string }> = {
   board: { illustration: VisionBoardIllustration, label: 'Vision board' },
   calendar: { illustration: CalendarIllustration, label: 'Calendar' },
+  scroll: { illustration: ScrollSessionIllustration, label: 'Scroll session' },
 };
 
 /** The flag whose illustration a session shows, if any. */

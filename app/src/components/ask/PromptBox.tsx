@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { MicIcon, PlusIcon, SendArrowIcon, VoiceBarsIcon } from './glyphs';
 import { PromptIconButton } from './PromptIconButton';
@@ -11,6 +11,9 @@ export type PromptBoxProps = {
   onAdd?: () => void;
   onDictate?: () => void;
   onVoiceMode?: () => void;
+  /** What the send button shows once there's text, and its name. Defaults to the send arrow and "Send". */
+  submitIcon?: ReactNode;
+  submitLabel?: string;
 };
 
 /**
@@ -20,7 +23,15 @@ export type PromptBoxProps = {
  * mode on the right, each naming itself on hover. Once there's text, the
  * voice-mode button turns into a send arrow.
  */
-export function PromptBox({ placeholder = 'Type @ for connectors', onSubmit, onAdd, onDictate, onVoiceMode }: PromptBoxProps) {
+export function PromptBox({
+  placeholder = 'Type @ for connectors',
+  onSubmit,
+  onAdd,
+  onDictate,
+  onVoiceMode,
+  submitIcon = <SendArrowIcon />,
+  submitLabel = 'Send',
+}: PromptBoxProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
 
@@ -81,7 +92,7 @@ export function PromptBox({ placeholder = 'Type @ for connectors', onSubmit, onA
         <div className="sd-prompt__spacer" />
         <PromptIconButton label="Dictation" icon={<MicIcon />} onClick={onDictate} />
         <PromptIconButton
-          label={canSend ? 'Send' : 'Use voice mode'}
+          label={canSend ? submitLabel : 'Use voice mode'}
           icon={
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
@@ -92,7 +103,7 @@ export function PromptBox({ placeholder = 'Type @ for connectors', onSubmit, onA
                 exit={{ opacity: 0, scale: 0.7 }}
                 transition={{ duration: 0.16, ease: 'easeOut' }}
               >
-                {canSend ? <SendArrowIcon /> : <VoiceBarsIcon />}
+                {canSend ? submitIcon : <VoiceBarsIcon />}
               </motion.span>
             </AnimatePresence>
           }
