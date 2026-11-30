@@ -71,16 +71,22 @@ function resolveHandle(handle: string): Promise<string | null> {
 export function useResolvedPlayer(target: EmbedTarget): { player: EmbedPlayer | null; failed: boolean } {
   const lookup = target.bluesky;
   const [found, setFound] = useState<{ key: string; did: string | null } | null>(null);
+  const handle = lookup?.handle ?? '';
   const key = lookup ? `${lookup.handle}/${lookup.rkey}` : '';
 
+  // Keyed on the strings, not `lookup`: the target is worked out afresh on
+  // every render, so depending on the object would look the handle up (and
+  // set state) on every render, without end.
   useEffect(() => {
-    if (!lookup) return;
+    if (!handle) return;
     let live = true;
-    void resolveHandle(lookup.handle).then((did) => live && setFound({ key, did }));
+    void resolveHandle(handle).then((did) => {
+      if (live) setFound((prev) => (prev?.key === key && prev.did === did ? prev : { key, did }));
+    });
     return () => {
       live = false;
     };
-  }, [lookup, key]);
+  }, [handle, key]);
 
   if (!lookup) return { player: target.player, failed: false };
   if (found?.key !== key) return { player: null, failed: false };

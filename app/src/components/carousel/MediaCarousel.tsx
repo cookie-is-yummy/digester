@@ -1,0 +1,188 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import type { EmbedItem } from '../embed/types';
+import { CarouselThumb, thumbShapeOf } from './CarouselThumb';
+import { extraOffset, placeAt, REACH, spacingTotals } from './layout';
+import { useDragToScroll } from './useDragToScroll';
+import './MediaCarousel.css';
+
+export type MediaCarouselProps = {
+  items: EmbedItem[];
+  /** The item in focus, if the parent steers it; the carousel starts on the first. */
+  index?: number;
+  /** Called whenever another item settles into focus. */
+  onIndexChange?: (index: number) => void;
+  /** The item in focus was clicked (or Enter pressed on it). */
+  onOpen?: (item: EmbedItem, index: number) => void;
+  /** Names the carousel for screen readers. */
+  label?: string;
+};
+
+/** Pictures are loaded for the items this close to the focus. */
+const LOAD_AHEAD = REACH + 2;
+
+/** Keys that move the focus, and by how far. */
+const KEY_STEPS: Record<string, number> = {
+  ArrowDown: 1,
+  ArrowRight: 1,
+  ArrowUp: -1,
+  ArrowLeft: -1,
+  PageDown: 3,
+  PageUp: -3,
+};
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * The self-feed's results as a wheel of thumbnails, as in
+ * selffeedcarousell.svg: the item in focus sits flat at the left, and the
+ * others curve away down and up to the right, turned and faded more the
+ * further they are from it, over a warm glow.
+ *
+ * It scrolls (wheel, trackpad, touch, dragging with the mouse, the arrow
+ * keys) and always comes to rest with one item in focus. Scrolling is the
+ * browser's own, snapped to each item; the thumbnails are placed from the
+ * scroll position on every frame (layout.ts), so they follow the finger.
+ * Clicking another item brings it into focus; clicking the one in focus
+ * opens it.
+ */
+export function MediaCarousel({ items, index, onIndexChange, onOpen, label = 'Results' }: MediaCarouselProps) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const stepRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [focus, setFocus] = useState(0);
+  const focusRef = useRef(0);
+  /** The last index reported through onIndexChange, so the echo of it in `index` isn't taken as steering. */
+  const reportedRef = useRef(0);
+  const count = items.length;
+  const totals = useMemo(() => spacingTotals(items.map(thumbShapeOf)), [items]);
+
+  /** One item's height of scrolling, in screen px. */
+  const step = useCallback(() => stepRef.current?.getBoundingClientRect().height || 1, []);
+
+  /** Places every thumbnail for the current scroll position. */
+  const place = useCallback(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const position = scroller.scrollTop / step();
+    cardRefs.current.forEach((card, i) => {
+      if (!card) return;
+      const t = i - position;
+      const hidden = Math.abs(t) > REACH;
+      card.style.visibility = hidden ? 'hidden' : '';
+      if (hidden) return;
+      const p = placeAt(t);
+      card.style.setProperty('--x', p.x.toFixed(2));
+      card.style.setProperty('--y', (p.y + extraOffset(totals, i, position)).toFixed(2));
+      card.style.setProperty('--r', p.rotate.toFixed(2));
+      card.style.setProperty('--s', p.scale.toFixed(4));
+      card.style.setProperty('--sd-thumb-wash', p.wash.toFixed(3));
+      card.style.setProperty('--o', p.opacity.toFixed(3));
+    });
+    const settled = Math.min(count - 1, Math.max(0, Math.round(position)));
+    if (settled !== focusRef.current) {
+      focusRef.current = settled;
+      setFocus(settled);
+      reportedRef.current = settled;
+      onIndexChange?.(settled);
+    }
+  }, [count, onIndexChange, step, totals]);
+
+  const scrollToIndex = useCallback(
+    (i: number, smooth = true) => {
+      const scroller = scrollerRef.current;
+      if (!scroller) return;
+      const target = Math.min(count - 1, Math.max(0, i));
+      scroller.scrollTo({ top: target * step(), behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
+    },
+    [count, step],
+  );
+
+  const dragging = useDragToScroll(scrollerRef, step, scrollToIndex);
+
+  // Place the thumbnails before the first paint, and again whenever the size changes (the step is in rem).
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    scroller.scrollTop = focusRef.current * step();
+    place();
+    const observer = new ResizeObserver(() => {
+      scroller.scrollTop = focusRef.current * step();
+      place();
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [place, step]);
+
+  // Steered from outside: a new index, not one this carousel just reported while passing through it.
+  useEffect(() => {
+    if (index === undefined || index === reportedRef.current) return;
+    reportedRef.current = index;
+    if (index !== focusRef.current) scrollToIndex(index);
+  }, [index, scrollToIndex]);
+
+  // Fewer items than before: keep the focus on one that exists.
+  useEffect(() => {
+    if (focusRef.current > count - 1) scrollToIndex(count - 1, false);
+  }, [count, scrollToIndex]);
+
+  const moveBy = (delta: number) => {
+    const next = Math.min(count - 1, Math.max(0, focusRef.current + delta));
+    scrollToIndex(next);
+    cardRefs.current[next]?.focus({ preventScroll: true });
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const delta = KEY_STEPS[e.key];
+    if (delta !== undefined) moveBy(delta);
+    else if (e.key === 'Home') moveBy(-count);
+    else if (e.key === 'End') moveBy(count);
+    else return;
+    e.preventDefault();
+  };
+
+  const onCardClick = (i: number) => {
+    if (dragging.current.suppressClick) return;
+    if (i === focusRef.current) onOpen?.(items[i], i);
+    else scrollToIndex(i);
+  };
+
+  return (
+    <div
+      className="sd-carousel"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={label}
+      style={{ '--sd-carousel-count': count } as CSSProperties}
+    >
+      <div className="sd-carousel__glow" aria-hidden="true" />
+      <div ref={stepRef} className="sd-carousel__step" aria-hidden="true" />
+      <div ref={scrollerRef} className="sd-carousel__scroller" onScroll={place} onKeyDown={onKeyDown}>
+        <div className="sd-carousel__stage">
+          {items.map((item, i) => (
+            <button
+              key={item.id}
+              ref={(el) => {
+                cardRefs.current[i] = el;
+              }}
+              type="button"
+              className="sd-carousel__card"
+              style={{ zIndex: i + 1 }}
+              aria-current={i === focus || undefined}
+              aria-label={`${item.title} (${i + 1} of ${count})`}
+              tabIndex={i === focus ? 0 : -1}
+              onClick={() => onCardClick(i)}
+            >
+              {Math.abs(i - focus) <= LOAD_AHEAD ? <CarouselThumb item={item} /> : <span className="sd-carousel__placeholder" />}
+            </button>
+          ))}
+        </div>
+        {items.map((item, i) => (
+          <div key={item.id} className="sd-carousel__snap" style={{ '--i': i } as CSSProperties} />
+        ))}
+        <div className="sd-carousel__track" />
+      </div>
+    </div>
+  );
+}

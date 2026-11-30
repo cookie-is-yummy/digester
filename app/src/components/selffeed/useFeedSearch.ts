@@ -21,15 +21,15 @@ export function useFeedSearch(run: FeedSearchRunner) {
       const id = ++latest.current;
       const startedAt = Date.now();
       const seconds = () => (Date.now() - startedAt) / 1000;
-      setCurrent({ query, options, status: { state: 'searching', startedAt } });
+      setCurrent({ id, query, options, status: { state: 'searching', startedAt } });
       run(query, options).then(
         ({ results }) => {
           if (id !== latest.current) return; // a newer search took over
-          setCurrent({ query, options, status: { state: 'done', results, seconds: seconds() } });
+          setCurrent({ id, query, options, status: { state: 'done', results, seconds: seconds() } });
         },
         () => {
           if (id !== latest.current) return;
-          setCurrent({ query, options, status: { state: 'failed', seconds: seconds() } });
+          setCurrent({ id, query, options, status: { state: 'failed', seconds: seconds() } });
         },
       );
     },

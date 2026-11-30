@@ -80,3 +80,25 @@
   align-self: flex-start;
   margin: 0;
 }
+.sf__sent {
+  margin: -6px 0 16px;
+  overflow-wrap: anywhere;
+}
+/* The carousel docked on the right of a window-sized frame, as it pops out over the results. */
+.sf__section--wide {
+  max-width: 1000px;
+}
+.sf__bar--inline {
+  margin-bottom: 12px;
+  padding: 0;
+}
+.sf__carousel {
+  position: relative;
+}
+.sf__carousel-dock {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 460px;
+}

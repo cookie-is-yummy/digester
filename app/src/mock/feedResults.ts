@@ -13,16 +13,27 @@ export const FEED_RESULTS: EmbedItem[] = [
     id: 'r1',
     url: 'https://www.youtube.com/watch?v=_cMxraX_5RE',
     title: 'Sprite Fright - Blender Open Movie',
+    duration: '20:47',
+    progress: 0.62,
+  },
+  {
+    id: 'r12',
+    url: 'https://www.youtube.com/watch?v=WhWc3b3KhnY',
+    title: 'Spring - Blender Open Movie',
+    duration: '7:44',
+    progress: 0.18,
   },
   {
     id: 'r2',
     url: 'https://www.tiktok.com/@scout2015/video/6718335390845095173',
     title: 'Scramble up ur name & I’ll try to guess it',
+    views: '35.2K',
   },
   {
     id: 'r3',
     url: 'https://bsky.app/profile/blender.org/post/3n276udklon2w',
     title: 'Blender 5.3 introduces Project Setup',
+    image: 'https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:m2m2ijgl2f2xdbxfwlzujswx/bafkreihjxmfhbzznqytivvrgarbwh4y2bgmwfw7ickd7dwssvspc77docy',
   },
   {
     id: 'r4',
@@ -37,11 +48,20 @@ export const FEED_RESULTS: EmbedItem[] = [
     id: 'r5',
     url: 'https://open.spotify.com/show/3iQrZmxF18bDcou2ZpN0R9',
     title: 'The Andrew Price Podcast',
+    image: 'https://image-cdn-ak.spotifycdn.com/image/ab6772ab000015be90d168bfc79e8fc671199c2e',
   },
   {
     id: 'r6',
     url: 'https://www.youtube.com/shorts/iq3ox_6_KnM',
     title: 'Cartoon stylized animation testing',
+    image: 'https://i.ytimg.com/vi/iq3ox_6_KnM/oar2.jpg',
+    views: '1.1M',
+  },
+  {
+    id: 'r13',
+    url: 'https://www.youtube.com/watch?v=UXqq0ZvbOnk',
+    title: 'CHARGE - Blender Open Movie',
+    duration: '3:59',
   },
   {
     id: 'r7',
@@ -53,6 +73,7 @@ export const FEED_RESULTS: EmbedItem[] = [
     url: 'https://vimeo.com/1084537',
     title: 'Big Buck Bunny',
     image: 'https://i.vimeocdn.com/video/20963649-f02817456fc48e7c317ef4c07ba259cd4b40a3649bd8eb50a4418b59ec3f5af5-d_640',
+    duration: '9:56',
   },
   {
     id: 'r9',
@@ -63,10 +84,12 @@ export const FEED_RESULTS: EmbedItem[] = [
     id: 'r10',
     url: 'https://podcasts.apple.com/us/podcast/3dway-original-3d-artists/id1878821105',
     title: '3DWay: Original 3D Artists',
+    image: 'https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/7d/97/33/7d973313-923e-39da-0b7c-4f8a65d53aff/mza_13027699351715812441.jpg/600x600bb.jpg',
   },
   {
     id: 'r11',
     url: 'https://open.spotify.com/track/3n3Ppam7vgaVa1iaRUc9Lp',
     title: 'Mr. Brightside · The Killers',
+    image: 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e029c284a6855f4945dc5a3cd73',
   },
 ];

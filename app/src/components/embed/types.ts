@@ -15,6 +15,12 @@ export type EmbedItem = {
   date?: string;
   /** A Bluesky post's at:// address, when known, so the card needn't look the handle up. */
   atUri?: string;
+  /** Labels on its thumbnail in the carousel: a video's length ("1:13"), */
+  duration?: string;
+  /** a short video's views ("1.1M"), */
+  views?: string;
+  /** and how much of it the person has watched (0 to 1), as YouTube's red bar. */
+  progress?: number;
 };
 
 /** How the person rated a suggestion. */

@@ -8,9 +8,16 @@ export const FEED_LOADING_MESSAGES = ['Processing your request', 'Browsing your 
 
 export type FeedLoadingStatusProps = {
   messages?: readonly string[];
+  /** Once the search is done: what it found and how long it took ("Found 1,307 results 6s"), which takes over from the messages. */
+  summary?: { results: number; seconds: number } | null;
   /** How long each message stays, in ms. */
   every?: number;
 };
+
+/** "1 result", "1,307 results". */
+function plural(n: number): string {
+  return `${n.toLocaleString('en-US')} result${n === 1 ? '' : 's'}`;
+}
 
 /*
  * A message blurs away as the next comes out of a blur, as streamed words
@@ -31,21 +38,26 @@ const SWAP = {
  * sweeps over it): "Processing your request", then "Browsing your library",
  * then "Searching for good fits", and round again, each swapping for the next
  * through a blur. Mount it afresh for each search to start from the first.
+ * Given a `summary`, it swaps the same way to what the search found and how
+ * long it took ("Found 1,307 results 6s").
  */
-export function FeedLoadingStatus({ messages = FEED_LOADING_MESSAGES, every = 2800 }: FeedLoadingStatusProps) {
+export function FeedLoadingStatus({ messages = FEED_LOADING_MESSAGES, every = 2800, summary = null }: FeedLoadingStatusProps) {
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    if (messages.length < 2) return;
+    if (messages.length < 2 || summary) return;
     const id = window.setInterval(() => setIndex((i) => (i + 1) % messages.length), every);
     return () => window.clearInterval(id);
-  }, [messages.length, every]);
+  }, [messages.length, every, summary === null]);
 
   const label = messages[index % messages.length] ?? '';
+  const line = summary
+    ? { key: 'summary', status: { type: 'status' as const, id: 'feed-loading', label: `Found ${plural(summary.results)}`, done: true, seconds: summary.seconds } }
+    : { key: `${index}-${label}`, status: { type: 'status' as const, id: 'feed-loading', label, done: false } };
   return (
     <div className="sd-feed-loading" role="status">
       <AnimatePresence initial={false}>
-        <motion.div key={`${index}-${label}`} className="sd-feed-loading__line" {...SWAP}>
-          <StatusLine status={{ type: 'status', id: 'feed-loading', label, done: false }} />
+        <motion.div key={line.key} className="sd-feed-loading__line" {...SWAP}>
+          <StatusLine status={line.status} />
         </motion.div>
       </AnimatePresence>
     </div>

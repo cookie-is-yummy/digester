@@ -26,7 +26,8 @@ import { PromptBox } from './components/ask/PromptBox';
 import { SearchGlyph } from './components/ask/glyphs';
 import { FeedResults } from './components/selffeed/FeedResults';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
-import type { EmbedFeedback } from './components/embed/types';
+import { useSuggestionFeedback } from './components/selffeed/useSuggestionFeedback';
+import { createHttpSuggestionFeedback, createMockSuggestionFeedback } from './selffeed/feedback';
 import { FEED_RESULTS } from './mock/feedResults';
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
 import { createMockFeedSearch } from './mock/feedSearch';
@@ -157,6 +158,8 @@ const TRANSPORT = CHAT_URL
 // Where ratings go (VITE_FEEDBACK_URL); without it, a mock that logs them.
 const FEEDBACK_URL: string | undefined = import.meta.env.VITE_FEEDBACK_URL;
 const FEEDBACK = FEEDBACK_URL ? createHttpFeedback({ url: FEEDBACK_URL }) : createMockFeedback();
+// Where ratings of self-feed suggestions go (VITE_SUGGESTION_FEEDBACK_URL); without it, a mock that logs them.
+const SUGGESTION_FEEDBACK_URL: string | undefined = import.meta.env.VITE_SUGGESTION_FEEDBACK_URL;
 
 /** Component playground. Not the app shell; just somewhere to see the parts. */
 function Playground() {
@@ -176,7 +179,12 @@ function Playground() {
   const browser = useInAppBrowser();
   const feed = useFeedSearch(FEED_SEARCH);
   const [feedOutside, setFeedOutside] = useState(false);
-  const [feedRatings, setFeedRatings] = useState<Record<string, EmbedFeedback | undefined>>({});
+  const [suggestionSender] = useState(() =>
+    SUGGESTION_FEEDBACK_URL
+      ? createHttpSuggestionFeedback({ url: SUGGESTION_FEEDBACK_URL })
+      : createMockSuggestionFeedback({ onSend: (e) => setLog(e.feedback ? `Sent: ${e.feedback} for ${e.itemId}.` : `Sent: rating of ${e.itemId} taken back.`) }),
+  );
+  const suggestions = useSuggestionFeedback(suggestionSender);
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const sourceGroups = useMemo(
     () => chat.turns.map((t) => ({ id: t.id, title: t.prompt, sources: collectSources(t.blocks) })),
@@ -371,11 +379,8 @@ function Playground() {
               results={
                 <FeedResults
                   items={FEED_RESULTS}
-                  feedback={feedRatings}
-                  onFeedback={(id, value) => {
-                    setFeedRatings((r) => ({ ...r, [id]: value ?? undefined }));
-                    setLog(value ? `Rated suggestion ${id}: ${value}.` : `Took the rating of ${id} back.`);
-                  }}
+                  feedback={suggestions.ratings}
+                  onFeedback={(item, value) => suggestions.rate(item, value, feed.current?.query)}
                 />
               }
               askComposer={composerFor({

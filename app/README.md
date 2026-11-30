@@ -46,9 +46,10 @@ src/
 │  ├─ site-icons/               logos from chat1.svg and chat2.svg (Instagram, YouTube, NYT, Gmail, Google Calendar)
 │  └─ types.ts                  response paragraphs, status lines, media cards, citations and their sources
 ├─ components/selffeed/          the self-feed (selffeed.svg): searching what you've watched and saved
-│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it; while searching, a status in the middle of the page; once done, an ask box rises from the bottom (`askComposer`)
+│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it; while searching, a status in the middle of the page, which says what was found and how long it took before it fades; then the results and an ask box rise from the bottom (`askComposer`)
 │  ├─ FeedLoadingStatus.tsx     the status while a search runs: "Processing your request", "Browsing your library", "Searching for good fits", swapping through a blur, in the chat's status style
 │  ├─ FeedResults.tsx           what a search found: a media embed card for each, one under another
+│  ├─ useSuggestionFeedback.ts  thumbs up/down on results: shown at once, sent through a sender, taken back if sending fails
 │  ├─ FeedQuery.tsx             the query bar over the results: greyed and read-only while searching ("Searching 2s"); then "1028 results 3s" beside the edit button, and editable in place (the button turns into search)
 │  ├─ useFeedSearch.ts          the current search: search(query, options) runs one (a newer one replaces it), status goes searching → done or failed
 │  ├─ glyphs.tsx                the edit button's pen from selffeed.svg
@@ -60,6 +61,7 @@ src/
 │  ├─ useInAppBrowser.ts        its state: open, the page, history; turns what's typed into a URL
 │  ├─ links.tsx                 LinkOpenerProvider and useInAppLink: links in answers open in the panel, not a new tab
 │  └─ glyphs.tsx                back, forward, reload icons
+├─ selffeed/feedback.ts         sending a rating on a result: to `VITE_SUGGESTION_FEEDBACK_URL`, or a mock that logs it
 ├─ chat/                        talking to whatever answers (no UI)
 │  ├─ protocol.ts               ChatRequest out, a stream of ResponseEvents back; builds the response from events
 │  ├─ transports.ts             HTTP backend (SSE or newline-delimited JSON) and a local mock
@@ -73,6 +75,11 @@ src/
 │  ├─ MediaEmbedCard.tsx        the card: player (lazy, over its poster), "open" in the in-app browser, rating; articles show their picture and opening lines instead
 │  ├─ useEmbedHeight.ts         posts that size themselves (X, Bluesky, Instagram, Threads) report their height; a Bluesky handle is looked up for its DID
 │  └─ platformMarks.tsx         each site's mark in its colour (Simple Icons paths, CC0)
+├─ components/carousel/          the media carousel (selffeedcarousell.svg), on the self-feed components page for now
+│  ├─ MediaCarousel.tsx         results as a wheel of thumbnails: scrolls (wheel, touch, mouse drag, arrow keys) and always settles on one; click another to bring it in, the one in focus to open it
+│  ├─ layout.ts                 where each thumbnail sits by its distance from the focus (measured from the design), and the spacing that keeps a gap between neighbours of any shape
+│  ├─ CarouselThumb.tsx         a thumbnail labelled with its site's mark, a video's length and watched bar, or a short video's views; the title on a plain card when there's no picture
+│  └─ useDragToScroll.ts        dragging with the mouse, as touch can
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
 │  ├─ RecentSessions.tsx        heading, "View all", a card per session from data
@@ -135,6 +142,16 @@ The backend can send `{"type":"response","id":"r_456"}` to name the answer it is
 ```
 
 `rating` is `"good"`, `"bad"` or `null` (taken back). `prompt` and `response` are the texts, so the endpoint can record feedback without looking the answer up.
+
+### Feedback on self-feed results
+
+The thumbs on a media embed card work the same way: the rating shows at once and a `SuggestionFeedbackEvent` is posted as JSON to `VITE_SUGGESTION_FEEDBACK_URL` (any 2xx counts as received); if that fails, the rating goes back. Without the variable the playground logs it.
+
+```
+{"itemId":"r1","url":"https://www.youtube.com/watch?v=…","query":"things that might inspire my next project","feedback":"good","at":"2026-11-30T…Z"}
+```
+
+`feedback` is `"good"`, `"bad"` or `null` (taken back).
 
 ### Links
 

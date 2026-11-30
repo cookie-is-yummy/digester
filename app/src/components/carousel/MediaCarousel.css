@@ -1,0 +1,119 @@
+/* sd-scale: --sd-chrome-scale */
+
+/*
+ * The media carousel (selffeedcarousell.svg). The item in focus is centred
+ * on (--sd-carousel-focus-x, 50%); the glow sits 238px to its right. The
+ * thumbnails are placed from the scroll position by MediaCarousel.tsx, which
+ * sets --x, --y (design px), --r (deg), --s and --o on each, and the
+ * thumbnail's --sd-thumb-wash.
+ */
+.sd-carousel {
+  --sd-carousel-focus-x: 150px;
+  --sd-carousel-step: 160px; /* one item's height of scrolling */
+  --sd-carousel-px: calc(100px / 100); /* one design px, scaled */
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sd-carousel__glow {
+  position: absolute;
+  left: calc(var(--sd-carousel-focus-x) + 238px);
+  top: 50%;
+  width: 500px;
+  height: 640px;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgb(219 204 188), rgb(219 204 188 / 0.6) 40%, rgb(219 204 188 / 0));
+  pointer-events: none;
+}
+
+.sd-carousel__step {
+  position: absolute;
+  visibility: hidden;
+  width: 0;
+  height: var(--sd-carousel-step);
+}
+
+.sd-carousel__scroller {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.sd-carousel__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.sd-carousel__scroller[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+
+/* Stays in view while the track below it scrolls. */
+.sd-carousel__stage {
+  position: sticky;
+  top: 0;
+  height: 100%;
+}
+
+/* Where each item comes to rest. */
+.sd-carousel__snap {
+  position: absolute;
+  top: calc(var(--i) * var(--sd-carousel-step));
+  left: 0;
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+}
+
+.sd-carousel__track {
+  height: calc((var(--sd-carousel-count) - 1) * var(--sd-carousel-step));
+}
+
+.sd-carousel__card {
+  position: absolute;
+  left: var(--sd-carousel-focus-x);
+  top: 50%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  opacity: var(--o, 1);
+  transform: translate(-50%, -50%) translate(calc(var(--x, 0) * var(--sd-carousel-px)), calc(var(--y, 0) * var(--sd-carousel-px)))
+    rotate(calc(var(--r, 0) * 1deg)) scale(var(--s, 1));
+  will-change: transform, opacity;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Hover: a faint lift in light, as a colour fade. */
+.sd-carousel__card .sd-thumb {
+  transition: filter 0.2s ease;
+}
+
+.sd-carousel__card:hover .sd-thumb {
+  filter: brightness(1.06);
+}
+
+.sd-carousel__card:focus-visible {
+  outline: none;
+}
+
+.sd-carousel__card:focus-visible .sd-thumb {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 3px;
+}
+
+.sd-carousel__scroller[data-dragging] .sd-carousel__card {
+  cursor: grabbing;
+}
+
+.sd-carousel__placeholder {
+  display: block;
+  width: 106px;
+  height: 106px;
+}

@@ -27,6 +27,8 @@ export type SelfFeedScreenProps = {
   loadingMessages?: readonly string[];
   /** A prompt box for asking about what was found; it rises from the bottom once a search is done. */
   askComposer?: ReactNode;
+  /** How long "Found N results" stays once a search is done, in ms, before the results come in. */
+  summaryHold?: number;
 };
 
 const FADE = { duration: 0.22, ease: 'easeOut' } as const;
@@ -52,8 +54,10 @@ function firstLineMiddle(text: HTMLElement, box: DOMRect): number {
  *
  * While the search runs, a status in the middle of the empty page says what
  * it's doing ("Browsing your library"), the messages swapping through a blur.
- * Once it's done, the status blurs away and a second prompt box, for asking
- * about what was found, rises from the bottom. Going back to the start screen
+ * Once it's done, the status swaps to what it found and how long it took
+ * ("Found 1,307 results 6s"), holds a moment and blurs away; then the
+ * results come in and a second prompt box, for asking about them, rises
+ * from the bottom. Going back to the start screen
  * fades.
  */
 export function SelfFeedScreen({
@@ -67,6 +71,7 @@ export function SelfFeedScreen({
   results,
   loadingMessages,
   askComposer,
+  summaryHold = 1400,
 }: SelfFeedScreenProps) {
   const searched = search !== null;
   const startRef = useRef<HTMLDivElement>(null);
@@ -111,7 +116,22 @@ export function SelfFeedScreen({
   useEffect(() => () => moves.current.forEach((m) => m.stop()), []);
 
   const status = search?.status;
-  const loading = status?.state === 'searching' && !arriving;
+  const searchKey = search ? (search.id ?? `${search.query}`) : null;
+  const done = status?.state === 'done';
+
+  // Once done, the status says what was found for a moment; then it goes and
+  // the results and the ask box come in.
+  const [revealed, setRevealed] = useState<number | string | null>(null);
+  useEffect(() => {
+    if (!done || searchKey === null) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // In: 0.36s wait and 0.7s blur (FeedLoadingStatus), then the hold.
+    const id = window.setTimeout(() => setRevealed(searchKey), reduce ? 0 : 1060 + summaryHold);
+    return () => window.clearTimeout(id);
+  }, [done, searchKey, summaryHold]);
+  const shown = done && revealed === searchKey;
+  const loading = !arriving && (status?.state === 'searching' || (done && !shown));
+  const summary = status?.state === 'done' ? { results: status.results, seconds: status.seconds } : null;
 
   return (
     <div className="sd-feed-screen">
@@ -131,7 +151,7 @@ export function SelfFeedScreen({
       </AnimatePresence>
 
       {search && (
-        <div className="sd-feed" data-asking={(askComposer && status?.state === 'done') || undefined}>
+        <div className="sd-feed" data-asking={(askComposer && shown) || undefined}>
           <div className="sd-feed__top">
             <div className="sd-feed__column sd-feed__head">
               <div ref={barRef} className="sd-feed__bar">
@@ -148,29 +168,41 @@ export function SelfFeedScreen({
           </div>
 
           <div className="sd-feed__body">
-            {results && status?.state === 'done' && <div className="sd-feed__column sd-feed__results">{results}</div>}
+            <AnimatePresence>
+              {results && shown && (
+                <motion.div
+                  key={searchKey}
+                  className="sd-feed__column sd-feed__results"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0, transition: { ...HOME_MOVE, delay: 0.2 } }}
+                  exit={{ opacity: 0, transition: FADE }}
+                >
+                  {results}
+                </motion.div>
+              )}
+            </AnimatePresence>
             <AnimatePresence>
               {loading && (
                 <motion.div
-                  key={status.startedAt} /* a new search starts from the first message */
+                  key={searchKey} /* a new search starts from the first message */
                   className="sd-feed__loading"
                   initial={{ opacity: 0, filter: 'blur(3px)' }}
                   animate={{ opacity: 1, filter: 'blur(0px)', transition: WORD_IN }}
                   exit={{ opacity: 0, filter: 'blur(3px)', transition: WORD_IN }}
                 >
-                  <FeedLoadingStatus messages={loadingMessages} />
+                  <FeedLoadingStatus messages={loadingMessages} summary={summary} />
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
           <AnimatePresence>
-            {askComposer && status?.state === 'done' && (
+            {askComposer && shown && (
               <motion.div
                 key="ask"
                 className="sd-feed__composer"
                 initial={{ opacity: 0, y: 56 }}
-                animate={{ opacity: 1, y: 0, transition: { ...HOME_MOVE, delay: 0.12 } }}
+                animate={{ opacity: 1, y: 0, transition: { ...HOME_MOVE, delay: 0.3 } }}
                 exit={{ opacity: 0, y: 56, transition: { duration: 0.24, ease: 'easeIn' } }}
               >
                 {askComposer}

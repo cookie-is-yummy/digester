@@ -5,6 +5,7 @@
  * a stand-in (src/mock/feedSearch.ts).
  */
 import { StrictMode, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/figtree';
@@ -13,11 +14,15 @@ import './selffeed-preview.css';
 import { AskHero } from './components/ask/AskHero';
 import { SearchGlyph } from './components/ask/glyphs';
 import { PromptBox } from './components/ask/PromptBox';
+import { MediaCarousel } from './components/carousel/MediaCarousel';
 import { MediaEmbedCard } from './components/embed/MediaEmbedCard';
+import type { EmbedItem } from './components/embed/types';
+import { HOME_MOVE } from './components/home/HomeScreen';
 import { embedTarget, type EmbedShape } from './components/embed/platforms';
-import type { EmbedFeedback } from './components/embed/types';
 import { FeedQuery } from './components/selffeed/FeedQuery';
 import { FeedResults } from './components/selffeed/FeedResults';
+import { useSuggestionFeedback, type SuggestionFeedbackEvent } from './components/selffeed/useSuggestionFeedback';
+import { createMockSuggestionFeedback } from './selffeed/feedback';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
 import type { FeedSearch } from './components/selffeed/types';
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
@@ -76,8 +81,12 @@ function Preview() {
   const feed = useFeedSearch(run);
   const [outside, setOutside] = useState(false);
   const [switchOn, setSwitchOn] = useState(true);
-  const [ratings, setRatings] = useState<Record<string, EmbedFeedback | undefined>>({});
-  const rate = (id: string, value: EmbedFeedback | null) => setRatings((r) => ({ ...r, [id]: value ?? undefined }));
+  const [lastSent, setLastSent] = useState<SuggestionFeedbackEvent | null>(null);
+  const [sender] = useState(() => createMockSuggestionFeedback({ onSend: setLastSent }));
+  const { ratings, rate } = useSuggestionFeedback(sender);
+  const [carouselShown, setCarouselShown] = useState(true);
+  const [carouselIndex, setCarouselIndex] = useState(0);
+  const [opened, setOpened] = useState<EmbedItem | null>(null);
 
   return (
     <main className="sf">
@@ -115,14 +124,49 @@ function Preview() {
         />
       </div>
 
+      <section className="sf__section sf__section--wide">
+        <h2 className="sf__heading">Media carousel</h2>
+        <div className="sf__bar sf__bar--inline">
+          <button type="button" className="sf__button" onClick={() => setCarouselShown((shown) => !shown)}>
+            {carouselShown ? 'Put the carousel away' : 'Pop the carousel out'}
+          </button>
+          <button type="button" className="sf__button" onClick={() => setCarouselIndex(0)} disabled={carouselIndex === 0}>
+            Back to the first
+          </button>
+          <span className="sf__note">
+            {`${carouselIndex + 1} of ${FEED_RESULTS.length}: ${FEED_RESULTS[carouselIndex].title}.`}
+            {opened ? ` Opened: ${opened.title}.` : ' Scroll, drag or use the arrow keys; click another to bring it in, the one in focus to open it.'}
+          </span>
+        </div>
+        <div className="sf__window sf__carousel">
+          <AnimatePresence>
+            {carouselShown && (
+              <motion.div
+                key="carousel"
+                className="sf__carousel-dock"
+                initial={{ x: '100%', opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: '100%', opacity: 0 }}
+                transition={HOME_MOVE}
+              >
+                <MediaCarousel items={FEED_RESULTS} index={carouselIndex} onIndexChange={setCarouselIndex} onOpen={setOpened} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </section>
+
       <section className="sf__section">
         <h2 className="sf__heading">Media embed cards</h2>
+        <p className="sf__note sf__sent">
+          {lastSent ? `Last rating sent: ${JSON.stringify(lastSent)}` : 'Rate a card: the rating shows at once and is sent (here, to a mock that logs it).'}
+        </p>
         <div className="sf__states">
           {SHAPES.map(({ shape, note }) => (
             <div key={shape} className="sf__cards">
               <p className="sf__label">{note}</p>
               {FEED_RESULTS.filter((item) => embedTarget(item.url, item.atUri).shape === shape).map((item) => (
-                <MediaEmbedCard key={item.id} item={item} feedback={ratings[item.id] ?? null} onFeedback={(value) => rate(item.id, value)} />
+                <MediaEmbedCard key={item.id} item={item} feedback={ratings[item.id] ?? null} onFeedback={(value) => rate(item, value)} />
               ))}
             </div>
           ))}

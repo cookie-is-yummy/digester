@@ -62,13 +62,16 @@ const MARKS: Partial<Record<PlatformId, Mark>> = {
   },
 };
 
-/** A site's mark, or for the web at large, the site's favicon (`favicon`). */
-export function PlatformMark({ platform, favicon }: { platform: PlatformId; favicon?: string }): ReactElement {
-  if (platform === 'instagram') return <img src={instagramIcon} alt="" width={chromeRem(14)} height={chromeRem(14)} />;
+/**
+ * A site's mark, or for the web at large, the site's favicon (`favicon`).
+ * `size` sets its width in design px, in place of the footer's size above.
+ */
+export function PlatformMark({ platform, favicon, size }: { platform: PlatformId; favicon?: string; size?: number }): ReactElement {
+  if (platform === 'instagram') return <img src={instagramIcon} alt="" width={chromeRem(size ?? 14)} height={chromeRem(size ?? 14)} />;
   const mark = MARKS[platform];
-  if (!mark) return <SiteLogo src={favicon ?? ''} fallbackSize={14} />;
+  if (!mark) return <SiteLogo src={favicon ?? ''} fallbackSize={size ?? 14} />;
   return (
-    <svg width={chromeRem(mark.size)} height={chromeRem(mark.size)} viewBox="0 0 24 24" fill={mark.color} aria-hidden="true">
+    <svg width={chromeRem(size ?? mark.size)} height={chromeRem(size ?? mark.size)} viewBox="0 0 24 24" fill={mark.color} aria-hidden="true">
       <path d={mark.path} />
     </svg>
   );

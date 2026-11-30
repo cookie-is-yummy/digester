@@ -29,6 +29,8 @@ export type FeedSearchOptions = {
 
 /** One search: the query as sent, what it looks through, and where it is. */
 export type FeedSearch = {
+  /** Tells searches apart: the same while one search goes from searching to done. */
+  id?: number;
   query: string;
   options: FeedSearchOptions;
   status: FeedSearchStatus;
