@@ -10666,3 +10666,14 @@ The chat core was only asked after the older bot's interpreter, which is a model
 - The prompt tells the model that a caption stuffed with unrelated tags says little, and to grade such an item 1 at most.
 - `MVP_LINKS_GRADE=0` turns the grading off.
 - This is a new prompt with no eval set yet. It must be measured before it is trusted (docs/08).
+
+**After review (1 Dec).** Four edges were closed.
+
+| Edge | What code does now |
+| --- | --- |
+| The loop's own plain lead says "in time" whatever the cause | It is never sent. Code's line goes out, which names no cause. |
+| A first try that was slow | Not tried again once 30 s have passed (`AGAIN_WITHIN_S`): the wait would double. |
+| The grading request | Sent on a copy of the provider at low effort, with its own 12 s deadline. Past it, code's score picks. |
+| A plain question while the older bot has something open | Not taken early (`not_eligible` says "open"); tested. |
+
+The first try's reason is kept in the record as `tried_again_after`. The grading prompt has no eval yet.

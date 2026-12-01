@@ -146,14 +146,30 @@ def grade_text(message, queries, cands):
             "\n".join(str(q)[:200] for q in queries if q) + "\n</searches>\n<items>\n" + "\n".join(lines) + "\n</items>")
 
 
-def grade(provider, message, queries, cands, timeout=25.0):
+GRADE_SECONDS = 12.0    # the grading request's own deadline: past it the links go out by code's score
+GRADE_EFFORT = "low"    # one grade an item needs no long thought; the turn's own effort is left as it is
+
+
+def _light(provider):
+    """The same provider at low effort for this one request (a copy: the turn's provider is not changed)."""
+    import copy
+    inner = getattr(provider, "_inner", provider)
+    if not hasattr(inner, "effort"):
+        return provider
+    c = copy.copy(inner)
+    c.effort = GRADE_EFFORT
+    return c
+
+
+def grade(provider, message, queries, cands, timeout=GRADE_SECONDS):
     """The model's grade of each candidate, in order, or None (no provider, a failed request, a reply that is not
     one grade an item): then code's own score decides, as before. -> (grades or None, the reply or None)."""
     if provider is None or not cands:
         return None, None
     try:
-        r = provider.send(GRADE_SYSTEM, [GRADE_TOOL], [{"role": "user", "content": grade_text(message, queries, cands)}],
-                          max_tokens=600, timeout=timeout)
+        r = _light(provider).send(GRADE_SYSTEM, [GRADE_TOOL],
+                                  [{"role": "user", "content": grade_text(message, queries, cands)}],
+                                  max_tokens=1500, timeout=timeout)
     except Exception:  # noqa: BLE001 - the links still go out, by code's score
         return None, None
     use = next((u for u in r.tool_uses() if u.get("name") == "grade_links"), None)

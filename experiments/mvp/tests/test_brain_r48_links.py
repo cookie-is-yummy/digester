@@ -350,3 +350,45 @@ def test_a_plain_question_reaches_the_chat_core_before_the_interpreter_and_a_doi
         raise AssertionError("the interpreter was asked")
     out, c, d = send(smart, "which watercolor lessons are in my saves", [r1, [form]], boom)
     assert d["decision"] == "sent" and d["site"] == "H2" and "mvp_interpret" not in c, (d, c)
+
+
+# ---------------------------------------------------------------- mvp49 (review): the line, the open question, the grade
+def test_no_line_that_goes_out_says_in_time_when_both_tries_end_with_no_answer(smart):
+    from mvp import brainwire as BW
+    from mvp.brain import provider as P
+    out, _c, d = send(smart, OCT_Q, [P.ProviderError("down"), P.ProviderError("down")])
+    assert BW.LINE in out and "in time" not in out and d.get("line"), (out, d)
+    assert BW.settle(smart["bot"], {"handle": H}, {"answer": {"lead": "x"}, "lead_source": "plain"},
+                     type("T", (), {"results": []})(), "plain") is None
+
+
+def test_a_first_try_that_took_long_is_not_tried_again(smart, monkeypatch):
+    from mvp import brainwire as BW
+    from mvp.brain import provider as P
+    monkeypatch.setattr(BW, "AGAIN_WITHIN_S", 0.0)
+    _o, _c, d = send(smart, OCT_Q, [P.ProviderError("down")])
+    assert not (d.get("rec") or {}).get("tried_again_after"), d
+
+
+def test_a_plain_question_is_not_taken_early_while_the_older_bot_has_something_open(smart, monkeypatch):
+    from mvp import brainwire as BW
+    bot = smart["bot"]
+    monkeypatch.setattr(bot, "_live_pending", lambda h, now: {"kind": "confirm"})
+    person = bot.store.person(H)
+    bot._tl.brain_tried = False
+    assert BW.not_eligible(bot, person, bot.clock()) == "open"
+    assert BW.at_early(bot, person, "which watercolor lessons are in my saves", bot.clock()) is None
+
+
+def test_the_grading_request_is_sent_at_low_effort_on_a_copy_with_its_own_short_deadline():
+    from mvp.brain import links as LK
+
+    class Prov:
+        effort = "medium"
+
+        def send(self, system, tools, messages, max_tokens=None, timeout=None):
+            seen.append((self.effort, timeout))
+            raise RuntimeError("slow")
+    seen, p = [], Prov()
+    assert LK.grade(p, "x", ["q"], [({"title": "a"}, {"ref": "r1.items[0]", "score": 1.0})]) == (None, None)
+    assert seen == [("low", LK.GRADE_SECONDS)] and p.effort == "medium" and LK.GRADE_SECONDS <= 15

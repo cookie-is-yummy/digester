@@ -988,7 +988,7 @@ def try_turn(bot, person, text, now, site, intent=None):
     try:
         st = fresh_state(bot, h, now)
         rec, turn, prov, screen, last = run(bot, person, text, now, st)
-        if no_hand_over() and again(rec, turn):
+        if no_hand_over() and again(rec, turn) and time.monotonic() - t0 < AGAIN_WITHIN_S:
             # mvp49: a turn that ended with no answer of its own (a failed request, or neither the model's lead nor
             # code's stood) is tried once more before any "ask me again" line: the person never has to ask twice
             first = rec
@@ -1409,6 +1409,9 @@ def no_hand_over():
     return SW.smart() and os.environ.get("MVP_HAND_OVER", "").strip().lower() not in ("1", "on", "true", "yes")
 
 
+AGAIN_WITHIN_S = 30.0   # a first try that already took this long is not tried again: the wait would double
+
+
 def again(rec, turn):
     """Whether a finished turn has no answer of its own worth sending: no record, a failed model request, or the plain
     line (neither the model's lead nor a code lead stood). The links-only mode builds its own answer."""
@@ -1430,6 +1433,8 @@ def settle(bot, person, rec, turn, reason):
         reply, ids = links_render(bot, person, rec, turn, "", datetime.now(), lead=FOUND_LINE, most=A.CARDS_MAX)
         if ids:
             return reply, ids
+    if rec.get("lead_source") == "plain":
+        return None   # the loop's own plain lead says "in time", whatever the cause: code's line goes out instead
     ans = rec["answer"]
     lead = claim_sentences({"lead": ans.get("lead") or ""})
     if claims({"lead": ans.get("lead") or ""}, turn):
