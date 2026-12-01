@@ -48,7 +48,8 @@ export type SessionStackProps = {
 };
 
 /**
- * A scroll session drawn as a pile of what was watched: one card per item,
+ * A scroll session drawn as a pile of what was watched: a card per item (fewer
+ * for long sessions: stackCardCount),
  * shaped by its kind (wide for videos, tall for short videos, near square for
  * posts), translucent so the pile darkens where they overlap, so how much
  * was watched and of what shows at a glance. With `pictures` the cards fan

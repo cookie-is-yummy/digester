@@ -47,6 +47,9 @@ type Plan = {
 /** Estimated sessions say what they were worked out from. */
 const FROM_EXPORT = 'Estimated from the times in your watch history export';
 
+/** A long, late session: fifty things, round and round the same few. */
+const LONG_RUN: readonly string[] = Array.from({ length: 50 }, (_, k) => ['r2', 'r6', 'r9', 'r3', 'r1', 'r7', 'o2', 'r2', 'r6', 'r12', 'r8', 'r13'][k % 12]);
+
 /** Newest first. */
 const PLAN: readonly Plan[] = [
   {
@@ -187,6 +190,26 @@ const PLAN: readonly Plan[] = [
           id: 'summary',
           heading: 'Summary',
           paragraphs: [para('Mostly posts rather than videos: the Instagram egg (twice), ', cite('Blender’s post about Project Setup', item('r3')), ', and the first tweet.')],
+        },
+      ],
+    }),
+  },
+  {
+    daysAgo: 14,
+    hour: 0,
+    minute: 25,
+    ids: LONG_RUN,
+    duration: { minutes: 130, estimated: true, basis: FROM_EXPORT },
+    digest: (item) => ({
+      title: 'A two-hour scroll through everything',
+      sections: [
+        {
+          id: 'summary',
+          heading: 'Summary',
+          paragraphs: [
+            para('Your longest session this month: fifty things in a little over two hours, from short clips and posts to whole open movies.'),
+            para('Most of it went round the same few clips; ', cite('the animation test', item('r6')), ' came up more than any other.'),
+          ],
         },
       ],
     }),

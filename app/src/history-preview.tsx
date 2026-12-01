@@ -120,7 +120,7 @@ function Preview() {
       <section className="hp__section">
         <h2 className="hp__heading">Session piles: plain cards and thumbnails</h2>
         <p className="hp__note">
-          One card per item, up to five of each kind: wide for videos and articles, tall for short videos, near square for posts and audio.
+          One card per item for small sessions, fewer than items for large ones (at most 15): wide for videos and articles, tall for short videos, near square for posts and audio.
         </p>
         <div className="hp__piles">
           {sessions.map((session, i) => (
