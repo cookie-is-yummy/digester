@@ -1,35 +1,88 @@
 /* sd-scale: --sd-chrome-scale */
 
 /*
- * The media carousel (selffeedcarousell.svg). The item in focus is centred
- * on (--sd-carousel-focus-x, 50%); the glow's centre sits 238px to its
- * right (--sd-carousel-glow-x), and that is where the carousel ends: it sits
- * against the right edge of the window, so only the half of the glow and
- * the part of each thumbnail left of its centre show, as drawn. The
- * thumbnails are placed from the scroll position by MediaCarousel.tsx, which
- * sets --x, --y (design px), --r (deg), --s and --o on each, and the
- * thumbnail's --sd-thumb-wash.
+ * The media carousel (selffeedcarousell.svg). The rail holds the thumbnails:
+ * the one in focus is centred on (--sd-carousel-focus-x, 50%), and the rail
+ * ends --sd-carousel-cut-x to its right, at the right edge of the window,
+ * cutting off the thumbnails curving away past it. The glow's centre lies
+ * further right, off the edge (--sd-carousel-glow-x), so only its left side
+ * shows. The thumbnails are placed from the scroll position by
+ * MediaCarousel.tsx, which sets --x, --y (design px), --r (deg), --s and --o
+ * on each, and the thumbnail's --sd-thumb-wash and --sd-thumb-blur.
+ *
+ * With a view (data-fill), the carousel fills its box: the view takes the
+ * space left of the rail, inside the same scrolling.
  */
 .sd-carousel {
   --sd-carousel-focus-x: 150px;
-  --sd-carousel-glow-x: 238px; /* focus to the glow's centre, and to the carousel's right edge */
+  --sd-carousel-cut-x: 177px; /* focus to the rail's right edge, as in the reference */
+  --sd-carousel-glow-x: 280px; /* focus to the glow's centre, past the edge */
+  --sd-carousel-rail-width: calc(var(--sd-carousel-focus-x) + var(--sd-carousel-cut-x));
   --sd-carousel-step: 160px; /* one item's height of scrolling */
   --sd-carousel-px: calc(100px / 100); /* one design px, scaled */
   position: relative;
-  width: calc(var(--sd-carousel-focus-x) + var(--sd-carousel-glow-x));
+  width: var(--sd-carousel-rail-width);
   height: 100%;
   overflow: hidden;
+}
+
+.sd-carousel[data-fill] {
+  width: 100%;
+}
+
+.sd-carousel__rail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--sd-carousel-rail-width);
+  overflow: hidden;
+}
+
+/* Filling the page, the rail slides out from the right edge as the results come in. */
+.sd-carousel[data-fill] .sd-carousel__rail {
+  animation: sd-carousel-in 0.75s cubic-bezier(0.32, 0.72, 0, 1) 0.15s both;
+}
+
+@keyframes sd-carousel-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+.sd-carousel__view {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: var(--sd-carousel-rail-width);
 }
 
 .sd-carousel__glow {
   position: absolute;
   left: calc(var(--sd-carousel-focus-x) + var(--sd-carousel-glow-x));
   top: 50%;
-  width: 500px;
-  height: 640px;
+  width: 760px;
+  height: 920px;
   translate: -50% -50%;
   background: radial-gradient(closest-side, rgb(219 204 188), rgb(219 204 188 / 0.6) 40%, rgb(219 204 188 / 0));
   pointer-events: none;
+}
+
+/* The thumbnails; while the person watches, eased aside and out of focus. */
+.sd-carousel__cards {
+  position: absolute;
+  inset: 0;
+  transition:
+    translate 0.7s cubic-bezier(0.32, 0.72, 0, 1),
+    filter 0.7s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.7s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.sd-carousel[data-resting] .sd-carousel__rail:not(:hover) .sd-carousel__cards {
+  translate: 30px 0;
+  filter: blur(1.6px);
+  opacity: 0.85;
 }
 
 .sd-carousel__step {
@@ -94,13 +147,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Hover: a faint lift in light, as a colour fade. */
-.sd-carousel__card .sd-thumb {
-  transition: filter 0.2s ease;
-}
-
+/* Hover: a faint lift in light, as a colour fade (CarouselThumb.css). */
 .sd-carousel__card:hover .sd-thumb {
-  filter: brightness(1.06);
+  --sd-thumb-lift: 1.06;
 }
 
 .sd-carousel__card:focus-visible {

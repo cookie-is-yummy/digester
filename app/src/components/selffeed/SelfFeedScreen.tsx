@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
 import { AnimatePresence, animate, motion, type AnimationPlaybackControls } from 'motion/react';
+import { scaled } from '../../styles/scale';
 import { HomeScreen, HOME_MOVE } from '../home/HomeScreen';
 import { Switch } from '../switch/Switch';
 import { FeedLoadingStatus } from './FeedLoadingStatus';
@@ -23,15 +24,31 @@ export type SelfFeedScreenProps = {
   onIncludeOutsideChange: (includeOutside: boolean) => void;
   /** What the search found, under the bar. */
   results?: ReactNode;
+  /**
+   * How the results sit: in the bar's column, scrolling under it
+   * ('column'), or filling the whole page edge to edge, under the head,
+   * for a view that scrolls itself, such as FeedViewer ('fill'). It should
+   * keep its content clear of the head: `--sd-feed-head-height` is the
+   * head's height.
+   */
+  resultsLayout?: 'column' | 'fill';
   /** What to say, in turn, while a search is under way (FeedLoadingStatus has defaults). */
   loadingMessages?: readonly string[];
-  /** A prompt box for asking about what was found; it rises from the bottom once a search is done. */
+  /**
+   * A prompt box for asking about what was found. Once a search is done it
+   * waits below the bottom edge, leaving the page to the results, and rises
+   * while the pointer is near the bottom or it has the keyboard.
+   */
   askComposer?: ReactNode;
   /** How long "Found N results" stays once a search is done, in ms, before the results come in. */
   summaryHold?: number;
 };
 
 const FADE = { duration: 0.22, ease: 'easeOut' } as const;
+/** The pointer this close to the bottom edge (design px) brings the ask box up. */
+const ASK_REVEAL_ZONE = 56;
+/** Once up, it stays while the pointer is over it or this close above it. */
+const ASK_KEEP_MARGIN = 28;
 /** As a streamed word arrives (--sd-word-in). */
 const WORD_IN = { duration: 0.42, ease: [0.2, 0.6, 0.3, 1] as const };
 
@@ -56,9 +73,10 @@ function firstLineMiddle(text: HTMLElement, box: DOMRect): number {
  * it's doing ("Browsing your library"), the messages swapping through a blur.
  * Once it's done, the status swaps to what it found and how long it took
  * ("Found 1,307 results 6s"), holds a moment and blurs away; then the
- * results come in and a second prompt box, for asking about them, rises
- * from the bottom. Going back to the start screen
- * fades.
+ * results come in. A second prompt box, for asking about them, waits below
+ * the bottom edge and rises when the pointer comes near the bottom (or the
+ * keyboard reaches it), so the results have the whole page. Going back to
+ * the start screen fades.
  */
 export function SelfFeedScreen({
   search,
@@ -69,6 +87,7 @@ export function SelfFeedScreen({
   includeOutside,
   onIncludeOutsideChange,
   results,
+  resultsLayout = 'column',
   loadingMessages,
   askComposer,
   summaryHold = 1400,
@@ -133,6 +152,33 @@ export function SelfFeedScreen({
   const loading = !arriving && (status?.state === 'searching' || (done && !shown));
   const summary = status?.state === 'done' ? { results: status.results, seconds: status.seconds } : null;
 
+  // Filling the page, the results run under the head; they keep clear of it by its height.
+  const headRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const head = headRef.current;
+    if (!head) return;
+    const set = () => head.parentElement?.style.setProperty('--sd-feed-head-height', `${head.offsetHeight}px`);
+    set();
+    const observer = new ResizeObserver(set);
+    observer.observe(head);
+    return () => observer.disconnect();
+  }, [searched]);
+
+  // The ask box: up while the pointer is near the bottom, or while it has the keyboard.
+  const askRef = useRef<HTMLDivElement>(null);
+  const [askNear, setAskNear] = useState(false);
+  const [askFocused, setAskFocused] = useState(false);
+  const askUp = askNear || askFocused;
+  const onFeedPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!askComposer || !shown) return;
+    const bottom = e.currentTarget.getBoundingClientRect().bottom;
+    const keep = askUp ? (askRef.current?.offsetHeight ?? 0) + scaled(ASK_KEEP_MARGIN) : scaled(ASK_REVEAL_ZONE);
+    setAskNear(e.clientY > bottom - keep);
+  };
+  const onAskBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setAskFocused(false);
+  };
+
   return (
     <div className="sd-feed-screen">
       <AnimatePresence initial={false}>
@@ -151,8 +197,30 @@ export function SelfFeedScreen({
       </AnimatePresence>
 
       {search && (
-        <div className="sd-feed" data-asking={(askComposer && shown) || undefined}>
-          <div className="sd-feed__top">
+        <div
+          className="sd-feed"
+          data-asking={(askComposer && shown && resultsLayout === 'column') || undefined}
+          onPointerMove={onFeedPointerMove}
+          onPointerLeave={() => setAskNear(false)}
+          onPointerOut={(e) => {
+            // Into a site's player, whose frame keeps the pointer's moves to itself.
+            if (e.relatedTarget === null || e.relatedTarget instanceof HTMLIFrameElement) setAskNear(false);
+          }}
+        >
+          <AnimatePresence>
+            {results && shown && resultsLayout === 'fill' && (
+              <motion.div
+                key={searchKey}
+                className="sd-feed__fill"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: { ...HOME_MOVE, delay: 0.2 } }}
+                exit={{ opacity: 0, transition: FADE }}
+              >
+                {results}
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <div ref={headRef} className="sd-feed__top">
             <div className="sd-feed__column sd-feed__head">
               <div ref={barRef} className="sd-feed__bar">
                 <FeedQuery query={search.query} status={search.status} arriving={arriving} onSubmit={(query) => onSearch(query, { includeOutside })} />
@@ -167,9 +235,9 @@ export function SelfFeedScreen({
             </div>
           </div>
 
-          <div className="sd-feed__body">
+          <div className="sd-feed__body" data-fill={resultsLayout === 'fill' || undefined}>
             <AnimatePresence>
-              {results && shown && (
+              {results && shown && resultsLayout === 'column' && (
                 <motion.div
                   key={searchKey}
                   className="sd-feed__column sd-feed__results"
@@ -200,10 +268,14 @@ export function SelfFeedScreen({
             {askComposer && shown && (
               <motion.div
                 key="ask"
+                ref={askRef}
                 className="sd-feed__composer"
-                initial={{ opacity: 0, y: 56 }}
-                animate={{ opacity: 1, y: 0, transition: { ...HOME_MOVE, delay: 0.3 } }}
-                exit={{ opacity: 0, y: 56, transition: { duration: 0.24, ease: 'easeIn' } }}
+                data-up={askUp || undefined}
+                initial={{ opacity: 0, y: '100%' }}
+                animate={askUp ? { opacity: 1, y: 0, transition: HOME_MOVE } : { opacity: 0, y: '100%', transition: { duration: 0.32, ease: [0.4, 0, 0.6, 1] } }}
+                exit={{ opacity: 0, y: '100%', transition: { duration: 0.24, ease: 'easeIn' } }}
+                onFocus={() => setAskFocused(true)}
+                onBlur={onAskBlur}
               >
                 {askComposer}
               </motion.div>

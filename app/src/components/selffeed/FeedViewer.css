@@ -1,0 +1,43 @@
+/* sd-scale: --sd-chrome-scale */
+
+/*
+ * The item on show, in the space left of the carousel: centred, as large as
+ * fits. Room is kept at the bottom for the pointer to reach the ask box
+ * without crossing the player.
+ */
+.sd-viewer {
+  --sd-viewer-foot: 46px; /* the card's footer under its media */
+  position: relative;
+  height: 100%;
+  container-type: size;
+}
+
+.sd-viewer__item {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--sd-feed-head-height, 0px) + 20px) 28px 64px 40px; /* clear of the self-feed's head */
+  overflow: hidden auto;
+  overscroll-behavior: auto;
+  scrollbar-width: none;
+}
+
+.sd-viewer__item::-webkit-scrollbar {
+  display: none;
+}
+
+/* Landscape video and articles: as wide as the height allows. */
+.sd-viewer .sd-embed {
+  width: min(100%, 760px, calc((100cqh - var(--sd-feed-head-height, 0px) - 84px - var(--sd-viewer-foot)) * 16 / 9));
+}
+
+/* A short video: as tall as fits. */
+.sd-viewer .sd-embed[data-shape='portrait'] {
+  width: min(100%, 330px, calc((100cqh - var(--sd-feed-head-height, 0px) - 84px - var(--sd-viewer-foot)) * 9 / 16));
+}
+
+.sd-viewer .sd-embed[data-shape='post'],
+.sd-viewer .sd-embed[data-shape='audio'] {
+  width: min(100%, 550px);
+}

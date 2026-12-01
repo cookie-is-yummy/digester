@@ -16,6 +16,8 @@ export type Placement = {
   scale: number;
   /** How far it is faded into the background: 0 not at all, 1 fully. */
   wash: number;
+  /** How out of focus it is: blur radius in design px. */
+  blur: number;
   opacity: number;
 };
 
@@ -23,20 +25,21 @@ export type Placement = {
  * The thumbnails below the focus as drawn, 0 to 4 steps away. Those above
  * mirror them: y and rotate change sign. Measured from the design's
  * thumbnail centres; the design fades them with layers of background, which
- * `wash` stands for. Four steps out they have gone.
+ * `wash` stands for, and each step out is also more out of focus (`blur`).
+ * Four steps out they have gone.
  */
 export const BELOW: readonly Placement[] = [
-  { x: 0, y: 0, rotate: 0, scale: 1, wash: 0, opacity: 1 },
-  { x: 11, y: 165, rotate: -15, scale: 0.97, wash: 0.08, opacity: 1 },
-  { x: 87, y: 245, rotate: -39, scale: 0.83, wash: 0.25, opacity: 1 },
-  { x: 167, y: 296, rotate: -67, scale: 0.67, wash: 0.5, opacity: 1 },
-  { x: 235, y: 330, rotate: -95, scale: 0.55, wash: 0.7, opacity: 0 },
+  { x: 0, y: 0, rotate: 0, scale: 1, wash: 0, blur: 0, opacity: 1 },
+  { x: 11, y: 165, rotate: -15, scale: 0.97, wash: 0.06, blur: 0.6, opacity: 1 },
+  { x: 87, y: 245, rotate: -39, scale: 0.83, wash: 0.2, blur: 1.6, opacity: 1 },
+  { x: 167, y: 296, rotate: -67, scale: 0.67, wash: 0.42, blur: 2.8, opacity: 1 },
+  { x: 235, y: 330, rotate: -95, scale: 0.55, wash: 0.6, blur: 4, opacity: 0 },
 ];
 
 /** Beyond this many steps from the focus a thumbnail is hidden. */
 export const REACH = BELOW.length - 1;
 
-const FIELDS = ['x', 'y', 'rotate', 'scale', 'wash', 'opacity'] as const;
+const FIELDS = ['x', 'y', 'rotate', 'scale', 'wash', 'blur', 'opacity'] as const;
 /** The fields that change sign above the focus. */
 const MIRRORED = new Set<keyof Placement>(['y', 'rotate']);
 
@@ -66,6 +69,7 @@ export function placeAt(t: number): Placement {
       0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u);
   }
   out.wash = Math.min(1, Math.max(0, out.wash));
+  out.blur = Math.max(0, out.blur);
   out.opacity = Math.min(1, Math.max(0, out.opacity));
   return out;
 }

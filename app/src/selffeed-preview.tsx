@@ -20,7 +20,7 @@ import type { EmbedItem } from './components/embed/types';
 import { HOME_MOVE } from './components/home/HomeScreen';
 import { embedTarget, type EmbedShape } from './components/embed/platforms';
 import { FeedQuery } from './components/selffeed/FeedQuery';
-import { FeedResults } from './components/selffeed/FeedResults';
+import { FeedViewer } from './components/selffeed/FeedViewer';
 import { useSuggestionFeedback, type SuggestionFeedbackEvent } from './components/selffeed/useSuggestionFeedback';
 import { createMockSuggestionFeedback } from './selffeed/feedback';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
@@ -119,7 +119,8 @@ function Preview() {
             setOutside(value);
             if (feed.current) feed.search(feed.current.query, { includeOutside: value });
           }}
-          results={<FeedResults items={FEED_RESULTS} feedback={ratings} onFeedback={rate} />}
+          resultsLayout="fill"
+          results={<FeedViewer items={FEED_RESULTS} feedback={ratings} onFeedback={rate} />}
           askComposer={<PromptBox placeholder="Ask a question about what’s going on" onSubmit={() => {}} />}
         />
       </div>

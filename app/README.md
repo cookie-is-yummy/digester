@@ -46,9 +46,10 @@ src/
 │  ├─ site-icons/               logos from chat1.svg and chat2.svg (Instagram, YouTube, NYT, Gmail, Google Calendar)
 │  └─ types.ts                  response paragraphs, status lines, media cards, citations and their sources
 ├─ components/selffeed/          the self-feed (selffeed.svg): searching what you've watched and saved
-│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it; while searching, a status in the middle of the page, which says what was found and how long it took before it fades; then the results and an ask box rise from the bottom (`askComposer`)
+│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it; while searching, a status in the middle of the page, which says what was found and how long it took before it fades; then the results come in; `resultsLayout="fill"` gives them the whole page under the head. An ask box (`askComposer`) waits below the bottom edge and rises when the pointer nears the bottom or the keyboard reaches it
 │  ├─ FeedLoadingStatus.tsx     the status while a search runs: "Processing your request", "Browsing your library", "Searching for good fits", swapping through a blur, in the chat's status style
-│  ├─ FeedResults.tsx           what a search found: a media embed card for each, one under another
+│  ├─ FeedViewer.tsx            what a search found, one at a time: the item in focus in the media carousel plays beside it; scrolling anywhere (over the player too) turns the carousel and the shown item blurs across to the next; while watching, the carousel eases aside, out of focus
+│  ├─ FeedResults.tsx           the same as a list: a media embed card for each, one under another
 │  ├─ useSuggestionFeedback.ts  thumbs up/down on results: shown at once, sent through a sender, taken back if sending fails
 │  ├─ FeedQuery.tsx             the query bar over the results: greyed and read-only while searching ("Searching 2s"); then "1028 results 3s" beside the edit button, and editable in place (the button turns into search)
 │  ├─ useFeedSearch.ts          the current search: search(query, options) runs one (a newer one replaces it), status goes searching → done or failed
@@ -75,9 +76,9 @@ src/
 │  ├─ MediaEmbedCard.tsx        the card: player (lazy, over its poster), "open" in the in-app browser, rating; articles show their picture and opening lines instead
 │  ├─ useEmbedHeight.ts         posts that size themselves (X, Bluesky, Instagram, Threads) report their height; a Bluesky handle is looked up for its DID
 │  └─ platformMarks.tsx         each site's mark in its colour (Simple Icons paths, CC0)
-├─ components/carousel/          the media carousel (selffeedcarousell.svg), on the self-feed components page for now
-│  ├─ MediaCarousel.tsx         results as a wheel of thumbnails: scrolls (wheel, touch, mouse drag, arrow keys) and always settles on one; click another to bring it in, the one in focus to open it
-│  ├─ layout.ts                 where each thumbnail sits by its distance from the focus (measured from the design), and the spacing that keeps a gap between neighbours of any shape
+├─ components/carousel/          the media carousel (selffeedcarousell.svg)
+│  ├─ MediaCarousel.tsx         results as a wheel of thumbnails, cut off at the right edge with the glow's centre past it: scrolls (wheel, touch, mouse drag, arrow keys) and always settles on one; click another to bring it in, the one in focus to open it. Given children, it fills its box and they sit beside it inside the same scrolling
+│  ├─ layout.ts                 where each thumbnail sits, how faded and how blurred, by its distance from the focus (measured from the design), and the spacing that keeps a gap between neighbours of any shape
 │  ├─ CarouselThumb.tsx         a thumbnail labelled with its site's mark, a video's length and watched bar, or a short video's views; the title on a plain card when there's no picture
 │  └─ useDragToScroll.ts        dragging with the mouse, as touch can
 ├─ components/sessions/          "Recent sessions" on the ask screen

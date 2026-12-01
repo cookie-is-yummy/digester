@@ -15,11 +15,13 @@ export type DragState = { suppressClick: boolean };
  * scroller's `data-dragging`, for CSS); on release it carries on in the
  * direction of the flick and settles on the nearest item (`settle`). A drag
  * swallows the click that ends it. Touch and pens are left to the browser.
+ * With `handle` (a selector), only presses inside it start a drag.
  */
 export function useDragToScroll(
   scrollerRef: RefObject<HTMLElement | null>,
   step: () => number,
   settle: (index: number) => void,
+  handle?: string,
 ): RefObject<DragState> {
   const state = useRef<DragState>({ suppressClick: false });
   const settleRef = useRef(settle);
@@ -42,6 +44,7 @@ export function useDragToScroll(
 
     const down = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      if (handle && !(e.target instanceof Element && e.target.closest(handle))) return;
       restoreSnap();
       state.current.suppressClick = false;
       press = { id: e.pointerId, y: e.clientY, top: scroller.scrollTop, moved: false, samples: [{ y: e.clientY, at: e.timeStamp }] };
@@ -95,7 +98,7 @@ export function useDragToScroll(
       scroller.removeEventListener('pointerup', up);
       scroller.removeEventListener('pointercancel', up);
     };
-  }, [scrollerRef]);
+  }, [scrollerRef, handle]);
 
   return state;
 }

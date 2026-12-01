@@ -5,7 +5,8 @@
  * prompt box's width, less a gutter each side when the window is narrow.
  * Under the head, the body (results, or the status while searching) fills the
  * page; the ask box sits over its bottom, its box's bottom edge 51.33px above
- * the page's (the options row under it, then 14.12px).
+ * the page's (the options row under it, then 14.12px), and waits below the
+ * edge until the pointer comes near.
  */
 .sd-feed-screen {
   position: relative;
@@ -56,6 +57,24 @@
 }
 .sd-feed[data-asking] .sd-feed__results {
   padding-bottom: calc(var(--sd-prompt-min-height) + 110px);
+}
+/* Filling the page edge to edge, under the head: the view scrolls itself. */
+.sd-feed__body[data-fill] {
+  overflow: hidden;
+  pointer-events: none; /* the results under it take the pointer */
+}
+.sd-feed__fill {
+  position: absolute;
+  inset: 0;
+}
+/* The head over it: only the bar and switch take the pointer. */
+.sd-feed__fill ~ .sd-feed__top {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.sd-feed__fill ~ .sd-feed__top .sd-feed__head {
+  pointer-events: auto;
 }
 /* While searching: the status in the middle of the empty page. */
 .sd-feed__loading {

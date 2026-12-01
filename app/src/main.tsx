@@ -24,7 +24,7 @@ import { useChat } from './chat/useChat';
 import { RECIPE_ANSWER } from './mock/recipeAnswer';
 import { PromptBox } from './components/ask/PromptBox';
 import { SearchGlyph } from './components/ask/glyphs';
-import { FeedResults } from './components/selffeed/FeedResults';
+import { FeedViewer } from './components/selffeed/FeedViewer';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
 import { useSuggestionFeedback } from './components/selffeed/useSuggestionFeedback';
 import { createHttpSuggestionFeedback, createMockSuggestionFeedback } from './selffeed/feedback';
@@ -376,8 +376,9 @@ function Playground() {
                 setFeedOutside(value);
                 if (feed.current) feed.search(feed.current.query, { includeOutside: value });
               }}
+              resultsLayout="fill"
               results={
-                <FeedResults
+                <FeedViewer
                   items={FEED_RESULTS}
                   feedback={suggestions.ratings}
                   onFeedback={(item, value) => suggestions.rate(item, value, feed.current?.query)}
