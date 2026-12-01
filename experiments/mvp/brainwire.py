@@ -366,7 +366,7 @@ def judge_provider(bot):
         return _PROV[name]
 
 
-def start_judge(bot, person, text):
+def start_judge(bot, person, text, earlier=()):
     """The judge's request, started in a thread of its own as the turn begins: {"thread", "out", "t0"}, or None
     when grading is off or there is no judge. Its verdict is read when the links are built (judge_verdict)."""
     if not grade_on():
@@ -381,7 +381,7 @@ def start_judge(bot, person, text):
 
     def work():
         llm._tl.person = person["handle"]   # the request's ledger row names the person
-        box["out"] = LK.judge(prov, text)
+        box["out"] = LK.judge(prov, text, earlier=earlier)
         box["seconds"] = round(time.monotonic() - box["t0"], 2)
     box["thread"] = threading.Thread(target=work, daemon=True, name="links-judge")
     box["thread"].start()
@@ -509,6 +509,8 @@ def timing_lines(rec, debug=None):
                           if (g.get("judge") or {}).get("answered") else
                           " (the small model gave no answer)" if g.get("judge") else "")
                        + (", and as after a single item" if g.get("single") else "")
+                       + (f", outside their items: {g.get('outside')} ({lkd.get('outside_shown') or 0} of the "
+                          "links are new finds)" if g.get("outside") in ("some", "all") else "")
                        + (f", taken as \"{g.get('size')}\"" if g.get("size") and g.get("size") != g.get("expect")
                           else "") + f" (up to {g.get('most')}), "
                        + (f"{g.get('asked_again')} part asked again, " if g.get("asked_again") else "") +
@@ -569,6 +571,8 @@ def timing_detail(rec):
                                                       if isinstance(first, (int, float)) else "")
         elif str(label).startswith("tool:"):
             words = "Tool " + str(label)[5:40]
+            if more.get("refused"):   # code's own reason a call did not run (never the model's or an item's text)
+                words += " (did not run: " + str(more["refused"])[:160] + ")"
             parts = more.get("parts")
             if isinstance(parts, dict) and parts:
                 words += " (" + ", ".join(f"{str(k)[:36]} {float(v):.1f} s" for k, v in parts.items()
@@ -1171,8 +1175,12 @@ def run(bot, person, text, now, st):
     if SW.on("search") and links_on(bot, person["handle"]):
         # mvp48: the links alone. The model writes the searches (told so on the screen, as data of this message);
         # code scores, cuts and shows the rows, and no answer is asked for
-        turn.links_only, turn.links_limit = True, LK.SEARCH_LIMIT
-        turn.links_judge = start_judge(bot, person, text)   # mvp54: beside the model's request and the searches
+        turn.links_only, turn.links_limit, turn.links_outside = True, LK.SEARCH_LIMIT, LK.OUTSIDE_LIMIT
+        # mvp55: what they asked just before, so a follow-up is judged and graded on the subject it is about
+        turn.links_earlier = [x.get("text") for x in (getattr(turn, "_thread", None) or [])
+                              if isinstance(x, dict) and x.get("text")][-2:]
+        # mvp54: beside the model's request and the searches
+        turn.links_judge = start_judge(bot, person, text, turn.links_earlier)
         screen = dict(screen, mode={"links_only": True, "note": LK.NOTE})
     lap("thread and personal context")
     rules = []
@@ -1410,6 +1418,26 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
                                             "rid": env.get("rid"), "result": env})
         ledger = V.Ledger(turn.results)
         found = LK.rows_of(rec, ledger)
+    # mvp55: the judge's word on how much should come from outside their own items. Where it asked for outside
+    # finds and the model's calls brought none, code asks once itself, with the words the model searched by
+    box = getattr(turn, "links_judge", None)
+    verdict = judge_verdict(box)
+    want = LK.outside(verdict)
+    earlier = getattr(turn, "links_earlier", None) or []
+    off_line = None
+    if want != "none" and not any(r.get("outside") for r, _p in found):
+        if getattr(turn, "outside", None) is None:
+            off_line = LK.OUTSIDE_OFF_LINE
+        else:
+            asked = [(c.get("args") or {}).get("query") for c in rec.get("calls") or []
+                     if c.get("name") in ("search", "outside_search")]
+            for q in [q for q in asked if isinstance(q, str) and q.strip()][:2]:
+                env = TL.call(turn, "outside_search", {"query": " ".join(q.split()[:6])[:80]})
+                rec.setdefault("calls", []).append({"round": 0, "id": "code", "name": "outside_search", "args": {},
+                                                    "rid": env.get("rid"), "result": env})
+            ledger = V.Ledger(turn.results)
+            found = LK.rows_of(rec, ledger)
+    found = LK.keep_side(found, want)
     picks, read = LK.pick(found, most=most or LK.LINKS_MAX)
     graded = grade_failed = None
     if grader is not None and found:
@@ -1420,8 +1448,6 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         step = stepper(bot, person["handle"])
         if step is not None:
             step("grade")
-        box = getattr(turn, "links_judge", None)
-        verdict = judge_verdict(box)
         if box:
             rec["links_judge_s"] = box.get("seconds")
             rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + float((verdict or {}).get("cost_usd") or 0), 6)
@@ -1432,7 +1458,8 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         named()
         try:
             why = []
-            grades, reply = LK.grade(grader, text, queries, cands, why=why, setup=named, one=LK.single(verdict))
+            grades, reply = LK.grade(grader, text, queries, cands, why=why, setup=named, one=LK.single(verdict),
+                                     earlier=earlier)
         finally:
             llm._tl.person = before
         if reply is not None:
@@ -1445,6 +1472,7 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
             size = LK.size_of(expect, grades, one=LK.single(verdict))
             picks = LK.pick_graded(cands, grades, most=most, expect=size)
             graded = {"prompt": LK.GRADE_PROMPT, "sent": len(cands), "expect": expect, "size": size, "single": LK.single(verdict),
+                      "outside": want,
                       "judge": {"prompt": LK.JUDGE_PROMPT, "model": LK.judge_model(), "answered": verdict is not None,
                                 "seconds": rec.get("links_judge_s")} if box else None,
                       "requests": reply.get("requests"), "asked_again": reply.get("asked_again"),
@@ -1455,7 +1483,8 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
     cards = [c for c in (A.card(ledger, p["ref"], lk) for p in order) if c]
     match = {p["ref"]: p["match"] for p in picks}
     rec["links"] = {"ranked": picks, "rows_read": read, "floor": LK.FLOOR, "shown": [c["ref"] for c in cards],
-                    "by_platform": LK.by_platform(found, picks), "graded": graded,
+                    "by_platform": LK.by_platform(found, picks), "graded": graded, "outside": want,
+                    "outside_shown": sum(1 for p in picks if p.get("outside")),
                     "grade_failed": grade_failed}
     rec["answer"] = dict(rec["answer"], lead=lead or "", points=[], limits=[], cards=cards, offers=[], ask=None,
                          scope_line=None, private_line=False, carried_line=None)
@@ -1468,6 +1497,11 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
     parts, ids = [], []
     for c in cards:
         row = A._row(ledger, c.get("ref")) or {}
+        web = S._item(ledger, c.get("ref"), None) if row.get("outside") else None
+        if web and web.get("url"):   # mvp55: a new find from outside their items: its line carries its link
+            parts.append({"type": "text", "text": "• " + _plain_card(c) + " · " + match[c["ref"]] + "\n" + web["url"],
+                          "card_alt": True})
+            continue
         it = view.items.get(row.get("item_id"))
         link = it is not None and bool(getattr(it, "url", None))
         parts.append({"type": "text", "text": "• " + _plain_card(c) + " · " + match[c["ref"]],
@@ -1480,6 +1514,8 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         parts = [{"type": "text", "text": LK.NONE_LINE}]
     elif lead:
         parts.insert(0, {"type": "text", "text": lead})
+    if off_line:   # they asked for things from outside and that is not switched on: code says how
+        parts.append({"type": "text", "text": off_line})
     return Reply(parts), ids
 
 

@@ -2542,7 +2542,9 @@ def run_outside_search(turn, a: OutsideSearchArgs):
                         next="answer with the searches already made")
     q = _query_out(turn, a.query)
     turn.counts["outside"] = turn.counts.get("outside", 0) + 1
-    got = fn(a.site, q, a.limit, {"length": a.length, "years": a.newer_than_years,
+    # mvp55: the links-only mode shows outside finds as links, so an outside search may bring more of them
+    limit = max(a.limit, int(getattr(turn, "links_outside", 0) or 0))
+    got = fn(a.site, q, limit, {"length": a.length, "years": a.newer_than_years,
                                   "avoid": [str(w)[:30] for w in a.avoid]}) or {}
     if got.get("status") != "ok":
         st = str(got.get("status") or "none")
@@ -2556,7 +2558,7 @@ def run_outside_search(turn, a: OutsideSearchArgs):
     except Exception:  # noqa: BLE001 - no library view: nothing to drop
         have = set()
     rows = []
-    for i, x in enumerate([x for x in got.get("rows") or [] if x.get("video_id") not in have][:a.limit]):
+    for i, x in enumerate([x for x in got.get("rows") or [] if x.get("video_id") not in have][:limit]):
         row = {"ref": f"{rid}.items[{i}]", "title": R.neutral(x.get("title") or "", R.TEXT_MAX),
                "channel": R.neutral(x.get("channel") or "", R.NAME_MAX), "platform": a.site, "outside": True}
         for k in ("minutes", "views", "likes", "published"):

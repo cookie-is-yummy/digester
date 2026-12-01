@@ -10765,3 +10765,25 @@ The founder chose to split the two jobs of 37.3p. This replaces the `single` fie
 - If nothing earns a 2 or 3, the fair matches still show. This guards against a wrong "single" verdict.
 
 A wrong verdict now changes grades as well as the list's length. Neither prompt has an eval set.
+
+### 37.3r Links only: new finds from outside, and follow-ups (mvp55, 1 Dec)
+
+Three live turns showed the gaps. A follow-up asking for similar videos from outside was graded on its own words.
+The mode note said "search and nothing else", so an explicit ask for outside finds ran no outside search.
+A turn whose outside calls were refused went on to six more calls.
+
+| Part | What changed |
+| --- | --- |
+| The judge (`links_judge_v2`) | Also says how much should come from outside their own items: none, some or all. It reads their last two messages as well. |
+| The mode note | The model may call `outside_search` (two or three times) when they ask for new things. A follow-up's query carries the subject of the conversation. |
+| Code's backstop | Where the judge says some or all and no outside find came back, code calls `outside_search` once or twice itself, with the first six words of the model's searches. |
+| Which rows show | "all": only outside finds, where any came back. "none": only their own, where there are any. The answer is never emptied by the judge's word. |
+| The grader (`links_grade_v6`) | Gets their last two messages as `<earlier>` and grades a follow-up on the earlier subject. Outside finds are graded the same way. |
+| Outside finds as links | Each goes out with its link and match label. An outside search may bring 10 rows in this mode (5 otherwise). Shown finds are not handed out again. |
+| Not switched on | If they ask for outside finds and have not said "allow web search", their own items show and one line says how to turn it on. |
+| The loop | Ends after a round where a search or an outside search worked, or after a second round whatever came back. |
+| Debug | An outside search that did not run shows code's reason. The "Links:" line says the judge's word on outside and how many links are new finds. |
+
+Rule 7 holds: outside finds come only through the official YouTube API, by the person's own switch.
+Outside the links-only mode nothing changed: there the chat model still decides when to look outside.
+Not measured: neither prompt has an eval set, and the backstop's six-word query is a guess.

@@ -315,7 +315,10 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
                 turn.span_parts = None
                 env = TL.call(turn, u.get("name"), args, sent=held)
                 parts = getattr(turn, "span_parts", None)   # a tool's own parts (the search engine's), seconds only
-                span("tool:" + str(u.get("name")), t_c, **({"parts": parts} if isinstance(parts, dict) else {}))
+                more = {"parts": parts} if isinstance(parts, dict) else {}
+                if u.get("name") == "outside_search" and env.get("is_error"):
+                    more["refused"] = str(env.get("error") or "")[:160]   # code's reason, for the debug lines
+                span("tool:" + str(u.get("name")), t_c, **more)
                 if u.get("name") == "web_search":
                     mark("web_back")   # mvp46: a second model's request sits inside this call
             if u.get("name") == "learned":
@@ -325,9 +328,12 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
             results.append({"type": "tool_result", "tool_use_id": u["id"], "content": present(env),
                             **({"is_error": True} if env.get("is_error") else {})})
         messages.append({"role": "user", "content": _ordered(uses, results)})
-        if getattr(turn, "links_only", False) and any(
-                c.get("name") == "search" and not (c.get("result") or {}).get("is_error") for c in rec["calls"]):
-            rec["events"].append("links_stop")   # mvp48: the links alone: code builds them, no answer is asked for
+        if getattr(turn, "links_only", False) and (tool_rounds >= 2 or any(
+                c.get("name") in ("search", "outside_search") and not (c.get("result") or {}).get("is_error")
+                for c in rec["calls"])):
+            # mvp48: the links alone: code builds them, no answer is asked for. mvp55: outside finds count too, and
+            # a second round of calls that brought nothing ends it (a live turn went on to six more calls)
+            rec["events"].append("links_stop")
             break
 
     rec["forms"] = forms

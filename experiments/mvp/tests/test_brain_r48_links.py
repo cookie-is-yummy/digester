@@ -492,8 +492,8 @@ def test_a_links_only_search_keeps_every_row_it_asked_for_past_the_size_cut():
 
 class _Judge:
     """The small model's fake: answers judge_ask with what it was made with (None: the request fails)."""
-    def __init__(self, expect, single):
-        self.expect, self.single, self.sent = expect, single, []
+    def __init__(self, expect, single, outside="none"):
+        self.expect, self.single, self.outside, self.sent = expect, single, outside, []
 
     def send(self, system, tools, messages, max_tokens=None, timeout=None):
         from types import SimpleNamespace as NS
@@ -503,7 +503,8 @@ class _Judge:
         if self.expect is None:
             raise TimeoutError("down")
         return NS(cost_usd=0.0002, tool_uses=lambda: [{"name": "judge_ask",
-                                                       "input": {"expect": self.expect, "single": self.single}}])
+                                                       "input": {"expect": self.expect, "single": self.single,
+                                                                 "outside": self.outside}}])
 
 
 # ---------------------------------------------------------------- mvp52: parts, asked again, the size by what was found
@@ -548,7 +549,7 @@ def test_the_size_moves_up_with_what_was_found_and_a_single_item_the_model_names
     assert LK.size_of("one", [3] * 9) == "one"
     # the model judges it, in the grading request: no rule of code's reads the message
     assert not hasattr(LK, "_THE_ONE") and "single" in LK.JUDGE_TOOL["input_schema"]["properties"]
-    assert LK.GRADE_PROMPT == "links_grade_v5" and "that one" in LK.JUDGE_SYSTEM and "<intent>" in LK.GRADE_SYSTEM
+    assert LK.GRADE_PROMPT == "links_grade_v6" and "that one" in LK.JUDGE_SYSTEM and "<intent>" in LK.GRADE_SYSTEM
     assert LK.single({"single": True}) and not LK.single({"single": "yes"}) and not LK.single(None)
     assert NS
 
@@ -596,6 +597,121 @@ def test_with_no_word_from_the_judge_the_links_go_out_at_the_default_size_and_th
     bad = type("P", (), {"send": lambda self, *a, **k: type("R", (), {"tool_uses": lambda s: [
         {"name": "judge_ask", "input": {"expect": "lots", "single": False}}]})()})()
     assert LK.judge(bad, "x") is None and LK.judge(None, "x") is None
-    assert LK.judge(_Judge("many", True), "x") == {"expect": "one", "single": True, "cost_usd": 0.0002}
+    assert LK.judge(_Judge("many", True), "x") == {"expect": "one", "single": True, "outside": "none",
+                                                   "cost_usd": 0.0002}
     smart["bot"].brain_judge = None
     assert BW.judge_provider(smart["bot"]) is None      # a fake chat model: no judge is made beside it
+
+
+# ---------------------------------------------------------------- mvp55: outside finds as links; follow-ups
+def _outside(monkeypatch, smart, n=3):
+    from mvp.brain import outsideweb as OW
+    send(smart, "allow web search")
+    asked = []
+
+    def youtube(store, h, q, limit, http=None, now=None, opts=None):
+        asked.append((q, limit))
+        return {"status": "ok", "rows": [{"title": f"Loose watercolor skies {i}", "channel": "Paper Tide",
+                                          "video_id": f"vidAAAAAAA{i}", "minutes": 9.0, "views": 80000, "likes": 4000}
+                                         for i in range(n)]}
+    monkeypatch.setattr(OW, "youtube", youtube)
+    return asked
+
+
+def _all_good(messages):
+    return [tu("grade_links", {"grades": [3] * messages[0]["content"].count('{"n":')})]
+
+
+def test_links_only_shows_new_finds_from_outside_when_the_judge_says_all(smart, monkeypatch):
+    from mvp import brainwire as BW
+    from mvp.brain import links as LK
+    from mvp.brain import outsideweb as OW
+    backend(smart)
+    asked = _outside(monkeypatch, smart)
+    BW.set_links(smart["bot"], H, True)
+    metas = []
+    smart["ch"].send_meta = lambda h, meta: metas.append(meta)
+    smart["bot"].brain_judge = _Judge("some", False, "all")
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6}),
+          tu("outside_search", {"query": "loose watercolor skies", "limit": 3})]
+    out, _c, d = send(smart, "new watercolor videos from outside my feed", [r1, _all_good], ASK)
+    lk = d["rec"]["links"]
+    assert d["decision"] == "sent" and lk["outside"] == "all" and lk["outside_shown"] == len(lk["shown"]) == 3, lk
+    assert all(p["outside"] for p in lk["ranked"])                       # their own rows are left out under "all"
+    assert out.count("https://www.youtube.com/watch?v=vidAAAAAAA") == 3 and "Loose watercolor skies" in out
+    assert asked[-1][1] == LK.OUTSIDE_LIMIT                              # this mode lets an outside search bring more
+    assert {s["kind"] for s in metas[-1]["sources"]} == {"web"}
+    assert "vidAAAAAAA1" in OW.shown(smart["bot"].store, H, smart["bot"].clock())   # not handed to them again
+    assert any("outside their items: all (3 of the links are new finds)" in x
+               for x in BW.timing_lines(d["rec"], debug=True))
+
+
+def test_when_the_judge_asks_for_outside_finds_and_the_model_brought_none_code_asks_once_itself(smart, monkeypatch):
+    from mvp import brainwire as BW
+    backend(smart)
+    asked = _outside(monkeypatch, smart)
+    BW.set_links(smart["bot"], H, True)
+    smart["bot"].brain_judge = _Judge("some", False, "all")
+    r1 = [tu("search", {"query": "watercolor portrait lesson ideas for beginners at home", "limit": 6})]
+    out, _c, d = send(smart, "channels like the ones i watch, from outside my feed", [r1, _all_good], ASK)
+    assert asked and asked[-1][0] == "watercolor portrait lesson ideas for beginners", asked   # six words of the search
+    assert d["rec"]["links"]["outside_shown"] == 3 and "youtube.com/watch?v=vidAAAAAAA" in out, d["rec"]["links"]
+    # with "none" from the judge nothing is asked outside and only their own items show
+    asked.clear()
+    smart["bot"].brain_judge = _Judge("some", False, "none")
+    out, _c, d = send(smart, "any watercolor ideas in my saved items?", [r1, _all_good], ASK)
+    assert not asked and d["rec"]["links"]["outside_shown"] == 0 and "youtube.com/watch?v=vid" not in out
+
+
+def test_an_ask_for_outside_finds_with_the_switch_off_shows_their_own_and_says_how_to_turn_it_on(smart):
+    from mvp import brainwire as BW
+    from mvp.brain import links as LK
+    backend(smart)
+    BW.set_links(smart["bot"], H, True)
+    smart["bot"].brain_judge = _Judge("some", False, "all")
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6})]
+    out, _c, d = send(smart, "new watercolor videos from outside my feed", [r1, _all_good], ASK)
+    assert d["decision"] == "sent" and LK.OUTSIDE_OFF_LINE in out and d["rec"]["links"]["shown"], out
+
+
+def test_a_follow_up_is_judged_and_graded_with_what_they_asked_just_before(smart):
+    from mvp import brainwire as BW
+    backend(smart)
+    BW.set_links(smart["bot"], H, True)
+    smart["bot"].brain_judge = judge = _Judge("some", False)
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6})]
+    seen = []
+
+    def grades(messages):
+        seen.append(messages[0]["content"])
+        return _all_good(messages)
+    send(smart, SAVES_Q, [r1, grades], ASK)
+    assert "<earlier>" not in judge.sent[-1] and "<earlier>" not in seen[-1]
+    send(smart, "what about similar ones from last month", [r1, grades], ASK)
+    for text in (judge.sent[-1], seen[-1]):
+        assert "<earlier>\n" + SAVES_Q + "\n</earlier>" in text and "similar ones" in text, text[:300]
+
+
+def test_the_judges_word_on_outside_only_ever_narrows_to_a_side_that_has_rows():
+    from mvp.brain import links as LK
+    own = ({"item_id": "i1", "ref": "r1.items[0]"}, 0.0)
+    new = ({"outside": True, "video_id": "vidAAAAAAA1", "ref": "r2.items[0]"}, 0.0)
+    assert LK.keep_side([own, new], "all") == [new] and LK.keep_side([own, new], "none") == [own]
+    assert LK.keep_side([own, new], "some") == [own, new]
+    assert LK.keep_side([own], "all") == [own] and LK.keep_side([new], "none") == [new]     # never emptied
+    assert LK.key(new[0]) == "out:vidAAAAAAA1" and LK.key(own[0]) == "i1" and LK.key({"title": "x"}) is None
+    assert LK.outside(None) == "none" and LK.outside({"outside": "lots"}) == "none"
+    assert "outside_search" in LK.NOTE and "conversation" in LK.NOTE
+    assert set(LK.JUDGE_TOOL["input_schema"]["properties"]["outside"]["enum"]) == set(LK.OUTSIDE)
+
+
+def test_links_only_ends_after_a_second_round_of_calls_that_brought_nothing(smart):
+    from mvp import brainwire as BW
+    backend(smart)
+    BW.set_links(smart["bot"], H, True)
+    smart["bot"].brain_judge = _Judge("some", False, "none")
+    o = [tu("outside_search", {"query": "watercolor skies", "limit": 3})]      # not switched on: each call is refused
+    out, _c, d = send(smart, SAVES_Q, [o, o, _all_good, o], ASK)
+    assert "links_stop" in d["rec"]["events"] and requests_sent(smart["bot"]) == 3, d["rec"]["events"]
+    assert d["decision"] == "sent" and d["rec"]["links"]["shown"]             # code's own search still found theirs
+    assert any("did not run" in x for x in BW.timing_lines(d["rec"], debug=True))
