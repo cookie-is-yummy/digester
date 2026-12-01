@@ -7,7 +7,12 @@ const THROW = 180;
 /** Velocity is read over the last this many ms of the drag. */
 const SAMPLE_MS = 80;
 
-export type DragState = { suppressClick: boolean };
+export type DragState = {
+  /** The press that just ended was a drag: its click should do nothing. */
+  suppressClick: boolean;
+  /** A drag is under way (the mouse is down and has moved): the scroll positions it passes aren't at rest. */
+  active: boolean;
+};
 
 /**
  * Lets the mouse drag a snapping scroller, as touch already can. While
@@ -23,7 +28,7 @@ export function useDragToScroll(
   settle: (index: number) => void,
   handle?: string,
 ): RefObject<DragState> {
-  const state = useRef<DragState>({ suppressClick: false });
+  const state = useRef<DragState>({ suppressClick: false, active: false });
   const settleRef = useRef(settle);
   const stepRef = useRef(step);
   useEffect(() => {
@@ -56,6 +61,7 @@ export function useDragToScroll(
       if (!press.moved) {
         if (Math.abs(dy) < THRESHOLD) return;
         press.moved = true;
+        state.current.active = true;
         scroller.dataset.dragging = '';
         scroller.setPointerCapture(e.pointerId);
       }
@@ -70,6 +76,7 @@ export function useDragToScroll(
       const { moved, samples } = press;
       press = null;
       if (!moved) return;
+      state.current.active = false;
       state.current.suppressClick = true;
       // The click (if any) comes straight after; let the next press start afresh.
       window.setTimeout(() => (state.current.suppressClick = false), 0);

@@ -163,7 +163,7 @@ export function MediaCarousel({ items, end = false, handleRef, index, onIndexCha
     window.clearTimeout(restTimer.current);
     // Mid-drag: the browser's scrollend comes after each move of a drag, so
     // the items passed aren't at rest. The drag ends in a scroll that reports.
-    if (scrollerRef.current?.dataset.dragging !== undefined) return;
+    if (dragging.current.active) return;
     if (focusRef.current === reportedRef.current) return;
     reportedRef.current = focusRef.current;
     onIndexChange?.(focusRef.current);
