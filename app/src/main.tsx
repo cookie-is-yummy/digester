@@ -47,7 +47,11 @@ import type { RulePermission } from './rules/types';
 import { RULE_RUNS, RULE_TEMPLATES, RULES_SEED, mockRunOutcome } from './mock/rules';
 import { INTEGRATIONS } from './mock/integrations';
 import { PluginCard } from './components/plugins/PluginCard';
-import { PluginList } from './components/plugins/PluginList';
+import { PluginList, moreLine } from './components/plugins/PluginList';
+import { PluginsToolbar } from './components/plugins/PluginsToolbar';
+import { GlobeGlyph, LinkGlyph, UploadGlyph } from './components/plugins/glyphs';
+import { DEFAULT_PLUGINS_QUERY, isPluginsQueryActive, queryCategories, queryPlugins, type PluginTrust, type PluginsQuery } from './plugins/query';
+import type { PluginRecord } from './plugins/types';
 import { PluginRow } from './components/plugins/PluginRow';
 import { PluginsPage } from './components/plugins/PluginsPage';
 import { PluginSection } from './components/plugins/PluginSection';
@@ -94,7 +98,19 @@ import {
 } from './components/icons';
 
 /** What the Plugins page shows: itself, a section's or a category's page, or the catalog of categories. */
-type PluginView = { kind: 'home' } | { kind: 'section'; id: string } | { kind: 'category'; id: string } | { kind: 'categories' };
+type PluginView = { kind: 'home' } | { kind: 'yours' } | { kind: 'section'; id: string } | { kind: 'category'; id: string } | { kind: 'categories' };
+// The Plugins page's type toggles, filter, "Add ⌄" and "…" (plugins/query.ts).
+const PLUGIN_KINDS = [
+  { id: 'all', label: 'All' },
+  { id: 'social', label: 'Social media' },
+  { id: 'integration', label: 'Integrations' },
+];
+const PLUGIN_TRUST = [
+  { id: 'verified', label: 'Verified' },
+  { id: 'community', label: 'Community' },
+];
+/** Installed plugins listed on the page itself; the rest are named under them, and on "Your plugins". */
+const YOUR_PLUGINS_SHOWN = 4;
 
 const NAV: SidebarNavItemData[] = [
   { id: 'new', label: 'New', icon: NewIcon, shortcutKey: 'N' },
@@ -274,18 +290,94 @@ function Playground() {
   // The page and the pages it opens, newest last: "←" goes back one.
   const [pluginViews, setPluginViews] = useState<PluginView[]>([{ kind: 'home' }]);
   const pluginView = pluginViews[pluginViews.length - 1];
-  const openPluginView = (view: PluginView) => setPluginViews((views) => [...views, view]);
+  // The search, toggles and filter, fresh on each page.
+  const [pluginQuery, setPluginQuery] = useState<PluginsQuery>(DEFAULT_PLUGINS_QUERY);
+  const openPluginView = (view: PluginView) => {
+    setPluginViews((views) => [...views, view]);
+    setPluginQuery(DEFAULT_PLUGINS_QUERY);
+  };
   const pluginViewName = (view: PluginView | undefined) =>
     !view || view.kind === 'home' ? 'Plugins'
+    : view.kind === 'yours' ? 'Your plugins'
     : view.kind === 'categories' ? 'Categories'
     : view.kind === 'section' ? (plugins.catalog.sections.find((x) => x.id === view.id)?.title ?? 'Plugins')
     : (plugins.catalog.categories.find((x) => x.id === view.id)?.label ?? 'Plugins');
-  const pluginBack = { label: pluginViewName(pluginViews[pluginViews.length - 2]), onBack: () => setPluginViews((views) => (views.length > 1 ? views.slice(0, -1) : views)) };
+  const pluginBack = {
+    label: pluginViewName(pluginViews[pluginViews.length - 2]),
+    onBack: () => {
+      setPluginViews((views) => (views.length > 1 ? views.slice(0, -1) : views));
+      setPluginQuery(DEFAULT_PLUGINS_QUERY);
+    },
+  };
+  const matchPlugins = (list: PluginRecord[]) => queryPlugins(list, pluginQuery, plugins.catalog.categories);
+  const clearPluginQuery = () => setPluginQuery(DEFAULT_PLUGINS_QUERY);
+  const pluginToolbar = (opts: { plugins?: boolean; placeholder?: string } = {}) => (
+    <PluginsToolbar
+      search={{
+        value: pluginQuery.search,
+        onChange: (search) => setPluginQuery((q) => ({ ...q, search })),
+        placeholder: opts.placeholder ?? 'Search',
+      }}
+      kinds={opts.plugins === false ? undefined : { options: PLUGIN_KINDS, value: pluginQuery.kind, onChange: (kind) => setPluginQuery((q) => ({ ...q, kind: kind as PluginsQuery['kind'] })) }}
+      filters={
+        opts.plugins === false
+          ? undefined
+          : {
+              label: 'Filter plugins',
+              options: PLUGIN_TRUST,
+              value: pluginQuery.trust,
+              onChange: (id, on) =>
+                setPluginQuery((q) => {
+                  const trust = new Set(q.trust);
+                  if (on) trust.add(id as PluginTrust);
+                  else trust.delete(id as PluginTrust);
+                  return { ...q, trust };
+                }),
+            }
+      }
+      add={{
+        groups: [
+          [
+            { id: 'upload', label: 'Upload plugin', icon: <UploadGlyph />, onSelect: () => setLog('Upload a plugin (comes later).') },
+            { id: 'custom', label: 'Add custom connector', icon: <LinkGlyph />, onSelect: () => setLog('Add a custom connector (comes later).') },
+          ],
+          [{ id: 'marketplace', label: 'Add marketplace', icon: <GlobeGlyph />, onSelect: () => setLog('Add a marketplace (comes later).') }],
+        ],
+      }}
+    />
+  );
+  const pluginsMore = [
+    { id: 'submissions', label: 'Submissions', onSelect: () => setLog('Your submitted plugins (comes later).') },
+    { id: 'directory', label: 'Public directory', onSelect: () => setLog('The public directory of plugins (comes later).') },
+  ];
+  const nothingMatches = (
+    <p className="sd-plugins__note">
+      Nothing matches.{' '}
+      <button type="button" className="sd-plugins__clear" onClick={clearPluginQuery}>
+        Clear the search and filters
+      </button>
+    </p>
+  );
+  const pluginRow = (p: PluginRecord) => (
+    <PluginRow
+      key={p.id}
+      plugin={toPluginCard(p)}
+      onSetEnabled={(on) => {
+        plugins.setEnabled(p.id, on);
+        setLog(on ? `Enabled ${p.name}.` : `Disabled ${p.name}: it stays signed in, and rules that use it skip it.`);
+      }}
+      onUninstall={() => {
+        setUninstallId(p.id);
+        setUninstallOpen(true);
+      }}
+    />
+  );
   const pluginViewTitle = pluginViewName(pluginView);
   const pluginViewList =
     pluginView.kind === 'section' ? sectionPlugins(plugins.catalog.sections.find((x) => x.id === pluginView.id) ?? { id: '', title: '', pluginIds: [] }, plugins.plugins)
     : pluginView.kind === 'category' ? categoryPlugins(pluginView.id, plugins.plugins)
     : [];
+  const pluginsShown = matchPlugins(pluginViewList);
   const uninstalling = plugins.plugins.find((p) => p.id === uninstallId);
   const pluginUsers = (id: string) =>
     rules.rules.filter((r) => r.connectors.includes(id) || r.allowed.some((a) => a.integration === id)).map((r) => r.title);
@@ -328,7 +420,10 @@ function Playground() {
     : null;
   // Leaving the Rules page leaves the rule open on it no longer.
   useEffect(() => {
-    if (active !== 'plugins') setPluginViews([{ kind: 'home' }]);
+    if (active !== 'plugins') {
+      setPluginViews([{ kind: 'home' }]);
+      setPluginQuery(DEFAULT_PLUGINS_QUERY);
+    }
     if (active !== 'rules') {
       setOpenRuleId(null);
       setEditorOpen(false);
@@ -447,7 +542,10 @@ function Playground() {
                 onSelect={() => {
                   setActive(item.id);
                   if (item.id === 'rules') setOpenRuleId(null); // back to the list
-                  if (item.id === 'plugins') setPluginViews([{ kind: 'home' }]);
+                  if (item.id === 'plugins') {
+                    setPluginViews([{ kind: 'home' }]);
+                    setPluginQuery(DEFAULT_PLUGINS_QUERY);
+                  }
                   if (item.id === 'new') {
                     chat.reset(); // back to the ask screen
                     setTab('answer');
@@ -672,68 +770,90 @@ function Playground() {
             </RulesScreen>
           ) : active === 'plugins' ? (
             <>
-              {pluginView.kind === 'home' ? (
-                <PluginsPage title="Plugins">
-                  {plugins.status === 'failed' ? (
-                    <p className="sd-plugins__note" role="alert">Couldn’t load the plugins: {plugins.error}</p>
-                  ) : plugins.status === 'ready' && (
-                    <>
-                      <PluginSection title="Your plugins">
-                        <PluginList label="Your plugins">
-                          {installedPlugins(plugins.plugins).map((p) => (
-                            <PluginRow
-                              key={p.id}
-                              plugin={toPluginCard(p)}
-                              onSetEnabled={(on) => {
-                                plugins.setEnabled(p.id, on);
-                                setLog(on ? `Enabled ${p.name}.` : `Disabled ${p.name}: it stays signed in, and rules that use it skip it.`);
-                              }}
-                              onUninstall={() => {
-                                setUninstallId(p.id);
-                                setUninstallOpen(true);
-                              }}
+              {pluginView.kind === 'home' ? (() => {
+                const yours = matchPlugins(installedPlugins(plugins.plugins));
+                const toAdd = matchPlugins(availablePlugins(plugins.plugins, justAdded));
+                const shelves = plugins.catalog.sections.map((section) => ({ section, list: matchPlugins(sectionPlugins(section, plugins.plugins)) }));
+                const featured = queryCategories(featuredCategories(plugins.catalog), pluginQuery.search);
+                const searching = isPluginsQueryActive(pluginQuery);
+                const empty = yours.length === 0 && toAdd.length === 0 && shelves.every((x) => x.list.length === 0) && (pluginQuery.kind !== 'all' || pluginQuery.trust.size > 0 || featured.length === 0);
+                return (
+                  <PluginsPage title="Plugins" more={pluginsMore} toolbar={pluginToolbar()}>
+                    {plugins.status === 'failed' ? (
+                      <p className="sd-plugins__note" role="alert">Couldn’t load the plugins: {plugins.error}</p>
+                    ) : plugins.status === 'ready' && (
+                      empty ? nothingMatches : (
+                        <>
+                          {yours.length > 0 && (
+                            <PluginSection title="Your plugins" onShowAll={yours.length > YOUR_PLUGINS_SHOWN ? () => openPluginView({ kind: 'yours' }) : undefined}>
+                              <PluginList
+                                label="Your plugins"
+                                more={yours.length > YOUR_PLUGINS_SHOWN ? moreLine(yours.slice(YOUR_PLUGINS_SHOWN).map((p) => p.name)) : undefined}
+                              >
+                                {yours.slice(0, YOUR_PLUGINS_SHOWN).map(pluginRow)}
+                              </PluginList>
+                            </PluginSection>
+                          )}
+                          {toAdd.length > 0 && (
+                            <PluginSection title="Add plugins">
+                              <PluginList label="Plugins to add" columns={2}>
+                                {toAdd.map((p) => (
+                                  <PluginCard key={p.id} plugin={toPluginCard(p)} onInstall={() => installPlugin(p.id)} />
+                                ))}
+                              </PluginList>
+                            </PluginSection>
+                          )}
+                          {/* Stashed until there are enough plugins for them; shown here only in the playground. */}
+                          <p className="pg-stash">Stashed for later: the dynamic and static categories, for when there are enough plugins.</p>
+                          {shelves.map(({ section, list }) => (
+                            <PluginShelf
+                              key={section.id}
+                              title={section.title}
+                              plugins={list.map(toPluginCard)}
+                              onShowAll={() => openPluginView({ kind: 'section', id: section.id })}
+                              onInstall={installPlugin}
                             />
                           ))}
-                        </PluginList>
-                      </PluginSection>
-                      <PluginSection title="Add plugins">
-                        <PluginList label="Plugins to add" columns={2}>
-                          {availablePlugins(plugins.plugins, justAdded).map((p) => (
-                            <PluginCard key={p.id} plugin={toPluginCard(p)} onInstall={() => installPlugin(p.id)} />
-                          ))}
-                        </PluginList>
-                      </PluginSection>
-                      {/* Stashed until there are enough plugins for them; shown here only in the playground. */}
-                      <p className="pg-stash">Stashed for later: the dynamic and static categories, for when there are enough plugins.</p>
-                      {plugins.catalog.sections.map((section) => (
-                        <PluginShelf
-                          key={section.id}
-                          title={section.title}
-                          plugins={sectionPlugins(section, plugins.plugins).map(toPluginCard)}
-                          onShowAll={() => openPluginView({ kind: 'section', id: section.id })}
-                          onInstall={installPlugin}
-                        />
-                      ))}
-                      <PluginCategories
-                        categories={featuredCategories(plugins.catalog)}
-                        onShowAll={plugins.catalog.categories.length > plugins.catalog.featured.length ? () => openPluginView({ kind: 'categories' }) : undefined}
-                        onOpen={(id) => openPluginView({ kind: 'category', id })}
-                      />
-                    </>
-                  )}
-                </PluginsPage>
-              ) : pluginView.kind === 'categories' ? (
-                <PluginsPage key="categories" title="Categories" back={pluginBack}>
-                  <CategoryCatalog groups={categoryGroups(plugins.catalog)} onOpen={(id) => openPluginView({ kind: 'category', id })} />
-                </PluginsPage>
-              ) : (
-                <PluginsPage key={`${pluginView.kind}:${pluginView.id}`} title={pluginViewTitle} back={pluginBack}>
+                          {!(searching && (pluginQuery.kind !== 'all' || pluginQuery.trust.size > 0)) && (
+                            <PluginCategories
+                              categories={featured}
+                              onShowAll={plugins.catalog.categories.length > plugins.catalog.featured.length ? () => openPluginView({ kind: 'categories' }) : undefined}
+                              onOpen={(id) => openPluginView({ kind: 'category', id })}
+                            />
+                          )}
+                        </>
+                      )
+                    )}
+                  </PluginsPage>
+                );
+              })() : pluginView.kind === 'categories' ? (() => {
+                const groups = categoryGroups(plugins.catalog).map((g) => ({ ...g, categories: queryCategories(g.categories, pluginQuery.search) }));
+                return (
+                  <PluginsPage key="categories" title="Categories" back={pluginBack} toolbar={pluginToolbar({ plugins: false, placeholder: 'Search categories' })}>
+                    {groups.every((g) => g.categories.length === 0) ? nothingMatches : (
+                      <CategoryCatalog groups={groups} onOpen={(id) => openPluginView({ kind: 'category', id })} />
+                    )}
+                  </PluginsPage>
+                );
+              })() : pluginView.kind === 'yours' ? (() => {
+                const yours = matchPlugins(installedPlugins(plugins.plugins));
+                return (
+                  <PluginsPage key="yours" title="Your plugins" back={pluginBack} toolbar={pluginToolbar()}>
+                    {yours.length === 0 ? nothingMatches : (
+                      <div className="sd-plugin-section">
+                        <PluginList label="Your plugins">{yours.map(pluginRow)}</PluginList>
+                      </div>
+                    )}
+                  </PluginsPage>
+                );
+              })() : (
+                <PluginsPage key={`${pluginView.kind}:${pluginView.id}`} title={pluginViewTitle} back={pluginBack} toolbar={pluginToolbar()}>
                   {pluginViewList.length === 0 ? (
                     <p className="sd-plugins__note">Nothing here yet.</p>
-                  ) : (
+                  ) : pluginsShown.length === 0 ? nothingMatches : (
                     <div className="sd-plugin-section">
                       <PluginList label={pluginViewTitle} columns={2}>
-                        {pluginViewList.map((p) => (
+                        {pluginsShown.map((p) => (
                           <PluginCard key={p.id} plugin={toPluginCard(p)} onInstall={() => installPlugin(p.id)} />
                         ))}
                       </PluginList>

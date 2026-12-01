@@ -13,17 +13,18 @@
 .sd-rules__column {
   max-width: calc(909px + 2 * 68px);
   margin-inline: auto;
-  padding: 52.3px clamp(16px, 6.5%, 68px) 64px;
+  padding: 48px clamp(16px, 6.5%, 68px) 64px;
 }
 
 .sd-rules__heading {
+  /* The serif page title, as a rule's own page (RuleDetail.css). */
   margin: 0;
-  color: var(--sd-heading);
-  font-family: var(--sd-font-display);
-  font-size: var(--sd-heading-size);
-  font-weight: 450;
-  line-height: var(--sd-heading-line);
-  letter-spacing: var(--sd-heading-tracking);
+  color: var(--sd-strong);
+  font-family: var(--sd-font-response);
+  font-size: 27px;
+  font-weight: 650;
+  line-height: 33px;
+  letter-spacing: -0.005em;
 }
 
 .sd-rules__bar {

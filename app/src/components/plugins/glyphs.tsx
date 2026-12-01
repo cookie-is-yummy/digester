@@ -220,3 +220,43 @@ export const CATEGORY_GLYPHS: Record<string, () => ReactNode> = {
 export function CategoryGlyph({ icon }: { icon: string }) {
   return <>{(CATEGORY_GLYPHS[icon] ?? CATEGORY_GLYPHS.tag)()}</>;
 }
+
+/* The Add menu's icons: 15px. */
+const ITEM = 15;
+const ITEM_STROKE = 1.6;
+
+export function UploadGlyph() {
+  return (
+    <Glyph size={ITEM} stroke={ITEM_STROKE}>
+      <path d="M12 15.5V4M7 8.5 12 3.5l5 5M4.5 15v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15" />
+    </Glyph>
+  );
+}
+
+export function LinkGlyph() {
+  return (
+    <Glyph size={ITEM} stroke={ITEM_STROKE}>
+      <path d="M10 14a4.5 4.5 0 0 0 6.4.4l2.8-2.8a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" />
+      <path d="M14 10a4.5 4.5 0 0 0-6.4-.4l-2.8 2.8a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" />
+    </Glyph>
+  );
+}
+
+export function GlobeGlyph() {
+  return (
+    <Glyph size={ITEM} stroke={ITEM_STROKE}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
+    </Glyph>
+  );
+}
+
+/** The toolbar's search bar: 14px. */
+export function SearchGlyph() {
+  return (
+    <Glyph size={14} stroke={1.9}>
+      <circle cx="10.5" cy="10.5" r="7" />
+      <path d="M15.6 15.6 21 21" />
+    </Glyph>
+  );
+}
