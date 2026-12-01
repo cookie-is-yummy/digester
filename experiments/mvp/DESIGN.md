@@ -10486,6 +10486,28 @@ The engine's own ranking is unchanged. The weave of step 1 is kept and gains a s
 - Each search now makes one small embedding call (about a millionth of a dollar) and waits up to 3 s for it.
 - A-024 names the open checks: the derived-data clause, the 30-day life and the contract fields.
 
+### 37.3f Where an answer's time goes (mvp47, 1 Dec)
+
+The founder's page showed an answer back at 21 s, checked at 41 s, rewritten at 45 s and checked again at 64 s.
+
+**The cause.** The check looked for every channel name of the library in every sentence, one whole-word search a name.
+That ran several times a sentence, in three modes. With 30,000 made-up names one check took about 18 s.
+
+**The fix** (`brain/verify.py`: `_names_in`, `_lows`, `_name_spans`). A plain substring test first picks the few names
+that can match. The library's name list is lowered once a turn. Verdicts are unchanged. The same check now takes under 0.1 s.
+
+**The debug switch.** `MVP_DEBUG_TIMING=1` adds lines under the answer's steps and prints them to the terminal:
+
+| Line | What it says |
+| --- | --- |
+| Timing | Totals: provider, tools, our own code, and seconds not accounted for |
+| Request N to the provider | Each model request's seconds, and when its first reply came |
+| Tool `name` | Each tool call's seconds (a web search holds a second model request) |
+| Before the turn, Setup, Check, After the last check | This computer's own work inside the turn |
+| Deciding to send, Building the reply, Saving the answer | This computer's own work after the turn |
+
+The lines hold tool names and seconds only: no message, title or model text. A turn's record keeps them as `spans`.
+
 **When readings fail** (30 Nov, after the founder's first real run printed only an error's type):
 
 - The job checks for `GEMINI_API_KEY` and `OPENAI_API_KEY` first. With one missing it names it and sends nothing.

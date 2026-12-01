@@ -154,7 +154,7 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
     tools = tools if tools is not None else tool_list()
     t0 = now()
     rec = {"message": message, "screen": screen, "calls": [], "forms": [], "verdicts": [], "repair_message": None,
-           "requests": [], "events": [], "marks": [], "lead_source": None, "error": None, "answer": None, "check": cm.name,
+           "requests": [], "events": [], "marks": [], "spans": [], "lead_source": None, "error": None, "answer": None, "check": cm.name,
            # mvp25 toolgaps 5: the topic this turn unlocked (code's, from their message or carried from the answer
            # before), so an offline re-read of the record reads the same rows
            "unlock": turn.unlock, "unlock_carried": bool(turn.carried_unlock and turn.unlock == turn.carried_unlock)}
@@ -176,9 +176,18 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
         be told from a slow rewrite. Labels are code's; no text."""
         rec["marks"].append([label, round(elapsed(), 2)])
 
+    def span(label, start, **more):
+        """Where the turn's time went: [label, start, seconds] by code's clock (labels are code's; no text)."""
+        rec["spans"].append([label, round(start, 2), round(elapsed() - start, 3), more] if more else
+                            [label, round(start, 2), round(elapsed() - start, 3)])
+
     def send(max_tokens=None):
         left = max(1.0, hard_s - elapsed())
+        if not rec["requests"]:
+            span("setup", 0.0)
+        t_s = elapsed()
         r = provider.send(system, tools, messages, max_tokens=max_tokens, timeout=left)
+        span("request", t_s, **({"first": (r.timing or {}).get("first_event")} if getattr(r, "timing", None) else {}))
         q = {"stop_reason": r.stop_reason, "usage": r.usage, "seconds": r.seconds,
              "cost_usd": r.cost_usd, "retries": r.retries, "blocks": r.blocks}
         if getattr(r, "timing", None):
@@ -224,20 +233,24 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
                 results.append(_err(u["id"], REPAIR_ONLY))
             if ga:
                 mark("rewrite_back")
+                t_c = elapsed()
                 form = _take_form(ga[0], rec)
                 forms.append(form)
                 v = V.check_answer(form, turn.results, vturn, mode=cm)
                 verdicts.append(v)
+                span("check", t_c)
                 mark("rewrite_checked")
             else:
                 rec["events"].append("repair_without_answer")
             break
         if ga and not reads:
             mark("answer_back")
+            t_c = elapsed()
             form = _take_form(ga[0], rec)
             forms.append(form)
             v = V.check_answer(form, turn.results, vturn, mode=cm)
             verdicts.append(v)
+            span("check", t_c)
             mark("checked")
             if not v.repair:
                 break
@@ -296,7 +309,9 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
                 env = {"is_error": True, "error": LIMIT, "tool": u.get("name")}
             else:
                 calls_made += 1
+                t_c = elapsed()
                 env = TL.call(turn, u.get("name"), args, sent=held)
+                span("tool:" + str(u.get("name")), t_c)
                 if u.get("name") == "web_search":
                     mark("web_back")   # mvp46: a second model's request sits inside this call
             if u.get("name") == "learned":
@@ -312,7 +327,9 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
     if cm.rule("values"):
         rec["flags"] = flags_of(verdicts)
     rec["rounds"] = tool_rounds
+    t_f = elapsed()
     _finish(rec, turn, vturn, verdicts, cm)
+    span("finish", t_f)
     rec["seconds"] = round(elapsed(), 2)
     rec["tokens"] = {k: sum(q["usage"].get(k, 0) for q in rec["requests"])
                      for k in ("input_tokens", "output_tokens", "cache_read_input_tokens",

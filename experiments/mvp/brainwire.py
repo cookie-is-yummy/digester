@@ -389,14 +389,79 @@ MARK_WORDS = {"draft": "Draft started", "web_back": "Web search back", "answer_b
               "rewrite_checked": "Rewrite checked", "answer_with_reads": "Answer came beside reads, sent back"}
 
 
-def timing_lines(rec):
-    """mvp44: the turn's marks as lines for the page's steps (code's words and seconds only)."""
+def debug_timing(environ=None):
+    """MVP_DEBUG_TIMING=1: the steps under an answer also say where every second of the turn went."""
+    return (os.environ if environ is None else environ).get("MVP_DEBUG_TIMING", "0") == "1"
+
+
+def timing_lines(rec, debug=None):
+    """mvp44: the turn's marks as lines for the page's steps (code's words and seconds only). With the debug switch
+    (mvp47) the lines after them say where the time went: the provider's requests, each tool, and this computer's
+    own work (before the first request, the checks, after the last check). Tool names and seconds only."""
     out = []
     for m in rec.get("marks") or ():
         try:
             out.append(f"{MARK_WORDS[m[0]]} at {float(m[1]):.0f} s")
         except Exception:  # noqa: BLE001
             continue
+    if debug_timing() if debug is None else debug:
+        try:
+            out += timing_detail(rec)
+        except Exception:  # noqa: BLE001 - a debug line never fails an answer
+            pass
+    return out
+
+
+def wire_span(rec, label, seconds, first=False):
+    """A span of this module's own work around the turn (before it, the send decision, the reply's building), on the
+    turn's clock: `before` ends where the turn starts; the others follow the turn's last second."""
+    try:
+        spans = rec.setdefault("spans", [])
+        secs = max(0.0, float(seconds))
+        if first:
+            spans.insert(0, [label, round(-secs, 2), round(secs, 3)])
+            rec["seconds_all"] = round(float(rec.get("seconds") or 0.0) + secs, 2)
+        else:
+            at = float(rec.get("seconds_all") or rec.get("seconds") or 0.0)
+            spans.append([label, round(at - (spans[0][2] if spans and spans[0][0] == "before" else 0.0), 2),
+                          round(secs, 3)])
+            rec["seconds_all"] = round(at + secs, 2)
+    except Exception:  # noqa: BLE001 - a timing line never fails an answer
+        pass
+
+
+SPAN_WORDS = {"before": "Before the turn (state, notes, engines)", "setup": "Setup before the first request",
+              "check": "Check of the answer", "finish": "After the last check (lead, sources)",
+              "decide": "Deciding to send", "render": "Building the reply", "save": "Saving the answer and sending it"}
+
+
+def timing_detail(rec):
+    """The debug lines: totals first (provider, tools, this computer's own code, not accounted), then each span in
+    the order it happened."""
+    spans = [x for x in rec.get("spans") or () if isinstance(x, (list, tuple)) and len(x) >= 3]
+    if not spans:
+        return []
+    total = float(rec.get("seconds_all") or rec.get("seconds") or 0.0)
+    model = sum(x[2] for x in spans if x[0] == "request")
+    tools = sum(x[2] for x in spans if str(x[0]).startswith("tool:"))
+    ours = sum(x[2] for x in spans if x[0] != "request" and not str(x[0]).startswith("tool:"))
+    n_req = sum(1 for x in spans if x[0] == "request")
+    out = [f"Timing: provider {model:.1f} s in {n_req} requests · tools {tools:.1f} s · our own code {ours:.1f} s"
+           + (f" · not accounted {max(0.0, total - model - tools - ours):.1f} s of {total:.1f} s" if total else "")]
+    k = 0
+    for x in spans:
+        label, start, secs = x[0], float(x[1]), float(x[2])
+        more = x[3] if len(x) > 3 and isinstance(x[3], dict) else {}
+        if label == "request":
+            k += 1
+            first = more.get("first")
+            words = f"Request {k} to the provider" + (f" (first reply after {float(first):.1f} s)"
+                                                      if isinstance(first, (int, float)) else "")
+        elif str(label).startswith("tool:"):
+            words = "Tool " + str(label)[5:40]
+        else:
+            words = SPAN_WORDS.get(label, str(label)[:40])
+        out.append(f"{words}: {secs:.2f} s (from {start:.1f} s)")
     return out
 
 
@@ -828,17 +893,22 @@ def try_turn(bot, person, text, now, site, intent=None):
     try:
         st = fresh_state(bot, h, now)
         rec, turn, prov, screen, last = run(bot, person, text, now, st)
+        wire_span(rec, "before", time.monotonic() - t0 - float(rec.get("seconds") or 0.0), first=True)
         for line in (getattr(turn, "remembered", None) or []) if SW.on("notes") else []:
             # their own words of this message, checked by code (notes.problem): kept whoever answers the message
             if SW.on("context"):   # mvp41: one document: their own words become a line of theirs in it
                 NT.person_line(bot.store, h, line["quote"], NT.day_of(person, now), line.get("category"))
             else:
                 NT.add(bot.store, h, line["category"], line["quote"], text, now)
+        t_d = time.monotonic()
         reason = decide(rec, turn, site, intent)
         if reason is None and (SW.on("notes") or SW.on("thread")) and not said_backed(bot, person, rec, text):
             reason = "unbacked_quote"
+        wire_span(rec, "decide", time.monotonic() - t_d)
         if reason is None:
+            t_d = time.monotonic()
             reply, ids = render(bot, person, rec, turn)
+            wire_span(rec, "render", time.monotonic() - t_d)
             if not reply.parts:
                 reason = "empty_reply"
     except Exception as e:  # noqa: BLE001 - any failure of the turn, the decision or the rendering: today's bot
@@ -1211,6 +1281,7 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
     (fix2, A2-03) For an `unsupported` interpretation, also the request row today's dispatch writes for every one
     (`store.log_request`), so the request log is the same whoever answers."""
     from .store import now_iso
+    t_save = time.monotonic()
     h = person["handle"]
     if decision.get("intent") == "unsupported":
         bot.store.log_request(h, text or "", "unsupported")
@@ -1257,6 +1328,9 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
             OW.mark_shown(bot.store, h, shown, now)
     except Exception:  # noqa: BLE001 - the answer is out; this only spares a repeat
         pass
+    wire_span(rec, "save", time.monotonic() - t_save)
+    if debug_timing():   # mvp47: the same lines on this computer's terminal, for a channel with no place for them
+        print("\n".join(["[timing] " + x for x in timing_lines(rec, debug=True)]), file=sys.stderr, flush=True)
     if rec.get("sources") is not None and hasattr(ch, "send_meta"):
         try:   # the sources as data, and how long the turn took, for a channel with a place to draw them
             ch.send_meta(h, dict(rec["sources"], seconds=rec.get("seconds"),

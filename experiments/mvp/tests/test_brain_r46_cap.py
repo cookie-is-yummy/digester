@@ -78,3 +78,33 @@ def test_the_check_stays_fast_with_a_real_librarys_tens_of_thousands_of_channel_
     assert V._name_spans("I like Alpha1 Studio2 and alpha1s today", idx, big + ["Alpha1 Studio2", "Alpha1"]) == \
         [(7, 21, "alpha1 studio2"), (26, 33, "alpha1")]
     assert V._name_spans("an alphabet", idx, ["Alpha"]) == []
+
+
+def test_the_debug_switch_says_where_each_second_went_and_is_silent_when_off(monkeypatch):
+    from mvp import brainwire as BW
+    rec = {"seconds": 10.0, "marks": [["answer_back", 8.0], ["checked", 9.5]],
+           "spans": [["setup", 0.0, 0.2], ["request", 0.2, 3.0, {"first": 0.7}], ["tool:search", 3.2, 0.4],
+                     ["request", 3.6, 4.4], ["check", 8.0, 1.5], ["finish", 9.5, 0.5]]}
+    BW.wire_span(rec, "before", 1.0, first=True)
+    BW.wire_span(rec, "render", 0.25)
+    monkeypatch.delenv("MVP_DEBUG_TIMING", raising=False)
+    assert BW.timing_lines(rec) == ["Whole answer back at 8 s", "Checked at 10 s"]
+    monkeypatch.setenv("MVP_DEBUG_TIMING", "1")
+    lines = BW.timing_lines(rec)
+    assert lines[2] == ("Timing: provider 7.4 s in 2 requests · tools 0.4 s · our own code 3.5 s"
+                        " · not accounted 0.0 s of 11.2 s")
+    assert "Request 1 to the provider (first reply after 0.7 s): 3.00 s (from 0.2 s)" in lines
+    assert "Tool search: 0.40 s (from 3.2 s)" in lines and "Check of the answer: 1.50 s (from 8.0 s)" in lines
+    assert lines[3].startswith("Before the turn") and lines[-1] == "Building the reply: 0.25 s (from 10.0 s)"
+    assert BW.timing_lines({"marks": []}) == []     # an older record with no spans: nothing, no error
+
+
+def test_a_turn_records_where_its_time_went(brain):
+    from mvp import eval_brain as E
+    from mvp.tests import test_brain_slice as TS
+    h = E.Harness(brain["bot"], str(brain["lib"]), os.environ["MVP_DERIVED_HOME"],
+                  handle=TS.person(brain)["handle"], now=TS.NOW)
+    rec, _prov, _t = TS.run(h, [[TS.bd()], [TS.ga(TS.TRUE_LEAD, [TS.TRUE_POINT])]])
+    assert [x[0] for x in rec["spans"]] == ["setup", "request", "tool:breakdown", "request", "check", "finish"]
+    assert all(isinstance(x[1], float) and x[2] >= 0 for x in rec["spans"])
+    assert sum(x[2] for x in rec["spans"]) <= rec["seconds"] + 0.05     # the spans do not overlap
