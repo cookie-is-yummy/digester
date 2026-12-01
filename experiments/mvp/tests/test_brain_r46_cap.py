@@ -45,3 +45,36 @@ def test_the_eval_run_can_send_the_one_switch_version_with_a_named_prompt(smart)
     assert kw["check"].name == "values"
     assert E.smart_setup()[4]["prompt_version"] == "brain_v9"
     assert isinstance(E.smart_setup("no_such_prompt"), str) and isinstance(E.smart_setup("../x"), str)
+
+
+def test_the_check_stays_fast_with_a_real_librarys_tens_of_thousands_of_channel_names():
+    """A check once ran one whole-word search per channel name per sentence: about 18 s an answer on 30,000 names."""
+    import random
+    import time
+    from mvp.brain import planted as P, verify as V
+    rnd = random.Random(1)
+    words = "alpha beta gamma delta studio daily official music kitchen lab world news art talk craft code".split()
+    big = sorted({" ".join(rnd.choice(words).title() + str(rnd.randint(0, 999)) for _ in range(rnd.randint(1, 3)))
+                  for _ in range(30000)})
+    data = P.load()
+    cases = [c for c in data["cases"] if not c.get("forms")][:12]
+
+    def run(extra):
+        out = []
+        for c in cases:
+            t = c.get("turn") or {}
+            turn = V.Turn(message=t.get("message", ""), unlock=t.get("unlock"),
+                          names=list(t.get("names") or []) + extra,
+                          sensitive_names=list(t.get("sensitive_names") or []) + [x + " Hidden" for x in extra[:5000]])
+            v = V.check_answer(c["form"], V.Ledger(data["ledgers"][c["ledger"]]), turn, mode="values")
+            out.append([(o.where, o.index, o.kept, tuple(o.reasons), o.sent) for o in v.outcomes])
+        return out
+    small = run([])
+    t0 = time.monotonic()
+    assert run(big) == small                     # names that are in no sentence change no verdict
+    assert time.monotonic() - t0 < 12 * 1.0      # under a second a check (it was about 18)
+    # a name of the library that IS in the sentence is still found as a whole word, the longest first
+    idx = {}
+    assert V._name_spans("I like Alpha1 Studio2 and alpha1s today", idx, big + ["Alpha1 Studio2", "Alpha1"]) == \
+        [(7, 21, "alpha1 studio2"), (26, 33, "alpha1")]
+    assert V._name_spans("an alphabet", idx, ["Alpha"]) == []

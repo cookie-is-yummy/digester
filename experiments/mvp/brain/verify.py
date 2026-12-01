@@ -1379,11 +1379,35 @@ def _clause_around(s, a, b):
     return s[(pre[-1] if pre else 0):(post.start() if post else len(s))]
 
 
-def _name_spans(text, names_idx, extra=()):
+_LOWS = {}   # id(list) -> (the list, its lowered names): a turn's name list is lowered once, not once a sentence
+
+
+def _lows(seq):
+    """The lowered names of `seq`. A long list (a real library's channels) is lowered once and kept by identity."""
+    if not isinstance(seq, list) or len(seq) < 200:
+        return {_low(x) for x in seq if x}
+    hit = _LOWS.get(id(seq))
+    if hit is None or hit[0] is not seq or hit[2] != len(seq):
+        if len(_LOWS) > 8:
+            _LOWS.clear()
+        hit = _LOWS[id(seq)] = (seq, frozenset(_low(x) for x in seq if x), len(seq))
+    return hit[1]
+
+
+def _names_in(low, *pools):
+    """The names of `pools` (sets of lowered names) that occur in `low` as plain text: the only ones a whole-word
+    search can find, so a library of tens of thousands of channels costs one substring test each, not one regex."""
+    out = set()
+    for pool in pools:
+        out.update(n for n in pool if n in low)
+    return out
+
+
+def _name_spans(text, names_idx, extra=(), more=()):
     """[(start, end, low name)] of library names in text, longest first, no overlaps."""
     found, taken = [], []
-    cands = sorted(set(list(names_idx.keys()) + [_low(x) for x in extra if x]), key=len, reverse=True)
     low = text.lower()
+    cands = sorted(_names_in(low, names_idx.keys(), _lows(extra), _lows(more)), key=len, reverse=True)
     for n in cands:
         if len(n) < 2:
             continue
@@ -2427,7 +2451,7 @@ def check_sentence(sentence, ledger, turn=None, where="point", index=0, state=No
             add(*r)
     # capitalised words that are no name (the first word too)
     caps_text = blank2
-    for a, b, _n in _name_spans(caps_text, names_idx, list(turn.names) + list(allowed_scope)):
+    for a, b, _n in _name_spans(caps_text, names_idx, turn.names, more=list(allowed_scope)):
         caps_text = caps_text[:a] + " " * (b - a) + caps_text[b:]
     titles = []
     for mk in markers:
@@ -3899,8 +3923,9 @@ def _sensitive(text, turn):
     from .. import profile as P
     # a sensitive name as whole words (merge seam: Turn.of fills sensitive_names from a real library, where a short
     # hidden channel name inside another word must not drop the sentence)
-    named = [n for n in turn.sensitive_names if n and re.search(r"(?<![\w@])" + re.escape(_low(n)) + r"(?!\w)",
-                                                                _low(text))]
+    lowt = _low(text)
+    named = [n for n in turn.sensitive_names if n and _low(n) in lowt
+             and re.search(r"(?<![\w@])" + re.escape(_low(n)) + r"(?!\w)", lowt)]
     if named:
         if not (turn.unlock and any(_low(turn.unlock) in _low(n) for n in named)):
             return True
@@ -5589,8 +5614,9 @@ def _values_marked(raw, markers, ledger, turn, nw_refuse, pool=None, cm_rules=No
             else:
                 own = _row_own_names(row, mk.rest)
                 lowp = _low(pre)
-                other = next((n for n in sorted(set(names_idx) | {_low(x) for x in turn.names if x} |
-                                                (pool.labels if pool is not None else set()), key=len, reverse=True)
+                other = next((n for n in sorted(_names_in(lowp, names_idx, _lows(turn.names),
+                                                          pool.labels if pool is not None else ()),
+                                                key=len, reverse=True)
                               if len(n) >= 2 and re.search(r"(?<![\w@])" + re.escape(n) + r"\s*$", lowp)), None)
                 if other and other not in own and other.lstrip("@") not in own:
                     out.append(("wrong_name", f"the name before {mk.path} is another row's"))
