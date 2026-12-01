@@ -451,6 +451,10 @@ def timing_lines(rec, debug=None):
             out += timing_detail(rec)
         except Exception:  # noqa: BLE001 - a debug line never fails an answer
             pass
+        g = (rec.get("links") or {}).get("graded") if isinstance(rec.get("links"), dict) else None
+        if g:   # mvp50: counts and code's own words only
+            out.append(f"Links: {g.get('sent')} graded, the ask judged as \"{g.get('expect') or 'not said'}\" "
+                       f"(up to {g.get('most')}), {len(rec['links'].get('shown') or [])} shown")
     return out
 
 
@@ -1362,8 +1366,10 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
             rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + float(getattr(reply, "cost_usd", 0) or 0), 6)
         rec["links_grade_s"] = round(time.monotonic() - t_g, 2)
         if grades is not None:
-            picks = LK.pick_graded(cands, grades, most=most or LK.LINKS_MAX)
-            graded = {"prompt": LK.GRADE_PROMPT, "sent": len(cands),
+            expect = LK.expected(reply)
+            picks = LK.pick_graded(cands, grades, most=most, expect=expect)
+            graded = {"prompt": LK.GRADE_PROMPT, "sent": len(cands), "expect": expect,
+                      "most": LK.EXPECT[expect or LK.EXPECT_DEFAULT][0],
                       "grades": {str(g): grades.count(g) for g in (3, 2, 1, 0)}}
     order = LK.shown_order(picks, f"{person['handle']}|{now.isoformat()}|{text}")
     lk = BL._links(turn)
@@ -1374,7 +1380,7 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
     rec["answer"] = dict(rec["answer"], lead=lead or "", points=[], limits=[], cards=cards, offers=[], ask=None,
                          scope_line=None, private_line=False, carried_line=None)
     rec["cited"], rec["lead_source"] = [], "links"
-    src = S.build(ledger, [], lk, cards, most=LK.LINKS_MAX)
+    src = S.build(ledger, [], lk, cards, most=max(LK.LINKS_MAX, len(cards)))
     for x in src["sources"]:
         x["match"] = match.get(x.get("ref"))
     rec["sources"] = dict(src, links=True)

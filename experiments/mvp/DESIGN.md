@@ -10677,3 +10677,28 @@ The chat core was only asked after the older bot's interpreter, which is a model
 | A plain question while the older bot has something open | Not taken early (`not_eligible` says "open"); tested. |
 
 The first try's reason is kept in the record as `tried_again_after`. The grading prompt has no eval yet.
+
+
+### 37.3m The page's count no longer restarts; the size of a links answer is judged (mvp50, 1 Dec)
+
+**The count that restarted.** The page counted "Thinking" itself until the server's first step line came.
+Each step line then counted from its own start, so the count began again at 0.
+The wait before the first step was real but dropped out of view.
+The server now keeps when the message came in, and the first line runs from there (`web.lead_step`).
+The debug line "Before the chat core was asked" shows that wait as well.
+
+**How many links.** The grading request also says how many items such an ask expects (`links_grade_v2`).
+
+| Size | Meaning | Most shown | Least grade |
+| --- | --- | --- | --- |
+| one | One thing they are trying to find again | 3 | 3 |
+| few | A precise ask | 10 | 2 |
+| some | An ordinary subject (also when the model gives no size) | 30 | 2 |
+| many | A broad ask | 60 | 2 |
+
+A lower grade is shown only when nothing got more. A grade of 0 is never shown.
+To give a broad ask enough rows, a search keeps 50 rows (was 30) and 100 are graded (was 60).
+The mode note lets the model make three searches for a broad ask.
+The size is judged from the message, not from the list, and it never changes a grade.
+
+Not measured: the four sizes, their caps and the prompt have no eval set yet. They are judgments.

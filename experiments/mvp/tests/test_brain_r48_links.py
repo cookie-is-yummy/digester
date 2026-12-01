@@ -392,3 +392,45 @@ def test_the_grading_request_is_sent_at_low_effort_on_a_copy_with_its_own_short_
     seen, p = [], Prov()
     assert LK.grade(p, "x", ["q"], [({"title": "a"}, {"ref": "r1.items[0]", "score": 1.0})]) == (None, None)
     assert seen == [("low", LK.GRADE_SECONDS)] and p.effort == "medium" and LK.GRADE_SECONDS <= 15
+
+
+# ---------------------------------------------------------------- mvp50: the size of the ask; the page's count
+def test_the_size_the_model_gives_the_ask_sets_how_many_links_and_the_least_grade():
+    from mvp.brain import links as LK
+    cands = [({"ref": f"r1.items[{i}]"}, {"ref": f"r1.items[{i}]", "item_id": f"i{i}", "score": 1 - i / 100})
+             for i in range(80)]
+    twos = [2] * 80
+    assert [len(LK.pick_graded(cands, twos, expect=e)) for e in ("one", "few", "some", "many", None, "odd")] == \
+        [3, 10, 30, 60, 30, 30]
+    g = [3, 2, 2, 1] + [0] * 76
+    assert [p["grade"] for p in LK.pick_graded(cands, g, expect="one")] == [3]          # only the 3s where there are any
+    assert [p["grade"] for p in LK.pick_graded(cands, g, expect="many")] == [3, 2, 2]   # broad never lets a 1 in
+    assert [p["grade"] for p in LK.pick_graded(cands, [0, 2, 1] + [0] * 77, expect="one")] == [2]
+    assert len(LK.pick_graded(cands, twos, most=5, expect="many")) == 5
+    assert set(LK.GRADE_TOOL["input_schema"]["properties"]["expect"]["enum"]) == set(LK.EXPECT)
+    assert LK.GRADE_PROMPT == "links_grade_v2" and "never changes a grade" in LK.GRADE_SYSTEM
+
+
+def test_the_wired_links_answer_records_the_size_the_model_gave(smart):
+    from mvp import brainwire as BW
+    backend(smart)
+    BW.set_links(smart["bot"], H, True)
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6})]
+
+    def grades(messages):
+        n = messages[0]["content"].count('{"n":')
+        return [tu("grade_links", {"grades": [3] * n, "expect": "one"})]
+    _o, _c, d = send(smart, SAVES_Q, [r1, grades], ASK)
+    lk = d["rec"]["links"]
+    assert lk["graded"]["expect"] == "one" and lk["graded"]["most"] == 3 and 1 <= len(lk["shown"]) <= 3, lk
+    assert any(x.startswith("Links: ") and '"one"' in x for x in BW.timing_lines(d["rec"], debug=True))
+
+
+def test_the_first_step_line_counts_from_when_the_message_came_in():
+    from mvp.channels.web import lead_step
+    assert lead_step([], 0.0, 9.0) == []                                              # the page words the wait itself
+    assert lead_step([{"text": "Thinking", "seconds": 1}], 0.0, 7.2) == [{"text": "Thinking", "seconds": 7}]
+    assert lead_step([{"text": "Searching", "seconds": 1}], 0.0, 7.2) == [
+        {"text": "Thinking", "seconds": 7}, {"text": "Searching", "seconds": 1}]      # 6 s shown, not lost
+    assert lead_step([{"text": "Searching", "seconds": 3}], 0.0, 3.4) == [{"text": "Searching", "seconds": 3}]
+    assert lead_step([{"text": "Searching", "seconds": 3}], None, 3.4) == [{"text": "Searching", "seconds": 3}]

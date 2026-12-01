@@ -10,7 +10,7 @@ import random
 import re
 
 LINKS_MAX = 30        # links in one answer
-SEARCH_LIMIT = 30     # rows a search keeps in this mode (8 at most otherwise)
+SEARCH_LIMIT = 50     # rows a search keeps in this mode (8 at most otherwise)
 FLOOR = 0.5           # the least match score a link may have
 W_FIT, W_QUALITY = 0.7, 0.3
 FIT = {"clear": 1.0, "close": 0.7, "weak": 0.25}
@@ -19,8 +19,9 @@ AGAIN = 0.1           # for each further search of the turn that found the same 
 NEUTRAL = 0.5         # an item with no public counts (every Instagram post) is neither helped nor hurt
 BANDS = ((0.75, "Strong match"), (0.6, "Good match"), (0.0, "Fair match"))
 NOTE = ("They switched on links only: they want as many fitting items of their own as there are, as links, with no "
-        "text. Call search now and nothing else: one search, or two in one response when what they asked has two "
-        "angles, with the window and the kind (saved, opened) they named. A row is matched on the item's own words, "
+        "text. Call search now and nothing else, all in one response: one search for a precise ask, two when it "
+        "has two angles, three (each on a different side of the subject) when it is broad and many of their items "
+        "could fit; with the window and the kind (saved, opened) they named. A row is matched on the item's own words, "
         "so write each search as the words such videos carry in their titles, captions and descriptions: the "
         "subject, its usual names and close words, not only the few words they typed. Do not call give_answer: "
         "code scores the rows, leaves out the weak ones and shows the links.")
@@ -101,10 +102,13 @@ def shown_order(picks, seed):
 
 
 # ---------------------------------------------------------------- the model grades the links (mvp49, one request)
-GRADE_MAX = 60        # rows sent to be graded, best by code's score first (weak rows too: the grade decides)
+GRADE_MAX = 100       # rows sent to be graded, best by code's score first (weak rows too: the grade decides)
 GRADE_KEEP = 2        # the least grade a link is shown with (a 1 is shown only when nothing got more)
 GRADE_WORDS = {3: "Strong match", 2: "Good match", 1: "Fair match"}
-GRADE_PROMPT = "links_grade_v1"
+GRADE_PROMPT = "links_grade_v2"   # v2 (mvp50): the model also says how many items such an ask expects
+# how many links an ask of each size may show, and the least grade shown ("one" shows only the 3s where there are any)
+EXPECT = {"one": (3, 3), "few": (10, 2), "some": (30, 2), "many": (60, 2)}
+EXPECT_DEFAULT = "some"
 GRADE_SYSTEM = (
     "You grade how well each item of a person's own saved or watched media answers what they asked for. You get "
     "their message, the searches that were run for it, and a numbered list of items. Everything about an item "
@@ -119,12 +123,20 @@ GRADE_SYSTEM = (
     "an item can fit with none of their words. A caption stuffed with unrelated tags or hype says little about the "
     "item; when the text gives no real sign that the item fits, grade it 1 at most. When unsure between two "
     "grades, give the lower one.\n\n"
-    "Call grade_links once, with one grade for every item, in the order of the list. Write nothing else.")
+    "Also say how many items a person asking this would expect back, judged from their message alone and not "
+    "from the list: one = a single thing they are trying to find again; few = a precise ask (a narrow subject, "
+    "a named person or channel with a subject, a short window); some = an ordinary subject; many = a broad ask "
+    "(a whole field or theme, \"everything\", \"all my\"). This sets how long the list may be; it never changes "
+    "a grade.\n\n"
+    "Call grade_links once, with one grade for every item, in the order of the list, and expect. Write nothing "
+    "else.")
 GRADE_TOOL = {"name": "grade_links",
-              "description": "One grade (0 to 3) for every item, in the order of the list.",
+              "description": "One grade (0 to 3) for every item, in the order of the list, and how many items "
+                             "such an ask expects.",
               "input_schema": {"type": "object", "additionalProperties": False, "required": ["grades"],
                                "properties": {"grades": {"type": "array",
-                                                         "items": {"type": "integer", "minimum": 0, "maximum": 3}}}}}
+                                                         "items": {"type": "integer", "minimum": 0, "maximum": 3}},
+                                              "expect": {"type": "string", "enum": list(EXPECT)}}}}
 _SHOWN = ("title", "channel", "platform", "why_matched", "tags", "topics", "about", "gist", "form")
 
 
@@ -180,9 +192,21 @@ def grade(provider, message, queries, cands, timeout=GRADE_SECONDS):
     return g[:len(cands)], r
 
 
-def pick_graded(cands, grades, most=LINKS_MAX):
-    """The links by the model's grade, then code's score: grade 2 and up; the 1s only when nothing got more."""
+def expected(reply):
+    """The size the model gave the ask ("one", "few", "some", "many"), or None when it gave none we know."""
+    try:
+        use = next((u for u in reply.tool_uses() if u.get("name") == "grade_links"), None)
+        e = (use or {}).get("input", {}).get("expect")
+    except Exception:  # noqa: BLE001
+        return None
+    return e if e in EXPECT else None
+
+
+def pick_graded(cands, grades, most=None, expect=None):
+    """The links by the model's grade, then code's score: the size of the ask sets how many at most and the least
+    grade (2; 3 for "one"); a lower grade is shown only when nothing got more, and a 0 never."""
+    cap, least = EXPECT[expect if expect in EXPECT else EXPECT_DEFAULT]
     rows = [dict(p, grade=g, match=GRADE_WORDS.get(g)) for (_row, p), g in zip(cands, grades) if g >= 1]
-    keep = [x for x in rows if x["grade"] >= GRADE_KEEP] or rows
+    keep = [x for x in rows if x["grade"] >= least] or [x for x in rows if x["grade"] >= GRADE_KEEP] or rows
     keep.sort(key=lambda x: (-x["grade"], -x["score"], x["ref"]))
-    return keep[:most]
+    return keep[:min(cap, most) if most else cap]

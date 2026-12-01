@@ -87,6 +87,20 @@ def _local(dt, tzname, with_day=True):
     return f"{t.strftime('%a %-d %b')}, {clock}" if with_day else clock
 
 
+def lead_step(steps, since, now, words="Thinking"):
+    """The step lines with the time before the first one kept: the page showed its own count until the first step
+    came, then the count began again at 0 (the wait before the first step was lost from view). The first line now
+    runs from when the message came in. Nothing is added while there are no steps (the page words that itself)."""
+    if not steps or since is None:
+        return steps
+    whole = max(0, int(now - since))
+    if steps[0]["text"] == words:
+        return [dict(steps[0], seconds=max(steps[0]["seconds"], whole))] + steps[1:]
+    if whole - steps[0]["seconds"] >= 1:
+        return [{"text": words, "seconds": whole}] + steps
+    return steps
+
+
 class WebChannel(Channel):
     name = "web"
     link_previews = True   # a link part is drawn as a card (YouTube thumbnail or a plain Instagram card)
@@ -294,6 +308,8 @@ class WebChannel(Channel):
         with self.lock:
             self.threads.setdefault(handle, []).append(
                 {"id": n, "ref": ref, "dir": "in", "text": text, "at": self.clock().isoformat(), "reaction": None})
+            if not self.busy.get(handle, 0):
+                self.__dict__.setdefault("since", {})[handle] = time.monotonic()   # the turn's clock starts here
             self.busy[handle] = self.busy.get(handle, 0) + 1
             if hasattr(self, "core"):   # mvp41: who answers this message is not known yet
                 self.core.pop(handle, None)
@@ -384,6 +400,7 @@ class WebChannel(Channel):
             busy = self.busy.get(me["handle"], 0) > 0
             steps = [{"text": x["text"], "seconds": int(time.monotonic() - x["at"])}
                      for x in self.steps.get(me["handle"], [])] if busy else []
+            steps = lead_step(steps, self.__dict__.get("since", {}).get(me["handle"]), time.monotonic()) if busy else steps
             draft = getattr(self, "drafts", {}).get(me["handle"]) if busy else None
         todos = self.todos_panel(me["handle"], tz)
         outbox = [{"id": o["id"], "kind": o["kind"], "subject": o["subject"], "via": o["via"],
