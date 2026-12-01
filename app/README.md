@@ -99,12 +99,12 @@ src/
 │  └─ view.ts                   the cards' data from the records: the flags, up to two, overlapping a little (its state: orange when paused or on hold, the text's colour when turned off; then blue for new entries; none: running or done, nothing new), the status's name, the project's name; and a rule's page: the line under its title ("Next run: today at 12:55 PM", "Turned off: …"), its runs ("Yesterday at 8:55 PM"), its permission, allowed actions and connectors by name
 ├─ mock/rules.ts                stand-in tasks as in rules.svg (rewritten in the first person, no one's name), each with past runs at the times its trigger would have fired (made-up lines of what they did, a failure or two), and eight templates
 ├─ plugins/                     plugins: social media the app reads from and integrations it acts through (no UI); see "Plugins" below
-│  ├─ types.ts                  the records (kind, what it does, who made it, verified, included with the app, available / installed / disabled, its logo) and the store
+│  ├─ types.ts                  the records (kind, what it does, who made it, verified, included with the app, available / installed / disabled, its logo, its categories), the catalog (dynamic sections, static categories and their groups, the featured ones) and the store
 │  ├─ records.ts                reading records from outside (whole ones only; an included one can't read as uninstalled)
 │  ├─ stores.ts                 kept in this tab's memory, or on the backend over HTTP
 │  ├─ usePlugins.ts             the hook: the plugins, `install`, `setEnabled` and `uninstall` (shown at once, put back if the store says no), changes heard of elsewhere, fetched again when the window comes back
-│  └─ view.ts                   the cards' data from the records ("Social media", "By Scroll Digest"), and which are installed (included ones first) and which can be added
-├─ mock/plugins.ts              stand-in plugins: platforms (Instagram, YouTube installed; TikTok, X, Pinterest, Reddit, Bluesky to add) and integrations (Google Calendar and Email included, Notion disabled; Gmail, Google Drive, Todoist, Obsidian to add), a few unverified
+│  └─ view.ts                   the cards' data from the records ("Social media", "By Scroll Digest"), which are installed (included ones first) and which can be added, a section's and a category's plugins, the featured categories and the catalog's groups
+├─ mock/plugins.ts              stand-in plugins, each in a few categories, and the catalog (sections Most used, Trending and New; 22 categories under Media, Tools and Topics, 12 featured): platforms (Instagram, YouTube installed; TikTok, X, Pinterest, Reddit, Bluesky to add) and integrations (Google Calendar and Email included, Notion disabled; Gmail, Google Drive, Todoist, Obsidian to add), a few unverified
 ├─ mock/integrations.ts         what rules can act through (email, Google Calendar, boards, personal context, documents) and their actions, until the Plugins page lists the real ones
 ├─ mock/scrollSessions.ts       stand-in scroll sessions and their digests, as history records: mixed from the stand-in results and dated back from now, the digests made up
 ├─ mock/workspace.ts           the design's sample projects and chats, a new device's starting point in the playground
@@ -145,14 +145,19 @@ src/
 │  ├─ buttons.css               the page's and editor's buttons: dark ("Run now", "Save changes"), filled and plain
 │  ├─ glyphs.tsx                the toolbar's icons, the clock and bolt, the templates' glyphs by name, and the rule page's (run, failed, allowed, trash, project, permission modes, integrations by id)
 │  └─ types.ts                  what the cards, the rule page and its history take
-├─ components/plugins/           the Plugins page's parts (the page itself comes next)
+├─ components/plugins/           the Plugins page's parts
+│  ├─ PluginsPage.tsx           the frame for the page and the pages it opens: "← Plugins" (or wherever it came from), the heading, a toolbar slot and the content, in the Rules page's column; each page fades in
+│  ├─ PluginSection.tsx         a block: its name and "Show all →" (only when there's more)
+│  ├─ PluginShelf.tsx           a dynamic category ("Most used", "Trending", "New"): its first six plugins as cards, two to a row, and "Show all →" to its own page. Stashed: shown only in the playground until there are enough plugins
+│  ├─ PluginCategories.tsx      the static categories ("Categories", "Show all →" and the grid), and `CategoryCatalog`, the page of every category under its group's heading. Stashed as well
+│  ├─ CategoryGrid.tsx          categories four to a row (two, then one, as it narrows): each its icon and name, filling when pointed at, opening its own page
 │  ├─ PluginRow.tsx             an installed plugin: logo, name and verified badge, "Included" / "Disabled", its type and maker, and "…" (Disable or Enable, Uninstall; ours can't be uninstalled); a disabled one is greyed
 │  ├─ PluginCard.tsx            a plugin to add: logo, name and badge, what it does, its type and maker; pointed at, it fills and its "+" fades in; once added, a tick stays
 │  ├─ PluginList.tsx            rows one under another or cards two to a row (one when narrow), a hairline under each one's text, and an optional "Gmail, Notion and 3 more" line (`moreLine`)
 │  ├─ PluginLogo.tsx            the backend's logo, else the app's own for the id (marks.tsx: the bundled icons and Simple Icons marks), else a glyph on a filled tile
 │  ├─ PluginBadge.tsx           the verified badge, and the muted line of chips and parts ("Included · Integration")
 │  ├─ UninstallDialog.tsx       "Uninstall Notion?": signed out and removed, and the rules that use it stop
-│  └─ glyphs.tsx                the badge, "…", "+" and the tick
+│  └─ glyphs.tsx                the badge, "…", "+", the tick, the arrows, and the categories' icons by name (an unknown one shows a tag)
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
 │  ├─ RecentSessions.tsx        heading, "View all", a card per session from data
@@ -352,16 +357,23 @@ The Plugins page's plugins come from a `PluginsStore` (`plugins/`). Without `VIT
 ```
 GET    {url}/plugins              200 {"plugins":[{"id":"google_calendar","name":"Google Calendar","kind":"social" | "integration",
                                         "description":"…","publisher":"Scroll Digest","verified":true,"included":true,
-                                        "state":"available" | "installed" | "disabled","iconUrl":"https://…","installedAt":"…"}]}
+                                        "state":"available" | "installed" | "disabled","iconUrl":"https://…","installedAt":"…",
+                                        "categories":["calendar","work"]}]}
 POST   {url}/plugins/{id}/install  installs it: 200 {"plugin":{…}} (carries an Idempotency-Key)
 PATCH  {url}/plugins/{id}          {"enabled":true | false}: 200 {"plugin":{…}}
 DELETE {url}/plugins/{id}/install  uninstalls it: 200 {"plugin":{…}} (available again)
+GET    {url}/plugins/catalog       200 {"sections":[{"id":"trending","title":"Trending","pluginIds":["tiktok",…]}],
+                                        "groups":[{"id":"media","title":"Media"}],
+                                        "categories":[{"id":"short_video","label":"Short videos","icon":"short-video","group":"media"}],
+                                        "featured":["short_video",…]}
 GET    {url}/plugins/events        optional: {"type":"plugin","plugin":{…}}, {"type":"resync"} as server-sent events
 ```
 
+Sections are dynamic: the backend picks and orders their plugins (most used, growing fastest, newest), and the page shows the first six with "Show all" for the rest. Categories are static: each plugin lists the ones it belongs to, `featured` says which show on the page itself (the rest are in the catalog, under their group), and a category's page lists its plugins, ones not yet added first. Category icons are names from `CATEGORY_GLYPHS` (`short-video`, `video`, `image`, `article`, `mic`, `chat`, `calendar`, `mail`, `note`, `tasks`, `folder`, `bookmark`, `boards`, `palette`, `music`, `cap`, `briefcase`, `cooking`, `heart`, `globe`, `code`, `newspaper`). If the catalog can't be loaded, the page still lists the plugins. Sections and categories are stashed for now: the playground shows them under a dashed line on the Plugins page, and they join the page once there are enough plugins.
+
 Social media is what the app takes history from; an integration is what rules act through (its id is the one rules name in `connectors` and `allowed`). `verified` means we've reviewed what it reads, what it can change and that it keeps to the platform's terms (`docs/07-privacy-and-safety.md`). `included` ones come with the app: they can be disabled, not uninstalled. Disabled keeps it signed in, and rules that use it skip it; uninstalling signs it out. What a plugin brought in stays in the history either way (raw records are never edited). Errors are a 4xx or 5xx with `{"error":"…"}`; the change is put back and the reason shown. A logo is only shown from an http(s) `iconUrl`; without one, the app's own mark for the id. Signing in to a plugin as it's installed (OAuth, or the guided export) comes later.
 
-This format is a draft: plugins are not in the data contract, and should be added to it (with the action registry's integrations) once the page settles.
+This format is a draft. Plugins are not in the data contract and aren't meant to be: a plugin is the app's structure around the contract's inputs and outputs. Social media plugins stand for intake sources (the adapters, `docs/04-intake.md`), integrations for output integrations (the action registry, `docs/06-rules-and-actions.md`), and a plugin's id is the one those use.
 
 ### Ideas for later
 

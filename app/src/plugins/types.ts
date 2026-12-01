@@ -27,6 +27,46 @@ export type PluginRecord = {
   /** Its logo, if the backend sends one; otherwise the app's own mark for its id, or a plug. */
   iconUrl?: string;
   installedAt?: string;
+  /** The static categories it's listed under, by id. */
+  categories: string[];
+};
+
+/**
+ * A dynamic category ("Most used", "Trending", "New"): plugins the backend
+ * picks and orders, most fitting first. The page shows the first few and
+ * the rest on its own page.
+ */
+export type PluginSection = {
+  id: string;
+  title: string;
+  pluginIds: string[];
+};
+
+/** A static category ("Calendar & events"): an icon by name, and the group it's listed in on the catalog. */
+export type PluginCategory = {
+  id: string;
+  label: string;
+  icon: string;
+  group: string;
+};
+
+/** A heading on the catalog of categories ("Media", "Tools", "Topics"). */
+export type PluginCategoryGroup = {
+  id: string;
+  title: string;
+};
+
+/**
+ * What the page is built from besides the plugins themselves: its dynamic
+ * sections, and the static categories with the groups they're listed in.
+ * `featured` lists the categories shown on the page itself, in order (the
+ * rest under "Show all").
+ */
+export type PluginCatalog = {
+  sections: PluginSection[];
+  groups: PluginCategoryGroup[];
+  categories: PluginCategory[];
+  featured: string[];
 };
 
 export type PluginsEvent =
@@ -36,6 +76,8 @@ export type PluginsEvent =
 /** Where plugins are kept: this device (the stand-in ones), or the backend. */
 export type PluginsStore = {
   listPlugins(): Promise<PluginRecord[]>;
+  /** The sections and categories (it changes rarely: loaded once with the plugins). */
+  getCatalog(): Promise<PluginCatalog>;
   install(id: string): Promise<PluginRecord>;
   /** Turns an installed plugin on or off. */
   setEnabled(id: string, enabled: boolean): Promise<PluginRecord>;

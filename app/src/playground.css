@@ -37,11 +37,11 @@
   }
 }
 
-/* The Plugins page's section headings, until the page itself is built. */
-.pg-plugins__title {
-  margin: 34px 0 6px;
-  color: var(--sd-strong);
-  font-size: 12.4px;
-  font-weight: 500;
-  line-height: 16px;
+/* The line before the Plugins page's stashed sections, in the playground only. */
+.pg-stash {
+  margin: 48px 0 -10px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--sd-guide);
+  color: var(--sd-ink-muted);
+  font-size: 11px;
 }

@@ -1,4 +1,4 @@
-import type { PluginKind, PluginRecord, PluginState, PluginsEvent } from './types';
+import type { PluginCatalog, PluginCategory, PluginCategoryGroup, PluginKind, PluginRecord, PluginSection, PluginState, PluginsEvent } from './types';
 
 /*
  * Plugins as they come from a store, checked: a record that can't be read is
@@ -36,6 +36,7 @@ export function toPluginRecord(v: unknown): PluginRecord | null {
   const icon = iconUrl(v.iconUrl);
   const installedAt = time(v.installedAt);
   const included = v.included === true;
+  const categories = Array.isArray(v.categories) ? v.categories.map(str).filter((c): c is string => c !== null) : [];
   return {
     id,
     name,
@@ -48,6 +49,7 @@ export function toPluginRecord(v: unknown): PluginRecord | null {
     state: included && state === 'available' ? 'disabled' : state,
     ...(icon ? { iconUrl: icon } : {}),
     ...(installedAt ? { installedAt } : {}),
+    categories,
   };
 }
 
@@ -65,4 +67,44 @@ export function toPluginsEvent(v: unknown): PluginsEvent | null {
     return plugin ? { type: 'plugin', plugin } : null;
   }
   return null;
+}
+
+const ids = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter((s): s is string => s !== null) : []);
+
+function toSection(v: unknown): PluginSection | null {
+  if (!isObj(v)) return null;
+  const id = str(v.id);
+  const title = str(v.title);
+  return id && title ? { id, title, pluginIds: ids(v.pluginIds) } : null;
+}
+
+function toCategory(v: unknown): PluginCategory | null {
+  if (!isObj(v)) return null;
+  const id = str(v.id);
+  const label = str(v.label);
+  const group = str(v.group);
+  return id && label && group ? { id, label, group, icon: str(v.icon) ?? '' } : null;
+}
+
+function toGroup(v: unknown): PluginCategoryGroup | null {
+  if (!isObj(v)) return null;
+  const id = str(v.id);
+  const title = str(v.title);
+  return id && title ? { id, title } : null;
+}
+
+const list = <T>(v: unknown, read: (row: unknown) => T | null): T[] =>
+  Array.isArray(v) ? v.map(read).filter((x): x is T => x !== null) : [];
+
+/** The catalog; parts that can't be read are left out, so the page shows less rather than failing. */
+export function toPluginCatalog(v: unknown): PluginCatalog {
+  const o = isObj(v) && isObj(v.catalog) ? v.catalog : isObj(v) ? v : {};
+  const categories = list(o.categories, toCategory);
+  const known = new Set(categories.map((c) => c.id));
+  return {
+    sections: list(o.sections, toSection),
+    groups: list(o.groups, toGroup),
+    categories,
+    featured: ids(o.featured).filter((id) => known.has(id)),
+  };
 }

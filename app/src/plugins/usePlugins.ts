@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PluginRecord, PluginState, PluginsEvent, PluginsStore } from './types';
+import type { PluginCatalog, PluginRecord, PluginState, PluginsEvent, PluginsStore } from './types';
+
+const NO_CATALOG: PluginCatalog = { sections: [], groups: [], categories: [], featured: [] };
 
 const message = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.');
 
 /**
- * The plugins, from a store. Installing, turning on or off and uninstalling
+ * The plugins and the catalog (sections and categories), from a store. Installing, turning on or off and uninstalling
  * show at once and are put back if the store says no; changes made
  * elsewhere come in as the store hears of them, and the list is loaded
  * again quietly when the window comes back into view.
  */
 export function usePlugins(store: PluginsStore) {
   const [plugins, setPlugins] = useState<PluginRecord[]>([]);
+  const [catalog, setCatalog] = useState<PluginCatalog>(NO_CATALOG);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -33,10 +36,12 @@ export function usePlugins(store: PluginsStore) {
     const current = () => gen === generation.current;
     setStatus('loading');
     setError(null);
-    store.listPlugins().then(
-      (list) => {
+    // The catalog is extra: without it the page still lists the plugins.
+    Promise.all([store.listPlugins(), store.getCatalog().catch(() => NO_CATALOG)]).then(
+      ([list, cat]) => {
         if (!current()) return;
         setPlugins(list);
+        setCatalog(cat);
         setStatus('ready');
       },
       (e: unknown) => {
@@ -97,5 +102,5 @@ export function usePlugins(store: PluginsStore) {
   );
   const uninstall = useCallback((id: string) => optimistic(id, 'available', () => store.uninstall(id)), [store, optimistic]);
 
-  return { plugins, status, error, reload, refresh, install, setEnabled, uninstall };
+  return { plugins, catalog, status, error, reload, refresh, install, setEnabled, uninstall };
 }

@@ -1,12 +1,12 @@
-import { toPluginRecord, toPlugins, toPluginsEvent } from './records';
-import type { PluginRecord, PluginsEvent, PluginsStore } from './types';
+import { toPluginCatalog, toPluginRecord, toPlugins, toPluginsEvent } from './records';
+import type { PluginCatalog, PluginRecord, PluginsEvent, PluginsStore } from './types';
 
 /**
  * Plugins kept in this tab's memory, starting from `seed`; each answer comes
  * after `delayMs`, as a server's would. Installing a stand-in plugin signs in
  * to nothing.
  */
-export function createLocalPluginsStore({ seed, delayMs = 250 }: { seed: PluginRecord[]; delayMs?: number }): PluginsStore {
+export function createLocalPluginsStore({ seed, catalog, delayMs = 250 }: { seed: PluginRecord[]; catalog: PluginCatalog; delayMs?: number }): PluginsStore {
   let plugins = seed.map((p) => ({ ...p }));
   const listeners = new Set<(event: PluginsEvent) => void>();
   const later = <T>(f: () => T) => new Promise<T>((resolve, reject) => setTimeout(() => {
@@ -27,6 +27,7 @@ export function createLocalPluginsStore({ seed, delayMs = 250 }: { seed: PluginR
     });
   return {
     listPlugins: () => later(() => plugins.map((p) => ({ ...p }))),
+    getCatalog: () => later(() => catalog),
     install: (id) => change(id, (p) => (p.state === 'available' ? { ...p, state: 'installed', installedAt: new Date().toISOString() } : p)),
     setEnabled: (id, enabled) =>
       change(id, (p) => {
@@ -51,6 +52,8 @@ export function createLocalPluginsStore({ seed, delayMs = 250 }: { seed: PluginR
  *
  * - `GET {url}/plugins` answers with `{ "plugins": [...] }`: every plugin the
  *   person can see, installed or not.
+ * - `GET {url}/plugins/catalog` answers with `{ "sections": [...], "groups":
+ *   [...], "categories": [...], "featured": [...] }` (PluginCatalog).
  * - `POST {url}/plugins/{id}/install` answers with `{ "plugin": {...} }`.
  * - `PATCH {url}/plugins/{id}` with `{ "enabled": true | false }` answers with `{ "plugin": {...} }`.
  * - `DELETE {url}/plugins/{id}/install` uninstalls it: `{ "plugin": {...} }`, available again.
@@ -112,6 +115,7 @@ export function createHttpPluginsStore({
   const key = () => `key_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   return {
     listPlugins: async () => toPlugins(await send('/plugins')),
+    getCatalog: async () => toPluginCatalog(await send('/plugins/catalog')),
     install: async (id) => one(await send(`${plugin(id)}/install`, { method: 'POST' }, key())),
     setEnabled: async (id, enabled) => one(await send(plugin(id), { method: 'PATCH', body: JSON.stringify({ enabled }) })),
     uninstall: async (id) => one(await send(`${plugin(id)}/install`, { method: 'DELETE' })),

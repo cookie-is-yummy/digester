@@ -17,3 +17,18 @@ export type PluginCardData = {
   included: boolean;
   state: 'available' | 'installed' | 'disabled';
 };
+
+/** A static category as the page shows it. */
+export type CategoryItemData = {
+  id: string;
+  label: string;
+  /** A name from CATEGORY_GLYPHS; an unknown one shows a tag. */
+  icon: string;
+};
+
+/** A heading of the catalog of categories, with its categories. */
+export type CategoryGroupData = {
+  id: string;
+  title: string;
+  categories: CategoryItemData[];
+};

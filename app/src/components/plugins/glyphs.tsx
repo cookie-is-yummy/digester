@@ -55,3 +55,168 @@ export function AddedGlyph() {
     </Glyph>
   );
 }
+
+export function ArrowRightGlyph() {
+  return (
+    <Glyph size={13} stroke={1.8}>
+      <path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5" />
+    </Glyph>
+  );
+}
+
+export function ArrowLeftGlyph() {
+  return (
+    <Glyph size={13} stroke={1.8}>
+      <path d="M19 12H5M10.5 6.5 5 12l5.5 5.5" />
+    </Glyph>
+  );
+}
+
+/* A category's icon, by name: 15px, as the Rules toolbar's. */
+const CAT = 16;
+const CAT_STROKE = 1.55;
+
+export const CATEGORY_GLYPHS: Record<string, () => ReactNode> = {
+  'short-video': () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <rect x="6.5" y="2.5" width="11" height="19" rx="2.6" />
+      <path d="M10.6 9.4v5.2l4.2-2.6z" />
+    </Glyph>
+  ),
+  video: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <rect x="2.5" y="5" width="19" height="14" rx="3" />
+      <path d="M10 9.4v5.2l4.3-2.6z" />
+    </Glyph>
+  ),
+  image: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <circle cx="9" cy="9" r="1.8" />
+      <path d="m21 15-4.5-4.5L6 21" />
+    </Glyph>
+  ),
+  article: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <rect x="4" y="3" width="16" height="18" rx="2.5" />
+      <path d="M8 8h8M8 12h8M8 16h5" />
+    </Glyph>
+  ),
+  mic: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+    </Glyph>
+  ),
+  chat: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="M20.5 11.5a8.5 8.5 0 0 1-12.2 7.7L3.5 20.5l1.4-4.5a8.5 8.5 0 1 1 15.6-4.5z" />
+    </Glyph>
+  ),
+  calendar: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8.5 3v4M15.5 3v4" />
+    </Glyph>
+  ),
+  mail: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <rect x="3" y="5.5" width="18" height="13" rx="2.5" />
+      <path d="m4 7.5 8 5.5 8-5.5" />
+    </Glyph>
+  ),
+  note: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="M14.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z" />
+      <path d="M14.5 3v4.5H19M9 13h6M9 17h4" />
+    </Glyph>
+  ),
+  tasks: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="m3.5 6.5 1.8 1.8 3.2-3.3M3.5 15.5l1.8 1.8 3.2-3.3M12 7h8.5M12 16h8.5" />
+    </Glyph>
+  ),
+  folder: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+    </Glyph>
+  ),
+  bookmark: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="M7 3.5h10a1 1 0 0 1 1 1v16l-6-4-6 4v-16a1 1 0 0 1 1-1z" />
+    </Glyph>
+  ),
+  boards: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <rect x="3.5" y="3.5" width="7" height="9" rx="1.6" />
+      <rect x="13.5" y="3.5" width="7" height="5" rx="1.6" />
+      <rect x="3.5" y="15.5" width="7" height="5" rx="1.6" />
+      <rect x="13.5" y="11.5" width="7" height="9" rx="1.6" />
+    </Glyph>
+  ),
+  palette: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.8 17 3 12 3z" />
+      <circle cx="7.5" cy="11.5" r="1" />
+      <circle cx="10" cy="7.3" r="1" />
+      <circle cx="14.8" cy="7.5" r="1" />
+    </Glyph>
+  ),
+  music: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="M9 18V5.5l11-2v12" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="17.5" cy="15.5" r="2.5" />
+    </Glyph>
+  ),
+  cap: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="M2.5 9.5 12 5l9.5 4.5L12 14z" />
+      <path d="M6.5 11.6V16c1.5 1.4 3.5 2.2 5.5 2.2s4-.8 5.5-2.2v-4.4M21.5 9.5v5" />
+    </Glyph>
+  ),
+  briefcase: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <rect x="3" y="7" width="18" height="13" rx="2.5" />
+      <path d="M8.5 7V5.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V7M3 12.5h18" />
+    </Glyph>
+  ),
+  cooking: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="M7 3v6.5a2 2 0 0 0 4 0V3M9 11.5V21M17.5 21V3c-2 1.5-3.2 4-3.2 7v3h3.2" />
+    </Glyph>
+  ),
+  heart: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="M12 20s-7.8-4.6-7.8-10.2A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 7.8 2.8C19.8 15.4 12 20 12 20z" />
+    </Glyph>
+  ),
+  globe: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
+    </Glyph>
+  ),
+  code: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15" />
+    </Glyph>
+  ),
+  newspaper: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="M5 4.5h11a1 1 0 0 1 1 1V18a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2V5.5a1 1 0 0 1 1-1z" />
+      <path d="M17 9h2.5a.5.5 0 0 1 .5.5V18a2 2 0 0 1-2 2M7.5 8.5h6M7.5 12h6M7.5 15.5h4" />
+    </Glyph>
+  ),
+  tag: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3-8.7 8.7z" />
+      <circle cx="8" cy="8" r="1.3" />
+    </Glyph>
+  ),
+};
+
+/** A category's icon; an unknown name shows a tag. */
+export function CategoryGlyph({ icon }: { icon: string }) {
+  return <>{(CATEGORY_GLYPHS[icon] ?? CATEGORY_GLYPHS.tag)()}</>;
+}
