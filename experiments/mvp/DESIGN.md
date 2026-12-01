@@ -10542,3 +10542,13 @@ and were not re-read for Sonnet 5.5, so the first live call may be refused. `MVP
 the effort from the measured "low". The eval lines do not exercise `r0` or outside search yet. The Instagram embed
 was not seen rendered (its host was blocked in the drive).
 
+### 37.3g A wrong "you said" is written again, not handed over (mvp47, 1 Dec)
+
+The founder saw "Older bot answered: it quoted words you did not say" and ruled: regenerate, never hand over.
+
+- The rule on reported words now runs inside the turn's check (`loop._sentence_rule`, `brainwire.said_rule`).
+- A lead that fails it uses the turn's one rewrite. The rewrite request names the rule and quotes nothing.
+- A point that fails it is left out, as before, so the person does not wait for it.
+- If the rewritten lead fails again, code's own lead goes out. The older bot no longer answers for this reason.
+- `said_backed` still runs after the turn as a last net.
+

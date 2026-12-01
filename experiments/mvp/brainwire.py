@@ -952,6 +952,8 @@ def run(bot, person, text, now, st):
         turn.results[NT.CONTEXT_RID] = env
         turn.own_words = NT.own_words(bot, person)
         screen = dict(screen, personal_context=dict(env["sheet"], rid=NT.CONTEXT_RID, note=NT.CONTEXT_NOTE))
+    if SW.on("notes") or SW.on("thread"):
+        turn.sentence_check = said_rule(bot, person, text)   # mvp47: a wrong "you said" is rewritten in the turn
     web = False
     if SW.on("web"):
         turn.outside = OW.engine(bot, person, now)
@@ -1136,12 +1138,36 @@ def _sq(s):
     return " ".join(re.findall(r"[a-z0-9']+", str(s or "").replace("’", "'").lower()))
 
 
+SAID_WHY = ("this sentence reports their words (\"you said\", \"you mentioned\"), but the words in quotes are not "
+            "in their message, their document or their setup answers. Quote only words they wrote, exactly, or say "
+            "it without reporting their words")
+
+
+def said_rule(bot, person, text):
+    """mvp47: the rule of said_backed as the turn's own sentence rule (brain/loop._sentence_rule), so a sentence that
+    quotes words they did not say is written again inside the turn, not found after it."""
+    own = [" " + o + " " for o in [_sq(text)] + [_sq(w) for w in NT.own_words(bot, person)] if o]
+
+    def rule(sentence):
+        s = str(sentence or "")
+        if not SAID.search(s.replace("’", "'")):
+            return None
+        spans = [_sq(a or b) for a, b in _SPAN.findall(s)]
+        return None if spans and all(sp and any(" " + sp + " " in o for o in own) for sp in spans) else SAID_WHY
+    return rule
+
+
 def said_backed(bot, person, rec, text):
     """A sentence that reports their words ("you said", "you told me", "you mentioned") must quote them, and every
     quoted span of it must be in this message, in a line of their document, or in what they said at setup. A point
     that fails is taken out of the answer (with what it cited); a lead that fails -> False (the turn is declined)."""
     ans = rec["answer"]
     own = [" " + o + " " for o in [_sq(text)] + [_sq(w) for w in NT.own_words(bot, person)] if o]
+    # mvp47: the turn's own rule already refused these (a lead was written again, a point left out)
+    in_turn = sum(1 for o in ((rec.get("verdicts") or [{}])[-1].get("outcomes") or [])
+                  if o.get("where") == "point" and "unbacked_quote" in (o.get("reasons") or []))
+    if in_turn:
+        rec["unbacked_quotes"] = in_turn
 
     def ok(sentence):
         if not SAID.search(sentence.replace("’", "'")):
@@ -1163,7 +1189,7 @@ def said_backed(bot, person, rec, text):
         form_ix = sorted({c.get("index") for c in rec.get("cited") or [] if c.get("where") == "point"})
         gone = {form_ix[i] for i in bad} if len(form_ix) == len(pts) else set(bad)
         rec["cited"] = [c for c in rec.get("cited") or [] if not (c.get("where") == "point" and c.get("index") in gone)]
-        rec["unbacked_quotes"] = len(bad)
+        rec["unbacked_quotes"] = in_turn + len(bad)
     return True
 
 

@@ -237,6 +237,7 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
                 form = _take_form(ga[0], rec)
                 forms.append(form)
                 v = V.check_answer(form, turn.results, vturn, mode=cm)
+                _sentence_rule(v, turn)
                 verdicts.append(v)
                 span("check", t_c)
                 mark("rewrite_checked")
@@ -249,6 +250,7 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
             form = _take_form(ga[0], rec)
             forms.append(form)
             v = V.check_answer(form, turn.results, vturn, mode=cm)
+            _sentence_rule(v, turn)
             verdicts.append(v)
             span("check", t_c)
             mark("checked")
@@ -447,6 +449,34 @@ def _ordered(uses, results):
 
 
 _MARKER = re.compile(r"\[((?:r\d+|ctx\d)(?:\.\w+(?:\[\d+\])?)*)\]")
+
+
+def _sentence_rule(v, turn):
+    """mvp47: the caller's own rule on a sentence that would go out (`turn.sentence_check(sent) -> a reason's words
+    or None`; the chat's wiring gives the rule on reported words: "you said" must quote words they did say). A
+    sentence that fails is refused like any other, and the one rewrite is asked for: the model writes it again
+    instead of the turn being handed to the older bot."""
+    rule = getattr(turn, "sentence_check", None)
+    if rule is None or v.form_error:
+        return
+    hit = False
+    for o in v.outcomes:
+        if o.where not in ("lead", "point") or not o.kept or not o.sent:
+            continue
+        try:
+            why = rule(o.sent)
+        except Exception:  # noqa: BLE001 - a rule that fails refuses nothing here (the wiring checks again)
+            why = None
+        if why:
+            o.reasons.append("unbacked_quote")
+            o.notes["unbacked_quote"] = str(why)[:160]
+            o.sent = None
+            hit = True
+    if hit:
+        # a refused lead is written again; a refused point is left out (no wait for the person), as before
+        sents = [o for o in v.outcomes if o.where in ("lead", "point")]
+        failed = [o for o in sents if not o.kept]
+        v.repair = (not v.lead_ok) or len(failed) * 2 > len(sents)
 
 
 def _finish(rec, turn, vturn, verdicts, cm=None):

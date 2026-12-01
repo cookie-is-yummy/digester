@@ -150,7 +150,18 @@ def test_a_lead_that_quotes_words_they_never_said_is_not_sent(nxt):
     lead = "You told me you paint every day, and Clip Factory[r1.channels[0]] led with 61[r1.channels[0].items] videos."
     nxt["bot"].store.set_state(f"brain:{H}", None)
     out, _c, d = send(nxt, SAID, [[tu("breakdown", OCT)], [ga(lead)], [ga(lead)]])
-    assert d["reason"] == "unbacked_quote" and "paint every day" not in (out or "")
+    # mvp47: the rewrite was asked for and failed again: code's own lead goes out, never the older bot's answer
+    assert d["decision"] == "sent" and d["rec"]["lead_source"] != "model" and "paint every day" not in out
+    assert "reports their words" in d["rec"]["repair_message"]
+
+
+def test_a_lead_that_quotes_words_they_never_said_is_written_again_not_handed_over(nxt):
+    """mvp47 (the founder, 1 Dec: "quoting words i did not say just means we should regenerate")."""
+    lead = "You told me you paint every day, and Clip Factory[r1.channels[0]] led with 61[r1.channels[0].items] videos."
+    out, _c, d = send(nxt, SAID, [[tu("breakdown", OCT)], [ga(lead)], [ga(TRUE_LEAD, [TRUE_QUOTE])]])
+    assert d["decision"] == "sent" and d["reason"] is None and d["rec"]["lead_source"] == "model_after_repair"
+    assert "paint every day" not in out and "beginner at watercolor" in out
+    assert "reports their words" in d["rec"]["repair_message"] and "paint every day" not in d["rec"]["repair_message"]
 
 
 def test_a_quote_of_a_kept_line_passes_on_a_later_message(nxt):

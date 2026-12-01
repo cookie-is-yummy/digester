@@ -162,7 +162,7 @@ def _bd():
 def _no_seconds(x):
     """The record but for its seconds (a tool's own milliseconds, and mvp44's marks, which are seconds too)."""
     if isinstance(x, dict):
-        return {k: _no_seconds(v) for k, v in x.items() if k not in ("seconds", "took_ms", "marks")}
+        return {k: _no_seconds(v) for k, v in x.items() if k not in ("seconds", "took_ms", "marks", "spans")}
     if isinstance(x, list):
         return [_no_seconds(v) for v in x]
     return x
