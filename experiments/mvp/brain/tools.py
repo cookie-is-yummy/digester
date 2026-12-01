@@ -1328,6 +1328,9 @@ def _after_cut(meta, fn):
     meta.setdefault("_after_cut", []).append(fn)
 
 
+LINKS_CHARS = 400_000   # mvp51: a links-only search is read by code and graded apart, never sent back to the model
+
+
 def _finish(turn, tool, rid, raw, sheet, meta, t0, window=None, cost=0.0, keep=None, how="opened", dates=None):
     if window is not None:
         turn.windows[rid] = window
@@ -1370,7 +1373,10 @@ def _finish(turn, tool, rid, raw, sheet, meta, t0, window=None, cost=0.0, keep=N
     whole = (meta.get("rows_of") or {}).get(keep) if keep else None
     # toolfix 9: a timeline is cut from its oldest periods (a change keeps its first period: it is the base)
     newest = tool == "timeline"
-    env = R.envelope(rid, tool, meta, sheet, cost, (time.monotonic() - t0) * 1000, keep=keep, newest=newest)
+    # mvp51: the size cut kept 8 to 10 rows of a links-only search that had asked for 50 (the rows are not read back)
+    chars = LINKS_CHARS if tool == "search" and getattr(turn, "links_only", False) else None
+    env = R.envelope(rid, tool, meta, sheet, cost, (time.monotonic() - t0) * 1000, keep=keep, newest=newest,
+                     chars=chars)
     sh = env.get("sheet")
     # mvp27: after the size cut, so that no row gives way to it (a few characters, outside the cap as the extras are)
     _left_out(sh, env["meta"])

@@ -408,7 +408,7 @@ def test_the_size_the_model_gives_the_ask_sets_how_many_links_and_the_least_grad
     assert [p["grade"] for p in LK.pick_graded(cands, [0, 2, 1] + [0] * 77, expect="one")] == [2]
     assert len(LK.pick_graded(cands, twos, most=5, expect="many")) == 5
     assert set(LK.GRADE_TOOL["input_schema"]["properties"]["expect"]["enum"]) == set(LK.EXPECT)
-    assert LK.GRADE_PROMPT == "links_grade_v2" and "never changes a grade" in LK.GRADE_SYSTEM
+    assert LK.GRADE_PROMPT == "links_grade_v3" and "never changes a grade" in LK.GRADE_SYSTEM
 
 
 def test_the_wired_links_answer_records_the_size_the_model_gave(smart):
@@ -426,14 +426,14 @@ def test_the_wired_links_answer_records_the_size_the_model_gave(smart):
     assert any(x.startswith("Links: ") and '"one"' in x for x in BW.timing_lines(d["rec"], debug=True))
 
 
-def test_the_first_step_line_counts_from_when_the_message_came_in():
-    from mvp.channels.web import lead_step
-    assert lead_step([], 0.0, 9.0) == []                                              # the page words the wait itself
-    assert lead_step([{"text": "Thinking", "seconds": 1}], 0.0, 7.2) == [{"text": "Thinking", "seconds": 7}]
-    assert lead_step([{"text": "Searching", "seconds": 1}], 0.0, 7.2) == [
-        {"text": "Thinking", "seconds": 7}, {"text": "Searching", "seconds": 1}]      # 6 s shown, not lost
-    assert lead_step([{"text": "Searching", "seconds": 3}], 0.0, 3.4) == [{"text": "Searching", "seconds": 3}]
+def test_the_wait_before_the_chat_core_is_a_line_of_its_own_and_thinking_starts_with_the_request():
+    from mvp.channels.web import LEAD_WORDS, lead_step
+    assert lead_step([], 0.0, 9.0) == [{"text": LEAD_WORDS, "seconds": 9}]            # nothing asked of the model yet
+    assert lead_step([{"text": "Thinking", "seconds": 1}], 0.0, 7.2) == [
+        {"text": LEAD_WORDS, "seconds": 7}, {"text": "Thinking", "seconds": 1}]       # 6 s shown, and not as thinking
+    assert lead_step([{"text": "Thinking", "seconds": 3}], 0.0, 3.4) == [{"text": "Thinking", "seconds": 3}]
     assert lead_step([{"text": "Searching", "seconds": 3}], None, 3.4) == [{"text": "Searching", "seconds": 3}]
+    assert LEAD_WORDS != "Thinking"
 
 
 def test_the_pages_clock_starts_with_each_turn_and_never_runs_on_from_the_last_one(smart, monkeypatch):
@@ -450,7 +450,7 @@ def test_the_pages_clock_starts_with_each_turn_and_never_runs_on_from_the_last_o
     ch.step(H, "Searching")
     t[0] = 107.0
     steps = ch.state(H)["steps"]
-    assert steps[0] == {"text": "Thinking", "seconds": 7} and steps[1]["text"] == "Searching", steps
+    assert steps[0] == {"text": W.LEAD_WORDS, "seconds": 7} and steps[1]["text"] == "Searching", steps
     ch.done(NS(handle=H))                                   # the second message's turn starts now, not at 100
     assert ch.since[H] == 107.0
     ch.done(NS(handle=H))
@@ -474,3 +474,15 @@ def test_a_grading_that_did_not_stand_says_why_in_codes_words(smart):
             raise TimeoutError("secret words never shown")
     assert LK.grade(Down(), "x", ["q"], [({"title": "a"}, {"ref": "r1.items[0]"})], why=why) == (None, None)
     assert why == ["the request failed (TimeoutError)"]
+
+
+def test_a_links_only_search_keeps_every_row_it_asked_for_past_the_size_cut():
+    from mvp.brain import results as R
+    rows = [{"ref": f"r1.items[{i}]", "item_id": f"i{i}", "title": "A made-up title of some length " * 3,
+             "channel": "Paper Tide", "why_matched": "words " * 30} for i in range(50)]
+    cut = {"kind": "search", "items": [dict(r) for r in rows]}
+    assert len(R.envelope("r1", "search", {}, cut, keep="items")["sheet"]["items"]) < 50      # the model's own read
+    from mvp.brain import tools as T
+    whole = {"kind": "search", "items": [dict(r) for r in rows]}
+    env = R.envelope("r1", "search", {}, whole, keep="items", chars=T.LINKS_CHARS)
+    assert len(env["sheet"]["items"]) == 50 and not env["meta"]["truncated"]

@@ -401,11 +401,13 @@ def drop_extras(sheet, chars=RESULT_CHARS):
     return went
 
 
-def envelope(rid, tool, meta, sheet, cost_usd=0.0, took_ms=0, keep=None, newest=False):
+def envelope(rid, tool, meta, sheet, cost_usd=0.0, took_ms=0, keep=None, newest=False, chars=None):
+    """`chars`: a larger size for a result the model will not read back (the links-only mode's searches)."""
     meta = dict(meta)
     if sheet is not None:
         went = []
-        meta["truncated"] = bool(meta.get("truncated")) or cut_to_size(sheet, keep=keep, newest=newest, went=went)
+        meta["truncated"] = bool(meta.get("truncated")) or cut_to_size(sheet, chars or RESULT_CHARS, keep=keep,
+                                                                       newest=newest, went=went)
         if went:
             # mvp30: what the size cut took, so a narrower call can read it (never "a read failed")
             meta["cut"] = went

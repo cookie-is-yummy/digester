@@ -105,7 +105,7 @@ def shown_order(picks, seed):
 GRADE_MAX = 100       # rows sent to be graded, best by code's score first (weak rows too: the grade decides)
 GRADE_KEEP = 2        # the least grade a link is shown with (a 1 is shown only when nothing got more)
 GRADE_WORDS = {3: "Strong match", 2: "Good match", 1: "Fair match"}
-GRADE_PROMPT = "links_grade_v2"   # v2 (mvp50): the model also says how many items such an ask expects
+GRADE_PROMPT = "links_grade_v3"   # v2 (mvp50): also how many items such an ask expects; v3 (mvp51): by how much it pins down
 # how many links an ask of each size may show, and the least grade shown ("one" shows only the 3s where there are any)
 EXPECT = {"one": (3, 3), "few": (10, 2), "some": (30, 2), "many": (60, 2)}
 EXPECT_DEFAULT = "some"
@@ -123,11 +123,18 @@ GRADE_SYSTEM = (
     "an item can fit with none of their words. A caption stuffed with unrelated tags or hype says little about the "
     "item; when the text gives no real sign that the item fits, grade it 1 at most. When unsure between two "
     "grades, give the lower one.\n\n"
-    "Also say how many items a person asking this would expect back, judged from their message alone and not "
-    "from the list: one = a single thing they are trying to find again; few = a precise ask (a narrow subject, "
-    "a named person or channel with a subject, a short window); some = an ordinary subject; many = a broad ask "
-    "(a whole field or theme, \"everything\", \"all my\"). This sets how long the list may be; it never changes "
-    "a grade.\n\n"
+    "Also say how many items a person asking this would expect back. Judge it from their message alone, never "
+    "from the list or from how many items fit. Go by how much the message pins down, not by its subject:\n"
+    "one = they describe one particular video they once saw and want to find again: several concrete details "
+    "of a single scene, person or moment (who was in it, what they wore or did, where it was).\n"
+    "few = a narrow need with a purpose or a tight subject: help with one named task, exam, problem or tool; one "
+    "named dish, technique or exercise; a subject joined with a named person, channel or short window.\n"
+    "some = an ordinary subject with one qualifier: a cuisine, a sport, a style, a kind of project.\n"
+    "many = a mood, a genre or a whole field, where more good ones are always welcome: funny, relaxing, "
+    "motivating or inspiring videos, music, \"everything on\", \"all my\".\n"
+    "A long message with many details narrows the ask; a short one with a single wide word widens it. When "
+    "unsure between two sizes, take the larger: a missing good item costs them more than an extra one. This "
+    "sets how long the list may be; it never changes a grade.\n\n"
     "Call grade_links once, with one grade for every item, in the order of the list, and expect. Write nothing "
     "else.")
 GRADE_TOOL = {"name": "grade_links",

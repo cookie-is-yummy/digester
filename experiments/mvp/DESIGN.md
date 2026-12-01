@@ -10702,3 +10702,27 @@ The mode note lets the model make three searches for a broad ask.
 The size is judged from the message, not from the list, and it never changes a grade.
 
 Not measured: the four sizes, their caps and the prompt have no eval set yet. They are judgments.
+
+### 37.3n Why a links answer was short; the size judge reworded; the wait has its own line (mvp51, 1 Dec)
+
+**Why few links came back.** The debug line showed 11 to 26 items found by up to three searches of 50 rows each.
+Every tool result is cut to about 1,500 tokens for the model to read (`results.cut_to_size`).
+That cut kept 8 to 10 rows of each search, so the grader never saw the rest.
+A links-only search is read by code and never sent back to the model, so it now keeps every row (`LINKS_CHARS`).
+The caps of 37.3m could not help until this was fixed.
+
+**The size judge (`links_grade_v3`).** Five live asks were judged "many" or "some" where the founder expected a spread.
+The prompt now sizes an ask by how much the message pins down, not by its subject.
+
+| Size | The message |
+| --- | --- |
+| one | Describes one particular video with several concrete details |
+| few | A narrow need: one named task, exam, dish or technique |
+| some | An ordinary subject with one qualifier |
+| many | A mood, a genre or a whole field |
+
+When unsure, the model takes the larger size. The founder noted this may be personal taste; it is not measured.
+
+**The wait has its own line.** "Thinking" is the chat core's step and starts when its request is sent.
+The time from the message coming in until then shows as "Reading your message".
+It stays in the list only where it took a second or more. This replaces the merged count of 37.3m.

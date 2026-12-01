@@ -87,15 +87,19 @@ def _local(dt, tzname, with_day=True):
     return f"{t.strftime('%a %-d %b')}, {clock}" if with_day else clock
 
 
-def lead_step(steps, since, now, words="Thinking"):
-    """The step lines with the time before the first one kept: the page showed its own count until the first step
-    came, then the count began again at 0 (the wait before the first step was lost from view). The first line now
-    runs from when the message came in. Nothing is added while there are no steps (the page words that itself)."""
-    if not steps or since is None:
+LEAD_WORDS = "Reading your message"
+
+
+def lead_step(steps, since, now, words=LEAD_WORDS):
+    """The step lines with the wait before the first one kept as a line of its own. "Thinking" is the chat core's
+    own step and starts only when its request is sent; the time from the message coming in until then (the older
+    bot's reading, the turn's setup) is this line, so no time drops out of view and no count starts again at 0.
+    With no step yet it is the only line; once steps come it stays only where it took a second or more."""
+    if since is None:
         return steps
     whole = max(0, int(now - since))
-    if steps[0]["text"] == words:
-        return [dict(steps[0], seconds=max(steps[0]["seconds"], whole))] + steps[1:]
+    if not steps:
+        return [{"text": words, "seconds": whole}]
     if whole - steps[0]["seconds"] >= 1:
         return [{"text": words, "seconds": whole}] + steps
     return steps
@@ -406,7 +410,8 @@ class WebChannel(Channel):
             busy = self.busy.get(me["handle"], 0) > 0
             steps = [{"text": x["text"], "seconds": int(time.monotonic() - x["at"])}
                      for x in self.steps.get(me["handle"], [])] if busy else []
-            steps = lead_step(steps, self.__dict__.get("since", {}).get(me["handle"]), time.monotonic()) if busy else steps
+            if busy and (steps or self.ready):   # while the library loads the page words the wait itself
+                steps = lead_step(steps, self.__dict__.get("since", {}).get(me["handle"]), time.monotonic())
             draft = getattr(self, "drafts", {}).get(me["handle"]) if busy else None
         todos = self.todos_panel(me["handle"], tz)
         outbox = [{"id": o["id"], "kind": o["kind"], "subject": o["subject"], "via": o["via"],
