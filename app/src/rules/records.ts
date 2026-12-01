@@ -1,4 +1,8 @@
-import type { RuleEvent, RuleKind, RuleOrigin, RuleRecord, RuleSource, RuleStatus, RuleTemplate, RuleTrigger, RulesEvent } from './types';
+import {
+  DEFAULT_ACCESS, DEFAULT_NOTIFY,
+  type AllowedAction, type RuleAccess, type RuleEvent, type RuleKind, type RuleNotify, type RuleOrigin, type RulePermission,
+  type RuleRecord, type RuleRun, type RuleRunStatus, type RuleSource, type RuleStatus, type RuleTemplate, type RuleTrigger, type RulesEvent,
+} from './types';
 
 /*
  * Rules and templates as they come from a store, checked: whatever came back
@@ -17,10 +21,38 @@ const SOURCES: readonly RuleSource[] = ['chat', 'self'];
 const KINDS: readonly RuleKind[] = ['rule', 'task'];
 const ORIGINS: readonly RuleOrigin[] = ['user', 'agent', 'default', 'template'];
 const EVENTS: readonly RuleEvent[] = ['email.received', 'calendar.changed', 'item.saved', 'session.ended'];
+const PERMISSIONS: readonly RulePermission[] = ['manual', 'auto'];
+const RUN_STATUSES: readonly RuleRunStatus[] = ['running', 'succeeded', 'failed'];
 
 const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (list.includes(v as T) ? (v as T) : null);
 
-function toTrigger(v: unknown): RuleTrigger | null {
+const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
+
+function toAllowed(v: unknown): AllowedAction | null {
+  if (!isObj(v)) return null;
+  const id = str(v.id);
+  const integration = str(v.integration);
+  const action = str(v.action);
+  return id && integration && action ? { id, integration, action } : null;
+}
+
+function toAccess(v: unknown): RuleAccess {
+  const o = isObj(v) ? v : {};
+  return {
+    history: bool(o.history, DEFAULT_ACCESS.history),
+    outside: bool(o.outside, DEFAULT_ACCESS.outside),
+    shared: bool(o.shared, DEFAULT_ACCESS.shared),
+  };
+}
+
+function toNotify(v: unknown): RuleNotify {
+  const o = isObj(v) ? v : {};
+  return { on: bool(o.on, DEFAULT_NOTIFY.on), push: bool(o.push, DEFAULT_NOTIFY.push), email: bool(o.email, DEFAULT_NOTIFY.email) };
+}
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && x.trim() !== ''))] : []);
+
+export function toTrigger(v: unknown): RuleTrigger | null {
   if (!isObj(v)) return null;
   switch (v.type) {
     case 'once': {
@@ -63,6 +95,7 @@ export function toRuleRecord(v: unknown): RuleRecord | null {
   const statusNote = str(v.statusNote);
   const lastRunAt = time(v.lastRunAt);
   const nextRunAt = time(v.nextRunAt);
+  const model = str(v.model);
   return {
     id,
     kind,
@@ -79,8 +112,35 @@ export function toRuleRecord(v: unknown): RuleRecord | null {
     ...(templateId ? { templateId } : {}),
     ...(lastRunAt ? { lastRunAt } : {}),
     ...(nextRunAt ? { nextRunAt } : {}),
+    // Asking first is the safe default for a record that doesn't say.
+    permission: oneOf(PERMISSIONS, v.permission) ?? 'manual',
+    ...(model ? { model } : {}),
+    allowed: toList(v.allowed, 'allowed', toAllowed),
+    connectors: strings(v.connectors),
+    access: toAccess(v.access),
+    notify: toNotify(v.notify),
     createdAt,
     updatedAt: time(v.updatedAt) ?? createdAt,
+  };
+}
+
+export function toRuleRun(v: unknown): RuleRun | null {
+  if (!isObj(v)) return null;
+  const id = str(v.id);
+  const ruleId = str(v.ruleId);
+  const firedAt = time(v.firedAt);
+  const status = oneOf(RUN_STATUSES, v.status);
+  if (!id || !ruleId || !firedAt || !status) return null;
+  const summary = str(v.summary);
+  const error = str(v.error);
+  return {
+    id,
+    ruleId,
+    firedAt,
+    status,
+    seen: bool(v.seen, true),
+    ...(summary ? { summary } : {}),
+    ...(error ? { error } : {}),
   };
 }
 
@@ -120,6 +180,10 @@ export function toRulesEvent(v: unknown): RulesEvent | null {
   if (v.type === 'rule.removed') {
     const id = str(v.id);
     return id ? { type: 'rule.removed', id } : null;
+  }
+  if (v.type === 'run') {
+    const run = toRuleRun(v.run);
+    return run ? { type: 'run', run } : null;
   }
   return null;
 }

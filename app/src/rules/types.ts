@@ -13,6 +13,10 @@
  * Rules are the person's own (core data): changed only by what they do.
  * Times are ISO 8601 strings, so a record is plain JSON, the same in local
  * storage and on the wire.
+ *
+ * Permissions, allowed actions, connectors, access and notifications are the
+ * app's for now: A-004 asks for each task's confirmed scope, and the Plugins
+ * page will say which integrations there are.
  */
 
 /**
@@ -63,6 +67,43 @@ export type RuleTrigger =
 /** Who made it. */
 export type RuleOrigin = 'user' | 'agent' | 'default' | 'template';
 
+/**
+ * How much it may do without asking (A-004). 'manual': it asks before any
+ * action not in `allowed`. 'auto': a separate check approves actions that
+ * can be undone; deleting things and sending to other people still ask, and
+ * every approved action is logged.
+ */
+export type RulePermission = 'manual' | 'auto';
+
+/** An action it may take without asking, allowed once by the person ("Always allowed"). */
+export type AllowedAction = {
+  id: string;
+  /** The integration it goes through (an id from the integrations list, until the Plugins page has them). */
+  integration: string;
+  /** The registered action (docs/06-rules-and-actions.md): "calendar.create_event". */
+  action: string;
+};
+
+/** What of the person's media it may read. */
+export type RuleAccess = {
+  /** What they watched and saved. */
+  history: boolean;
+  /** Results from outside their history (A-003). */
+  outside: boolean;
+  /** Posts friends sent them: the shared posts only, never the messages. */
+  shared: boolean;
+};
+
+/** Whether, and how, the person hears that it has run. */
+export type RuleNotify = {
+  on: boolean;
+  push: boolean;
+  email: boolean;
+};
+
+export const DEFAULT_ACCESS: RuleAccess = { history: true, outside: false, shared: false };
+export const DEFAULT_NOTIFY: RuleNotify = { on: false, push: true, email: false };
+
 export type RuleRecord = {
   id: string;
   kind: RuleKind;
@@ -86,8 +127,40 @@ export type RuleRecord = {
   lastRunAt?: string;
   /** When it runs next, if it runs at set times and is active. */
   nextRunAt?: string;
+  permission: RulePermission;
+  /** The model a task runs on (a processor rule has none). */
+  model?: string;
+  allowed: AllowedAction[];
+  /** The integrations it may use (ids, as `allowed`). */
+  connectors: string[];
+  access: RuleAccess;
+  notify: RuleNotify;
   createdAt: string;
   updatedAt: string;
+};
+
+/** What the person can change about a rule from its page. */
+export type RuleChange = Partial<
+  Pick<RuleRecord, 'title' | 'text' | 'when' | 'status' | 'permission' | 'model' | 'allowed' | 'connectors' | 'access' | 'notify' | 'projectId'>
+>;
+
+export type RuleRunStatus = 'running' | 'succeeded' | 'failed';
+
+/**
+ * One time it ran: the contract's `rule_runs` row, as the rule's page lists
+ * it. What it made (its entries) is opened from here, later.
+ */
+export type RuleRun = {
+  id: string;
+  ruleId: string;
+  firedAt: string;
+  status: RuleRunStatus;
+  /** The person has opened it. A rule's `unseen` counts the runs they haven't. */
+  seen: boolean;
+  /** What it did, in a line: "Added 3 items to Art". */
+  summary?: string;
+  /** Why it failed. */
+  error?: string;
 };
 
 /** The glyph a template is shown with (components/rules/glyphs.tsx); an unknown one is shown with a plain one. */
@@ -114,10 +187,25 @@ export type RuleTemplate = {
   icon: TemplateIcon | string;
 };
 
+/**
+ * Something a rule can act through (an inbox, a calendar, a board) and the
+ * actions it offers, as the rule's page names them. Placeholders until the
+ * Plugins page says which there are.
+ */
+export type IntegrationInfo = {
+  id: string;
+  name: string;
+  /** What it lets a rule do, in a line, for the Connectors tab. */
+  description?: string;
+  actions: readonly { id: string; label: string }[];
+};
+
 /** Heard from the store: a rule made or changed elsewhere, or removed. */
 export type RulesEvent =
   | { type: 'rule'; rule: RuleRecord }
-  | { type: 'rule.removed'; id: string };
+  | { type: 'rule.removed'; id: string }
+  /** A run started, finished or was opened. */
+  | { type: 'run'; run: RuleRun };
 
 /** Where rules are kept: this device, or the backend (rules/stores.ts). */
 export type RulesStore = {
@@ -125,6 +213,14 @@ export type RulesStore = {
   listTemplates: () => Promise<RuleTemplate[]>;
   /** The person opened its entries: none are new now. */
   markSeen: (id: string) => Promise<void>;
+  /** Its runs, newest first. */
+  listRuns: (ruleId: string) => Promise<RuleRun[]>;
+  /** The person opened one run. */
+  markRunSeen: (ruleId: string, runId: string) => Promise<void>;
+  /** Changes it; answers with the rule as kept. */
+  updateRule: (id: string, change: RuleChange) => Promise<RuleRecord>;
+  /** Runs it now, outside its schedule; answers with the run as it starts. */
+  runNow: (id: string) => Promise<RuleRun>;
   /** Rules changed elsewhere (another device, a run that wrote new entries). Returns a function that stops listening. */
   subscribe?: (onEvent: (event: RulesEvent) => void) => () => void;
 };

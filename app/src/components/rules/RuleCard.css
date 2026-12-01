@@ -68,6 +68,10 @@
   background: var(--sd-flag-inactive);
 }
 
+.sd-rule-card__flag[data-flag='off'] {
+  background: var(--sd-flag-off);
+}
+
 .sd-rule-card__text {
   display: -webkit-box;
   margin-top: 5.5px;

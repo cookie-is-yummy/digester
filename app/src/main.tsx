@@ -35,11 +35,16 @@ import { RulesScreen } from './components/rules/RulesScreen';
 import { RulesActions } from './components/rules/RulesActions';
 import { RuleGrid, TemplateGrid } from './components/rules/RuleGrid';
 import { FilterToolGlyph, SortToolGlyph } from './components/rules/glyphs';
+import { RuleDetail, type RuleEditSection } from './components/rules/RuleDetail';
+import { RuleTopBar } from './components/rules/RuleTopBar';
+import { RuleEditor, type RuleDraft } from './components/rules/RuleEditor';
 import { createHttpRulesStore, createLocalRulesStore } from './rules/stores';
-import { useRules } from './rules/useRules';
-import { toRuleCard, toTemplateCard } from './rules/view';
+import { useRuleRuns, useRules } from './rules/useRules';
+import { toRuleCard, toRuleDetail, toRunRow, toTemplateCard } from './rules/view';
 import { DEFAULT_RULES_QUERY, isFiltered, queryRules, queryTemplates, type RulesQuery } from './rules/query';
-import { RULE_TEMPLATES, RULES_SEED } from './mock/rules';
+import type { RulePermission } from './rules/types';
+import { RULE_RUNS, RULE_TEMPLATES, RULES_SEED, mockRunOutcome } from './mock/rules';
+import { INTEGRATIONS } from './mock/integrations';
 import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
 import { useStoredSetting } from './settings/useStoredSetting';
@@ -105,7 +110,14 @@ const HISTORY = HISTORY_URL
 const RULES_URL: string | undefined = import.meta.env.VITE_RULES_URL;
 const RULES = RULES_URL
   ? createHttpRulesStore({ url: RULES_URL, live: import.meta.env.VITE_RULES_LIVE === '1' })
-  : createLocalRulesStore({ seed: RULES_SEED, templates: RULE_TEMPLATES });
+  : createLocalRulesStore({ seed: RULES_SEED, runs: RULE_RUNS, templates: RULE_TEMPLATES, outcome: mockRunOutcome });
+// How much a rule may do without asking (A-004), as its page and editor name it.
+const RULE_PERMISSIONS: PermissionModeChoice[] = [
+  { id: 'manual', name: 'Manual', description: 'Asks before anything that isn’t always allowed.' },
+  { id: 'auto', name: 'Auto', description: 'Runs without asking.' },
+];
+const AUTO_NOTE =
+  'In auto mode, a separate check looks at each action before it runs and lets through the ones that can be undone, like adding to a board or your calendar. Deleting things and sending to other people still ask you first, and every action it takes shows in History.';
 // What the Rules page's filter and sort menus offer (rules/query.ts).
 const RULES_KINDS = [
   { id: 'all', label: 'All' },
@@ -215,6 +227,11 @@ function Playground() {
   const [rulesTab, setRulesTab] = useState('yours');
   const [rulesQuery, setRulesQuery] = useState<RulesQuery>(DEFAULT_RULES_QUERY);
   const setQuery = (change: Partial<RulesQuery>) => setRulesQuery((q) => ({ ...q, ...change }));
+  // A rule's own page, and its editor (kept open apart from where it opens at, so it can fade out).
+  const [openRuleId, setOpenRuleId] = useState<string | null>(null);
+  const ruleRuns = useRuleRuns(RULES, openRuleId);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editAt, setEditAt] = useState<RuleEditSection | undefined>();
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [feedOutside, setFeedOutside] = useState(false);
   const outsideOffer = useOutsideOffer(feed, feedOutside, setFeedOutside);
@@ -237,6 +254,23 @@ function Playground() {
     return queryRules(rules.rules, rulesQuery, name).map((r) => toRuleCard(r, name));
   }, [rules.rules, rulesQuery, workspace.snapshot]);
   const templateCards = useMemo(() => queryTemplates(rules.templates, rulesQuery.search).map(toTemplateCard), [rules.templates, rulesQuery.search]);
+  const openRule = rules.rules.find((r) => r.id === openRuleId);
+  const ruleDetail = useMemo(() => {
+    if (!openRule) return null;
+    const names = new Map((workspace.snapshot?.projects ?? []).map((p) => [p.id, p.name]));
+    return toRuleDetail(openRule, { projectName: (id) => names.get(id), integrations: INTEGRATIONS, permissions: RULE_PERMISSIONS });
+  }, [openRule, workspace.snapshot]);
+  const runRows = useMemo(() => ruleRuns.runs.map((r) => toRunRow(r)), [ruleRuns.runs]);
+  const ruleDraft: RuleDraft | null = openRule
+    ? { title: openRule.title, text: openRule.text, when: openRule.when, permission: openRule.permission, model: openRule.model, access: openRule.access, notify: openRule.notify }
+    : null;
+  // Leaving the Rules page leaves the rule open on it no longer.
+  useEffect(() => {
+    if (active !== 'rules') {
+      setOpenRuleId(null);
+      setEditorOpen(false);
+    }
+  }, [active]);
   const newProject = () => {
     const id = workspace.createProject('New project', { pinned: true });
     setActive(id);
@@ -315,7 +349,10 @@ function Playground() {
         <SidebarTopBar
           sidebarOpen={!sidebarHidden}
           onToggleSidebar={() => setSidebarHidden((hidden) => !hidden)}
-          onBack={() => setLog('Back')}
+          onBack={() => {
+            if (openRuleId) setOpenRuleId(null);
+            else setLog('Back');
+          }}
           canGoBack
           canGoForward={false}
         />
@@ -344,6 +381,7 @@ function Playground() {
                 active={active === item.id}
                 onSelect={() => {
                   setActive(item.id);
+                  if (item.id === 'rules') setOpenRuleId(null); // back to the list
                   if (item.id === 'new') {
                     chat.reset(); // back to the ask screen
                     setTab('answer');
@@ -408,7 +446,70 @@ function Playground() {
       <main className="pg__main">
         {/* Links in answers open in the in-app browser at the right. */}
         <LinkOpenerProvider value={browser.navigate}>
-          {active === 'rules' ? (
+          {active === 'rules' && openRule && ruleDetail ? (
+            <>
+              <RuleDetail
+                top={
+                  <RuleTopBar
+                    parent="Rules"
+                    onBack={() => setOpenRuleId(null)}
+                    title={ruleDetail.title}
+                    currentId={ruleDetail.id}
+                    siblings={queryRules(rules.rules, { ...DEFAULT_RULES_QUERY, includeCompleted: true }, () => undefined)}
+                    onSwitch={setOpenRuleId}
+                  />
+                }
+                rule={ruleDetail}
+                runs={runRows}
+                runsLoading={ruleRuns.status === 'loading'}
+                error={ruleRuns.error ?? rules.error}
+                running={ruleRuns.running}
+                onRunNow={() => {
+                  ruleRuns.runNow();
+                  setLog(`Ran “${ruleDetail.title}” now (here a stand-in run, which ends in a couple of seconds).`);
+                }}
+                onToggle={(on) => {
+                  rules.updateRule(openRule.id, { status: on ? 'active' : 'paused' });
+                  setLog(on ? `Turned “${ruleDetail.title}” on.` : `Paused “${ruleDetail.title}”.`);
+                }}
+                onEdit={(section) => {
+                  setEditAt(section);
+                  setEditorOpen(true);
+                }}
+                onOpenProject={(id) => setLog(`Open the project “${ruleDetail.project?.name ?? id}” (project pages come later).`)}
+                onOpenRun={(id) => {
+                  ruleRuns.markSeen(id);
+                  setLog(`Open the run of ${runRows.find((r) => r.id === id)?.at} (what it made opens here later); marked as seen.`);
+                }}
+                onRemoveAllowed={(id) => {
+                  const removed = ruleDetail.allowed.find((a) => a.id === id);
+                  rules.updateRule(openRule.id, { allowed: openRule.allowed.filter((a) => a.id !== id) });
+                  setLog(`It will ask before “${removed?.action}” in ${removed?.integration} again.`);
+                }}
+              />
+              {ruleDraft && (
+                <RuleEditor
+                  open={editorOpen}
+                  onClose={() => setEditorOpen(false)}
+                  kindLabel={ruleDetail.kindLabel}
+                  initial={ruleDraft}
+                  focus={editAt}
+                  permissions={RULE_PERMISSIONS}
+                  models={openRule.kind === 'task' ? MODELS : undefined}
+                  moreModels={MORE_MODELS}
+                  autoNote={AUTO_NOTE}
+                  connectors={ruleDetail.connectors}
+                  project={ruleDetail.project}
+                  onOpenProject={(id) => setLog(`Open the project “${ruleDetail.project?.name ?? id}” (project pages come later).`)}
+                  onSave={(draft) => {
+                    rules.updateRule(openRule.id, { ...draft, permission: draft.permission as RulePermission });
+                    setEditorOpen(false);
+                    setLog(`Saved the changes to “${draft.title}”.`);
+                  }}
+                />
+              )}
+            </>
+          ) : active === 'rules' ? (
             <RulesScreen
               tabs={RULES_TABS}
               value={rulesTab}
@@ -469,10 +570,7 @@ function Playground() {
                       </>
                     ) : undefined
                   }
-                  onOpen={(id) => {
-                    rules.markSeen(id);
-                    setLog(`Open ${ruleCards.find((r) => r.id === id)?.title} (its entries come later); its new entries are marked as seen.`);
-                  }}
+                  onOpen={(id) => setOpenRuleId(id)}
                 />
               ) : (
                 <TemplateGrid

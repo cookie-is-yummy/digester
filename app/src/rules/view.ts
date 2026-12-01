@@ -1,6 +1,6 @@
-import type { RuleCardData, RuleFlag, TemplateCardData } from '../components/rules/types';
-import { describeTrigger, isTimed } from './describe';
-import type { RuleRecord, RuleStatus, RuleTemplate } from './types';
+import type { RuleCardData, RuleDetailData, RuleFlag, RunRowData, TemplateCardData } from '../components/rules/types';
+import { describeNextEvent, describeTrigger, isTimed } from './describe';
+import type { IntegrationInfo, RuleRecord, RuleRun, RuleStatus, RuleTemplate } from './types';
 
 /*
  * Kept rules and templates as the Rules page's cards show them.
@@ -15,15 +15,17 @@ export const STATUS_LABEL: Record<RuleStatus, string> = {
 };
 
 /** Not running, and not because it's done: orange. */
-const STOPPED: ReadonlySet<RuleStatus> = new Set(['paused', 'on_hold', 'turned_off']);
+const STOPPED: ReadonlySet<RuleStatus> = new Set(['paused', 'on_hold']);
 
 /**
  * New entries come first (blue), whether or not it's running now: they are
- * still there to read. Otherwise orange if it isn't running (paused, on hold
- * or turned off), and nothing if it is (or it's a one-off that's done).
+ * still there to read. Otherwise orange if it's paused or on hold, the
+ * text's colour if the app turned it off, and nothing if it's running (or
+ * a one-off that's done).
  */
 export function ruleFlag(rule: RuleRecord): RuleFlag {
   if (rule.unseen > 0) return 'new';
+  if (rule.status === 'turned_off') return 'off';
   if (STOPPED.has(rule.status)) return 'inactive';
   return null;
 }
@@ -51,5 +53,87 @@ export function toTemplateCard(template: RuleTemplate): TemplateCardData {
     when: describeTrigger(template.when),
     timed: isTimed(template.when),
     icon: template.icon,
+  };
+}
+
+/* ---------- A rule's page ---------- */
+
+const DAY_MS = 86_400_000;
+const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+/** "Today at 8:55 PM", "Yesterday at…", "Tomorrow at…", "Nov 29 at…" (with the year if it isn't this one). */
+export function dayAndTime(at: Date, now: Date = new Date()): string {
+  const days = Math.round((dayStart(at) - dayStart(now)) / DAY_MS);
+  const day =
+    days === 0 ? 'Today'
+    : days === -1 ? 'Yesterday'
+    : days === 1 ? 'Tomorrow'
+    : at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(at.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+  return `${day} at ${at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+}
+
+const lowerFirst = (s: string) => (/^(Today|Yesterday|Tomorrow) /.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
+const sentence = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** The line under a rule's title: when it runs next, or why it doesn't. */
+export function nextLine(rule: RuleRecord, now: Date = new Date()): string {
+  if (rule.status === 'completed') {
+    const ran = rule.lastRunAt ? `Ran ${lowerFirst(dayAndTime(new Date(rule.lastRunAt), now))}` : 'Done';
+    return rule.statusNote ? `${ran}. ${rule.statusNote}.` : ran;
+  }
+  if (rule.status !== 'active') return rule.statusNote ? `${STATUS_LABEL[rule.status]}: ${sentence(rule.statusNote)}` : STATUS_LABEL[rule.status];
+  if (rule.nextRunAt) return `Next run: ${lowerFirst(dayAndTime(new Date(rule.nextRunAt), now))}`;
+  const event = describeNextEvent(rule.when);
+  return event ? `Next run: ${event}` : 'Not scheduled';
+}
+
+export type RuleDetailLookups = {
+  projectName: (id: string) => string | undefined;
+  integrations: readonly IntegrationInfo[];
+  permissions: readonly { id: string; name: string; description?: string }[];
+  now?: Date;
+};
+
+export function toRuleDetail(rule: RuleRecord, { projectName, integrations, permissions, now = new Date() }: RuleDetailLookups): RuleDetailData {
+  const integration = (id: string) => integrations.find((i) => i.id === id);
+  const project = rule.projectId ? projectName(rule.projectId) : undefined;
+  const permission = permissions.find((p) => p.id === rule.permission) ?? { id: rule.permission, name: rule.permission };
+  return {
+    id: rule.id,
+    title: rule.title,
+    kindLabel: rule.kind === 'task' ? 'Scheduled task' : 'Rule',
+    text: rule.text,
+    status: STATUS_LABEL[rule.status],
+    active: rule.status === 'active',
+    canToggle: rule.status !== 'completed',
+    next: nextLine(rule, now),
+    repeats: describeTrigger(rule.when, now),
+    ...(project && rule.projectId ? { project: { id: rule.projectId, name: project } } : {}),
+    permission,
+    allowed: rule.allowed.map((a) => {
+      const info = integration(a.integration);
+      return {
+        id: a.id,
+        integration: info?.name ?? a.integration,
+        integrationId: a.integration,
+        action: info?.actions.find((x) => x.id === a.action)?.label ?? a.action,
+      };
+    }),
+    connectors: rule.connectors.map((id) => {
+      const info = integration(id);
+      return { id, name: info?.name ?? id, ...(info?.description ? { description: info.description } : {}) };
+    }),
+  };
+}
+
+export function toRunRow(run: RuleRun, now: Date = new Date()): RunRowData {
+  const at = new Date(run.firedAt);
+  return {
+    id: run.id,
+    when: dayAndTime(at, now),
+    at: at.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
+    status: run.status,
+    isNew: !run.seen && run.status !== 'running',
+    ...(run.status === 'failed' ? { line: run.error ?? 'It failed.' } : run.summary ? { line: run.summary } : {}),
   };
 }

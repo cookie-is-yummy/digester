@@ -1,0 +1,350 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * The rule editor's fields: grey-filled, 7px corners, darkening a little
+ * while they have focus (as the search bar does). The instructions sit in a
+ * box with their pickers in a bar under the text, as the prompt box has.
+ */
+.sd-rule-form {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 6px;
+  color: var(--sd-ink-muted);
+  font-size: 12.2px;
+  line-height: 18px;
+}
+
+.sd-rule-form__label {
+  margin: 14px 0 6px;
+  color: var(--sd-strong);
+  font-size: 12.2px;
+  font-weight: 500;
+}
+
+.sd-rule-form__label:first-child {
+  margin-top: 4px;
+}
+
+.sd-rule-field,
+.sd-rule-select {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  outline: none;
+  background: var(--sd-chip);
+  box-shadow: inset 0 0 0 1px transparent;
+  color: var(--sd-strong);
+  font-family: var(--sd-font);
+  font-size: 12.2px;
+  transition: background-color var(--sd-fade), box-shadow var(--sd-fade);
+}
+
+.sd-rule-field:hover,
+.sd-rule-select:hover,
+.sd-rule-select[data-open] {
+  background: var(--sd-chip-hover);
+}
+
+.sd-rule-field:focus-visible,
+.sd-rule-select:focus-visible {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sd-icon) 45%, transparent);
+}
+
+.sd-rule-field--time {
+  width: 112px;
+}
+
+.sd-rule-field--when {
+  width: 210px;
+}
+
+.sd-rule-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding-right: 8px;
+  cursor: pointer;
+}
+
+.sd-rule-select__value {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-rule-select__chevron {
+  display: grid;
+  flex: none;
+  color: var(--sd-icon);
+  transition: rotate 220ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.sd-rule-select[data-open] .sd-rule-select__chevron {
+  rotate: 180deg;
+}
+
+/* ---------- Instructions ---------- */
+
+.sd-rule-prompt {
+  display: flex;
+  flex-direction: column;
+  border-radius: 9px;
+  background: var(--sd-chip);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow var(--sd-fade);
+}
+
+.sd-rule-prompt:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sd-icon) 45%, transparent);
+}
+
+.sd-rule-prompt__text {
+  min-height: 96px;
+  max-height: 220px;
+  padding: 10px 12px 4px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--sd-strong);
+  font-family: var(--sd-font);
+  font-size: 12.2px;
+  line-height: 19px;
+  resize: vertical;
+}
+
+.sd-rule-prompt__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px 6px;
+}
+
+/* ---------- The auto mode note ---------- */
+
+.sd-rule-note {
+  display: flex;
+  gap: 9px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--sd-guide);
+  border-radius: 9px;
+  color: var(--sd-ink);
+  font-size: 11.6px;
+  line-height: 17.5px;
+}
+
+.sd-rule-note__icon {
+  display: grid;
+  flex: none;
+  height: 17.5px;
+  place-items: center;
+  color: var(--sd-icon);
+}
+
+/* ---------- When it runs ---------- */
+
+.sd-rule-trigger__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sd-rule-form__hint {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 17px;
+}
+
+.sd-rule-form__intro {
+  margin: 0 0 6px;
+}
+
+/* ---------- Advanced settings ---------- */
+
+.sd-rule-advanced {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  margin: 18px -6px 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6.5px;
+  background: transparent;
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 12.2px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-rule-advanced:hover {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-rule-advanced:focus-visible {
+  outline: 2px solid var(--sd-focus);
+}
+
+.sd-rule-advanced__chevron {
+  display: grid;
+  color: var(--sd-icon);
+  rotate: -90deg;
+  transition: rotate 220ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.sd-rule-advanced[data-open] .sd-rule-advanced__chevron {
+  rotate: 0deg;
+}
+
+.sd-rule-advanced__panel {
+  margin-top: 8px;
+  animation: sd-rule-fade 180ms ease-out;
+}
+
+@keyframes sd-rule-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.sd-rule-tabs {
+  display: flex;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 0.65px solid var(--sd-guide);
+}
+
+/* As the Rules page's tabs (RulesScreen.css), a little smaller. */
+.sd-rule-tabs__tab {
+  height: 23px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6.5px;
+  background: transparent;
+  color: var(--sd-icon);
+  font-family: var(--sd-font);
+  font-size: 11.8px;
+  font-weight: 450;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-rule-tabs__tab:hover {
+  background: color-mix(in srgb, var(--sd-chip) 60%, transparent);
+  color: var(--sd-ink);
+}
+
+.sd-rule-tabs__tab[aria-selected='true'] {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-rule-tabs__tab:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-rule-tabs__panel {
+  display: flex;
+  flex-direction: column;
+  padding-top: 6px;
+  animation: sd-rule-fade 160ms ease-out;
+}
+
+.sd-rule-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 10px 0;
+}
+
+.sd-rule-setting + .sd-rule-setting {
+  border-top: 0.65px solid var(--sd-guide);
+}
+
+.sd-rule-setting__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sd-rule-setting__label {
+  color: var(--sd-ink);
+}
+
+.sd-rule-setting__description {
+  font-size: 11.5px;
+  line-height: 17px;
+}
+
+.sd-rule-setting__control {
+  display: flex;
+  flex: none;
+}
+
+.sd-rule-setting__switch {
+  gap: 0;
+}
+
+.sd-rule-connectors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-rule-connectors__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+}
+
+.sd-rule-connectors__row + .sd-rule-connectors__row {
+  border-top: 0.65px solid var(--sd-guide);
+}
+
+.sd-rule-connectors__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--sd-chip-hover);
+  color: var(--sd-icon);
+}
+
+.sd-rule-connectors__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sd-rule-connectors__name {
+  color: var(--sd-ink);
+}
+
+.sd-rule-connectors__description {
+  font-size: 11.5px;
+  line-height: 17px;
+}
+
+.sd-rule-channels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-rule-advanced__panel,
+  .sd-rule-tabs__panel {
+    animation: none;
+  }
+}

@@ -1,4 +1,5 @@
-import type { RuleRecord, RuleTemplate } from '../rules/types';
+import { parseCron } from '../rules/schedule';
+import { DEFAULT_ACCESS, DEFAULT_NOTIFY, type RuleRecord, type RuleRun, type RuleTemplate, type RuleTrigger } from '../rules/types';
 
 /*
  * Stand-in rules, scheduled tasks and templates for the playground, as in
@@ -21,21 +22,40 @@ function nextAt(hour: number, days?: number[]): string {
   return now.toISOString();
 }
 
-type Seed = Omit<RuleRecord, 'createdAt' | 'updatedAt' | 'createdBy' | 'source'> & {
-  age: number;
-  createdBy?: RuleRecord['createdBy'];
-  source?: RuleRecord['source'];
+type Seed = Omit<
+  RuleRecord,
+  'createdAt' | 'updatedAt' | 'createdBy' | 'source' | 'permission' | 'allowed' | 'connectors' | 'access' | 'notify'
+> &
+  Partial<Pick<RuleRecord, 'createdBy' | 'source' | 'permission' | 'connectors'>> & {
+    access?: Partial<RuleRecord['access']>;
+    notify?: Partial<RuleRecord['notify']>;
+    age: number;
+    /** Actions it may take without asking, as "integration action". */
+    allow?: string[];
+  };
+
+const rule = ({ age, createdBy = 'user', source = 'self', permission = 'manual', allow = [], connectors, access, notify, ...rest }: Seed): RuleRecord => {
+  const allowed = allow.map((pair, k) => {
+    const [integration, action] = pair.split(' ');
+    return { id: `${rest.id}_allow${k}`, integration, action };
+  });
+  return {
+    ...rest,
+    source,
+    createdBy,
+    permission,
+    ...(rest.kind === 'task' ? { model: rest.model ?? 'sonnet-5.5' } : {}),
+    allowed,
+    // The integrations it uses: those it may act through, unless given.
+    connectors: connectors ?? [...new Set(allowed.map((a) => a.integration))],
+    access: { ...DEFAULT_ACCESS, ...access },
+    notify: { ...DEFAULT_NOTIFY, ...notify },
+    createdAt: daysAgo(age),
+    updatedAt: daysAgo(Math.max(0, age - 3)),
+  };
 };
 
-const rule = ({ age, createdBy = 'user', source = 'self', ...rest }: Seed): RuleRecord => ({
-  ...rest,
-  source,
-  createdBy,
-  createdAt: daysAgo(age),
-  updatedAt: daysAgo(Math.max(0, age - 3)),
-});
-
-export const RULES_SEED: RuleRecord[] = [
+const RULES: RuleRecord[] = [
   rule({
     id: 'rul_inspiration',
     kind: 'task',
@@ -46,6 +66,11 @@ export const RULES_SEED: RuleRecord[] = [
     projectId: 'art',
     unseen: 2,
     nextRunAt: nextAt(10, [0]),
+    permission: 'auto',
+    model: 'opus-5.5',
+    allow: ['boards board.add', 'email email.send'],
+    access: { outside: true },
+    notify: { on: true },
     age: 40,
   }),
   rule({
@@ -53,11 +78,13 @@ export const RULES_SEED: RuleRecord[] = [
     kind: 'task',
     title: 'Theme and focus updates',
     text: 'You are my theme updater. Take the latest session information and organise it into categories, noting which themes are growing, which are fading and where my focus seems to be drifting.',
-    when: { type: 'schedule', cron: '0 8 * * *' },
+    when: { type: 'schedule', cron: '0 8,20 * * *' },
     status: 'active',
     projectId: 'life',
     unseen: 1,
-    nextRunAt: nextAt(8),
+    nextRunAt: nextAt(new Date().getHours() < 20 ? 20 : 8),
+    permission: 'auto',
+    allow: ['context context.add'],
     age: 39,
     createdBy: 'default',
   }),
@@ -71,6 +98,8 @@ export const RULES_SEED: RuleRecord[] = [
     projectId: 'art',
     unseen: 3,
     nextRunAt: new Date(Date.now() + 5 * 3_600_000).toISOString(),
+    allow: ['boards board.add'],
+    access: { shared: true },
     age: 30,
   }),
   rule({
@@ -82,6 +111,9 @@ export const RULES_SEED: RuleRecord[] = [
     status: 'active',
     projectId: 'life',
     unseen: 5,
+    permission: 'auto',
+    allow: ['context context.add'],
+    connectors: ['email', 'context'],
     age: 28,
     createdBy: 'default',
   }),
@@ -94,6 +126,7 @@ export const RULES_SEED: RuleRecord[] = [
     status: 'active',
     projectId: 'life',
     unseen: 1,
+    allow: ['google_calendar calendar.read_events', 'context context.add'],
     age: 28,
   }),
   rule({
@@ -107,6 +140,8 @@ export const RULES_SEED: RuleRecord[] = [
     chatId: 'r1',
     projectId: 'work',
     unseen: 0,
+    allow: ['google_calendar calendar.create_event'],
+    notify: { on: true, email: true },
     age: 20,
   }),
   rule({
@@ -119,6 +154,7 @@ export const RULES_SEED: RuleRecord[] = [
     statusNote: 'Waiting for you to confirm its first email',
     projectId: 'life',
     unseen: 0,
+    connectors: ['email'],
     age: 2,
     createdBy: 'template',
   }),
@@ -133,6 +169,8 @@ export const RULES_SEED: RuleRecord[] = [
     chatId: 'c1',
     projectId: 'work',
     unseen: 0,
+    allow: ['boards board.add'],
+    access: { outside: true },
     age: 18,
   }),
   rule({
@@ -147,6 +185,10 @@ export const RULES_SEED: RuleRecord[] = [
     chatId: 'r6',
     projectId: 'work',
     unseen: 0,
+    permission: 'auto',
+    model: 'opus-5.5',
+    allow: ['documents document.append'],
+    access: { outside: true },
     age: 15,
   }),
   rule({
@@ -159,10 +201,97 @@ export const RULES_SEED: RuleRecord[] = [
     statusNote: 'Sent by email',
     projectId: 'life',
     unseen: 0,
-    lastRunAt: daysAgo(3),
+    allow: ['email email.send'],
     age: 9,
   }),
 ];
+
+/*
+ * Each rule's past runs: at the times its trigger would have fired, newest
+ * first, the newest `unseen` of them not opened yet. What they did is made
+ * up, a line each, cycling through the rule's lines below.
+ */
+
+const SUMMARIES: Record<string, string[]> = {
+  rul_inspiration: ['Found 3 things for Art', 'Found 3 things for Art, one from outside your feed', 'Found 2 things for Art'],
+  rul_themes: ['Ceramics is growing; street photography is fading', 'No change in your themes', 'Your focus is drifting toward film cameras', 'Updated 4 themes'],
+  rul_bursts: ['Brought back a glazing video from March', 'Brought back a post a friend sent in June', 'Brought back a studio tour from last year'],
+  rul_email: ['Added context for 2 emails', 'Added context for 1 email', 'Nothing to add for 3 emails'],
+  rul_calendar: ['Added 3 saved items to “Studio visit”', 'Added 1 saved item to “Portfolio review”'],
+  rul_deadlines: ['Put the residency open call on your calendar', 'Put 2 deadlines on your calendar'],
+  rul_ads: ['Filed 5 posts to the campaign board', 'Filed 4 posts to the campaign board'],
+  rul_trends: ['Summed up 6 trends in ceramics content', 'Summed up 4 trends in ceramics content'],
+  rul_gifts: ['Sent 5 gift ideas by email'],
+};
+
+/** Runs that failed, by rule: how many runs back, and why. */
+const FAILURES: Record<string, { at: number; error: string }[]> = {
+  rul_trends: [{ at: 0, error: 'Stopped: this month’s credit cap was reached.' }],
+  rul_email: [{ at: 4, error: 'Couldn’t reach your inbox. It’s connected again now.' }],
+};
+
+/** Up to `count` times before `before` that `when` would have fired, newest first. */
+function pastTimes(when: RuleTrigger, before: Date, count: number, seed: number): Date[] {
+  const out: Date[] = [];
+  const at = (d: Date) => out.length < count && d < before && out.push(d);
+  switch (when.type) {
+    case 'once':
+      at(new Date(when.at));
+      break;
+    case 'schedule': {
+      const p = parseCron(when.cron);
+      for (let k = 0; p && k < 120 && out.length < count; k++) {
+        const day = new Date(before.getFullYear(), before.getMonth(), before.getDate() - k);
+        if (p.days && !p.days.includes(day.getDay())) continue;
+        if (p.date !== null && day.getDate() !== p.date) continue;
+        [...p.hours].reverse().forEach((h) => at(new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, p.minute)));
+      }
+      break;
+    }
+    default: {
+      // Random times and events: irregular gaps, the same on every load.
+      const hours = when.type === 'random' ? (7 * 24) / when.perWeek : when.type === 'deadline' ? 24 * 9 : 14;
+      let t = before.getTime();
+      for (let k = 0; k < count; k++) {
+        const jitter = 0.45 + (((seed * 31 + k * 17) % 11) / 10);
+        t -= hours * jitter * 3_600_000;
+        at(new Date(Math.round(t / 60_000) * 60_000));
+      }
+    }
+  }
+  return out;
+}
+
+/** How many runs each rule shows. */
+const RUN_COUNT: Record<string, number> = { rul_inspiration: 6, rul_themes: 12, rul_bursts: 9, rul_email: 14, rul_calendar: 7, rul_deadlines: 4, rul_ads: 5, rul_trends: 3, rul_gifts: 1 };
+
+export const RULE_RUNS: RuleRun[] = RULES.flatMap((r, i) => {
+  const lines = SUMMARIES[r.id] ?? [];
+  // A rule that's stopped ran last before it stopped.
+  const before = r.status === 'active' ? new Date() : new Date(Date.now() - (r.status === 'completed' ? 0 : 4) * DAY);
+  return pastTimes(r.when, before, RUN_COUNT[r.id] ?? 0, i).map((firedAt, k): RuleRun => {
+    const failure = FAILURES[r.id]?.find((f) => f.at === k);
+    return {
+      id: `${r.id}_run${k}`,
+      ruleId: r.id,
+      firedAt: firedAt.toISOString(),
+      seen: k >= r.unseen,
+      ...(failure ? { status: 'failed', error: failure.error } : { status: 'succeeded', ...(lines.length ? { summary: lines[k % lines.length] } : {}) }),
+    };
+  });
+});
+
+/** The seed, each rule with when it last ran. */
+export const RULES_SEED: RuleRecord[] = RULES.map((r) => {
+  const last = RULE_RUNS.find((run) => run.ruleId === r.id);
+  return last && !r.lastRunAt ? { ...r, lastRunAt: last.firedAt } : r;
+});
+
+/** What "Run now" comes back with in the playground: the rule's usual line. */
+export function mockRunOutcome(r: RuleRecord): { status: 'succeeded'; summary?: string } {
+  const lines = SUMMARIES[r.id];
+  return { status: 'succeeded', ...(lines ? { summary: lines[Math.floor(Math.random() * lines.length)] } : {}) };
+}
 
 export const RULE_TEMPLATES: RuleTemplate[] = [
   {

@@ -163,7 +163,8 @@
   --sd-on-strong: #fcfbf9;              /* text on it */
   --sd-strong-hover: rgb(74 56 47);
   --sd-flag-new: rgb(62 162 239);       /* a rule with new entries */
-  --sd-flag-inactive: rgb(255 164 54);  /* a rule that isn't running */
+  --sd-flag-inactive: rgb(255 164 54);  /* a rule that's paused or on hold */
+  --sd-flag-off: var(--sd-ink-muted);   /* a rule the app turned off: the cards' text colour */
 }
 
 *,

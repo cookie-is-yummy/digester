@@ -136,3 +136,144 @@ export function CloseGlyph() {
     </Glyph>
   );
 }
+
+/* ---------- A rule's page ---------- */
+
+/** "Run now": a filled triangle, 9px. */
+export function PlayGlyph() {
+  return (
+    <svg style={{ width: chromeRem(9), height: chromeRem(9) }} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 4.6v14.8a1.2 1.2 0 0 0 1.8 1l12-7.4a1.2 1.2 0 0 0 0-2L8.8 3.6A1.2 1.2 0 0 0 7 4.6z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A failed run's badge: 10px. */
+export function WarningGlyph() {
+  return (
+    <Glyph size={10} stroke={2.4}>
+      <path d="M10.3 4.1 2.6 17.6A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-2.9L13.7 4.1a2 2 0 0 0-3.4 0zM12 9.5v4M12 17h.01" />
+    </Glyph>
+  );
+}
+
+/** Beside "Always allowed": 11px. */
+export function TickGlyph() {
+  return (
+    <Glyph size={11} stroke={2.4}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </Glyph>
+  );
+}
+
+/** Removing an allowed action: 13px. */
+export function TrashGlyph() {
+  return (
+    <Glyph size={13} stroke={1.9}>
+      <path d="M4.5 6.5h15M9.5 6.5V4.8c0-.7.6-1.3 1.3-1.3h2.4c.7 0 1.3.6 1.3 1.3v1.7M6.5 6.5l.9 12.3c.1 1 .9 1.7 1.9 1.7h5.4c1 0 1.8-.7 1.9-1.7l.9-12.3M10 10.5v6M14 10.5v6" />
+    </Glyph>
+  );
+}
+
+/** A link that leaves for another page: 10px. */
+export function ArrowOutGlyph() {
+  return (
+    <Glyph size={10} stroke={2.4}>
+      <path d="M8 16 16 8M9.5 8H16v6.5" />
+    </Glyph>
+  );
+}
+
+/** The editor's close button: 12px. */
+export function DialogCloseGlyph() {
+  return (
+    <Glyph size={12} stroke={2.2}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </Glyph>
+  );
+}
+
+/** The auto mode note: 13px. */
+export function InfoGlyph() {
+  return (
+    <Glyph size={13} stroke={1.9}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 11v5M12 8h.01" />
+    </Glyph>
+  );
+}
+
+/* Tiles in the side column (project, permission, integrations): 13px. */
+const SIDE = 13;
+const SIDE_STROKE = 1.8;
+
+export function ProjectGlyph() {
+  return (
+    <Glyph size={SIDE} stroke={SIDE_STROKE}>
+      <path d="M3.5 7.5c0-1.1.9-2 2-2h3.8l2 2.2h7.2c1.1 0 2 .9 2 2v7.8c0 1.1-.9 2-2 2h-13c-1.1 0-2-.9-2-2z" />
+    </Glyph>
+  );
+}
+
+/** How much it may do without asking: a hand (asks first) or fast-forward (auto). */
+export const PERMISSION_GLYPHS: Record<string, () => ReactNode> = {
+  manual: () => (
+    <Glyph size={SIDE} stroke={SIDE_STROKE}>
+      <path d="M8 12.5V6.2a1.4 1.4 0 0 1 2.8 0v5M10.8 11V4.9a1.4 1.4 0 0 1 2.8 0V11M13.6 11V6.2a1.4 1.4 0 0 1 2.8 0v5.3M16.4 10.2a1.4 1.4 0 0 1 2.8 0v4.3a6.5 6.5 0 0 1-6.5 6.5h-.9a6 6 0 0 1-4.6-2.2L4.6 15.6a1.4 1.4 0 0 1 2.1-1.9L8 15" />
+    </Glyph>
+  ),
+  auto: () => (
+    <Glyph size={SIDE} stroke={SIDE_STROKE}>
+      <path d="M3.5 6.5v11l7.5-5.5zM12.5 6.5v11l7.5-5.5z" />
+    </Glyph>
+  ),
+};
+
+export function PermissionGlyph({ mode }: { mode: string }) {
+  return <>{(PERMISSION_GLYPHS[mode] ?? PERMISSION_GLYPHS.manual)()}</>;
+}
+
+/** Each integration's glyph, by id; an unknown one gets a plain plug. */
+export const INTEGRATION_GLYPHS: Record<string, () => ReactNode> = {
+  email: () => (
+    <Glyph size={SIDE} stroke={SIDE_STROKE}>
+      <rect x="3" y="5.5" width="18" height="13" rx="2.5" />
+      <path d="m4 7.5 8 5.5 8-5.5" />
+    </Glyph>
+  ),
+  google_calendar: () => (
+    <Glyph size={SIDE} stroke={SIDE_STROKE}>
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+      <path d="M3.5 10h17M8.5 3v4M15.5 3v4" />
+    </Glyph>
+  ),
+  boards: () => (
+    <Glyph size={SIDE} stroke={SIDE_STROKE}>
+      <rect x="3.5" y="3.5" width="7" height="9" rx="1.6" />
+      <rect x="13.5" y="3.5" width="7" height="5" rx="1.6" />
+      <rect x="3.5" y="15.5" width="7" height="5" rx="1.6" />
+      <rect x="13.5" y="11.5" width="7" height="9" rx="1.6" />
+    </Glyph>
+  ),
+  context: () => (
+    <Glyph size={SIDE} stroke={SIDE_STROKE}>
+      <circle cx="12" cy="8" r="3.8" />
+      <path d="M4.5 20c.8-3.6 3.8-5.8 7.5-5.8s6.7 2.2 7.5 5.8" />
+    </Glyph>
+  ),
+  documents: () => (
+    <Glyph size={SIDE} stroke={SIDE_STROKE}>
+      <path d="M6.5 3.5h7l4.5 4.5v10.5c0 1.1-.9 2-2 2h-9.5c-1.1 0-2-.9-2-2v-13c0-1.1.9-2 2-2z" />
+      <path d="M13.5 3.5V8H18M8.5 12.5h7M8.5 16h5" />
+    </Glyph>
+  ),
+  plug: () => (
+    <Glyph size={SIDE} stroke={SIDE_STROKE}>
+      <path d="M9 3.5V8M15 3.5V8M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0zM12 17v3.5" />
+    </Glyph>
+  ),
+};
+
+export function IntegrationGlyph({ id }: { id: string }) {
+  return <>{(INTEGRATION_GLYPHS[id] ?? INTEGRATION_GLYPHS.plug)()}</>;
+}

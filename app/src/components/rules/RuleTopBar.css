@@ -1,0 +1,102 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * As the chat's top bar (ChatTopBar.css): 50.25px tall over a 0.65px
+ * hairline across the main area. The breadcrumb starts 20px in, or clear of
+ * the sidebar's corner icons while it's hidden (--sd-nav-clear).
+ */
+.sd-rule-top {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 50.25px;
+  padding: 0 20px 0 max(20px, var(--sd-nav-clear, 0px));
+}
+
+.sd-rule-top::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 0.65px;
+  background: var(--sd-guide);
+}
+
+.sd-rule-top__crumbs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--sd-font);
+  font-size: 12.2px;
+  line-height: 16px;
+}
+
+.sd-rule-top__parent,
+.sd-rule-top__current {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6.5px;
+  background: transparent;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-rule-top__parent {
+  color: var(--sd-icon);
+}
+
+.sd-rule-top__parent:hover {
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+}
+
+.sd-rule-top__slash {
+  color: var(--sd-ink-muted);
+}
+
+.sd-rule-top__current-cell {
+  min-width: 0;
+}
+
+.sd-rule-top__current {
+  max-width: 100%;
+  color: var(--sd-strong);
+}
+
+.sd-rule-top__current:hover,
+.sd-rule-top__current[data-open] {
+  background: var(--sd-chip);
+}
+
+.sd-rule-top__parent:focus-visible,
+.sd-rule-top__current:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-rule-top__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sd-rule-top__chevron {
+  display: grid;
+  flex: none;
+  color: var(--sd-icon);
+  transition: rotate 220ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.sd-rule-top__current[data-open] .sd-rule-top__chevron {
+  rotate: 180deg;
+}

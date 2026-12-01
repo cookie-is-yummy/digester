@@ -1,3 +1,4 @@
+import { parseCron } from './schedule';
 import type { RuleEvent, RuleTrigger } from './types';
 
 /*
@@ -16,61 +17,31 @@ const EVENTS: Record<RuleEvent, string> = {
   'session.ended': 'After every scroll session',
 };
 
-function time(hour: number, minute: number): string {
+export function time(hour: number, minute: number): string {
   const h = hour % 12 === 0 ? 12 : hour % 12;
   return `${h}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
 }
 
-const ordinal = (n: number) => {
+export const ordinal = (n: number) => {
   const tens = n % 100;
   const suffix = tens >= 11 && tens <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
   return `${n}${suffix}`;
 };
 
-const int = (s: string, max: number): number | null => (/^\d+$/.test(s) && +s <= max ? +s : null);
-
-/** The days in a cron day-of-week field (0 or 7 is Sunday), or null for a shape not read here. */
-function days(field: string): number[] | null {
-  const out = new Set<number>();
-  for (const part of field.split(',')) {
-    const range = /^(\d)-(\d)$/.exec(part);
-    if (range) {
-      const [a, b] = [+range[1], +range[2]];
-      if (a > b || b > 7) return null;
-      for (let d = a; d <= b; d++) out.add(d % 7);
-    } else {
-      const d = int(part, 7);
-      if (d === null) return null;
-      out.add(d % 7);
-    }
-  }
-  return [...out].sort((a, b) => a - b);
-}
-
 const list = (words: string[]) => (words.length <= 2 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
 
-/** A cron schedule in words, or null when it isn't one of the shapes read here. */
+/** A cron schedule in words ("Daily at 8:00 AM and 8:00 PM"), or null when it isn't one of the shapes read here (schedule.ts). */
 export function describeCron(cron: string): string | null {
-  const f = cron.trim().split(/\s+/);
-  if (f.length !== 5) return null;
-  const [m, h, dom, mon, dow] = f;
-  const minute = int(m, 59);
-  const hour = int(h, 23);
-  if (minute === null || hour === null || mon !== '*') return null;
-  const at = time(hour, minute);
-  if (dom === '*' && dow === '*') return `Daily at ${at}`;
-  if (dom === '*') {
-    const ds = days(dow);
-    if (!ds || ds.length === 0) return null;
-    if (ds.length === 7) return `Daily at ${at}`;
-    if (ds.join() === '1,2,3,4,5') return `Weekdays at ${at}`;
-    if (ds.join() === '0,6') return `Weekends at ${at}`;
-    if (ds.length === 1) return `Every ${DAYS[ds[0]]} at ${at}`;
-    return `${list(ds.map((d) => `${DAYS[d]}s`))} at ${at}`;
-  }
-  const day = int(dom, 31);
-  if (dow === '*' && day !== null && day > 0) return `Monthly on the ${ordinal(day)} at ${at}`;
-  return null;
+  const p = parseCron(cron);
+  if (!p) return null;
+  const at = list(p.hours.map((h) => time(h, p.minute)));
+  if (p.date !== null) return `Monthly on the ${ordinal(p.date)} at ${at}`;
+  if (!p.days) return `Daily at ${at}`;
+  const ds = p.days;
+  if (ds.join() === '1,2,3,4,5') return `Weekdays at ${at}`;
+  if (ds.join() === '0,6') return `Weekends at ${at}`;
+  if (ds.length === 1) return `Every ${DAYS[ds[0]]} at ${at}`;
+  return `${list(ds.map((d) => `${DAYS[d]}s`))} at ${at}`;
 }
 
 /** An ISO 8601 duration of days or weeks before a date ("-P3D") in words, or null. */
@@ -106,3 +77,26 @@ export function describeTrigger(when: RuleTrigger, now: Date = new Date()): stri
 
 /** Runs at set times (a clock beside it), rather than when something happens (a bolt). */
 export const isTimed = (when: RuleTrigger) => when.type === 'once' || when.type === 'schedule' || when.type === 'random';
+
+/** What it next runs on, for one that runs when something happens: "when the next email arrives". */
+export function describeNextEvent(when: RuleTrigger): string | null {
+  switch (when.type) {
+    case 'input_event':
+      return NEXT_EVENT[when.event];
+    case 'deadline':
+      return 'before the next deadline it finds';
+    default:
+      return null;
+  }
+}
+
+const NEXT_EVENT: Record<RuleEvent, string> = {
+  'email.received': 'when the next email arrives',
+  'calendar.changed': 'when an event next changes',
+  'item.saved': 'when you next save something',
+  'session.ended': 'when your next scroll session ends',
+};
+
+/** The days of the week, Sunday first, for menus. */
+export const DAY_NAMES = DAYS;
+export const EVENT_NAMES = EVENTS;

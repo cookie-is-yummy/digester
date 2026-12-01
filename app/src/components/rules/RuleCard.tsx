@@ -10,6 +10,7 @@ export type RuleCardProps = {
 export function flagLabel(rule: RuleCardData): string | null {
   if (rule.flag === 'new') return rule.unseen === 1 ? '1 new entry' : `${rule.unseen} new entries`;
   if (rule.flag === 'inactive') return 'Not running';
+  if (rule.flag === 'off') return 'Turned off';
   return null;
 }
 
