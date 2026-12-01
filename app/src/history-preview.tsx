@@ -1,7 +1,8 @@
 /*
- * Preview of the session history's pieces on their own: the wheel of past
- * scroll sessions in a window-sized frame, and each session's pile as plain
- * cards and as thumbnails. Sessions are stand-ins (src/mock/scrollSessions.ts).
+ * Preview of the session history on its own: the screen (the wheel of past
+ * scroll sessions, and the media carousel of what was watched in the one in
+ * focus) in a window-sized frame, and each session's pile as plain cards and
+ * as thumbnails. Sessions are stand-ins (src/mock/scrollSessions.ts).
  */
 import { StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -10,7 +11,8 @@ import '@fontsource-variable/figtree';
 import './styles/tokens.css';
 import './history-preview.css';
 import { SessionStack } from './components/history/SessionStack';
-import { SessionWheel, type WheelPictures } from './components/history/SessionWheel';
+import { SessionHistoryScreen } from './components/history/SessionHistoryScreen';
+import type { WheelPictures } from './components/history/SessionWheel';
 import { sessionDay, sessionTime } from './components/history/sessionDates';
 import type { ScrollSession } from './components/history/types';
 import { mockScrollSessions } from './mock/scrollSessions';
@@ -55,24 +57,29 @@ function Preview() {
         <button type="button" className="hp__button" onClick={() => setSessions(sessions.slice(1))} disabled={sessions.length < 2}>
           Remove the newest
         </button>
-        <span className="hp__note">Scroll, drag or use the arrow keys on the wheel.</span>
+        <span className="hp__note">Scroll, drag or use the arrow keys on the wheel, or on the carousel at the right.</span>
       </div>
 
       <div className="hp__window">
-        <SessionWheel
+        <SessionHistoryScreen
           sessions={sessions}
           index={index}
           onIndexChange={setIndex}
-          onOpen={(session, i) => setLog(`Reopen the scroll session of ${labels[i]} (${session.items.length} items).`)}
+          onReopen={(session) => setLog(`Reopen the scroll session of ${labels[sessions.indexOf(session)]} (${session.items.length} items).`)}
+          onOpenItem={(item) => setLog(`Open ${item.url}`)}
+          digest={() => (
+            <p className="hp__status">
+              Resting on <strong>{current ? labels[index] : 'nothing'}</strong>
+              {current && ` · ${current.items.length} ${current.items.length === 1 ? 'item' : 'items'}`}
+              <br />
+              {log}
+              <br />
+              (The session's digest goes here.)
+            </p>
+          )}
           pictures={pictures}
           now={now}
         />
-        <p className="hp__status">
-          Resting on <strong>{current ? labels[index] : 'nothing'}</strong>
-          {current && ` · ${current.items.length} ${current.items.length === 1 ? 'item' : 'items'}`}
-          <br />
-          {log}
-        </p>
       </div>
 
       <section className="hp__section">

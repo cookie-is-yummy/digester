@@ -4,8 +4,10 @@
  * A session's pile (SessionStack.tsx). Each card is placed by --x and --y
  * (design px, from the pile's anchor) and turned by --r (deg). The cards are
  * the design's translucent brown, rgb(154,116,102) at 47%, so they darken
- * where they overlap. The pictures layer fades in over the cards; a picture
- * is blurred a little for each one on top of it (--under).
+ * where they overlap. On the way to the pictures (data-phase) the cards
+ * first fan out to where the thumbnails go ('fanned'), then the pictures fade
+ * in over them ('pictures'); a picture is blurred a little for each one on
+ * top of it (--under).
  */
 .sd-stack {
   --sd-stack-px: calc(100px / 100); /* one design px, scaled */
@@ -19,7 +21,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  transition: opacity 0.45s ease;
+  transition: opacity 0.3s ease; /* SWAP_MS */
 }
 
 .sd-stack__card,
@@ -32,7 +34,13 @@
 
 .sd-stack__card {
   background: var(--sd-stack-fill);
-  transition: background-color var(--sd-fade);
+  /* Fanning out and gathering in (FAN_MS), and the hover's colour fade. */
+  transition:
+    transform 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    width 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    height 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    border-radius 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    background-color var(--sd-fade);
 }
 
 /* The thumbnails, drawn at the carousel's size and shrunk to the pile's;
@@ -54,9 +62,15 @@
 .sd-stack__pictures {
   opacity: 0;
 }
-.sd-stack[data-pictures] .sd-stack__pictures {
+.sd-stack[data-phase='pictures'] .sd-stack__pictures {
   opacity: 1;
 }
-.sd-stack[data-pictures] .sd-stack__cards {
+.sd-stack[data-phase='pictures'] .sd-stack__cards {
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-stack__card {
+    transition: background-color var(--sd-fade);
+  }
 }

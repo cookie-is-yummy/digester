@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { chromeRem } from '../../styles/scale';
 import { CarouselThumb, thumbShapeOf } from '../carousel/CarouselThumb';
 import { THUMB_SIZES, type ThumbShape } from '../carousel/layout';
@@ -20,12 +20,23 @@ const PICTURE_SIZES = Object.fromEntries(
 ) as Record<ThumbShape, StackSize>;
 
 function pieceStyle(p: StackPiece): CSSProperties {
-  return { '--x': p.x.toFixed(2), '--y': p.y.toFixed(2), '--r': p.rotate.toFixed(2) } as CSSProperties;
+  return { '--x': p.x.toFixed(2), '--y': p.y.toFixed(2), '--r': p.rotate.toFixed(2), width: chromeRem(p.width), height: chromeRem(p.height), borderRadius: chromeRem(p.radius) } as CSSProperties;
 }
+
+/** How long the cards take to fan out into the thumbnails' places (or gather back), and the pictures to fade in or out (ms; as in SessionStack.css). */
+export const FAN_MS = 380;
+export const SWAP_MS = 300;
+
+/**
+ * Where the pile is between plain cards and thumbnails: 'cards' (gathered),
+ * 'fanned' (the cards spread to where the thumbnails go), 'pictures' (the
+ * thumbnails, faded in over the fanned cards).
+ */
+type Phase = 'cards' | 'fanned' | 'pictures';
 
 export type SessionStackProps = {
   session: ScrollSession;
-  /** Show what was watched (the thumbnails) instead of the plain cards; the change is a fade. */
+  /** Show what was watched (the thumbnails) instead of the plain cards: the cards fan out into the thumbnails' places and the pictures fade in over them; back, the reverse. */
   pictures?: boolean;
 };
 
@@ -33,27 +44,37 @@ export type SessionStackProps = {
  * A scroll session drawn as a pile of what was watched: one card per item,
  * shaped by its kind (wide for videos, tall for short videos, near square for
  * posts), translucent so the pile darkens where they overlap, so how much
- * was watched and of what shows at a glance. With `pictures` the cards become
- * the items' own thumbnails, those further down the pile more out of focus
+ * was watched and of what shows at a glance. With `pictures` the cards fan
+ * out and become the items' own thumbnails, those further down the pile more out of focus
  * the more lie on top of them. The pile's anchor is its left end, at mid-height.
  */
 export function SessionStack({ session, pictures = false }: SessionStackProps) {
   const shapes = useMemo(() => session.items.map(thumbShapeOf), [session.items]);
   const cards = useMemo(() => stackLayout(shapes, session.id, CARD_SIZES), [shapes, session.id]);
   const photos = useMemo(() => stackLayout(shapes, session.id, PICTURE_SIZES), [shapes, session.id]);
-  // The pictures stay once loaded, so going back to the cards is a fade too.
+  // To the thumbnails: the cards fan out, then the pictures fade in over them.
+  // Back: the pictures fade out, then the cards gather in.
+  const [phase, setPhase] = useState<Phase>(pictures ? 'pictures' : 'cards');
+  useEffect(() => {
+    if (pictures) {
+      setPhase((p) => (p === 'cards' ? 'fanned' : p));
+      const t = window.setTimeout(() => setPhase('pictures'), FAN_MS);
+      return () => window.clearTimeout(t);
+    }
+    setPhase((p) => (p === 'pictures' ? 'fanned' : p));
+    const t = window.setTimeout(() => setPhase('cards'), SWAP_MS);
+    return () => window.clearTimeout(t);
+  }, [pictures]);
+  // The pictures load as the cards fan out, and stay once loaded, so going back is a fade too.
   const [loaded, setLoaded] = useState(pictures);
   if (pictures && !loaded) setLoaded(true);
+  const fanned = phase !== 'cards';
 
   return (
-    <span className="sd-stack" data-pictures={pictures || undefined}>
+    <span className="sd-stack" data-phase={phase}>
       <span className="sd-stack__layer sd-stack__cards">
-        {cards.map((p) => (
-          <span
-            key={p.item}
-            className="sd-stack__card"
-            style={{ ...pieceStyle(p), width: chromeRem(p.width), height: chromeRem(p.height), borderRadius: chromeRem(p.radius) }}
-          />
+        {cards.map((p, k) => (
+          <span key={p.item} className="sd-stack__card" style={pieceStyle(fanned ? photos[k] : p)} />
         ))}
       </span>
       {loaded && (
@@ -63,7 +84,7 @@ export function SessionStack({ session, pictures = false }: SessionStackProps) {
               key={p.item}
               className="sd-stack__picture"
               // How many pictures lie on top of this one: the deeper, the more out of focus.
-              style={{ ...pieceStyle(p), '--under': photos.length - 1 - k, width: chromeRem(p.width), height: chromeRem(p.height), borderRadius: chromeRem(p.radius) } as CSSProperties}
+              style={{ ...pieceStyle(p), '--under': photos.length - 1 - k } as CSSProperties}
             >
               <span className="sd-stack__thumb">
                 <CarouselThumb item={session.items[p.item]} />

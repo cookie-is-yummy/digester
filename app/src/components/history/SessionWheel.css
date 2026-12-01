@@ -11,11 +11,13 @@
  * left edge 74 units out, 10 above the spoke. --f is how
  * much a session is the one in focus (its date and dot darken), --ft the
  * same but gone by half a step (the time, inside the circle, shows only in
- * focus), --d how many steps from the focus (its pile shrinks, fades and
- * blurs a little with it), --o fades the ones turning out of the box.
+ * focus), --d how many steps from the focus (its dot, date and pile blur a
+ * little with it, and the pile shrinks and fades), --o fades the ones
+ * turning out of the box. The line is drawn in layers, each more out of
+ * focus and shown further from the middle, so it softens towards its ends.
  */
 .sd-wheel {
-  --sd-wheel-radius: 560.6px;
+  /* --sd-wheel-radius: WHEEL_RADIUS, set by SessionWheel.tsx */
   --sd-wheel-apex-x: 64px;
   --sd-wheel-step: 190px; /* one session's worth of scrolling, as the media carousel */
   --sd-wheel-turn: 18deg; /* WHEEL_STEP_DEG */
@@ -25,7 +27,7 @@
   --sd-wheel-time-x: 11px; /* the dot to the time's right end, inside the circle */
   --sd-wheel-px: calc(100px / 100); /* one design px, scaled */
   /* Out of focus, per step from the focus (the media carousel's, less pronounced): */
-  --sd-wheel-blur: 0.5; /* design px of blur */
+  --sd-wheel-blur: 0.5; /* design px of blur (WHEEL_BLUR) */
   --sd-wheel-shrink: 0.035;
   --sd-wheel-wash: 0.1;
   --sd-wheel-line: rgb(190 166 156);
@@ -88,7 +90,9 @@
   pointer-events: none;
 }
 .sd-wheel__circle {
+  /* One of the line's layers: --blur design px out of focus, shown over its band by a mask (SessionWheel.tsx). */
   position: absolute;
+  filter: blur(calc(var(--blur, 0) * var(--sd-wheel-px)));
   left: calc(var(--sd-wheel-apex-x) - 2 * var(--sd-wheel-radius));
   top: 50%;
   width: calc(2 * var(--sd-wheel-radius));
@@ -126,6 +130,8 @@
   position: absolute;
   left: calc(var(--sd-wheel-radius) - 0.75px); /* on the middle of the line */
   top: 0;
+  /* The dot, the date and the pile, out of focus with the steps from the focus. */
+  filter: blur(calc(var(--sd-wheel-blur) * min(var(--d, 0), 2.5) * var(--sd-wheel-px)));
 }
 
 .sd-wheel__dot {
@@ -178,7 +184,6 @@
   left: var(--sd-wheel-pile-x);
   top: var(--sd-wheel-pile-y);
   opacity: calc(1 - var(--sd-wheel-wash) * min(var(--d, 0), 2.5));
-  filter: blur(calc(var(--sd-wheel-blur) * min(var(--d, 0), 2.5) * var(--sd-wheel-px)));
   scale: calc(1 - var(--sd-wheel-shrink) * min(var(--d, 0), 2.5));
   transform-origin: 0 0;
 }

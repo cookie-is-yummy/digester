@@ -27,6 +27,8 @@ import { SearchGlyph } from './components/ask/glyphs';
 import { FeedViewer } from './components/selffeed/FeedViewer';
 import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
+import { SessionHistoryScreen } from './components/history/SessionHistoryScreen';
+import { mockScrollSessions } from './mock/scrollSessions';
 import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
 import { useStoredSetting } from './settings/useStoredSetting';
@@ -157,6 +159,7 @@ function Playground() {
   const [tab, setTab] = useState('answer');
   const browser = useInAppBrowser();
   const feed = useFeedSearch(FEED_SEARCH);
+  const [scrollSessions] = useState(() => mockScrollSessions());
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [feedOutside, setFeedOutside] = useState(false);
   const outsideOffer = useOutsideOffer(feed, feedOutside, setFeedOutside);
@@ -344,7 +347,16 @@ function Playground() {
       <main className="pg__main">
         {/* Links in answers open in the in-app browser at the right. */}
         <LinkOpenerProvider value={browser.navigate}>
-          {active === 'search' ? (
+          {active === 'history' ? (
+            <SessionHistoryScreen
+              sessions={scrollSessions}
+              onReopen={(session) => setLog(`Reopen the scroll session of ${session.startedAt.toLocaleString()} (reopening comes later).`)}
+              onOpenItem={(item) => {
+                window.open(item.url, '_blank', 'noopener,noreferrer');
+                setLog(`Opened ${item.title}`);
+              }}
+            />
+          ) : active === 'search' ? (
             <SelfFeedScreen
               search={feed.current}
               hero={<AskHero heading="Find it in what you've already seen." />}

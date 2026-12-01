@@ -1,0 +1,43 @@
+/*
+ * The session history (session.svg): the wheel down the left edge, the
+ * carousel down the right edge (its rail as wide as on the self-feed, ending
+ * at the window's edge), the digest between them. Each runs the page's full
+ * height.
+ */
+.sd-history {
+  position: relative;
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sd-history--empty {
+  align-items: center;
+  justify-content: center;
+  color: var(--sd-ink-muted);
+  font-size: 12px;
+}
+
+.sd-history__wheel {
+  flex: none;
+  height: 100%;
+}
+
+.sd-history__digest {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow: auto;
+}
+
+/* As wide as the carousel itself (its rail); an outgoing and an incoming session's overlap in the one cell. */
+.sd-history__carousel {
+  display: grid;
+  flex: none;
+  height: 100%;
+}
+
+.sd-history__carousel-layer {
+  grid-area: 1 / 1;
+  min-height: 0;
+}

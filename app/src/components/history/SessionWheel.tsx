@@ -9,6 +9,33 @@ import './SessionWheel.css';
 export const WHEEL_STEP_DEG = 18;
 /** Sessions this many steps from the focus or further are hidden (they have turned out of the box). */
 const WHEEL_REACH = 3;
+/** The circle's radius in design px, as drawn (531 units). */
+export const WHEEL_RADIUS = 560.6;
+/** Out of focus per step from the focus, in design px of blur (the media carousel's, less pronounced); as SessionWheel.css's --sd-wheel-blur. */
+const WHEEL_BLUR = 0.5;
+/** The line's layers, each a step further out and more out of focus; the last carries on to the ends. */
+const ARC_LAYERS = 4;
+
+/** How far above or below the middle a session `steps` from the focus sits on the line, in design px. */
+function heightAt(steps: number): number {
+  return WHEEL_RADIUS * Math.sin((Math.min(steps, 90 / WHEEL_STEP_DEG) * WHEEL_STEP_DEG * Math.PI) / 180);
+}
+
+/**
+ * The mask that shows layer `k` of the line: fully from k to k + 1 steps
+ * either side of the middle, fading in over the step before and out over the
+ * step after (the layer above takes over, so the line never thins). Layer 0
+ * runs through the middle; the last runs on to the ends.
+ */
+function arcMask(k: number): string {
+  const at = (steps: number, sign: 1 | -1) => `calc(50% ${sign < 0 ? '-' : '+'} ${heightAt(Math.max(0, steps)).toFixed(1)} * var(--sd-wheel-px))`;
+  const last = k === ARC_LAYERS - 1;
+  const top = last ? [`#000 0`, `#000 ${at(k, -1)}`] : [`transparent ${at(k + 2, -1)}`, `#000 ${at(k + 1, -1)}`, `#000 ${at(k, -1)}`];
+  const middle = k === 0 ? [] : [`transparent ${at(k - 1, -1)}`, `transparent ${at(k - 1, 1)}`];
+  const bottom = last ? [`#000 ${at(k, 1)}`, `#000 100%`] : [`#000 ${at(k, 1)}`, `#000 ${at(k + 1, 1)}`, `transparent ${at(k + 2, 1)}`];
+  return `linear-gradient(to bottom, ${[...top, ...middle, ...bottom].join(', ')})`;
+}
+const ARC_MASKS = Array.from({ length: ARC_LAYERS }, (_, k) => arcMask(k));
 
 /** When the sessions' thumbnails are shown instead of the plain cards. */
 export type WheelPictures = 'never' | 'focused' | 'always';
@@ -41,8 +68,9 @@ export type SessionWheelProps = {
  * wheel's spoke, and a pile of what was watched beyond (SessionStack). The
  * session in focus sits at the wheel's rightmost point, in the middle, its
  * day and dot darker and the time it began just inside the circle; the
- * others turn away above and below, their piles a little smaller, fainter
- * and out of focus the further they are (as the media carousel's, less so).
+ * others turn away above and below, a little out of focus the further they
+ * are (their dates, dots and piles, and the line itself; the piles also a
+ * little smaller and fainter), as the media carousel's, less pronounced.
  *
  * It scrolls like the media carousel (wheel, trackpad, touch, dragging with
  * the mouse, the arrow keys), snapped to one session per step, and tells the
@@ -88,12 +116,14 @@ export function SessionWheel({ sessions, index, onIndexChange, onOpen, pictures 
   const showPictures = (i: number) => pictures === 'always' || (pictures === 'focused' && i === rested && i === focus);
 
   return (
-    <div className="sd-wheel" role="region" aria-roledescription="carousel" aria-label={label} style={{ '--sd-wheel-count': count } as CSSProperties}>
+    <div className="sd-wheel" role="region" aria-roledescription="carousel" aria-label={label} style={{ '--sd-wheel-count': count, '--sd-wheel-radius': `calc(${WHEEL_RADIUS} * var(--sd-wheel-px))` } as CSSProperties}>
       <div ref={stepRef} className="sd-wheel__step" aria-hidden="true" />
       <div ref={scrollerRef} className="sd-wheel__scroller" onScroll={onScroll} onKeyDown={onKeyDown}>
         <div className="sd-wheel__stage">
           <div className="sd-wheel__arc" aria-hidden="true">
-            <div className="sd-wheel__circle" />
+            {ARC_MASKS.map((mask, k) => (
+              <div key={k} className="sd-wheel__circle" style={{ maskImage: mask, '--blur': (k * WHEEL_BLUR).toFixed(2), zIndex: k } as CSSProperties} />
+            ))}
           </div>
           {sessions.map((session, i) => (
             <button
