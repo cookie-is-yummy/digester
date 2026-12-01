@@ -84,7 +84,7 @@
   margin: -6px 0 16px;
   overflow-wrap: anywhere;
 }
-/* The carousel docked on the right of a window-sized frame, as it pops out over the results. */
+/* The carousel docked on the right of a window-sized frame, as it pops out over the results; it ends at the glow's centre, the window's edge. */
 .sf__section--wide {
   max-width: 1000px;
 }
@@ -100,5 +100,4 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: 460px;
 }

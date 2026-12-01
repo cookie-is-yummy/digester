@@ -2,24 +2,28 @@
 
 /*
  * The media carousel (selffeedcarousell.svg). The item in focus is centred
- * on (--sd-carousel-focus-x, 50%); the glow sits 238px to its right. The
+ * on (--sd-carousel-focus-x, 50%); the glow's centre sits 238px to its
+ * right (--sd-carousel-glow-x), and that is where the carousel ends: it sits
+ * against the right edge of the window, so only the half of the glow and
+ * the part of each thumbnail left of its centre show, as drawn. The
  * thumbnails are placed from the scroll position by MediaCarousel.tsx, which
  * sets --x, --y (design px), --r (deg), --s and --o on each, and the
  * thumbnail's --sd-thumb-wash.
  */
 .sd-carousel {
   --sd-carousel-focus-x: 150px;
+  --sd-carousel-glow-x: 238px; /* focus to the glow's centre, and to the carousel's right edge */
   --sd-carousel-step: 160px; /* one item's height of scrolling */
   --sd-carousel-px: calc(100px / 100); /* one design px, scaled */
   position: relative;
-  width: 100%;
+  width: calc(var(--sd-carousel-focus-x) + var(--sd-carousel-glow-x));
   height: 100%;
   overflow: hidden;
 }
 
 .sd-carousel__glow {
   position: absolute;
-  left: calc(var(--sd-carousel-focus-x) + 238px);
+  left: calc(var(--sd-carousel-focus-x) + var(--sd-carousel-glow-x));
   top: 50%;
   width: 500px;
   height: 640px;
