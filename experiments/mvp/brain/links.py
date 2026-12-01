@@ -34,7 +34,7 @@ NOTE = ("They switched on links only: they want as many fitting items as there a
         "code scores the rows, leaves out the weak ones and shows the links.")
 OUTSIDE_LEAD = "New finds from outside your items:"
 OUTSIDE_MIXED_LEAD = "From your items, and new finds from outside them:"
-OUTSIDE_LIMIT = 10    # rows an outside search may bring in this mode (5 at most otherwise)
+OUTSIDE_LIMIT = 20    # rows an outside search may bring in this mode (15 at most otherwise)
 OUTSIDE_OFF_LINE = ("Looking outside your own items is off. Say \"allow web search\" to turn it on. "
                     "These are from your own items.")
 NONE_LINE = "Nothing in your history fits that well enough to link. Try other words?"

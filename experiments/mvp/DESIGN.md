@@ -10799,3 +10799,18 @@ Not measured: neither prompt has an eval set, and the backstop's six-word query 
 
 The debug lines now name the parts the last check refused and code's reason codes, with no text of the answer.
 Why that answer's sentences failed is not known: the screenshot did not show it. The new line will.
+
+### 37.3t Outside searches may bring more (mvp57, 1 Dec)
+
+The founder: outside searches "should be able to search more when necessary".
+
+| Limit | Was | Now |
+| --- | --- | --- |
+| Rows the model may ask an outside search for | 5 | 15 (a larger number runs with 15) |
+| Rows an outside search may bring in links only | 10 | 20 |
+| Videos YouTube is asked for in one search | 25 | 50, its own most; the cost of a search is the same |
+| Videos of one channel in a search's rows | 1 | 2 when more than 5 rows were asked for |
+
+The quality checks are unchanged (views, Shorts, capitals, a word of the query). They, not the row limit, were what kept a live search to about three rows.
+The daily count of outside searches is unchanged.
+The debug line for a part refused as `sensitive` now names the private topic its words fall under, never the word.

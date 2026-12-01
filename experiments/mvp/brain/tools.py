@@ -165,17 +165,17 @@ class SimilarChannelsArgs(_Args):   # mvp45: channels of their history nearest t
 class OutsideSearchArgs(_Args):   # mvp40 (A-023): a search outside their library, through a site's official API
     query: str = Field(min_length=2, max_length=80)
     site: Literal["youtube", "instagram"] = "youtube"
-    limit: int = Field(default=3, ge=1, le=5)
+    limit: int = Field(default=3, ge=1, le=15)   # mvp57 (the founder: "more when necessary"): 15 at most, was 5
     length: Literal["any", "short", "medium", "long"] = "any"   # YouTube's: under 4 minutes, 4 to 20, over 20
     newer_than_years: Optional[int] = Field(default=None, ge=1, le=10)
     avoid: list[str] = Field(default_factory=list, max_length=5)   # words a title must not hold (stay on this computer)
 
     @field_validator("limit", mode="before")
     @classmethod
-    def _at_most_five(cls, v):
-        # mvp56: the model asked for more than 5 and the whole call was refused, costing a round (seen live in both
-        # modes). A larger whole number is held to 5; anything else is judged as before.
-        return 5 if isinstance(v, int) and not isinstance(v, bool) and v > 5 else v
+    def _at_most(cls, v):
+        # mvp56: the model asked for more than the most and the whole call was refused, costing a round (seen live
+        # in both modes). A larger whole number is held to the most; anything else is judged as before.
+        return 15 if isinstance(v, int) and not isinstance(v, bool) and v > 15 else v
 
 
 class WebSearchArgs(_Args):   # mvp46 (A-023 follow-up 10): the open web, through Anthropic's own web search

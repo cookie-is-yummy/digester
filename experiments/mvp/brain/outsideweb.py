@@ -75,7 +75,8 @@ def _stop(status, line):
 # mvp41: better finds. One search costs the same quota for 8 rows or 25, so code asks for 25 and picks: it reads each
 # video's length, views, likes, date and description (videos.list), drops what is unlikely to be worth a
 # recommendation, ranks the rest, and keeps one per channel. The thresholds are a first guess, not measured.
-FETCH = 25
+FETCH = 50               # mvp57: YouTube's own most for one search (was 25); the cost of a search is the same
+PER_CHANNEL_WIDE = 2      # videos of one channel in a search that asked for more than 5 rows (1 otherwise)
 MIN_VIEWS = 1000         # under this, too little reception to judge
 SHORT_S = 61             # a Short; kept only when a short video was asked for
 SHOWN_STATE, SHOWN_DAYS, SHOWN_MAX = "brainweb_shown:{h}", 30, 200
@@ -108,8 +109,8 @@ def details(resp):
     return out
 
 
-def pick(checked, q, length="any", avoid=()):
-    """The checked videos worth showing, best first, one per channel. Dropped: a Short (unless a short video was
+def pick(checked, q, length="any", avoid=(), per_channel=1):
+    """The checked videos worth showing, best first, `per_channel` of a channel at most (one, unless told). Dropped: a Short (unless a short video was
     asked for), a video with too few views, a title in capitals, a title that holds an avoided word, and a video
     whose title and description hold no word of the query."""
     want = _stems(q)
@@ -139,12 +140,12 @@ def pick(checked, q, length="any", avoid=()):
         liked = min(likes / views, 0.08) / 0.08 if views and likes is not None else 0.4
         reach = min(len(str(views)), 7) / 7 if views else 0.4
         scored.append((-(2.0 * fit + 0.8 * liked + 0.5 * reach), n, v))
-    out, seen = [], set()
+    out, seen = [], {}
     for _, _, v in sorted(scored, key=lambda x: x[:2]):
         ch = str(v.get("channel") or "").lower()
-        if ch in seen:
+        if seen.get(ch, 0) >= max(1, per_channel):
             continue
-        seen.add(ch)
+        seen[ch] = seen.get(ch, 0) + 1
         out.append(v)
     return out
 
@@ -179,7 +180,7 @@ def youtube(store, handle, q, limit, http=None, now=None, opts=None):
     day = datetime.now(timezone.utc).astimezone(O.ZoneInfo(config.OUTSIDE_DAY_TZ)).date().isoformat()
     since = O._iso(now - timedelta(hours=config.OUTSIDE_CACHE_HOURS))
     store.x("DELETE FROM outside_cache WHERE at<?", (since,))
-    ck = hashlib.sha256(json.dumps(["brain2", q.lower(), config.OUTSIDE_REGION, length, years]).encode()).hexdigest()
+    ck = hashlib.sha256(json.dumps(["brain3", q.lower(), config.OUTSIDE_REGION, length, years]).encode()).hexdigest()
     row = store.one("SELECT results FROM outside_cache WHERE key=? AND at>=?", (ck, since))
     if row is not None:
         checked = json.loads(row["results"])
@@ -220,7 +221,7 @@ def youtube(store, handle, q, limit, http=None, now=None, opts=None):
                                                                                     O._iso(now)))
     if not checked:
         return _stop("none", "the outside search found nothing")
-    best = pick(checked, q, length, opts.get("avoid") or ())
+    best = pick(checked, q, length, opts.get("avoid") or (), per_channel=PER_CHANNEL_WIDE if limit > 5 else 1)
     seen = shown(store, handle, now)
     fresh = [v for v in best if v["video_id"] not in seen]
     rows = [{"title": v["title"], "channel": v["channel"], "video_id": v["video_id"],

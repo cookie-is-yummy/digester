@@ -504,7 +504,7 @@ def timing_lines(rec, debug=None):
             if bad:
                 out.append("Refused by the last check: " + "; ".join(
                     f"{str(o.get('where'))[:12]}{'' if o.get('index') is None else ' ' + str(o.get('index'))} ("
-                    + ", ".join(str(r.get("code") if isinstance(r, dict) else r)[:40] for r in (o.get("reasons") or [])[:3])
+                    + ", ".join(_reason_words(r, o) for r in (o.get("reasons") or [])[:3])
                     + ")" for o in bad[:6]))
             if v and v[-1].get("form_error"):
                 out.append("The answer's form was refused by the last check")
@@ -533,6 +533,21 @@ def timing_lines(rec, debug=None):
                        f"code's own score picked: {lkd.get('rows_read')} items found, "
                        f"{len(lkd.get('shown') or [])} shown")
     return out
+
+
+def _reason_words(r, o):
+    """A refused part's reason code; for `sensitive`, which private topic its words fall under (the topic's name is
+    code's; the word itself is never shown)."""
+    code = str(r.get("code") if isinstance(r, dict) else r)[:40]
+    if code != "sensitive":
+        return code
+    try:
+        from . import outside as OUT
+        topic = OUT.sensitive_topic([o.get("text") or ""])
+    except Exception:  # noqa: BLE001
+        topic = None
+    return "sensitive: a word of the private topic \"" + topic + "\"" if topic else \
+        "sensitive: a name marked private in their library"
 
 
 def wire_span(rec, label, seconds, first=False, parts=None):

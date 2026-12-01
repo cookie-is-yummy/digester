@@ -736,9 +736,10 @@ def test_a_reply_the_channel_gave_no_reference_for_is_still_the_chat_cores_and_t
     assert d["decision"] == "sent" and "mvp_interpret" not in c and "vidAAAAAAA" in out, (d, c)
 
 
-def test_an_outside_search_that_asks_for_more_than_five_rows_runs_with_five():
+def test_an_outside_search_may_ask_for_fifteen_rows_and_more_than_that_runs_with_fifteen():
     from mvp.brain import tools as T
-    assert T.OutsideSearchArgs(query="loose skies", limit=10).limit == 5
+    assert T.OutsideSearchArgs(query="loose skies", limit=10).limit == 10 and \
+        T.OutsideSearchArgs(query="loose skies", limit=40).limit == 15
     assert T.OutsideSearchArgs(query="loose skies", limit=2).limit == 2
     import pytest
     with pytest.raises(Exception):
@@ -755,3 +756,17 @@ def test_a_first_try_whose_sentences_failed_the_check_is_tried_again_only_when_i
     assert not d["rec"].get("tried_again_after") and d["decision"] == "sent" and "couldn't" not in out, d
     assert any(x.startswith("Refused by the last check: ") for x in BW.timing_lines(d["rec"], debug=True))
     assert "web_search" in __import__("mvp.brain.links", fromlist=["x"]).NOTE
+
+
+def test_a_wide_outside_search_reads_fifty_and_may_keep_two_videos_of_a_channel():
+    from mvp import brainwire as BW
+    from mvp.brain import outsideweb as OW
+    rows = [{"title": f"Loose watercolor skies part {i}", "channel": "Paper Tide" if i < 3 else f"Ch {i}",
+             "video_id": f"vidAAAAAAA{i}", "duration_s": 600, "views": 50000, "likes": 2000} for i in range(6)]
+    assert [v["channel"] for v in OW.pick(rows, "watercolor skies")].count("Paper Tide") == 1
+    assert [v["channel"] for v in OW.pick(rows, "watercolor skies", per_channel=2)].count("Paper Tide") == 2
+    assert OW.FETCH == 50 and OW.PER_CHANNEL_WIDE == 2
+    # the debug line names the private topic a refused part fell under, never the word
+    assert BW._reason_words({"code": "sensitive"}, {"text": "A channel about investing basics."}) == \
+        'sensitive: a word of the private topic "money"'
+    assert BW._reason_words("uncited_number", {"text": "x"}) == "uncited_number"
