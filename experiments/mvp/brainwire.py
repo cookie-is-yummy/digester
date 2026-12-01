@@ -498,6 +498,18 @@ def timing_lines(rec, debug=None):
             out += timing_detail(rec)
         except Exception:  # noqa: BLE001 - a debug line never fails an answer
             pass
+        try:   # mvp56: which parts the last check refused and why, by code's own reason codes (no text of the answer)
+            v = [x for x in rec.get("verdicts") or [] if isinstance(x, dict)]
+            bad = [o for o in (v[-1].get("outcomes") or []) if not o.get("kept")] if v else []
+            if bad:
+                out.append("Refused by the last check: " + "; ".join(
+                    f"{str(o.get('where'))[:12]}{'' if o.get('index') is None else ' ' + str(o.get('index'))} ("
+                    + ", ".join(str(r.get("code") if isinstance(r, dict) else r)[:40] for r in (o.get("reasons") or [])[:3])
+                    + ")" for o in bad[:6]))
+            if v and v[-1].get("form_error"):
+                out.append("The answer's form was refused by the last check")
+        except Exception:  # noqa: BLE001
+            pass
         g = (rec.get("links") or {}).get("graded") if isinstance(rec.get("links"), dict) else None
         lkd = rec.get("links") if isinstance(rec.get("links"), dict) else None
         if g:   # mvp50: counts and code's own words only
@@ -1059,7 +1071,9 @@ def try_turn(bot, person, text, now, site, intent=None):
     try:
         st = fresh_state(bot, h, now)
         rec, turn, prov, screen, last = run(bot, person, text, now, st)
-        if no_hand_over() and again(rec, turn) and time.monotonic() - t0 < AGAIN_WITHIN_S:
+        if no_hand_over() and again(rec, turn) and time.monotonic() - t0 < (
+                AGAIN_PLAIN_S if isinstance(rec, dict) and rec.get("lead_source") == "plain" and not rec.get("error")
+                else AGAIN_WITHIN_S):
             # mvp49: a turn that ended with no answer of its own (a failed request, or neither the model's lead nor
             # code's stood) is tried once more before any "ask me again" line: the person never has to ask twice
             first = rec
@@ -1423,6 +1437,8 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
     box = getattr(turn, "links_judge", None)
     verdict = judge_verdict(box)
     want = LK.outside(verdict)
+    if box is None and getattr(turn, "outside_ok", False):
+        want = "all"   # mvp56: no judge (a normal answer's fallback): an outside search worked, so they asked for those
     earlier = getattr(turn, "links_earlier", None) or []
     off_line = None
     if want != "none" and not any(r.get("outside") for r, _p in found):
@@ -1510,8 +1526,13 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
             parts.append(link_part(it, c.get("title") or ""))
         if it is not None and row["item_id"] not in ids:
             ids.append(row["item_id"])
+    n_out = sum(1 for c in cards if (A._row(ledger, c.get("ref")) or {}).get("outside"))
     if not parts:
         parts = [{"type": "text", "text": LK.NONE_LINE}]
+    elif n_out:
+        # mvp56: code's own line over new finds. It also keeps the reply from being cards alone: a page that draws
+        # the cards sends no line for them, the send then had no message, and the older bot answered as well
+        parts.insert(0, {"type": "text", "text": LK.OUTSIDE_LEAD if n_out == len(cards) else LK.OUTSIDE_MIXED_LEAD})
     elif lead:
         parts.insert(0, {"type": "text", "text": lead})
     if off_line:   # they asked for things from outside and that is not switched on: code says how
@@ -1532,6 +1553,8 @@ def no_hand_over():
 
 
 AGAIN_WITHIN_S = 30.0   # a first try that already took this long is not tried again: the wait would double
+AGAIN_PLAIN_S = 12.0    # mvp56: a first try whose sentences failed the check (the model did answer) is tried again
+#                         only when it was quick: a live turn spent 21 s, was tried again and failed the same way
 
 
 def again(rec, turn):
@@ -1821,7 +1844,9 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
                                  covers=(ch.count(h) - mark) if mark is not None else None))
         except Exception:  # noqa: BLE001 - the answer is out; its footer is a convenience
             pass
-    return ref
+    # mvp56: the message is the chat core's whether or not the channel gave a reference back: never None, which the
+    # handler reads as "not taken" and passes the message on to the older bot
+    return ref if ref is not None else True
 
 
 def ledger_purpose_rows(path=None):

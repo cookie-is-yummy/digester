@@ -28,8 +28,12 @@ NOTE = ("They switched on links only: they want as many fitting items as there a
         "recommend, discover): when they ask for those, call outside_search, two or three times with different "
         "topic words, and no search of their own items unless they also ask for their own. A follow-up "
         "(\"similar ones\", \"what about ...\", \"more like that\") is about the subject of the conversation "
-        "above: put that subject's words in the query, never the follow-up's own filler words. Do not call "
-        "give_answer or web_search: code scores the rows, leaves out the weak ones and shows the links.")
+        "above: put that subject's words in the query, never the follow-up's own filler words. Only when you "
+        "lack a fact you need to write good searches (what a channel or a name they gave is about), call "
+        "web_search for it first, alone, and make the searches in your next response. Do not call give_answer: "
+        "code scores the rows, leaves out the weak ones and shows the links.")
+OUTSIDE_LEAD = "New finds from outside your items:"
+OUTSIDE_MIXED_LEAD = "From your items, and new finds from outside them:"
 OUTSIDE_LIMIT = 10    # rows an outside search may bring in this mode (5 at most otherwise)
 OUTSIDE_OFF_LINE = ("Looking outside your own items is off. Say \"allow web search\" to turn it on. "
                     "These are from your own items.")

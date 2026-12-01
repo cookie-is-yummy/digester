@@ -328,11 +328,12 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
             results.append({"type": "tool_result", "tool_use_id": u["id"], "content": present(env),
                             **({"is_error": True} if env.get("is_error") else {})})
         messages.append({"role": "user", "content": _ordered(uses, results)})
-        if getattr(turn, "links_only", False) and (tool_rounds >= 2 or any(
+        if getattr(turn, "links_only", False) and (tool_rounds >= 3 or any(
                 c.get("name") in ("search", "outside_search") and not (c.get("result") or {}).get("is_error")
                 for c in rec["calls"])):
             # mvp48: the links alone: code builds them, no answer is asked for. mvp55: outside finds count too, and
-            # a second round of calls that brought nothing ends it (a live turn went on to six more calls)
+            # a third round of calls ends it whatever came back (a live turn went on to six more calls; mvp56: a web
+            # search for a fact may come first, then the searches)
             rec["events"].append("links_stop")
             break
 

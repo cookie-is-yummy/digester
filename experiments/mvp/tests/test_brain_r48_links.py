@@ -639,6 +639,7 @@ def test_links_only_shows_new_finds_from_outside_when_the_judge_says_all(smart, 
     assert d["decision"] == "sent" and lk["outside"] == "all" and lk["outside_shown"] == len(lk["shown"]) == 3, lk
     assert all(p["outside"] for p in lk["ranked"])                       # their own rows are left out under "all"
     assert out.count("https://www.youtube.com/watch?v=vidAAAAAAA") == 3 and "Loose watercolor skies" in out
+    assert out.startswith(LK.OUTSIDE_LEAD)                               # code's line: never cards alone
     assert asked[-1][1] == LK.OUTSIDE_LIMIT                              # this mode lets an outside search bring more
     assert {s["kind"] for s in metas[-1]["sources"]} == {"web"}
     assert "vidAAAAAAA1" in OW.shown(smart["bot"].store, H, smart["bot"].clock())   # not handed to them again
@@ -705,13 +706,52 @@ def test_the_judges_word_on_outside_only_ever_narrows_to_a_side_that_has_rows():
     assert set(LK.JUDGE_TOOL["input_schema"]["properties"]["outside"]["enum"]) == set(LK.OUTSIDE)
 
 
-def test_links_only_ends_after_a_second_round_of_calls_that_brought_nothing(smart):
+def test_links_only_ends_after_a_third_round_of_calls_that_brought_nothing(smart):
     from mvp import brainwire as BW
     backend(smart)
     BW.set_links(smart["bot"], H, True)
     smart["bot"].brain_judge = _Judge("some", False, "none")
     o = [tu("outside_search", {"query": "watercolor skies", "limit": 3})]      # not switched on: each call is refused
-    out, _c, d = send(smart, SAVES_Q, [o, o, _all_good, o], ASK)
-    assert "links_stop" in d["rec"]["events"] and requests_sent(smart["bot"]) == 3, d["rec"]["events"]
+    out, _c, d = send(smart, SAVES_Q, [o, o, o, _all_good, o], ASK)
+    assert "links_stop" in d["rec"]["events"] and requests_sent(smart["bot"]) == 4, d["rec"]["events"]
     assert d["decision"] == "sent" and d["rec"]["links"]["shown"]             # code's own search still found theirs
     assert any("did not run" in x for x in BW.timing_lines(d["rec"], debug=True))
+
+
+# ---------------------------------------------------------------- mvp56: taken once; a limit over five; the retry
+def test_a_reply_the_channel_gave_no_reference_for_is_still_the_chat_cores_and_the_older_bot_is_not_asked(
+        smart, monkeypatch):
+    from mvp import brainwire as BW
+    backend(smart)
+    _outside(monkeypatch, smart)
+    BW.set_links(smart["bot"], H, True)
+    smart["bot"].brain_judge = _Judge("some", False, "all")
+    real = smart["bot"].send
+    monkeypatch.setattr(smart["bot"], "send", lambda h, text, run_id=None: (real(h, text, run_id), None)[1])
+    r1 = [tu("outside_search", {"query": "loose watercolor skies", "limit": 3})]
+
+    def boom(u):
+        raise AssertionError("the older bot was asked as well")
+    out, c, d = send(smart, "which new watercolor videos are there outside my feed", [r1, _all_good], boom)
+    assert d["decision"] == "sent" and "mvp_interpret" not in c and "vidAAAAAAA" in out, (d, c)
+
+
+def test_an_outside_search_that_asks_for_more_than_five_rows_runs_with_five():
+    from mvp.brain import tools as T
+    assert T.OutsideSearchArgs(query="loose skies", limit=10).limit == 5
+    assert T.OutsideSearchArgs(query="loose skies", limit=2).limit == 2
+    import pytest
+    with pytest.raises(Exception):
+        T.OutsideSearchArgs(query="loose skies", limit=0)
+
+
+def test_a_first_try_whose_sentences_failed_the_check_is_tried_again_only_when_it_was_quick(smart, monkeypatch):
+    from mvp import brainwire as BW
+    backend(smart)
+    monkeypatch.setattr(BW, "AGAIN_PLAIN_S", 0.0)
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6})]
+    bad = [ga("You saved 99[r1.items[0].when] of these.")]
+    out, _c, d = send(smart, SAVES_Q, [r1, bad, bad, r1, bad, bad], ASK)
+    assert not d["rec"].get("tried_again_after") and d["decision"] == "sent" and "couldn't" not in out, d
+    assert any(x.startswith("Refused by the last check: ") for x in BW.timing_lines(d["rec"], debug=True))
+    assert "web_search" in __import__("mvp.brain.links", fromlist=["x"]).NOTE

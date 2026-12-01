@@ -10787,3 +10787,15 @@ A turn whose outside calls were refused went on to six more calls.
 Rule 7 holds: outside finds come only through the official YouTube API, by the person's own switch.
 Outside the links-only mode nothing changed: there the chat model still decides when to look outside.
 Not measured: neither prompt has an eval set, and the backstop's six-word query is a guess.
+
+### 37.3s Four faults from live turns (mvp56, 1 Dec)
+
+| Seen | Cause | Fix |
+| --- | --- | --- |
+| Links only sent its links, then the older bot answered the same message | A reply of outside finds alone is all card lines. A page that draws cards sends no line for them, so the send gave no reference back, and the handler read that as "not taken". | The wiring's send never returns nothing. Code's own line now leads such a reply ("New finds from outside your items:"). |
+| Outside searches refused in 0.00 s, in both modes | The model asked for more than 5 rows and the whole call was refused, costing a round. | A larger whole number is held to 5. |
+| A normal answer took 43 s and ended on items that did not fit | The first try's sentences failed the check after 21 s. The retry of 37.3l ran it all again and failed the same way. The fallback then showed their own items, though an outside search had worked. | A try whose sentences failed the check is tried again only when it took under 12 s. The fallback shows the outside finds where an outside search worked. |
+| Links only could not look a fact up | The mode note barred `web_search`. | The note allows one web search first, for a fact needed to write the searches. The loop ends after a third round. |
+
+The debug lines now name the parts the last check refused and code's reason codes, with no text of the answer.
+Why that answer's sentences failed is not known: the screenshot did not show it. The new line will.
