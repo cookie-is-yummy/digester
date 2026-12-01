@@ -306,10 +306,11 @@ export function SelfFeedScreen({
               </motion.div>
             )}
           </AnimatePresence>
+          {/* Along the top edge of the page, the page's whole width. */}
+          {progressRef && results && shown && <FeedProgress key={searchKey} handleRef={progressRef} />}
           <div ref={headRef} className="sd-feed__top">
             <div className="sd-feed__column sd-feed__head">
               <div ref={barRef} className="sd-feed__bar">
-                {progressRef && results && shown && <FeedProgress key={searchKey} handleRef={progressRef} />}
                 <FeedQuery query={search.query} status={search.status} arriving={arriving} onSubmit={(query) => onSearch(query, { includeOutside })} />
               </div>
               <div className="sd-feed__options" data-hidden={!options$.shown || undefined} {...options$.rowHandlers}>

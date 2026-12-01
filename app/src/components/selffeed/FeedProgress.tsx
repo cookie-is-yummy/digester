@@ -8,7 +8,7 @@ export type FeedProgressHandle = {
 };
 
 /**
- * A thin line over the query bar that fills from the left as the person
+ * A thin line along the top of the page that fills from the left as the person
  * scrolls through the results: full at the last one. Set on every frame of
  * scrolling through `handleRef` (FeedViewer's `onProgress`).
  */

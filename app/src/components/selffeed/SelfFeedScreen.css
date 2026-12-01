@@ -37,7 +37,6 @@
   align-items: flex-start;
 }
 .sd-feed__bar {
-  position: relative; /* for the progress line over it */
   align-self: stretch; /* the bar is the column's width; the switch keeps to the left */
 }
 .sd-feed__options {

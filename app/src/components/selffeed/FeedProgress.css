@@ -1,18 +1,18 @@
 /* sd-scale: --sd-chrome-scale */
 
 /*
- * How far through the results: a thin line just over the query bar, as
- * wide as the bar's straight edge, in the guide-line colour, filling in the
- * icons' warm brown.
+ * How far through the results: a thin line along the very top of the page,
+ * edge to edge (the page's width, so it grows as the sidebar slides away),
+ * in the guide-line colour, filling in the icons' warm brown.
  */
 .sd-feed-progress {
   position: absolute;
-  left: 22px;
-  right: 22px;
-  bottom: calc(100% + 11px);
+  z-index: 2; /* over the results and the head */
+  top: 0;
+  right: 0;
+  left: 0;
   height: 2px;
   overflow: hidden;
-  border-radius: 999px;
   background: var(--sd-guide);
   pointer-events: none;
   animation: sd-feed-progress-in 0.5s ease both;
@@ -20,7 +20,6 @@
 
 .sd-feed-progress__fill {
   height: 100%;
-  border-radius: inherit;
   background: var(--sd-icon);
   transform: scaleX(0);
   transform-origin: left;
