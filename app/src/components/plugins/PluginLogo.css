@@ -1,0 +1,21 @@
+/* sd-scale: --sd-chrome-scale */
+.sd-plugin-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.sd-plugin-logo img {
+  display: block;
+  object-fit: contain;
+}
+
+/* One of ours with no brand: its glyph on a filled tile, as the templates'. */
+.sd-plugin-logo--tile {
+  background: var(--sd-chip-hover);
+  color: var(--sd-icon);
+}

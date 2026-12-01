@@ -46,6 +46,15 @@ import { DEFAULT_RULES_QUERY, isFiltered, queryRules, queryTemplates, type Rules
 import type { RulePermission } from './rules/types';
 import { RULE_RUNS, RULE_TEMPLATES, RULES_SEED, mockRunOutcome } from './mock/rules';
 import { INTEGRATIONS } from './mock/integrations';
+import { PluginCard } from './components/plugins/PluginCard';
+import { PluginList } from './components/plugins/PluginList';
+import { PluginRow } from './components/plugins/PluginRow';
+import { UninstallDialog } from './components/plugins/UninstallDialog';
+import { createHttpPluginsStore, createLocalPluginsStore } from './plugins/stores';
+import { usePlugins } from './plugins/usePlugins';
+import { availablePlugins, installedPlugins, toPluginCard } from './plugins/view';
+import { PLUGINS_SEED } from './mock/plugins';
+import './components/rules/RulesScreen.css';
 import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
 import { useStoredSetting } from './settings/useStoredSetting';
@@ -112,6 +121,13 @@ const RULES_URL: string | undefined = import.meta.env.VITE_RULES_URL;
 const RULES = RULES_URL
   ? createHttpRulesStore({ url: RULES_URL, live: import.meta.env.VITE_RULES_LIVE === '1' })
   : createLocalRulesStore({ seed: RULES_SEED, runs: RULE_RUNS, templates: RULE_TEMPLATES, outcome: mockRunOutcome });
+// Where plugins are kept: the backend (VITE_PLUGINS_URL, with
+// VITE_PLUGINS_LIVE=1 if it sends events: plugins/stores.ts), or else this
+// tab's memory, starting from stand-in platforms and integrations.
+const PLUGINS_URL: string | undefined = import.meta.env.VITE_PLUGINS_URL;
+const PLUGINS = PLUGINS_URL
+  ? createHttpPluginsStore({ url: PLUGINS_URL, live: import.meta.env.VITE_PLUGINS_LIVE === '1' })
+  : createLocalPluginsStore({ seed: PLUGINS_SEED });
 // How much a rule may do without asking (A-004), as its page and editor name it.
 const RULE_PERMISSIONS: PermissionModeChoice[] = [
   { id: 'manual', name: 'Manual', description: 'Asks before anything that isn’t always allowed.' },
@@ -236,6 +252,18 @@ function Playground() {
   const [askRunId, setAskRunId] = useState<string | null>(null);
   const [askOpen, setAskOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
+  const plugins = usePlugins(PLUGINS);
+  // The plugin being uninstalled, kept while its dialog fades out.
+  const [uninstallId, setUninstallId] = useState<string | null>(null);
+  const [uninstallOpen, setUninstallOpen] = useState(false);
+  // Plugins added from the cards while on the page stay among them, with a tick.
+  const [justAdded, setJustAdded] = useState<ReadonlySet<string>>(new Set());
+  const uninstalling = plugins.plugins.find((p) => p.id === uninstallId);
+  const pluginUsers = (id: string) =>
+    rules.rules.filter((r) => r.connectors.includes(id) || r.allowed.some((a) => a.integration === id)).map((r) => r.title);
+  useEffect(() => {
+    if (plugins.error) setLog(`Couldn’t change that plugin: ${plugins.error}`);
+  }, [plugins.error]);
   const [editAt, setEditAt] = useState<RuleEditSection | undefined>();
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [feedOutside, setFeedOutside] = useState(false);
@@ -611,6 +639,61 @@ function Playground() {
                 />
               )}
             </RulesScreen>
+          ) : active === 'plugins' ? (
+            // The plugin cards on their own for now; the page's sections come next.
+            <div className="sd-rules">
+              <div className="sd-rules__column">
+                <h1 className="sd-rules__heading">Plugins</h1>
+                {plugins.status === 'failed' ? (
+                  <p className="sd-rules__note" role="alert">Couldn’t load the plugins: {plugins.error}</p>
+                ) : plugins.status === 'ready' && (
+                  <>
+                    <h2 className="pg-plugins__title">Your plugins</h2>
+                    <PluginList label="Your plugins">
+                      {installedPlugins(plugins.plugins).map((p) => (
+                        <PluginRow
+                          key={p.id}
+                          plugin={toPluginCard(p)}
+                          onSetEnabled={(on) => {
+                            plugins.setEnabled(p.id, on);
+                            setLog(on ? `Enabled ${p.name}.` : `Disabled ${p.name}: it stays signed in, and rules that use it skip it.`);
+                          }}
+                          onUninstall={() => {
+                            setUninstallId(p.id);
+                            setUninstallOpen(true);
+                          }}
+                        />
+                      ))}
+                    </PluginList>
+                    <h2 className="pg-plugins__title">Add plugins</h2>
+                    <PluginList label="Plugins to add" columns={2}>
+                      {availablePlugins(plugins.plugins, justAdded).map((p) => (
+                        <PluginCard
+                          key={p.id}
+                          plugin={toPluginCard(p)}
+                          onInstall={() => {
+                            plugins.install(p.id);
+                            setJustAdded((ids) => new Set(ids).add(p.id));
+                            setLog(`Added ${p.name} (here a stand-in: nothing is signed in to).`);
+                          }}
+                        />
+                      ))}
+                    </PluginList>
+                  </>
+                )}
+              </div>
+              <UninstallDialog
+                open={uninstallOpen && !!uninstalling}
+                onClose={() => setUninstallOpen(false)}
+                name={uninstalling?.name ?? ''}
+                usedBy={uninstallId ? pluginUsers(uninstallId) : []}
+                onUninstall={() => {
+                  if (uninstallId) plugins.uninstall(uninstallId);
+                  setUninstallOpen(false);
+                  setLog(`Uninstalled ${uninstalling?.name}.`);
+                }}
+              />
+            </div>
           ) : active === 'history' ? (
             <SessionHistoryScreen
               sessions={history.sessions}

@@ -50,12 +50,24 @@
   text-overflow: ellipsis;
 }
 
-/* The flags in a row, the rightmost centred where the one flag is drawn. */
+/*
+ * The flags overlap a little, the rightmost (new entries) on top and centred
+ * where the one flag is drawn; a ring in the card's colour (which follows its
+ * hover) parts them.
+ */
 .sd-rule-card__flags {
   display: flex;
   flex: none;
-  gap: 3.5px;
   margin: 0.5px -2.2px 0 0;
+}
+
+.sd-rule-card__flag + .sd-rule-card__flag {
+  margin-left: -1.6px;
+  box-shadow: 0 0 0 1.1px var(--sd-ring, var(--sd-chip));
+}
+
+.sd-rule-card:hover {
+  --sd-ring: var(--sd-chip-hover);
 }
 
 .sd-rule-card__flag {
@@ -63,7 +75,7 @@
   height: 5.25px;
   border-radius: 50%;
   background: transparent;
-  transition: background-color var(--sd-fade);
+  transition: background-color var(--sd-fade), box-shadow var(--sd-fade);
 }
 
 .sd-rule-card__flag[data-flag='new'] {

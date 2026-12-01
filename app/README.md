@@ -96,8 +96,15 @@ src/
 │  ├─ stores.ts                 kept on this device (in memory, or localStorage; "Run now" played out there, sometimes stopping to ask), or on the backend over HTTP (only what changed is sent; runs and answers carry an Idempotency-Key and are tried once more if the network drops)
 │  ├─ query.ts                  search, filter (type, source, status) and sort (next run, name; completed one-offs only when asked for), for rules and templates
 │  ├─ useRules.ts               the hooks: the rules and templates, changes heard of elsewhere, `markSeen`, `updateRule` and `removeAllowed` (shown at once, put back if the store says no), fetched again quietly when the window comes back; and one rule's runs (`useRuleRuns`: newest first, older ones a page at a time, kept up to date as they start and end (from events, or asked for every 3 seconds while one runs if the store sends none), `runNow`, `answer` for a run that asked, `markSeen` for one)
-│  └─ view.ts                   the cards' data from the records: the flags, up to two side by side (its state: orange when paused or on hold, the text's colour when turned off; then blue for new entries; none: running or done, nothing new), the status's name, the project's name; and a rule's page: the line under its title ("Next run: today at 12:55 PM", "Turned off: …"), its runs ("Yesterday at 8:55 PM"), its permission, allowed actions and connectors by name
+│  └─ view.ts                   the cards' data from the records: the flags, up to two, overlapping a little (its state: orange when paused or on hold, the text's colour when turned off; then blue for new entries; none: running or done, nothing new), the status's name, the project's name; and a rule's page: the line under its title ("Next run: today at 12:55 PM", "Turned off: …"), its runs ("Yesterday at 8:55 PM"), its permission, allowed actions and connectors by name
 ├─ mock/rules.ts                stand-in tasks as in rules.svg (rewritten in the first person, no one's name), each with past runs at the times its trigger would have fired (made-up lines of what they did, a failure or two), and eight templates
+├─ plugins/                     plugins: social media the app reads from and integrations it acts through (no UI); see "Plugins" below
+│  ├─ types.ts                  the records (kind, what it does, who made it, verified, included with the app, available / installed / disabled, its logo) and the store
+│  ├─ records.ts                reading records from outside (whole ones only; an included one can't read as uninstalled)
+│  ├─ stores.ts                 kept in this tab's memory, or on the backend over HTTP
+│  ├─ usePlugins.ts             the hook: the plugins, `install`, `setEnabled` and `uninstall` (shown at once, put back if the store says no), changes heard of elsewhere, fetched again when the window comes back
+│  └─ view.ts                   the cards' data from the records ("Social media", "By Scroll Digest"), and which are installed (included ones first) and which can be added
+├─ mock/plugins.ts              stand-in plugins: platforms (Instagram, YouTube installed; TikTok, X, Pinterest, Reddit, Bluesky to add) and integrations (Google Calendar and Email included, Notion disabled; Gmail, Google Drive, Todoist, Obsidian to add), a few unverified
 ├─ mock/integrations.ts         what rules can act through (email, Google Calendar, boards, personal context, documents) and their actions, until the Plugins page lists the real ones
 ├─ mock/scrollSessions.ts       stand-in scroll sessions and their digests, as history records: mixed from the stand-in results and dated back from now, the digests made up
 ├─ mock/workspace.ts           the design's sample projects and chats, a new device's starting point in the playground
@@ -138,6 +145,14 @@ src/
 │  ├─ buttons.css               the page's and editor's buttons: dark ("Run now", "Save changes"), filled and plain
 │  ├─ glyphs.tsx                the toolbar's icons, the clock and bolt, the templates' glyphs by name, and the rule page's (run, failed, allowed, trash, project, permission modes, integrations by id)
 │  └─ types.ts                  what the cards, the rule page and its history take
+├─ components/plugins/           the Plugins page's parts (the page itself comes next)
+│  ├─ PluginRow.tsx             an installed plugin: logo, name and verified badge, "Included" / "Disabled", its type and maker, and "…" (Disable or Enable, Uninstall; ours can't be uninstalled); a disabled one is greyed
+│  ├─ PluginCard.tsx            a plugin to add: logo, name and badge, what it does, its type and maker; pointed at, it fills and its "+" fades in; once added, a tick stays
+│  ├─ PluginList.tsx            rows one under another or cards two to a row (one when narrow), a hairline under each one's text, and an optional "Gmail, Notion and 3 more" line (`moreLine`)
+│  ├─ PluginLogo.tsx            the backend's logo, else the app's own for the id (marks.tsx: the bundled icons and Simple Icons marks), else a glyph on a filled tile
+│  ├─ PluginBadge.tsx           the verified badge, and the muted line of chips and parts ("Included · Integration")
+│  ├─ UninstallDialog.tsx       "Uninstall Notion?": signed out and removed, and the rules that use it stop
+│  └─ glyphs.tsx                the badge, "…", "+" and the tick
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
 │  ├─ RecentSessions.tsx        heading, "View all", a card per session from data
@@ -329,6 +344,24 @@ Runs happen on the backend: scheduled, random and event ones fire there, and "Ru
 Errors are a 4xx or 5xx with `{"error":"…"}`; the change is then put back and the reason shown. `unseen` counts the entries a run wrote that the person hasn't opened: it is what turns a card's flag blue. Paused and on hold ones get an orange flag and turned off ones a flag in the text's colour, beside the blue one when they also have new entries; `statusNote` says why (shown on hover). On hold is waiting for the person (the contract's `draft`, a preview to confirm, is read as on hold); turned off is stopped by the app (a credit cap, repeated failures); completed is a one-off that has run, listed only with "Include completed". `source` is where it was set up: in a chat (`chatId`) or by the person ("Self"). Sorting by next run puts the soonest `nextRunAt` first, then those that run on an event, then those not running. Template icons are `sparkle`, `target`, `shuffle`, `mail`, `calendar`, `digest`, `bell` and `trend`; an unknown one shows the sparkle.
 
 This format is a draft: agent tasks are among the contract changes still to be made (`docs/11-app-mvp.md`, A-004). `when` follows RuleSpec's (`docs/06-rules-and-actions.md`), plus `random`. The statuses go beyond the contract's RuleStatus (draft, active, paused): on hold, turned off and completed should be added to it when agent tasks are. So should the permission, allowed actions, connectors, access and notifications, which A-004 implies (a task's confirmed scope) but doesn't spell out; `board.add`, `context.add` and `calendar.read_events` are not in the action registry yet. The integrations are placeholders until the Plugins page.
+
+### Plugins
+
+The Plugins page's plugins come from a `PluginsStore` (`plugins/`). Without `VITE_PLUGINS_URL` the playground keeps the stand-in ones in memory; with it, they come from the backend (`VITE_PLUGINS_LIVE=1` if it sends events):
+
+```
+GET    {url}/plugins              200 {"plugins":[{"id":"google_calendar","name":"Google Calendar","kind":"social" | "integration",
+                                        "description":"…","publisher":"Scroll Digest","verified":true,"included":true,
+                                        "state":"available" | "installed" | "disabled","iconUrl":"https://…","installedAt":"…"}]}
+POST   {url}/plugins/{id}/install  installs it: 200 {"plugin":{…}} (carries an Idempotency-Key)
+PATCH  {url}/plugins/{id}          {"enabled":true | false}: 200 {"plugin":{…}}
+DELETE {url}/plugins/{id}/install  uninstalls it: 200 {"plugin":{…}} (available again)
+GET    {url}/plugins/events        optional: {"type":"plugin","plugin":{…}}, {"type":"resync"} as server-sent events
+```
+
+Social media is what the app takes history from; an integration is what rules act through (its id is the one rules name in `connectors` and `allowed`). `verified` means we've reviewed what it reads, what it can change and that it keeps to the platform's terms (`docs/07-privacy-and-safety.md`). `included` ones come with the app: they can be disabled, not uninstalled. Disabled keeps it signed in, and rules that use it skip it; uninstalling signs it out. What a plugin brought in stays in the history either way (raw records are never edited). Errors are a 4xx or 5xx with `{"error":"…"}`; the change is put back and the reason shown. A logo is only shown from an http(s) `iconUrl`; without one, the app's own mark for the id. Signing in to a plugin as it's installed (OAuth, or the guided export) comes later.
+
+This format is a draft: plugins are not in the data contract, and should be added to it (with the action registry's integrations) once the page settles.
 
 ### Ideas for later
 
