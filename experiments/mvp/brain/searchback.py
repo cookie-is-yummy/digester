@@ -14,6 +14,7 @@ item's own text. A ranking that failed raises (the tool's error result, never "n
 from __future__ import annotations
 
 import bisect
+import os
 import concurrent.futures as cf
 import re
 import threading
@@ -156,7 +157,7 @@ def described_fit(fit, text, words):
 
 class _Described:
     """mvp47: every described item's searchable text, lowered once and joined, so a query's words are looked up as
-    plain substrings in one pass instead of reading 100,000 descriptions a search (6 to 7 s on a real library).
+    plain substrings in one pass instead of reading 100,000 descriptions a search.
     `holders(key)`: the places (indexes into `iids`) whose text holds the substring."""
 
     def __init__(self, items, info, text):
@@ -291,6 +292,16 @@ def with_described_slow(ids, view, info, words, in_scope=None, text=None, near=N
     return out
 
 
+ENGINE_STEPS = (("rewrite_s", "query rewrite (model)"), ("embed_s", "query vectors"), ("local_s", "ranking"),
+                ("refine_s", "re-rank (model)"))
+
+
+def skip_refine():
+    """MVP_SEARCH_REFINE=0: the engine's second model call (a small model re-ranks the top rows) is skipped. The chat
+    model reads the rows itself, so the call may add seconds and little else; off until an eval run says so."""
+    return os.environ.get("MVP_SEARCH_REFINE", "1").strip().lower() in ("0", "off", "false", "no")
+
+
 def engine_search(bot):
     """The callable a Turn takes as `search`: (turn, query, how, start, end, limit) -> {"items", "cost_usd", "mode"}."""
 
@@ -302,7 +313,8 @@ def engine_search(bot):
         text = text_rows()
         fut = query_vec_start(query) if text else None   # asked while the engine searches
         t_a = time.monotonic()
-        r = retrieve.ranked(bot.pool, lib, query, store=getattr(bot, "store", None), now=turn.now)
+        r = retrieve.ranked(bot.pool, lib, query, store=getattr(bot, "store", None), now=turn.now,
+                            refine=not skip_refine())
         t_b = time.monotonic()
         near = near_videos(fut, {it.video_id for it in view.items.values() if it.video_id}) if fut else {}
         t_c = time.monotonic()
@@ -332,6 +344,11 @@ def engine_search(bot):
         try:   # mvp47: the search's own parts, for the debug timing lines (seconds only)
             turn.span_parts = {"engine": round(t_b - t_a, 2), "by meaning": round(t_c - t_b, 2),
                                "descriptions": round(time.monotonic() - t_c, 2)}
+            if r.get("cached"):
+                turn.span_parts["engine (kept list)"] = turn.span_parts.pop("engine")
+            for k, name in ENGINE_STEPS:   # the engine's own split: which of its steps the time went to
+                if (r.get("latency") or {}).get(k):
+                    turn.span_parts["engine: " + name] = round(float(r["latency"][k]), 2)
         except Exception:  # noqa: BLE001
             pass
         return {"items": items, "cost_usd": r.get("cost_usd") or 0.0, "mode": r.get("mode")}

@@ -360,6 +360,7 @@ NAME_LISTS_SKIP = {"periods", "busiest_hours", "eras", "items", "examples", "so_
 
 REASON_TEXT = {
     "unbacked_quote": "it reports their words, but the quoted words are not theirs",
+    "claimed_action": "it says something was done or will be done, and nothing here can do it",
     "bad_ref": "a marker that names no cell of this turn's results",
     "bad_marker": "a marker with no number or name right before it",
     "two_results": "one sentence cites two results; compare two windows through one compare result",

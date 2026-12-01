@@ -177,6 +177,9 @@ class RefinerProxy:
                 return rf.get(rep, qid, query, order)
             if not ctx["allow_calls"]:
                 raise LookupError("refine response not cached")
+            if ctx.get("no_refine"):
+                ctx["refine"]["skipped"] = "asked to skip (the reader re-reads the rows itself)"
+                raise LookupError("refine skipped")
             if not has_key("openai"):
                 ctx["refine"]["skipped"] = "no OpenAI key"
                 raise LookupError("no key")
@@ -250,10 +253,10 @@ class Engine:
                 "keys": {"openai": has_key("openai"), "gemini": has_key("gemini")}}
 
     # ---------------- one search ----------------
-    def search(self, query, processors, parity=None, depth=None):
+    def search(self, query, processors, parity=None, depth=None, refine=True):
         if parity is None:
             query = " ".join(str(query or "").split())[:300]
-        return {p: self._one(query, p, parity, depth) for p in processors}
+        return {p: self._one(query, p, parity, depth, refine=refine) for p in processors}
 
     def _rewrite(self, query, ctx, why):
         """qr-v1 (gpt-5-nano, c6_lib.rewrite_one) from the library's cache, else live when a key is set."""
@@ -296,10 +299,11 @@ class Engine:
             L.save_store(store.path, ids, np.array([store.vec[s] for s in ids]))
         return len(miss)
 
-    def _one(self, query, proc, parity=None, depth=None):
+    def _one(self, query, proc, parity=None, depth=None, refine=True):
         env, S = self.env, self.env.S
         F, C7, S88 = M["F"], M["C7"], M["S88"]
-        ctx = {"rows": [], "allow_calls": parity is None, "lat": {}, "refine": None, "refine_wall_s": 0.0}
+        ctx = {"rows": [], "allow_calls": parity is None, "lat": {}, "refine": None, "refine_wall_s": 0.0,
+               "no_refine": not refine}   # a caller whose own model reads the rows may skip the second model call
         self.ctx = ctx
         why = {"processor": PROCESSORS[proc]["title"], "notes": [], "mode": "normal"}
         qid = parity["qid"] if parity else "live_" + hashlib.sha1(query.encode()).hexdigest()[:12]
@@ -714,7 +718,8 @@ def serve(lib):
             elif cmd == "search":
                 procs = [p for p in msg.get("processors") or ["q8"] if p in PROCESSORS][:2] or ["q8"]
                 depth = max(0, min(int(msg.get("depth") or 0), 1000)) or None
-                send({"id": rid, "ok": True, "result": eng.search(msg.get("query", ""), procs, depth=depth)})
+                send({"id": rid, "ok": True, "result": eng.search(msg.get("query", ""), procs, depth=depth,
+                                                                 refine=msg.get("refine", True) is not False)})
             elif cmd == "quit":
                 send({"id": rid, "ok": True})
                 break

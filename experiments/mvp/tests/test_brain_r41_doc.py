@@ -339,7 +339,9 @@ def test_an_ask_for_new_finds_is_the_chat_cores_and_it_searches_outside_only_aft
         "status": "ok", "rows": [{"title": "Wet on wet basics", "channel": "Paper Tide", "video_id": "vidBBBBBBB2"}]})
     bad = [tu("outside_search", {"query": "wet on wet basics", "limit": 1}), tu("learned", {"topic": "art"})]
     _o, _c, d = send(smart, "find me new watercolor videos", [bad, [ga(lead)]], NEW_FINDS)
-    assert d["decision"] != "sent" and "vidBBBBBBB2" not in OW.shown(smart["bot"].store, H, smart["bot"].clock())
+    # mvp48: the turn that called a switched-off tool ends in the chat core's own answer (never the older bot's)
+    assert d.get("kept_after") == "search_or_learned", d
+    assert "vidBBBBBBB2" not in OW.shown(smart["bot"].store, H, smart["bot"].clock())
 
 
 def test_a_lasting_fact_in_a_message_no_longer_sends_it_to_the_older_bot(smart, wired):

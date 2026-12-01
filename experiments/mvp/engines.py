@@ -144,8 +144,11 @@ class EnginePool:
         """Start a library's engine without waiting (before a scheduled rule is due)."""
         threading.Thread(target=lambda: self.get(lib), daemon=True).start()
 
-    def search(self, lib, query, depth=config.SEARCH_DEPTH):
-        r = self.get(lib).request({"cmd": "search", "query": query, "processors": ["q8"], "depth": depth})
+    def search(self, lib, query, depth=config.SEARCH_DEPTH, refine=True):
+        msg = {"cmd": "search", "query": query, "processors": ["q8"], "depth": depth}
+        if not refine:
+            msg["refine"] = False   # mvp47: skip the engine's second model call (the chat model reads the rows itself)
+        r = self.get(lib).request(msg)
         if not r.get("ok"):
             raise RuntimeError(r.get("error") or "search failed")
         q8 = r["result"]["q8"]
@@ -153,7 +156,8 @@ class EnginePool:
         # review fix X5: a search whose rewrite call failed used the raw query only; the engine still says "normal"
         degraded = q8["why"].get("path") == "rewrite" and not rw.get("used", True)
         return {"ids": q8.get("ids") or [row["id"] for row in q8["results"]], "mode": q8["why"].get("mode"),
-                "cost_usd": q8["why"].get("cost", {}).get("usd", 0.0), "degraded": degraded}
+                "cost_usd": q8["why"].get("cost", {}).get("usd", 0.0), "degraded": degraded,
+                "latency": dict(q8["why"].get("latency") or {})}   # seconds per engine step, for the debug lines
 
     def stop_all(self):
         with self.lock:

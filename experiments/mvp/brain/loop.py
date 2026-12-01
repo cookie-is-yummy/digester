@@ -325,6 +325,10 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
             results.append({"type": "tool_result", "tool_use_id": u["id"], "content": present(env),
                             **({"is_error": True} if env.get("is_error") else {})})
         messages.append({"role": "user", "content": _ordered(uses, results)})
+        if getattr(turn, "links_only", False) and any(
+                c.get("name") == "search" and not (c.get("result") or {}).get("is_error") for c in rec["calls"]):
+            rec["events"].append("links_stop")   # mvp48: the links alone: code builds them, no answer is asked for
+            break
 
     rec["forms"] = forms
     rec["verdicts"] = [verdict_json(v) for v in verdicts]
@@ -470,8 +474,10 @@ def _sentence_rule(v, turn):
         except Exception:  # noqa: BLE001 - a rule that fails refuses nothing here (the wiring checks again)
             why = None
         if why:
-            o.reasons.append("unbacked_quote")
-            o.notes["unbacked_quote"] = str(why)[:160]
+            # a rule answers with its words, or with (reason, words) when it is not the rule on reported words
+            code, why = why if isinstance(why, tuple) else ("unbacked_quote", why)
+            o.reasons.append(code)
+            o.notes[code] = str(why)[:160]
             o.sent = None
             hit = True
     if hit:

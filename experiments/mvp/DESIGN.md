@@ -10552,3 +10552,65 @@ The founder saw "Older bot answered: it quoted words you did not say" and ruled:
 - If the rewritten lead fails again, code's own lead goes out. The older bot no longer answers for this reason.
 - `said_backed` still runs after the turn as a last net.
 
+
+### 37.3h No answer goes to the older bot after the turn (mvp48, 1 Dec)
+
+The founder ruled: none of the answers should be handed to the older bot anymore.
+This holds under `MVP_SMART=1`. `MVP_HAND_OVER=1` brings the old behaviour back.
+
+| Before, the older bot answered when | Now |
+| --- | --- |
+| The answer claimed an action ("I've sent it") | The turn's check refuses the sentence. A lead is written again, a point is left out. |
+| The model handed part of the message back | The history answer goes out with code's line that the rest was not set up. |
+| The model read nothing, or cited no result | The record's own answer goes out (code's "ask me again" line). |
+| A name matched nothing, or the count was zero | The chat core's own answer goes out. |
+| The model request failed, or the turn raised | The record's code answer goes out if one stands, else one plain line. |
+| Nothing was left after the checks | One plain line. |
+| No Claude key, or the Claude cap is reached | One plain line that says so. |
+
+A lead that still claims an action, or still quotes words they did not say, is never sent. The plain line goes out.
+No retry is made after a failed request, so the person does not wait twice.
+
+These still go to the older bot, because the chat core has no tool for them:
+
+| Case | Why it stays |
+| --- | --- |
+| The person has not agreed to Claude (`consent`) | A privacy gate. Their text may not be sent to Claude. |
+| A question, draft or setup of the older bot is open (`open`, `clarify_draft`) | The flow in progress is the older bot's. |
+| A to-do, an email, a rule, a schedule (`ask_does_more`, other intents) | Only the executor acts. The chat core reads. |
+| A thank-you or greeting (`courtesy`) | Code's fixed line, no model. |
+| The person's daily cap (`cap`) | The older bot says the cap line. |
+
+### 37.3i Links only (mvp48, 1 Dec)
+
+A switch on the chat page ("Links only", `POST /api/links`, `MVP_BRAIN_LINKS=1` to start on).
+It answers with as many fitting items of theirs as there are, as links, with no text.
+
+- The model only writes the searches. The screen of the message tells it so (`links.NOTE`), as data. The prompt is unchanged.
+- Each search keeps up to 30 rows in this mode (8 otherwise).
+- The turn stops after the search round. No answer is asked for, so there is no write and no check to wait for.
+- If the model called no search, code searches the person's own words.
+- Code scores every row (`brain/links.py`). Nothing is stored; the scores stay on the turn's record.
+
+| Part of the match score | From | Weight |
+| --- | --- | --- |
+| Fit | The row's `fit` (clear 1.0, close 0.7, weak 0.25), less up to 40% for a low place in its search | 0.7 |
+| Found again | +0.1 for each further search of the turn that found the item (twice at most) | inside fit |
+| Reception | `videoinfo.reception` of the public counts; 0.5 when there are none | 0.3 |
+
+- A row under 0.5 is left out. A weak row can never pass. An item with no counts is neither helped nor hurt.
+- The rest are ranked, cut to 30, then shuffled for showing. The seed is the person, the time and the message.
+- Each link shows "Strong match" (0.75 and up), "Good match" (0.6 and up) or "Fair match".
+- New finds from the web are not part of this mode yet.
+
+The weights and the floor are first guesses. They need a measured run before they are trusted (see 37.5).
+
+### 37.3j The search engine's own steps (mvp48, 1 Dec)
+
+A search took 6 to 7 s in the founder's debug lines. The description index (37.3f) cut at most 2.4 s of that.
+The engine itself can make two small-model calls for one search: a query rewrite and a re-rank of the top rows.
+
+- The debug lines now show the engine's own split: query rewrite, query vectors, ranking, re-rank.
+- A search text seen before on the same library build shows as "engine (kept list)" and costs no call.
+- `MVP_SEARCH_REFINE=0` skips the re-rank call. The chat model reads the rows itself. It is off by default.
+- Skipping it changes the order of rows, so it needs a before and after run first.

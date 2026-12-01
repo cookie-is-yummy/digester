@@ -71,7 +71,7 @@ def _count(ledger, rid):
             "base": meta.get("base"), "window": meta.get("window_said"), "filters": meta.get("filters_said")}
 
 
-def build(ledger, cited, links=None, cards=()):
+def build(ledger, cited, links=None, cards=(), most=None):
     """`cited`: the record's list (loop._finish); `cards`: the answer's item cards (the model's picks), which are
     sources too, after the cited ones."""
     if not isinstance(ledger, V.Ledger):
@@ -81,7 +81,7 @@ def build(ledger, cited, links=None, cards=()):
     def add(ref, make):
         if ref in by_ref:
             return by_ref[ref]
-        if len(sources) >= SOURCES_MAX:
+        if len(sources) >= (most or SOURCES_MAX):
             return None
         s = make()
         if s is None:

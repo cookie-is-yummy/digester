@@ -31,6 +31,7 @@ from zoneinfo import ZoneInfo
 from . import config, llm
 from .brain import results as R
 from .brain import answer as A
+from .brain import links as LK
 from .brain import loop as BL
 from .brain import notes as NT
 from .brain import outsideweb as OW
@@ -276,6 +277,19 @@ def set_draft(bot, on):
     if not isinstance(on, bool):
         return False
     bot.brain_draft = on
+    return True
+
+
+def links_on(bot):
+    """mvp48: the page's links-only switch (MVP_BRAIN_LINKS=1 starts with it on). Off unless asked."""
+    v = getattr(bot, "brain_links", None)
+    return os.environ.get("MVP_BRAIN_LINKS", "").strip() == "1" if v is None else bool(v)
+
+
+def set_links(bot, on):
+    if not isinstance(on, bool):
+        return False
+    bot.brain_links = on
     return True
 
 
@@ -885,6 +899,9 @@ def try_turn(bot, person, text, now, site, intent=None):
         why = "raised:" + type(e).__name__
     if why is not None:
         bot._tl.brain_last = {"site": site, "intent": intent, "decision": "not_eligible", "reason": why}
+        if why in NOT_NOW and no_hand_over():
+            bot._tl.brain_tried = True
+            return say_line(bot, person, NOT_NOW[why], bot._tl.brain_last)
         tell(bot._tl.brain_last)
         if why not in ("switch", "tried"):
             show(bot, person["handle"], bot._tl.brain_last)
@@ -905,11 +922,17 @@ def try_turn(bot, person, text, now, site, intent=None):
             else:
                 NT.add(bot.store, h, line["category"], line["quote"], text, now)
         t_d = time.monotonic()
-        reason = decide(rec, turn, site, intent)
-        if reason is None and (SW.on("notes") or SW.on("thread")) and not said_backed(bot, person, rec, text):
-            reason = "unbacked_quote"
-        wire_span(rec, "decide", time.monotonic() - t_d)
-        if reason is None:
+        links = bool(getattr(turn, "links_only", False)) and isinstance(rec, dict) and isinstance(rec.get("answer"), dict)
+        if links:
+            reason = None
+            reply, ids = links_render(bot, person, rec, turn, text, now)
+            wire_span(rec, "render", time.monotonic() - t_d)
+        else:
+            reason = decide(rec, turn, site, intent)
+            if reason is None and (SW.on("notes") or SW.on("thread")) and not said_backed(bot, person, rec, text):
+                reason = "unbacked_quote"
+            wire_span(rec, "decide", time.monotonic() - t_d)
+        if reason is None and not links:
             t_d = time.monotonic()
             reply, ids = render(bot, person, rec, turn)
             wire_span(rec, "render", time.monotonic() - t_d)
@@ -917,9 +940,25 @@ def try_turn(bot, person, text, now, site, intent=None):
                 reason = "empty_reply"
     except Exception as e:  # noqa: BLE001 - any failure of the turn, the decision or the rendering: today's bot
         reason = "raised:" + type(e).__name__
+    kept = line = None
+    if reason and no_hand_over():
+        # mvp48: nothing goes to the older bot after the turn: the record's own answer, else code's plain line
+        try:
+            got = settle(bot, person, rec, turn, reason)
+        except Exception:  # noqa: BLE001 - no answer stands: the line
+            got = None
+        if got is not None:
+            (reply, ids), kept, reason = got, reason, None
+            rec["kept_after"] = kept
+        else:
+            line = reason
     decision = {"site": site, "intent": intent, "decision": "declined" if reason else "sent", "reason": reason,
                 "at": time.monotonic(), "seconds": round(time.monotonic() - t0, 3),
                 "stopped_at": getattr(prov, "stopped_at", None), "shapes": shapes(rec) if rec else None}
+    if kept:
+        decision["kept_after"] = kept
+    if line:
+        return say_line(bot, person, LINE, dict(decision, rec=rec, turn=turn))
     bot._tl.brain_last = dict(decision, rec=rec, turn=turn)
     tell(decision, rec)
     show(bot, h, decision)
@@ -956,8 +995,18 @@ def run(bot, person, text, now, st):
         turn.results[NT.CONTEXT_RID] = env
         turn.own_words = NT.own_words(bot, person)
         screen = dict(screen, personal_context=dict(env["sheet"], rid=NT.CONTEXT_RID, note=NT.CONTEXT_NOTE))
+    if SW.on("search") and links_on(bot):
+        # mvp48: the links alone. The model writes the searches (told so on the screen, as data of this message);
+        # code scores, cuts and shows the rows, and no answer is asked for
+        turn.links_only, turn.links_limit = True, LK.SEARCH_LIMIT
+        screen = dict(screen, mode={"links_only": True, "note": LK.NOTE})
+    rules = []
     if SW.on("notes") or SW.on("thread"):
-        turn.sentence_check = said_rule(bot, person, text)   # mvp47: a wrong "you said" is rewritten in the turn
+        rules.append(said_rule(bot, person, text))   # mvp47: a wrong "you said" is rewritten in the turn
+    if SW.smart():
+        rules.append(claim_rule(turn))               # mvp48: so is "I've sent it", "I'll remind you"
+    if rules:
+        turn.sentence_check = lambda sent: next((w for w in (r(sent) for r in rules) if w), None)
     web = False
     if SW.on("web"):
         turn.outside = OW.engine(bot, person, now)
@@ -1064,7 +1113,9 @@ def tell(decision, rec=None):
     if why in ("switch", "tried"):   # nobody switched on, or the second site of the same message
         return
     if decision.get("decision") == "sent":
-        line = f"chat core: answered ({decision.get('site')})"
+        extra = decision.get("line") or decision.get("kept_after")
+        line = f"chat core: answered ({decision.get('site')})" + \
+            (f" with {'its plain line' if decision.get('line') else 'its own answer'} after: {extra}" if extra else "")
     else:
         kind = rec.get("error") if why == "provider" and isinstance(rec, dict) else None
         word = "not asked" if decision.get("decision") == "not_eligible" else "declined"
@@ -1132,6 +1183,118 @@ def claims(answer, turn=None, names=None):
     return hit
 
 
+CLAIM_WHY = ("this sentence says something was done or will be done (sent, saved, set up, a reminder). Nothing "
+             "here does that: say what their history shows, and leave the doing out")
+
+
+def claim_rule(turn):
+    """mvp48: the claimed-action check as the turn's own sentence rule, so the sentence is written again in the turn
+    (a point is left out) instead of the whole answer being dropped after it."""
+    def rule(sentence):
+        return ("claimed_action", CLAIM_WHY) if claims({"lead": str(sentence or "")}, turn) else None
+    return rule
+
+
+def _drop_points(rec, bad):
+    """Take points out of the answer by their place, with what they cited."""
+    ans = rec["answer"]
+    pts = list(ans.get("points") or [])
+    ans["points"] = [p for i, p in enumerate(pts) if i not in bad]
+    # the record's `cited` numbers a point by its place in the model's form, the answer by its place among the
+    # points kept: the kept points' form indexes, in order, tie the two
+    form_ix = sorted({c.get("index") for c in rec.get("cited") or [] if c.get("where") == "point"})
+    gone = {form_ix[i] for i in bad} if len(form_ix) == len(pts) else set(bad)
+    rec["cited"] = [c for c in rec.get("cited") or [] if not (c.get("where") == "point" and c.get("index") in gone)]
+
+
+# ---------------------------------------------------------------- the links alone (mvp48, DESIGN 37.3i)
+def links_render(bot, person, rec, turn, text, now):
+    """(Reply, [item ids]) of the links-only mode: every row of the turn's searches scored by code (brain/links),
+    those over the floor ranked and cut, then shuffled for showing. When the model called no search, code searches
+    their words itself. The ranked list and its scores stay on the record; the answer holds no sentence."""
+    from .render import Reply, link_part
+    ledger = V.Ledger(turn.results)
+    found = LK.rows_of(rec, ledger)
+    if not found and turn.search is not None:
+        env = TL.call(turn, "search", {"query": " ".join(str(text or "").split())[:200] or "anything", "how": "any"})
+        rec.setdefault("calls", []).append({"round": 0, "id": "code", "name": "search", "args": {},
+                                            "rid": env.get("rid"), "result": env})
+        ledger = V.Ledger(turn.results)
+        found = LK.rows_of(rec, ledger)
+    picks, read = LK.pick(found)
+    order = LK.shown_order(picks, f"{person['handle']}|{now.isoformat()}|{text}")
+    lk = BL._links(turn)
+    cards = [c for c in (A.card(ledger, p["ref"], lk) for p in order) if c]
+    match = {p["ref"]: p["match"] for p in picks}
+    rec["links"] = {"ranked": picks, "rows_read": read, "floor": LK.FLOOR, "shown": [c["ref"] for c in cards]}
+    rec["answer"] = dict(rec["answer"], lead="", points=[], limits=[], cards=cards, offers=[], ask=None,
+                         scope_line=None, private_line=False, carried_line=None)
+    rec["cited"], rec["lead_source"] = [], "links"
+    src = S.build(ledger, [], lk, cards, most=LK.LINKS_MAX)
+    for x in src["sources"]:
+        x["match"] = match.get(x.get("ref"))
+    rec["sources"] = dict(src, links=True)
+    view = bot.view(person["library"])
+    parts, ids = [], []
+    for c in cards:
+        row = A._row(ledger, c.get("ref")) or {}
+        it = view.items.get(row.get("item_id"))
+        link = it is not None and bool(getattr(it, "url", None))
+        parts.append({"type": "text", "text": "• " + _plain_card(c) + " · " + match[c["ref"]],
+                      **({"card_alt": True} if link else {})})
+        if link:
+            parts.append(link_part(it, c.get("title") or ""))
+        if it is not None and row["item_id"] not in ids:
+            ids.append(row["item_id"])
+    if not parts:
+        parts = [{"type": "text", "text": LK.NONE_LINE}]
+    return Reply(parts), ids
+
+
+# ---------------------------------------------------------------- no hand-over (mvp48, DESIGN 37.3h)
+LINE = "I couldn't get an answer for that this time. Ask me again, maybe in other words?"
+NOT_NOW = {"claude_cap": "I can't answer right now: this assistant's spending limit is reached.",
+           "no_key": "I can't answer right now: this assistant has no key set on this computer."}
+
+
+def no_hand_over():
+    """Under the one switch a message the chat core takes is never passed to the older bot afterwards: its checked
+    answer goes out, or one plain line of code's. MVP_HAND_OVER=1 brings the old behaviour back."""
+    return SW.smart() and os.environ.get("MVP_HAND_OVER", "").strip().lower() not in ("1", "on", "true", "yes")
+
+
+def settle(bot, person, rec, turn, reason):
+    """What goes out for a turn the send decision refused: (reply, ids) of the record's own answer where one stands
+    (every sentence of it passed the checks; a code line where the model's did not), else None (code's plain line).
+    A lead that claims an action or quotes words they did not say is never sent; such a point is taken out."""
+    if not isinstance(rec, dict) or not isinstance(rec.get("answer"), dict) or reason == "unbacked_quote":
+        return None
+    ans = rec["answer"]
+    lead = claim_sentences({"lead": ans.get("lead") or ""})
+    if claims({"lead": ans.get("lead") or ""}, turn):
+        return None
+    bad = {i for i, p in enumerate(ans.get("points") or []) if claims({"lead": "", "points": [p]}, turn)}
+    if bad:
+        _drop_points(rec, bad)
+    if not lead and not ans.get("cards"):
+        return None
+    if reason == "hand_back" and A.HAND_BACK_LINE not in (ans.get("limits") or []):
+        # the part of their message that asks for something to be done: code's line, so nothing reads as set up
+        ans["limits"] = list(ans.get("limits") or []) + [A.HAND_BACK_LINE]
+    reply, ids = render(bot, person, rec, turn)
+    return (reply, ids) if reply.parts else None
+
+
+def say_line(bot, person, words, decision):
+    """Code's own line for a message the chat core took and could not answer. Nothing else is written."""
+    from .render import Reply
+    bot._tl.brain_last = dict(decision, decision="sent", line=decision.get("reason"), reason=None)
+    tell(bot._tl.brain_last)
+    show(bot, person["handle"], bot._tl.brain_last)
+    bot.note(intent="brain_line")
+    return bot.send(person["handle"], Reply([{"type": "text", "text": words}]))
+
+
 # ---------------------------------------------------------------- "you said ..." (mvp38, DESIGN 36.5)
 SAID = re.compile(r"\byou(?:'ve| have| had)?\s+(?:\w+\s+)?(?:said|told\s+me|mentioned|wrote|described\s+yourself)\b|"
                   r"\b(?:as|like)\s+you\s+(?:put\s+it|say)\b|\bin\s+your\s+(?:own\s+)?words\b", re.I)
@@ -1187,12 +1350,7 @@ def said_backed(bot, person, rec, text):
     pts = list(ans.get("points") or [])
     bad = [i for i, p in enumerate(pts) if not all_ok(p)]
     if bad:
-        ans["points"] = [p for i, p in enumerate(pts) if i not in bad]
-        # the record's `cited` numbers a point by its place in the model's form, the answer by its place among the
-        # points kept: the kept points' form indexes, in order, tie the two
-        form_ix = sorted({c.get("index") for c in rec.get("cited") or [] if c.get("where") == "point"})
-        gone = {form_ix[i] for i in bad} if len(form_ix) == len(pts) else set(bad)
-        rec["cited"] = [c for c in rec.get("cited") or [] if not (c.get("where") == "point" and c.get("index") in gone)]
+        _drop_points(rec, set(bad))
         rec["unbacked_quotes"] = in_turn + len(bad)
     return True
 

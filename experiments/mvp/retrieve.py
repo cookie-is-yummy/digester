@@ -101,32 +101,33 @@ def _library_stamp(lib):
         return "none"
 
 
-def _search(pool, lib, query):
+def _search(pool, lib, query, refine=True):
     """One search, never read as "nothing found" when it failed (fix pass, finding 23): the engine ranks the whole
     library, so an empty list from a library that has items is a fault. It is tried once more, then it is an error
     (the run fails and says "try again"; a timed send is retried), and it is never cached."""
-    r = pool.search(lib, query)
+    kw = {} if refine else {"refine": False}   # stand-in pools in tests take no such word
+    r = pool.search(lib, query, **kw)
     if not r.get("ids"):
-        r = pool.search(lib, query)
+        r = pool.search(lib, query, **kw)
         if not r.get("ids"):
             raise RuntimeError("the search returned no ranking")
     return r
 
 
-def ranked(pool, lib, query, store=None, now=None):
+def ranked(pool, lib, query, store=None, now=None, refine=True):
     """The engine's ranked IDs for one search text. The engine is deterministic for a text (consistency note); the
     same text on the same library build reuses the list (section 4), which also saves the search time."""
     if store is None or not config.RANKED_CACHE_HOURS:
-        return _search(pool, lib, query)
+        return _search(pool, lib, query, refine)
     now = now or datetime.now(timezone.utc)
     key = hashlib.sha256(json.dumps([os.path.abspath(lib), _library_stamp(lib), " ".join(query.lower().split()),
-                                     config.SEARCH_DEPTH]).encode()).hexdigest()
+                                     config.SEARCH_DEPTH] + ([] if refine else ["no refine"])).encode()).hexdigest()
     since = (now - timedelta(hours=config.RANKED_CACHE_HOURS)).astimezone(timezone.utc).isoformat(timespec="seconds")
     hit = store.cache_get("ranked_cache", key, since)
     # an empty list kept by an older build is never reused, nor a stand-in ranking kept before review fix X5
     if hit is not None and hit.get("ids") and hit.get("mode") in (None, "normal"):
         return {"ids": hit["ids"], "mode": hit.get("mode"), "cost_usd": 0.0, "cached": True}
-    r = _search(pool, lib, query)
+    r = _search(pool, lib, query, refine)
     if r.get("mode") != "normal" or r.get("degraded"):
         # review fix X5: a stand-in ranking (the keyword fallback after a failed query embedding, or the raw query
         # when the rewrite failed) is used for this run only; kept, it would stand for days in place of the real one

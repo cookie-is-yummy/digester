@@ -1,0 +1,133 @@
+"""mvp48: nothing goes to the older bot after the chat core took a message, and the links-only mode (as many fitting
+items as there are, scored by code, a floor, ranked, then shown in a mixed order). Made-up library and words only."""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
+from mvp.tests.test_mvp import env  # noqa: E402,F401  (fixtures)
+from mvp.tests.test_brain_tools import brain, built, no_real_keys  # noqa: E402,F401
+from mvp.tests.test_brain_r36_wire import OCT, OCT_Q, TRUE_LEAD, ga, requests_sent, send, tu, wired  # noqa: E402,F401
+from mvp.tests.test_brain_r41_doc import smart  # noqa: E402,F401
+from mvp.tests.test_brain_r38_search import ASK, SAVES_Q, backend  # noqa: E402
+
+
+# ---------------------------------------------------------------- the score, the floor, the order
+def row(i, fit, views=None, likes=None, rid="r1", iid=None):
+    return {"ref": f"{rid}.items[{i}]", "item_id": iid or f"{rid}-{i}", "fit": fit, "title": f"T{i}",
+            **({"video_views": views, "video_likes": likes} if views else {})}
+
+
+def test_a_weak_row_never_passes_and_a_row_with_no_counts_is_neither_helped_nor_hurt():
+    from mvp.brain import links as LK
+    found = [(row(0, "clear"), 0.0), (row(1, "close"), 0.5), (row(2, "weak"), 0.0),
+             (row(3, "weak", views=9_000_000, likes=900_000), 0.0), (row(4, "close"), 1.0),
+             (row(5, "close", views=2_000_000, likes=150_000), 1.0)]
+    picks, read = LK.pick(found)
+    refs = [p["ref"] for p in picks]
+    assert read == 6 and refs[0] == "r1.items[0]" and picks[0]["match"] == "Strong match"
+    assert "r1.items[2]" not in refs and "r1.items[3]" not in refs      # weak: out, however well the video did
+    assert "r1.items[4]" not in refs and "r1.items[5]" in refs          # the last close row: only a well received one
+    assert picks[0]["quality"] == LK.NEUTRAL                             # no public counts (an Instagram post)
+    assert all(p["score"] >= LK.FLOOR for p in picks) and refs == [p["ref"] for p in sorted(
+        picks, key=lambda p: -p["score"])]
+
+
+def test_an_item_found_by_two_searches_counts_once_and_ranks_higher_and_the_cut_keeps_the_best():
+    from mvp.brain import links as LK
+    one, _ = LK.pick([(row(0, "close", iid="a"), 0.3)])
+    two, read = LK.pick([(row(0, "close", iid="a"), 0.3), (row(2, "close", rid="r2", iid="a"), 0.6)])
+    assert read == 1 and len(two) == 1 and two[0]["score"] > one[0]["score"]
+    many = [(row(i, "clear"), i / 49) for i in range(50)]
+    picks, _ = LK.pick(many)
+    assert len(picks) == LK.LINKS_MAX and picks[0]["ref"] == "r1.items[0]"
+    assert {p["ref"] for p in picks} == {f"r1.items[{i}]" for i in range(LK.LINKS_MAX)}
+
+
+def test_the_shown_order_is_mixed_holds_the_same_links_and_is_the_same_for_the_same_message():
+    from mvp.brain import links as LK
+    picks, _ = LK.pick([(row(i, "clear"), i / 19) for i in range(20)])
+    a, b = LK.shown_order(picks, "x|1"), LK.shown_order(picks, "x|1")
+    assert a == b and a != picks and sorted(p["ref"] for p in a) == sorted(p["ref"] for p in picks)
+    assert LK.shown_order(picks, "x|2") != a
+
+
+# ---------------------------------------------------------------- the mode, wired
+def test_links_only_sends_the_scored_links_after_the_search_round_with_no_answer_asked_for(smart):
+    from mvp import brainwire as BW
+    from mvp.brain import links as LK
+    backend(smart)
+    assert BW.set_links(smart["bot"], True) and not BW.set_links(smart["bot"], "yes")
+    metas = []
+    smart["ch"].send_meta = lambda h, meta: metas.append(meta)
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6}),
+          tu("search", {"query": "watercolor painting ideas", "limit": 6})]
+    out, _c, d = send(smart, SAVES_Q, [r1], ASK)            # one model round only: a second would fail the script
+    assert d["decision"] == "sent" and requests_sent(smart["bot"]) == 1, d
+    rec = d["rec"]
+    lk = rec["links"]
+    assert "links_stop" in rec["events"] and len(lk["ranked"]) >= 3, lk
+    assert [p["score"] for p in lk["ranked"]] == sorted((p["score"] for p in lk["ranked"]), reverse=True)
+    assert all(p["score"] >= LK.FLOOR for p in lk["ranked"])
+    assert sorted(lk["shown"]) == sorted(p["ref"] for p in lk["ranked"])
+    assert len(set(p["item_id"] for p in lk["ranked"])) == len(lk["ranked"])              # one link an item
+    assert rec["answer"]["lead"] == "" and not rec["answer"]["points"]
+    assert "match" in out and "watercolor" in out.lower(), out
+    m = metas[-1]
+    assert m["links"] is True and not m["blocks"]
+    assert all(s["match"] in ("Strong match", "Good match", "Fair match") for s in m["sources"])
+    assert len(m["sources"]) == len(lk["ranked"])
+
+
+def test_links_only_searches_their_words_itself_when_the_model_called_no_search_and_says_so_when_nothing_fits(smart):
+    from mvp import brainwire as BW
+    from mvp.brain import links as LK
+    backend(smart)
+    BW.set_links(smart["bot"], True)
+    out, _c, d = send(smart, SAVES_Q, [[ga("Here you go.")]], ASK)
+    assert d["decision"] == "sent" and d["rec"]["links"]["ranked"], d
+    assert "Here you go" not in out
+    BW.set_links(smart["bot"], True)
+    out, _c, d = send(smart, "any zzqx vvkw in my saves?", [[tu("search", {"query": "zzqx vvkw"})]], ASK)
+    assert d["decision"] == "sent" and not d["rec"]["links"]["ranked"] and LK.NONE_LINE in out, (out, d)
+
+
+def test_with_the_switch_off_a_search_keeps_its_own_limit_and_the_answer_is_asked_for(smart):
+    backend(smart)
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 3})]
+    form = ga("Watercolor portrait lesson 1[r1.items[0]] is in your saves.", items=[{"ref": "r1.items[0]"}])
+    out, _c, d = send(smart, SAVES_Q, [r1, [form]], ASK)
+    assert d["decision"] == "sent" and "links" not in d["rec"], d
+    assert len(d["rec"]["calls"][0]["result"]["sheet"]["items"]) <= 3
+
+
+# ---------------------------------------------------------------- nothing goes to the older bot after the turn
+def test_a_lead_that_claims_an_action_is_written_again_in_the_turn(smart):
+    r1 = [tu("breakdown", {"by": "channel", "window": OCT["window"]})]
+    bad = ga("I've emailed you the list of your top channels.")
+    out, _c, d = send(smart, OCT_Q, [r1, [bad], [ga(TRUE_LEAD)]])
+    assert d["decision"] == "sent" and d["rec"]["lead_source"] == "model_after_repair", d
+    assert "Clip Factory" in out and "emailed" not in out
+    from mvp import brainwire as BW
+    rule = BW.claim_rule(d["turn"])
+    assert rule("I've emailed you the list.")[0] == "claimed_action" and rule("Clip Factory led October.") is None
+
+
+def test_a_turn_whose_model_request_fails_ends_in_the_chat_cores_own_line_not_the_older_bot(smart):
+    from mvp import brainwire as BW
+    out, c, d = send(smart, OCT_Q, [])                       # the provider has nothing to play: the request fails
+    assert d["decision"] == "sent" and (d.get("line") or d.get("kept_after")), d
+    assert out.strip() and "mvp_answer" not in c and "mvp_compose" not in c, (out, c)
+    assert BW.LINE in out or "Ask me again" in out
+
+
+def test_an_answer_with_a_hand_back_goes_out_with_codes_line_and_the_old_way_comes_back_by_its_switch(smart, monkeypatch):
+    from mvp.brain import answer as A
+    r1 = [tu("breakdown", {"by": "channel", "window": OCT["window"]})]
+    form = ga(TRUE_LEAD, hand_back={"kind": "other", "words": "top channels during october"})
+    out, _c, d = send(smart, OCT_Q, [r1, [form]])
+    assert d["decision"] == "sent" and d.get("kept_after") == "hand_back", d
+    assert "Clip Factory" in out and A.HAND_BACK_LINE in out
+    monkeypatch.setenv("MVP_HAND_OVER", "1")
+    out, _c, d = send(smart, OCT_Q, [])
+    assert d["decision"] == "declined", d

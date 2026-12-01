@@ -2090,7 +2090,8 @@ def run_search(turn, a: SearchArgs):
     turn.counts["search"] = turn.counts.get("search", 0) + 1
     # mvp41: a length ask reads more candidates, since most of them will be too short or of unknown length
     wide = a.min_minutes is not None or bool(a.not_channels)   # most candidates may be dropped: read more of them
-    got = turn.search(turn, a.query, a.how, start, end, SEARCH_POOL if wide else a.limit) or {}
+    limit = max(a.limit, int(getattr(turn, "links_limit", 0) or 0))   # mvp48: the links-only mode keeps more rows
+    got = turn.search(turn, a.query, a.how, start, end, max(SEARCH_POOL, limit) if wide else limit) or {}
     left_out = {_chan(c) for c in a.not_channels}
     out_hit = set()
     kinds = set(Hm.HOW_KINDS[HOW[a.how]])
@@ -2144,7 +2145,7 @@ def run_search(turn, a: SearchArgs):
         if part is not None:
             rows[-1]["series"] = SERIES_CELL
         info_cells(rows[-1], it)
-        if len(rows) >= a.limit:
+        if len(rows) >= limit:
             break
     sheet = {"kind": "search", "query": R.neutral(a.query), "how": a.how, "items": rows}
     if a.not_channels:
