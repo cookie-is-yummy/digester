@@ -408,8 +408,8 @@ def test_the_size_the_model_gives_the_ask_sets_how_many_links_and_the_least_grad
     assert [p["grade"] for p in LK.pick_graded(cands, g, expect="many")] == [3, 2, 2]   # broad never lets a 1 in
     assert [p["grade"] for p in LK.pick_graded(cands, [0, 2, 1] + [0] * 77, expect="one")] == [2]
     assert len(LK.pick_graded(cands, twos, most=5, expect="many")) == 5
-    assert set(LK.GRADE_TOOL["input_schema"]["properties"]["expect"]["enum"]) == set(LK.EXPECT)
-    assert LK.GRADE_PROMPT == "links_grade_v4" and "never changes a grade" in LK.GRADE_SYSTEM
+    assert set(LK.JUDGE_TOOL["input_schema"]["properties"]["expect"]["enum"]) == set(LK.EXPECT)
+    assert list(LK.GRADE_TOOL["input_schema"]["properties"]) == ["grades"]      # the grader decides no size
 
 
 def test_the_wired_links_answer_records_the_size_the_model_gave(smart):
@@ -420,7 +420,8 @@ def test_the_wired_links_answer_records_the_size_the_model_gave(smart):
 
     def grades(messages):
         n = messages[0]["content"].count('{"n":')
-        return [tu("grade_links", {"grades": [3] * n, "expect": "one"})]
+        return [tu("grade_links", {"grades": [3] * n})]
+    smart["bot"].brain_judge = _Judge("one", False)
     _o, _c, d = send(smart, SAVES_Q, [r1, grades], ASK)
     lk = d["rec"]["links"]
     assert lk["graded"]["expect"] == "one" and lk["graded"]["most"] == 3 and 1 <= len(lk["shown"]) <= 3, lk
@@ -489,6 +490,22 @@ def test_a_links_only_search_keeps_every_row_it_asked_for_past_the_size_cut():
     assert len(env["sheet"]["items"]) == 50 and not env["meta"]["truncated"]
 
 
+class _Judge:
+    """The small model's fake: answers judge_ask with what it was made with (None: the request fails)."""
+    def __init__(self, expect, single):
+        self.expect, self.single, self.sent = expect, single, []
+
+    def send(self, system, tools, messages, max_tokens=None, timeout=None):
+        from types import SimpleNamespace as NS
+        from mvp.brain import links as LK
+        assert system == LK.JUDGE_SYSTEM and [t["name"] for t in tools] == ["judge_ask"]
+        self.sent.append(messages[0]["content"])
+        if self.expect is None:
+            raise TimeoutError("down")
+        return NS(cost_usd=0.0002, tool_uses=lambda: [{"name": "judge_ask",
+                                                       "input": {"expect": self.expect, "single": self.single}}])
+
+
 # ---------------------------------------------------------------- mvp52: parts, asked again, the size by what was found
 class _Grader:
     """Grades by the part's length; the first reply for a part of `short` items is one grade short."""
@@ -514,7 +531,7 @@ def test_a_hundred_items_are_graded_in_two_parts_and_a_part_that_came_back_short
     why, named = [], []
     grades, info = LK.grade(g, "x", ["q"], _cands(80), why=why, setup=lambda: named.append(1))
     assert grades == [2] * 80 and sorted(g.sent) == [30, 30, 50] and len(named) == 2
-    assert info == {"cost_usd": 0.003, "expect": "few", "single": False, "requests": 3, "asked_again": 1}
+    assert info == {"cost_usd": 0.003, "requests": 3, "asked_again": 1}
     assert why == ["29 grades came back for 30 items"]
 
 
@@ -530,22 +547,55 @@ def test_the_size_moves_up_with_what_was_found_and_a_single_item_the_model_names
     assert LK.size_of("many", [3] * 40, one=True) == "one"       # the model said one item is meant: no step up
     assert LK.size_of("one", [3] * 9) == "one"
     # the model judges it, in the grading request: no rule of code's reads the message
-    assert not hasattr(LK, "_THE_ONE") and "single" in LK.GRADE_TOOL["input_schema"]["properties"]
-    assert LK.GRADE_PROMPT == "links_grade_v4" and "that one" in LK.GRADE_SYSTEM
-    r = NS(tool_uses=lambda: [{"name": "grade_links", "input": {"grades": [3], "expect": "some", "single": True}}])
-    assert LK.single(r) and LK.single({"single": True}) and not LK.single({"single": "yes"}) and not LK.single(None)
+    assert not hasattr(LK, "_THE_ONE") and "single" in LK.JUDGE_TOOL["input_schema"]["properties"]
+    assert LK.GRADE_PROMPT == "links_grade_v5" and "that one" in LK.JUDGE_SYSTEM and "<intent>" in LK.GRADE_SYSTEM
+    assert LK.single({"single": True}) and not LK.single({"single": "yes"}) and not LK.single(None)
+    assert NS
 
 
 def test_the_models_word_that_one_item_is_meant_reaches_the_wired_answer(smart):
     from mvp import brainwire as BW
+    from mvp.brain import links as LK
     backend(smart)
     BW.set_links(smart["bot"], H, True)
     r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6})]
 
     def grades(messages):
         n = messages[0]["content"].count('{"n":')
-        return [tu("grade_links", {"grades": [3] * n, "expect": "some", "single": True})]
+        seen.append(messages[0]["content"])
+        return [tu("grade_links", {"grades": [3] * n})]
+    seen = []
+    smart["bot"].brain_judge = judge = _Judge("some", True)
     _o, _c, d = send(smart, SAVES_Q, [r1, grades], ASK)
     g = d["rec"]["links"]["graded"]
     assert g["single"] and g["size"] == "one" and g["most"] == 3 and len(d["rec"]["links"]["shown"]) <= 3, g
+    # the judge read the message alone, on its own provider; the grader was told its word and asked for grades only
+    assert len(judge.sent) == 1 and "<items>" not in judge.sent[0] and SAVES_Q in judge.sent[0]
+    assert "<intent>one particular video</intent>" in seen[0] and g["judge"]["answered"]
+    assert g["judge"]["model"] == LK.JUDGE_MODEL_DEFAULT == "claude-haiku-5-5"
     assert any("after a single item" in x for x in BW.timing_lines(d["rec"], debug=True))
+
+
+def test_with_no_word_from_the_judge_the_links_go_out_at_the_default_size_and_the_debug_line_says_so(smart):
+    from mvp import brainwire as BW
+    from mvp.brain import links as LK
+    backend(smart)
+    BW.set_links(smart["bot"], H, True)
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6})]
+
+    def grades(messages):
+        assert "<intent>videos of a kind</intent>" in messages[0]["content"], messages[0]["content"][:300]
+        return [tu("grade_links", {"grades": [3] * messages[0]["content"].count('{"n":')})]
+    smart["bot"].brain_judge = _Judge(None, None)
+    _o, _c, d = send(smart, SAVES_Q, [r1, grades], ASK)
+    g = d["rec"]["links"]["graded"]
+    assert g, d["rec"]["links"]["grade_failed"]
+    assert g["expect"] is None and g["size"] == "some" and not g["single"] and not g["judge"]["answered"], g
+    assert any("gave no answer" in x for x in BW.timing_lines(d["rec"], debug=True))
+    # a reply that is not the form is no verdict; single makes the size one
+    bad = type("P", (), {"send": lambda self, *a, **k: type("R", (), {"tool_uses": lambda s: [
+        {"name": "judge_ask", "input": {"expect": "lots", "single": False}}]})()})()
+    assert LK.judge(bad, "x") is None and LK.judge(None, "x") is None
+    assert LK.judge(_Judge("many", True), "x") == {"expect": "one", "single": True, "cost_usd": 0.0002}
+    smart["bot"].brain_judge = None
+    assert BW.judge_provider(smart["bot"]) is None      # a fake chat model: no judge is made beside it

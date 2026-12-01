@@ -350,6 +350,53 @@ def provider(bot):
         return _PROV["p"]
 
 
+def judge_provider(bot):
+    """mvp54: the small model that reads a links-only message beside the searches: `bot.brain_judge` when set (the
+    tests' fakes); none where a fake stands in for the chat model (its script is the turn's own); else one provider
+    of the smallest Claude model for the process."""
+    j = getattr(bot, "brain_judge", None)
+    if j is not None:
+        return j
+    if getattr(bot, "brain_provider", None) is not None:
+        return None
+    name = "judge:" + LK.judge_model()
+    with _PROV_LOCK:
+        if _PROV.get(name) is None:
+            _PROV[name] = new_provider(LK.judge_model())
+        return _PROV[name]
+
+
+def start_judge(bot, person, text):
+    """The judge's request, started in a thread of its own as the turn begins: {"thread", "out", "t0"}, or None
+    when grading is off or there is no judge. Its verdict is read when the links are built (judge_verdict)."""
+    if not grade_on():
+        return None
+    try:
+        prov = judge_provider(bot)
+    except Exception:  # noqa: BLE001 - no judge: the default size
+        prov = None
+    if prov is None:
+        return None
+    box = {"out": None, "t0": time.monotonic(), "seconds": None}
+
+    def work():
+        llm._tl.person = person["handle"]   # the request's ledger row names the person
+        box["out"] = LK.judge(prov, text)
+        box["seconds"] = round(time.monotonic() - box["t0"], 2)
+    box["thread"] = threading.Thread(target=work, daemon=True, name="links-judge")
+    box["thread"].start()
+    return box
+
+
+def judge_verdict(box):
+    """The judge's word once the searches are done: it had their whole time; what is left of its own deadline is
+    waited here. None when there was no judge or it gave no answer."""
+    if not box:
+        return None
+    box["thread"].join(max(0.0, LK.JUDGE_SECONDS + 1.0 - (time.monotonic() - box["t0"])))
+    return box["out"]
+
+
 def warm_start(bot, wait=False):
     """mvp48: read, once at start, what a first message otherwise waits for: each switched-on person's library as the
     tools read it (their record, the facts' index, what is hidden), the library's titles and the index of described
@@ -458,6 +505,9 @@ def timing_lines(rec, debug=None):
             out.append(f"Links: {lkd.get('rows_read')} items found by the searches, {g.get('sent')} graded "
                        f"({n.get('3', 0)} strong, {n.get('2', 0)} good, {n.get('1', 0)} fair, {n.get('0', 0)} no match)"
                        f", the ask judged as \"{g.get('expect') or 'not said'}\""
+                       + (f" by the small model in {(g.get('judge') or {}).get('seconds')} s beside the searches"
+                          if (g.get("judge") or {}).get("answered") else
+                          " (the small model gave no answer)" if g.get("judge") else "")
                        + (", and as after a single item" if g.get("single") else "")
                        + (f", taken as \"{g.get('size')}\"" if g.get("size") and g.get("size") != g.get("expect")
                           else "") + f" (up to {g.get('most')}), "
@@ -1122,6 +1172,7 @@ def run(bot, person, text, now, st):
         # mvp48: the links alone. The model writes the searches (told so on the screen, as data of this message);
         # code scores, cuts and shows the rows, and no answer is asked for
         turn.links_only, turn.links_limit = True, LK.SEARCH_LIMIT
+        turn.links_judge = start_judge(bot, person, text)   # mvp54: beside the model's request and the searches
         screen = dict(screen, mode={"links_only": True, "note": LK.NOTE})
     lap("thread and personal context")
     rules = []
@@ -1369,6 +1420,11 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         step = stepper(bot, person["handle"])
         if step is not None:
             step("grade")
+        box = getattr(turn, "links_judge", None)
+        verdict = judge_verdict(box)
+        if box:
+            rec["links_judge_s"] = box.get("seconds")
+            rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + float((verdict or {}).get("cost_usd") or 0), 6)
         before = getattr(llm._tl, "person", None)
 
         def named():   # the request's ledger row names the person, as the turn's own do (kept per thread)
@@ -1376,7 +1432,7 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         named()
         try:
             why = []
-            grades, reply = LK.grade(grader, text, queries, cands, why=why, setup=named)
+            grades, reply = LK.grade(grader, text, queries, cands, why=why, setup=named, one=LK.single(verdict))
         finally:
             llm._tl.person = before
         if reply is not None:
@@ -1385,10 +1441,12 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         if grades is None:
             grade_failed = {"sent": len(cands), "why": (why or ["no reply"])[0]}
         else:
-            expect = LK.expected(reply)
-            size = LK.size_of(expect, grades, one=LK.single(reply))
+            expect = LK.expected(verdict)
+            size = LK.size_of(expect, grades, one=LK.single(verdict))
             picks = LK.pick_graded(cands, grades, most=most, expect=size)
-            graded = {"prompt": LK.GRADE_PROMPT, "sent": len(cands), "expect": expect, "size": size, "single": LK.single(reply),
+            graded = {"prompt": LK.GRADE_PROMPT, "sent": len(cands), "expect": expect, "size": size, "single": LK.single(verdict),
+                      "judge": {"prompt": LK.JUDGE_PROMPT, "model": LK.judge_model(), "answered": verdict is not None,
+                                "seconds": rec.get("links_judge_s")} if box else None,
                       "requests": reply.get("requests"), "asked_again": reply.get("asked_again"),
                       "most": LK.EXPECT[size][0],
                       "grades": {str(g): grades.count(g) for g in (3, 2, 1, 0)}}

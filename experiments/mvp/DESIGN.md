@@ -10748,3 +10748,20 @@ The founder asked for a model to judge this, not a rule of code's.
 The grading request now also returns `single`: true when the message points at one particular video.
 Where it is true the size is "one" (3 at most) and does not move up. Code's phrase rule is gone.
 This adds no request: it is one more field of the grading reply (`links_grade_v4`). Not measured.
+
+### 37.3q A small model judges the ask; the grader is told (mvp54, 1 Dec)
+
+The founder chose to split the two jobs of 37.3p. This replaces the `single` field of the grading reply.
+
+| Part | Model | Reads | Says |
+| --- | --- | --- | --- |
+| The judge (`links_judge_v1`) | The smallest Claude model (`MVP_LINKS_JUDGE_MODEL` to change it) | The message alone | The size of the ask, and whether one particular video is meant |
+| The grader (`links_grade_v5`) | The chat model, at low effort | The message, the judge's word, the items | One grade an item, nothing else |
+
+- The judge starts as the turn begins and runs beside the model's request and the searches. It adds no wait unless it is slower than they are; it has 6 s.
+- The grader is told the judge's word as `<intent>`. For one particular video it grades strictly: 3 only for an item that is very likely that video.
+- Both halves of the grading get the same word, so they can no longer disagree on it.
+- With no word from the judge the size is "some", nothing is taken as a single item, and the debug line says so.
+- If nothing earns a 2 or 3, the fair matches still show. This guards against a wrong "single" verdict.
+
+A wrong verdict now changes grades as well as the list's length. Neither prompt has an eval set.
