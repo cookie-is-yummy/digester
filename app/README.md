@@ -82,8 +82,8 @@ src/
 │  ├─ changes.ts                what each change does (one function, used by the local store and to show changes before they're kept), and reading a snapshot from outside
 │  ├─ stores.ts                 kept in this browser (localStorage; the desktop app's database later), or on the backend over HTTP
 │  ├─ useWorkspace.ts           the hook: the snapshot, and create, rename, describe, pin, move and delete for projects, and the same for chats and scroll sessions; each shows at once and is taken back if the store refuses it
-│  ├─ projects.ts               the Projects page's search and sort (pinned first; last updated, date created or name), when a project was last worked on (its newest chat), a project's sessions, "5 days ago", and a title from a prompt
-│  └─ sidebar.ts                the sidebar's and the project picker's data from the records (Pinned, and Recents: the chats not under a pinned project)
+│  ├─ projects.ts               the Projects page's search, sort and tab (archived projects only on "Archived"; pinned first; last updated, date created or name), when a project was last worked on (its newest chat), a project's sessions, "5 days ago", and a title from a prompt
+│  └─ sidebar.ts                the sidebar's and the project picker's data from the records (Pinned, and Recents: the chats not under a pinned project). Archived projects are left out of both, and of the picker; their chats show in Recents
 ├─ history/                     the session history's records and where they're kept (no UI); see "Session history" below
 │  ├─ types.ts                  the records (a scroll session, its digest), a page of sessions, the events a store hears of, and the store they're kept in
 │  ├─ records.ts                reading records from outside (whole ones only; unknown kinds left out), and turning them into what the components show
@@ -111,7 +111,7 @@ src/
 ├─ mock/plugins.ts              stand-in plugins, each in a few categories, and the catalog (sections Most used, Trending and New; 22 categories under Media, Tools and Topics, 12 featured): platforms (Instagram, YouTube installed; TikTok, X, Pinterest, Reddit, Bluesky to add) and integrations (Google Calendar and Email included, Notion disabled; Gmail, Google Drive, Todoist, Obsidian to add), a few unverified
 ├─ mock/integrations.ts         what rules can act through (email, Google Calendar, boards, personal context, documents) and their actions, until the Plugins page lists the real ones
 ├─ mock/scrollSessions.ts       stand-in scroll sessions and their digests, as history records: mixed from the stand-in results and dated back from now, the digests made up
-├─ mock/workspace.ts           the design's sample projects and chats, a new device's starting point in the playground
+├─ mock/workspace.ts           the design's sample projects (one archived) and chats, a new device's starting point in the playground
 ├─ mock/projectTemplates.ts    the Projects page's templates (trip, cooking, learning): each its setup heading and question (whose answer names the project), a line about the project and instructions to start from
 ├─ mock/feedResults.ts          stand-in results, one of each kind of card (public posts by organisations, a site's own examples), and stand-ins from outside the person's saves (the Blender Foundation's open films)
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
@@ -135,7 +135,7 @@ src/
 │  ├─ sessionDates.ts           "Today", "Yesterday", "Nov 23" ("Nov 23, 2025" another year), the time ("9:15 PM"), both in full ("Nov 26, 2026, 9:40 PM") and how long ("48m", "1h 5m", "~48m")
 │  └─ types.ts                  what the components take: a scroll session (when it began, how long it lasted and whether that's an estimate, what was watched, its linked chats), its digest (heading, sections whose words cite chats, items or personal context) and where a digest is (loading, not written yet, failed, ready)
 ├─ components/rules/             the Rules page (rules.svg)
-│  ├─ RulesScreen.tsx           the page: "Rules and scheduled tasks" in the serif, the tabs ("Yours", "Templates"; arrow keys move between them) with `actions` at the right, and the tab's content, faded across when it changes. In the playground it is the sidebar's Rules
+│  ├─ RulesScreen.tsx           the page: "Rules and scheduled tasks" in the serif, the tabs ("Yours", "Templates"; arrow keys move between them) with `actions` at the right, and the tab's content, faded across when it changes. Its `PageTabs` and `PagePanel` are the Projects page's tabs too. In the playground it is the sidebar's Rules
 │  ├─ RulesActions.tsx          the search button, icon buttons that open menus of choices (filter, sort: headed groups with a tick, on/off toggles), each naming itself in a tooltip, and the dark "New task ⌄" with its menu (or a plain dark button: "New project"), all from data
 │  ├─ ExpandingSearch.tsx       a search button that widens into a search bar (magnifier, text, clear); Escape, the clear button or leaving it empty folds it back
 │  ├─ RuleCard.tsx              a rule or task: title with its flag at the right, two lines of its prompt, "Active · Every Sunday at 10:00 AM" and its project
@@ -168,14 +168,15 @@ src/
 │  ├─ PluginList.tsx            rows one under another or cards two to a row (one when narrow), a hairline under each one's text, and an optional "Gmail, Notion and 3 more" line (`moreLine`)
 │  ├─ PluginLogo.tsx            the backend's logo, else the app's own for the id (marks.tsx: the bundled icons and Simple Icons marks), else a glyph on a filled tile
 │  ├─ PluginBadge.tsx           the verified badge, and the muted line of chips and parts ("Included · Integration")
-│  ├─ UninstallDialog.tsx       "Uninstall Notion?": signed out and removed, and the rules that use it stop
+│  ├─ UninstallDialog.tsx       "Uninstall Notion?": signed out and removed, and the rules that use it stop; "Uninstall" in red
 │  └─ glyphs.tsx                the badge, "…", "+", the tick, the arrows, and the categories' icons by name (an unknown one shows a tag)
 ├─ components/projects/          the Projects page and a project's own page
-│  ├─ ProjectsScreen.tsx        the page: "Projects" in the serif with search, sort and the dark "New project" at its right; the templates under a line, each with its drawing, in the page's colour inside a hairline border, its faint shadow growing when pointed at; then `ProjectGrid`, two to a row (one when narrow)
-│  ├─ ProjectCard.tsx           a project: its icon on a tile, its name and when it was last worked on; pinned, a dark pin. Pointed at, it fills a shade deeper, the icon's lids lift, and "…" (Rename, Delete) and the pin (turns it on or off) show. Pinned or unpinned, it glides to its new place, and the pin fills in or empties as a fade
+│  ├─ ProjectsScreen.tsx        the page: "Projects" in the serif; the tabs ("Your projects", "Archived") with search, sort and the dark "New project" at their right; the templates (not on "Archived") under a line, each with its drawing, in the page's colour inside a hairline border, its faint shadow growing when pointed at; then `ProjectGrid`, two to a row (one when narrow)
+│  ├─ ProjectCard.tsx           a project: its icon on a tile, its name and when it was last worked on; pinned, a dark pin. Pointed at, it fills a shade deeper, the icon's lids lift, and "…" (Pin or Unpin, Edit details, Archive, Delete in red) and the pin (turns it on or off) show. Archived, it has no pin and "…" offers Unarchive. Pinned or unpinned, it glides to its new place, and the pin fills in or empties as a fade
 │  ├─ ProjectPage.tsx           a project's page under the top bar ("Projects / Learning ⌄", search and the pin): its name and description, edited where they stand; the prompt box; its Recents (chats and scroll sessions); at the right Instructions, Context, Memory and Rules and tasks, each row filling when pointed at, with what it holds under it
 │  ├─ ModeToggle.tsx            under a project's prompt box: Chat or Scroll session (what sending starts)
-│  ├─ DeleteProjectDialog.tsx   "Delete “Learning”?": its chats move to Recents, its rules and tasks keep running
+│  ├─ DeleteProjectDialog.tsx   "Delete “Learning”?": its chats move to Recents, its rules and tasks keep running; "Delete" in red
+│  ├─ EditProjectDialog.tsx     "Edit details": a project's name and description; Save waits for a name; closed with changes, it asks "Discard unsaved changes?" first
 │  ├─ CreateProjectDialog.tsx   "Create a project" ("New project"): what you're working on (its name), what you're trying to achieve (its description), optional context files; "Create project" waits for a name. Closed with anything in it, it asks "Discard unsaved changes?" over itself first
 │  ├─ ProjectSetup.tsx          a template's two screens, in place of the Projects page: the template's question ("Where are you going?", an ⓘ beside it), whose answer names the project; then "Add reference materials": Memory ("Only you", "View memory") and Context (a "+", a drop zone, the files picked), and Continue to the project's page
 │  ├─ ContextFiles.tsx          picking files for a project's context: a button or a drop zone (drag over it, or click), and the list of what's picked, each with a remove button. Kept in the page for now: attaching them comes with the Context editor
@@ -190,9 +191,10 @@ src/
 │  └─ illustrations/            vision board (bitmap from ask.svg), calendar (vectors from ask.svg), scroll session (film strip, bitmap from scroll_session_diagram.svg)
 ├─ components/switch/Switch.tsx  a small on/off switch with its label (role "switch"), as under the self-feed's query bar
 ├─ components/checkbox/Checkbox.tsx  a checkbox with its label: a small rounded box that fills with ink, over a real checkbox
-├─ components/dialog/Dialog.tsx  a dialog over the dimmed page: fades in as it grows from its middle (96% to full size) and shrinks back the same way; Tab stays inside, Escape closes it (after a menu open in it, and only the newest of several), focus goes back to what opened it. `centered` holds it in the middle of the window; `blurBehind` blurs what's under it (a question over another dialog); without `closeIcon` it has no close button
+├─ components/dialog/Dialog.tsx  a dialog in the middle of the dimmed window, both ways: fades in as it grows from its middle (96% to full size) and shrinks back the same way; Tab stays inside, Escape closes it (after a menu open in it, and only the newest of several), focus goes back to what opened it. `blurBehind` blurs what's under it (a question over another dialog); without `closeIcon` it has no close button
 ├─ components/dialog/DiscardDialog.tsx  "Discard unsaved changes?" over a dialog closing with changes: "Keep editing" (focused) or "Discard" in red
-├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items, flyout submenus
+├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items (`danger` for red ones: "Delete", "Uninstall"), flyout submenus
+├─ components/toast/Toast.tsx   notes at the bottom right ("Project deleted", "Project archived", "Notion uninstalled"): a white card with a green tick and a ×, rising in and fading out; each goes after five seconds, not while pointed at. `useToasts()` shows one; `ToastStack` draws them
 ├─ components/tooltip/          small tooltip above or below a button, HintButton (a button with one), and the shared open/close timing
 ├─ components/icons/            animated icons, one per file
 │  ├─ IconFrame.tsx             shared <svg> shell and helpers
@@ -296,7 +298,7 @@ The switch beside "Include results…" (kept in this browser) starts videos, son
 The sidebar's projects and chats come from a `WorkspaceStore` (`workspace/`). Without `VITE_WORKSPACE_URL` they're kept in this browser (the playground starts from the design's sample ones); with it, on the backend:
 
 ```
-GET  {url}           200 {"projects":[{"id":"…","name":"Work","description":"","instructions":"","parentId":null,"pinned":true,"createdAt":"…","updatedAt":"…"}],
+GET  {url}           200 {"projects":[{"id":"…","name":"Work","description":"","instructions":"","parentId":null,"pinned":true,"archivedAt":null,"createdAt":"…","updatedAt":"…"}],
                           "chats":[{"id":"…","title":"…","projectId":"…","createdAt":"…","updatedAt":"…","flags":["rule"]},
                                    {"id":"…","title":"pasta in under 20 minutes","kind":"scroll","projectId":"…",…}]}
 POST {url}/changes   {"type":"chat.move","id":"…","projectId":"…","changeId":"change_…","at":"2026-12-01T…Z"}
@@ -304,7 +306,7 @@ POST {url}/changes   {"type":"chat.move","id":"…","projectId":"…","changeId"
 GET  {url}/events    optional (live: true): the snapshot again, as server-sent events, when it changes elsewhere
 ```
 
-The changes are `project.create` (with an optional description and instructions, as a template gives), `project.rename`, `project.describe`, `project.pin`, `project.move` (into another project, as a sub-project), `project.delete` (its chats move up, or go with it), `chat.create` (`kind: "scroll"` for a scroll session), `chat.rename`, `chat.move` and `chat.delete`; `changes.ts` says what each does, and a backend should do the same. Ids are made by the app, so a change shows at once and can be sent again safely (`changeId`). Chat flags (rule, board) come from the store and no change sets them. The desktop app's own database can answer the same interface (`load`, `apply`, `subscribe`) when it comes.
+The changes are `project.create` (with an optional description and instructions, as a template gives), `project.rename`, `project.describe`, `project.pin`, `project.archive` (`archived: true` sets the project's `archivedAt`; `false` clears it), `project.move` (into another project, as a sub-project), `project.delete` (its chats move up, or go with it), `chat.create` (`kind: "scroll"` for a scroll session), `chat.rename`, `chat.move` and `chat.delete`; `changes.ts` says what each does, and a backend should do the same. Ids are made by the app, so a change shows at once and can be sent again safely (`changeId`). Chat flags (rule, board) come from the store and no change sets them. The desktop app's own database can answer the same interface (`load`, `apply`, `subscribe`) when it comes.
 
 A scroll session started from a project's page is listed with its chats (A-005: projects group chats and self-scrolls): its title is what was searched for, and what was watched is kept in the history under the same id. A project's instructions are what every chat started in it is told first; its context (the personal context, always attached, and documents the person adds) and its own memory come with their editors.
 

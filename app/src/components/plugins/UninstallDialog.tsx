@@ -20,14 +20,14 @@ export function UninstallDialog({ open, onClose, name, usedBy = [], onUninstall 
       onClose={onClose}
       title={`Uninstall ${name}?`}
       width={400}
-      initialFocus=".sd-rule-btn--plain"
+      initialFocus="[data-cancel]"
       closeIcon={<DialogCloseGlyph />}
       footer={
         <>
-          <button type="button" className="sd-rule-btn sd-rule-btn--plain" onClick={onClose}>
+          <button type="button" className="sd-rule-btn" data-cancel onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="sd-rule-btn sd-rule-btn--strong" onClick={onUninstall}>
+          <button type="button" className="sd-rule-btn sd-rule-btn--danger" onClick={onUninstall}>
             Uninstall
           </button>
         </>

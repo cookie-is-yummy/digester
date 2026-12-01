@@ -26,19 +26,21 @@ export type SidebarDataOptions = {
 };
 
 export type SidebarData = {
-  /** Pinned projects (top-level ones first, then sub-projects), each with its chats, newest first. */
+  /** Pinned projects that aren't archived (top-level ones first, then sub-projects), each with its chats, newest first. */
   pinned: SidebarProjectData[];
   recents: SidebarChatData[];
-  /** For the project picker under the prompt box: pinned, then the rest. */
+  /** For the project picker under the prompt box: pinned, then the rest (not archived ones). */
   projectGroups: ProjectGroup[];
 };
 
 export function sidebarData(snapshot: WorkspaceSnapshot | null, { recents = 'all', recentLimit = 6, collapsed }: SidebarDataOptions = {}): SidebarData {
   if (!snapshot) return { pinned: [], recents: [], projectGroups: [] };
   const chatsIn = (projectId: string) => snapshot.chats.filter((c) => c.projectId === projectId).sort(newestFirst).map(toChatData);
-  const pinnedProjects = snapshot.projects.filter((p) => p.pinned).sort(topFirst);
+  // Archived projects are only on the Projects page's "Archived" tab; their chats show in Recents, as an unpinned project's do.
+  const open = snapshot.projects.filter((p) => p.archivedAt === null);
+  const pinnedProjects = open.filter((p) => p.pinned).sort(topFirst);
   const pinnedIds = new Set(pinnedProjects.map((p) => p.id));
-  const others = snapshot.projects.filter((p) => !p.pinned).sort(topFirst);
+  const others = open.filter((p) => !p.pinned).sort(topFirst);
   return {
     pinned: pinnedProjects.map((p) => ({ id: p.id, name: p.name, chats: chatsIn(p.id), ...(collapsed?.has(p.id) ? { expanded: false } : {}) })),
     recents: snapshot.chats

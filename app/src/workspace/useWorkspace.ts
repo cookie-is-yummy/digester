@@ -93,6 +93,7 @@ export function useWorkspace(store: WorkspaceStore) {
       renameProject: (id: string, name: string) => change({ type: 'project.rename', id, name }),
       describeProject: (id: string, description: string) => change({ type: 'project.describe', id, description }),
       pinProject: (id: string, pinned: boolean) => change({ type: 'project.pin', id, pinned }),
+      archiveProject: (id: string, archived: boolean) => change({ type: 'project.archive', id, archived }),
       moveProject: (id: string, parentId: string | null) => change({ type: 'project.move', id, parentId }),
       deleteProject: (id: string, chats: 'keep' | 'delete' = 'keep') => change({ type: 'project.delete', id, chats }),
       createChat: (title: string, projectId: string | null = null, kind: SessionKind = 'chat') => {

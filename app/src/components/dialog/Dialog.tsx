@@ -23,8 +23,6 @@ export type DialogProps = {
   closeIcon?: ReactNode;
   /** Over another dialog: what's behind it is blurred as well as dimmed ("Discard unsaved changes?"). */
   blurBehind?: boolean;
-  /** Held in the middle of the window, rather than from the top (for a short question). */
-  centered?: boolean;
   children: ReactNode;
 };
 
@@ -37,13 +35,14 @@ const openDialogs: symbol[] = [];
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * A dialog over the page: a white card on a dimmed page that fades in as it
+ * A dialog over the page, in the middle of the window: a white card on a
+ * dimmed page that fades in as it
  * grows from its middle (96% to full size), one move, and shrinks back the
  * same way. Tab stays inside it; Escape closes it (after any menu open in
  * it, and only the newest of several), and focus goes back to what opened it.
  */
 export function Dialog({
-  open, onClose, title, 'aria-label': label, initialFocus, dismissable = true, width = 560, footer, closeIcon, blurBehind = false, centered = false, children,
+  open, onClose, title, 'aria-label': label, initialFocus, dismissable = true, width = 560, footer, closeIcon, blurBehind = false, children,
 }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -94,7 +93,6 @@ export function Dialog({
           key="dialog"
           className="sd-dialog"
           data-blur={blurBehind || undefined}
-          data-centered={centered || undefined}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

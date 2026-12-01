@@ -107,6 +107,8 @@ import { ProjectPage } from './components/projects/ProjectPage';
 import { ModeToggle } from './components/projects/ModeToggle';
 import { DeleteProjectDialog } from './components/projects/DeleteProjectDialog';
 import { CreateProjectDialog } from './components/projects/CreateProjectDialog';
+import { EditProjectDialog } from './components/projects/EditProjectDialog';
+import { ToastStack, useToasts } from './components/toast/Toast';
 import { ProjectSetupMaterials, ProjectSetupName } from './components/projects/ProjectSetup';
 import type { PickedFile } from './components/projects/ContextFiles';
 import { ChatModeGlyph, PinGlyph, ScrollModeGlyph } from './components/projects/glyphs';
@@ -137,6 +139,12 @@ const PERMISSIONS_INTRO =
   'Choose when your rules and tasks may use each action, once you add this plugin to them. In auto mode, a separate check may approve an action set to “Needs approval”, but never one that deletes things or reaches other people: those ask you, unless you set them to “Always allow” yourself. Restricted actions never run.';
 
 // The Projects page's sort menu (workspace/projects.ts).
+/** The Projects page's tabs (Image 3). */
+const PROJECT_TABS = [
+  { id: 'yours', label: 'Your projects' },
+  { id: 'archived', label: 'Archived' },
+];
+
 const PROJECT_SORTS = [
   { id: 'updated', label: 'Last updated' },
   { id: 'created', label: 'Date created' },
@@ -166,7 +174,7 @@ const NAV: SidebarNavItemData[] = [
 const WORKSPACE_URL: string | undefined = import.meta.env.VITE_WORKSPACE_URL;
 const WORKSPACE = WORKSPACE_URL
   ? createHttpWorkspaceStore({ url: WORKSPACE_URL })
-  : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v2', seed: WORKSPACE_SEED });
+  : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v3', seed: WORKSPACE_SEED });
 // Where the session history is kept: the backend (VITE_HISTORY_URL, with
 // VITE_HISTORY_LIVE=1 if it sends events: history/stores.ts), or else this
 // tab's memory, with stand-in sessions dated from now.
@@ -493,6 +501,11 @@ function Playground() {
   const [deleteProjectOpen, setDeleteProjectOpen] = useState(false);
   // "New project": its dialog. A template: its setup screens, in place of the Projects page.
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
+  // The project whose details are being edited, kept while its dialog fades out.
+  const [editProjectId, setEditProjectId] = useState<string | null>(null);
+  const [editProjectOpen, setEditProjectOpen] = useState(false);
+  // Notes at the bottom right: "Project deleted".
+  const toasts = useToasts();
   const [setup, setSetup] = useState<{ templateId: string; step: 1 | 2; projectId?: string } | null>(null);
   const openProject = workspace.snapshot?.projects.find((p) => p.id === active);
   const activeSession = workspace.snapshot?.chats.find((c) => c.id === active);
@@ -509,6 +522,11 @@ function Playground() {
   /** Files picked for a new project's context: listed for now; attaching them comes with the Context editor. */
   const fileNote = (files: readonly PickedFile[]) =>
     files.length ? ` ${files.length === 1 ? '1 file' : `${files.length} files`} picked for its context (${files.map((f) => f.name).join(', ')}): attaching ${files.length === 1 ? 'it' : 'them'} comes with the Context editor.` : '';
+  const archiveProject = (p: ProjectRecord, archived: boolean) => {
+    workspace.archiveProject(p.id, archived);
+    toasts.show(archived ? 'Project archived' : 'Project unarchived');
+    setLog(archived ? `Archived “${p.name}”: it’s under “Archived” now, and out of the sidebar.` : `“${p.name}” is back under “Your projects”.`);
+  };
   const pinProject = (p: ProjectRecord, pinned: boolean) => {
     workspace.pinProject(p.id, pinned);
     setLog(pinned ? `Pinned “${p.name}”: it shows in the sidebar.` : `Unpinned “${p.name}”.`);
@@ -548,6 +566,7 @@ function Playground() {
     { id: 'rules', label: 'Rules and tasks', icon: 'rules', action: 'Add', links: projectRules(p.id).map((r) => ({ id: r.id, label: r.title })) },
   ];
   const deletingProject = workspace.snapshot?.projects.find((p) => p.id === deleteProjectId);
+  const editingProject = workspace.snapshot?.projects.find((p) => p.id === editProjectId);
   useEffect(() => {
     if (workspace.error) setLog(`Couldn’t save that: ${workspace.error}`);
   }, [workspace.error]);
@@ -1081,6 +1100,7 @@ function Playground() {
                   if (uninstallId) plugins.uninstall(uninstallId);
                   setUninstallOpen(false);
                   setLog(`Uninstalled ${uninstalling?.name}.`);
+                  toasts.show(`${uninstalling?.name ?? 'Plugin'} uninstalled`);
                 }}
               />
             </>
@@ -1131,8 +1151,13 @@ function Playground() {
                     onNew={newProject}
                   />
                 }
+                tabs={{
+                  list: PROJECT_TABS,
+                  value: projectsQuery.archived ? 'archived' : 'yours',
+                  onChange: (tab) => setProjectsQuery((q) => ({ ...q, archived: tab === 'archived' })),
+                }}
                 templates={
-                  projectsQuery.search
+                  projectsQuery.search || projectsQuery.archived
                     ? undefined
                     : {
                         intro: 'Set up a project for what you’re working toward',
@@ -1152,6 +1177,8 @@ function Playground() {
                           Clear the search
                         </button>
                       </>
+                    ) : projectsQuery.archived ? (
+                      'Nothing archived. Archive a project from its “…” menu to put it away without deleting it.'
                     ) : (
                       'No projects yet. Start one with “New project”, or from a template above.'
                     )}
@@ -1163,10 +1190,14 @@ function Playground() {
                       return (
                         <ProjectCard
                           key={p.id}
-                          project={{ id: p.id, name: p.name, date: relativeDay(at), dateTime: at.toISOString(), pinned: p.pinned }}
+                          project={{ id: p.id, name: p.name, date: relativeDay(at), dateTime: at.toISOString(), pinned: p.pinned, archived: p.archivedAt !== null }}
                           onOpen={() => showProject(p.id)}
                           onPin={(pinned) => pinProject(p, pinned)}
-                          onRename={() => showProject(p.id, true)}
+                          onEdit={() => {
+                            setEditProjectId(p.id);
+                            setEditProjectOpen(true);
+                          }}
+                          onArchive={(archived) => archiveProject(p, archived)}
                           onDelete={() => {
                             setDeleteProjectId(p.id);
                             setDeleteProjectOpen(true);
@@ -1397,11 +1428,27 @@ function Playground() {
             onDelete={() => {
               if (deletingProject) {
                 workspace.deleteProject(deletingProject.id, 'keep');
+                toasts.show('Project deleted');
                 setLog(`Deleted “${deletingProject.name}”; what was in it moved to Recents.`);
               }
               setDeleteProjectOpen(false);
             }}
           />
+          <EditProjectDialog
+            open={editProjectOpen && !!editingProject}
+            onClose={() => setEditProjectOpen(false)}
+            name={editingProject?.name ?? ''}
+            description={editingProject?.description ?? ''}
+            onSave={({ name, description }) => {
+              if (editingProject) {
+                if (name !== undefined) workspace.renameProject(editingProject.id, name);
+                if (description !== undefined) workspace.describeProject(editingProject.id, description);
+                setLog(name || description !== undefined ? `Saved “${name ?? editingProject.name}”’s details.` : 'Nothing changed.');
+              }
+              setEditProjectOpen(false);
+            }}
+          />
+          <ToastStack toasts={toasts.toasts} onDismiss={toasts.dismiss} />
         </LinkOpenerProvider>
         <p className="pg__log" aria-live="polite">{log}</p>
       </main>

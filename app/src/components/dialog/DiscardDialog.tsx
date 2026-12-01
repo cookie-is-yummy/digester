@@ -26,7 +26,6 @@ export function DiscardDialog({
       onClose={onKeep}
       title={title}
       width={400}
-      centered
       blurBehind
       initialFocus=".sd-rule-btn--keep"
       footer={

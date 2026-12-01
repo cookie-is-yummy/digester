@@ -27,8 +27,14 @@ export type ProjectRecord = {
   instructions: string;
   /** The project it sits in, for a sub-project; null at the top. */
   parentId: string | null;
-  /** Shown under "Pinned" in the sidebar. */
+  /** Shown under "Pinned" in the sidebar (unless it's archived). */
   pinned: boolean;
+  /**
+   * When it was archived, or null. An archived project is listed only under
+   * the Projects page's "Archived" tab, and not in the sidebar or the
+   * project picker; nothing in it is deleted, and its rules keep running.
+   */
+  archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -67,6 +73,8 @@ export type WorkspaceChangeBody =
   /** Its description; '' takes it away. */
   | { type: 'project.describe'; id: string; description: string }
   | { type: 'project.pin'; id: string; pinned: boolean }
+  /** Archives it, or brings it back (false). */
+  | { type: 'project.archive'; id: string; archived: boolean }
   /** Moves it into another project (a sub-project), or to the top (null). */
   | { type: 'project.move'; id: string; parentId: string | null }
   /**

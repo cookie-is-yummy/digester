@@ -91,6 +91,7 @@ export function applyChange(snapshot: WorkspaceSnapshot, change: WorkspaceChange
         instructions: cleanInstructions(change.project.instructions),
         parentId: parent(snapshot, change.project.parentId),
         pinned: change.project.pinned ?? false,
+        archivedAt: null,
         createdAt: at,
         updatedAt: at,
       };
@@ -105,6 +106,11 @@ export function applyChange(snapshot: WorkspaceSnapshot, change: WorkspaceChange
     case 'project.pin':
       project(snapshot, change.id);
       return updateProject(snapshot, change.id, { pinned: change.pinned, updatedAt: at });
+    case 'project.archive': {
+      const p = project(snapshot, change.id);
+      if (change.archived === (p.archivedAt !== null)) return snapshot;
+      return updateProject(snapshot, change.id, { archivedAt: change.archived ? at : null, updatedAt: at });
+    }
     case 'project.move': {
       project(snapshot, change.id);
       const parentId = parent(snapshot, change.parentId);
@@ -165,6 +171,7 @@ function toProject(row: unknown): ProjectRecord | null {
     instructions: typeof row.instructions === 'string' ? cleanInstructions(row.instructions) : '',
     parentId: str(row.parentId) ? row.parentId : null,
     pinned: row.pinned === true,
+    archivedAt: str(row.archivedAt) ? row.archivedAt : null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

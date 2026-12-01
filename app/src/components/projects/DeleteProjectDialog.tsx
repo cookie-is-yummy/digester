@@ -25,14 +25,14 @@ export function DeleteProjectDialog({ open, onClose, name, sessions, rules, onDe
       onClose={onClose}
       title={`Delete “${name}”?`}
       width={400}
-      initialFocus=".sd-rule-btn--plain"
+      initialFocus="[data-cancel]"
       closeIcon={<DialogCloseGlyph />}
       footer={
         <>
-          <button type="button" className="sd-rule-btn sd-rule-btn--plain" onClick={onClose}>
+          <button type="button" className="sd-rule-btn" data-cancel onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="sd-rule-btn sd-rule-btn--strong" onClick={onDelete}>
+          <button type="button" className="sd-rule-btn sd-rule-btn--danger" onClick={onDelete}>
             Delete
           </button>
         </>

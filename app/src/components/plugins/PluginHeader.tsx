@@ -71,7 +71,7 @@ export function PluginHeader({ plugin, tagline, onAdd, onSetEnabled, onUninstall
             </button>
             <Menu open={open} onClose={() => setOpen(false)} anchorRef={more} placement="bottom-end" offset={6} width={132} aria-label={`${plugin.name} options`}>
               <MenuItem label={off ? 'Enable' : 'Disable'} onSelect={() => onSetEnabled(off)} />
-              {!plugin.included && <MenuItem label="Uninstall" onSelect={onUninstall} />}
+              {!plugin.included && <MenuItem label="Uninstall" danger onSelect={onUninstall} />}
             </Menu>
           </>
         )}

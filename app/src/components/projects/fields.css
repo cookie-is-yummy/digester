@@ -102,3 +102,8 @@ textarea.sd-field__input {
 .sd-create-project .sd-picked-files:not(:empty) {
   margin: -2px -8px 2px;
 }
+
+/* "Edit details": room for a longer description. */
+textarea.sd-field__input--tall {
+  min-height: 130px;
+}

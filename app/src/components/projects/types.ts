@@ -13,6 +13,8 @@ export type ProjectCardData = {
   /** The same, for the <time> element. */
   dateTime: string;
   pinned: boolean;
+  /** On the "Archived" tab: no pin, and "Unarchive" in its menu. */
+  archived?: boolean;
   /** A small label after the name ("Example project"). */
   badge?: string;
 };

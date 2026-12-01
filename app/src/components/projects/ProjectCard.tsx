@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ProjectsIcon } from '../icons';
-import { Menu, MenuItem } from '../menu/Menu';
+import { Menu, MenuDivider, MenuItem } from '../menu/Menu';
 import { MoreDotsGlyph } from '../plugins/glyphs';
 import { HintButton } from '../tooltip/HintButton';
 import { PinGlyph } from './glyphs';
@@ -12,7 +12,10 @@ export type ProjectCardProps = {
   project: ProjectCardData;
   onOpen: () => void;
   onPin: (pinned: boolean) => void;
-  onRename: () => void;
+  /** "Edit details": its name and description. */
+  onEdit: () => void;
+  /** "Archive" (true) or "Unarchive" (false). */
+  onArchive: (archived: boolean) => void;
   onDelete: () => void;
 };
 
@@ -20,18 +23,19 @@ export type ProjectCardProps = {
  * A project in the Projects page's grid, as in the design: a soft tile with
  * the project icon, its name and when it was last worked on. A pinned one
  * shows a dark pin at the right. Pointed at, the card fills a shade deeper,
- * the icon's lids lift, and "…" (rename, delete) shows beside the pin, which
+ * the icon's lids lift, and "…" shows beside the pin, which
  * turns it on or off; an unpinned one shows the pin's outline there.
  * Pinning moves it to the front of the grid: it glides there, and the pin
- * fills in as a fade.
+ * fills in as a fade. "…" (Image 4): Pin or Unpin and Edit details, then
+ * Archive and Delete (in red). An archived one has no pin, and "Unarchive".
  */
-export function ProjectCard({ project, onOpen, onPin, onRename, onDelete }: ProjectCardProps) {
+export function ProjectCard({ project, onOpen, onPin, onEdit, onArchive, onDelete }: ProjectCardProps) {
   const [menu, setMenu] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
   return (
     <motion.li
       className="sd-project-card"
-      data-pinned={project.pinned || undefined}
+      data-pinned={(project.pinned && !project.archived) || undefined}
       data-open={menu || undefined}
       initial="rest"
       animate="rest"
@@ -66,18 +70,23 @@ export function ProjectCard({ project, onOpen, onPin, onRename, onDelete }: Proj
         >
           <MoreDotsGlyph />
         </button>
-        <Menu open={menu} onClose={() => setMenu(false)} anchorRef={more} placement="bottom-end" offset={6} width={132} aria-label={`${project.name} options`}>
-          <MenuItem label="Rename" onSelect={onRename} />
-          <MenuItem label="Delete" onSelect={onDelete} />
+        <Menu open={menu} onClose={() => setMenu(false)} anchorRef={more} placement="bottom-end" offset={6} width={150} aria-label={`${project.name} options`}>
+          {!project.archived && <MenuItem label={project.pinned ? 'Unpin' : 'Pin'} onSelect={() => onPin(!project.pinned)} />}
+          <MenuItem label="Edit details" onSelect={onEdit} />
+          <MenuDivider />
+          <MenuItem label={project.archived ? 'Unarchive' : 'Archive'} onSelect={() => onArchive(!project.archived)} />
+          <MenuItem label="Delete" danger onSelect={onDelete} />
         </Menu>
-        <HintButton
-          label={project.pinned ? 'Unpin' : 'Pin'}
-          className="sd-project-card__pin"
-          aria-pressed={project.pinned}
-          onClick={() => onPin(!project.pinned)}
-        >
-          <PinGlyph filled={project.pinned} />
-        </HintButton>
+        {!project.archived && (
+          <HintButton
+            label={project.pinned ? 'Unpin' : 'Pin'}
+            className="sd-project-card__pin"
+            aria-pressed={project.pinned}
+            onClick={() => onPin(!project.pinned)}
+          >
+            <PinGlyph filled={project.pinned} />
+          </HintButton>
+        )}
       </span>
     </motion.li>
   );

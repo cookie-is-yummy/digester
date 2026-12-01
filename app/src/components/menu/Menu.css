@@ -50,6 +50,12 @@
   outline: none;
 }
 
+/* What can't be undone ("Delete"): red words. */
+.sd-menu__item--danger,
+.sd-menu__item--danger .sd-menu__title {
+  color: var(--sd-danger);
+}
+
 .sd-menu__icon {
   display: grid;
   place-items: center;

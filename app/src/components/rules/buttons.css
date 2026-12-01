@@ -77,3 +77,7 @@
 .sd-rule-btn svg {
   flex: none;
 }
+
+.sd-rule-btn--danger:focus-visible {
+  outline-color: color-mix(in srgb, var(--sd-danger) 55%, transparent);
+}

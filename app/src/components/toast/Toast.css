@@ -1,0 +1,85 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * Notes at the bottom right (Image 2): 16px from the window's edges, over
+ * everything but menus, a white card each with the dialogs' border and a
+ * soft shadow.
+ */
+.sd-toasts {
+  position: fixed;
+  z-index: 85; /* over dialogs (80, 81), under menus (90) */
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.sd-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(300px, calc(100vw - 32px));
+  min-height: 44px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--sd-prompt-border);
+  border-radius: 11px;
+  background: var(--sd-surface);
+  box-shadow: 0 10px 30px rgb(90 55 35 / 0.12), 0 1px 4px rgb(90 55 35 / 0.06);
+  color: var(--sd-strong);
+  font-family: var(--sd-font);
+  font-size: 12.2px;
+  line-height: 17px;
+  pointer-events: auto;
+}
+
+.sd-toast__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.sd-toast__mark svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sd-toast__message {
+  flex: 1;
+  min-width: 0;
+}
+
+.sd-toast__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-toast__close:hover {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-toast__close:focus-visible {
+  outline: 2px solid var(--sd-focus);
+}
+
+.sd-toast__close svg {
+  width: 13px;
+  height: 13px;
+}

@@ -15,6 +15,7 @@ const project = (id: string, name: string, age: number, more: Partial<ProjectRec
   instructions: '',
   parentId: null,
   pinned: true,
+  archivedAt: null,
   createdAt: daysAgo(age),
   updatedAt: daysAgo(age),
   ...more,
@@ -47,6 +48,7 @@ export const WORKSPACE_SEED: WorkspaceSnapshot = {
     }),
     project('cooking', 'Weeknight cooking', 30, { pinned: false, description: 'Recipes I’ve saved and actually want to make' }),
     project('lisbon', 'Lisbon trip', 20, { pinned: false }),
+    project('flat', 'Finding a flat', 120, { pinned: false, archivedAt: daysAgo(40), description: 'Listings and neighbourhood videos I saved while moving' }),
   ],
   chats: [
     chat('l1', 'Linear algebra: eigenvectors, visually', 'learning', 5),

@@ -12,9 +12,11 @@ export type ProjectsQuery = {
   /** Words the name or description must contain. */
   search: string;
   sort: ProjectsSort;
+  /** The "Archived" tab: archived projects only. Otherwise, only those that aren't. */
+  archived: boolean;
 };
 
-export const DEFAULT_PROJECTS_QUERY: ProjectsQuery = { search: '', sort: 'updated' };
+export const DEFAULT_PROJECTS_QUERY: ProjectsQuery = { search: '', sort: 'updated', archived: false };
 
 const words = (search: string) => search.toLowerCase().split(/\s+/).filter(Boolean);
 const matches = (text: string, terms: readonly string[]) => {
@@ -33,11 +35,11 @@ export function lastActivity(project: ProjectRecord, chats: readonly ChatRecord[
 }
 
 /**
- * The projects to list: pinned ones first, then the rest, each part in the
+ * The projects to list, archived or not: pinned ones first, then the rest, each part in the
  * chosen order (most recently worked on, newest made, or by name). A
  * search keeps those whose name or description has every word.
  */
-export function queryProjects(snapshot: WorkspaceSnapshot | null, { search, sort }: ProjectsQuery): ProjectRecord[] {
+export function queryProjects(snapshot: WorkspaceSnapshot | null, { search, sort, archived }: ProjectsQuery): ProjectRecord[] {
   if (!snapshot) return [];
   const terms = words(search);
   const activity = new Map(snapshot.projects.map((p) => [p.id, lastActivity(p, snapshot.chats)]));
@@ -46,6 +48,7 @@ export function queryProjects(snapshot: WorkspaceSnapshot | null, { search, sort
     : sort === 'created' ? b.createdAt.localeCompare(a.createdAt)
     : (activity.get(b.id) ?? '').localeCompare(activity.get(a.id) ?? '');
   return snapshot.projects
+    .filter((p) => (p.archivedAt !== null) === archived)
     .filter((p) => !terms.length || matches(`${p.name} ${p.description}`, terms))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || order(a, b));
 }

@@ -9,16 +9,10 @@
   z-index: 80; /* under menus (90), which open from inside it */
   inset: 0;
   display: grid;
-  /* Held from the top, so it doesn't jump as its content grows (Advanced settings). */
-  place-items: start center;
-  padding: max(24px, 9vh) 16px 24px;
-  background: rgb(43 31 24 / 0.32);
-}
-
-/* A short question, in the middle of the window. */
-.sd-dialog[data-centered] {
+  /* In the middle of the window, both ways. */
   place-items: center;
-  padding-top: 24px;
+  padding: 24px 16px;
+  background: rgb(43 31 24 / 0.32);
 }
 
 /* Over another dialog: that one goes soft behind it, and the page dims no further. */
@@ -33,7 +27,7 @@
   display: flex;
   flex-direction: column;
   width: min(100%, var(--sd-dialog-width));
-  max-height: calc(100vh - max(24px, 9vh) - 24px);
+  max-height: calc(100vh - 48px);
   border: 1px solid var(--sd-prompt-border);
   border-radius: 14px;
   background: var(--sd-surface);

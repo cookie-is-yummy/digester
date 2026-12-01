@@ -150,10 +150,12 @@ export type MenuItemProps = {
   description?: ReactNode;
   icon?: ReactNode;
   onSelect?: () => void;
+  /** What can't be undone ("Delete", "Uninstall"): in red. */
+  danger?: boolean;
 };
 
 /** An action in a menu (e.g. "New project"). */
-export function MenuItem({ label, description, icon, onSelect }: MenuItemProps) {
+export function MenuItem({ label, description, icon, onSelect, danger = false }: MenuItemProps) {
   const menu = useMenu();
   const onPointerMove = usePointerFocus(null);
   return (
@@ -161,7 +163,7 @@ export function MenuItem({ label, description, icon, onSelect }: MenuItemProps) 
       type="button"
       role="menuitem"
       data-menu-item=""
-      className={`sd-menu__item${description ? ' sd-menu__item--two-line' : ''}`}
+      className={`sd-menu__item${description ? ' sd-menu__item--two-line' : ''}${danger ? ' sd-menu__item--danger' : ''}`}
       initial="rest"
       animate="rest"
       whileHover="hover"
