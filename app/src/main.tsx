@@ -31,6 +31,14 @@ import { SessionHistoryScreen } from './components/history/SessionHistoryScreen'
 import { createHttpHistoryStore, createLocalHistoryStore } from './history/stores';
 import { useScrollHistory } from './history/useScrollHistory';
 import { mockHistory } from './mock/scrollSessions';
+import { RulesScreen } from './components/rules/RulesScreen';
+import { RulesActions } from './components/rules/RulesActions';
+import { RuleGrid, TemplateGrid } from './components/rules/RuleGrid';
+import { FilterToolGlyph, SearchToolGlyph, SortToolGlyph } from './components/rules/glyphs';
+import { createHttpRulesStore, createLocalRulesStore } from './rules/stores';
+import { useRules } from './rules/useRules';
+import { byStatusThenMade, toRuleCard, toTemplateCard } from './rules/view';
+import { RULE_TEMPLATES, RULES_SEED } from './mock/rules';
 import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
 import { useStoredSetting } from './settings/useStoredSetting';
@@ -90,6 +98,17 @@ const HISTORY_URL: string | undefined = import.meta.env.VITE_HISTORY_URL;
 const HISTORY = HISTORY_URL
   ? createHttpHistoryStore({ url: HISTORY_URL, live: import.meta.env.VITE_HISTORY_LIVE === '1' })
   : createLocalHistoryStore({ seed: mockHistory() });
+// Where rules and scheduled tasks are kept: the backend (VITE_RULES_URL, with
+// VITE_RULES_LIVE=1 if it sends events: rules/stores.ts), or else this tab's
+// memory, starting from the design's stand-in tasks.
+const RULES_URL: string | undefined = import.meta.env.VITE_RULES_URL;
+const RULES = RULES_URL
+  ? createHttpRulesStore({ url: RULES_URL, live: import.meta.env.VITE_RULES_LIVE === '1' })
+  : createLocalRulesStore({ seed: RULES_SEED, templates: RULE_TEMPLATES });
+const RULES_TABS = [
+  { id: 'yours', label: 'Yours' },
+  { id: 'templates', label: 'Templates' },
+];
 // As in the design: Recents lists chats outside the projects, and the first project starts folded.
 const SIDEBAR_OPTIONS: SidebarDataOptions = { recents: 'unfiled', collapsed: new Set(['life']) };
 
@@ -169,6 +188,8 @@ function Playground() {
   const browser = useInAppBrowser();
   const feed = useFeedSearch(FEED_SEARCH);
   const history = useScrollHistory(HISTORY);
+  const rules = useRules(RULES);
+  const [rulesTab, setRulesTab] = useState('yours');
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [feedOutside, setFeedOutside] = useState(false);
   const outsideOffer = useOutsideOffer(feed, feedOutside, setFeedOutside);
@@ -185,6 +206,11 @@ function Playground() {
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const workspace = useWorkspace(WORKSPACE);
   const side = useMemo(() => sidebarData(workspace.snapshot, SIDEBAR_OPTIONS), [workspace.snapshot]);
+  const ruleCards = useMemo(() => {
+    const names = new Map((workspace.snapshot?.projects ?? []).map((p) => [p.id, p.name]));
+    return [...rules.rules].sort(byStatusThenMade).map((r) => toRuleCard(r, (id) => names.get(id)));
+  }, [rules.rules, workspace.snapshot]);
+  const templateCards = useMemo(() => rules.templates.map(toTemplateCard), [rules.templates]);
   const newProject = () => {
     const id = workspace.createProject('New project', { pinned: true });
     setActive(id);
@@ -356,7 +382,44 @@ function Playground() {
       <main className="pg__main">
         {/* Links in answers open in the in-app browser at the right. */}
         <LinkOpenerProvider value={browser.navigate}>
-          {active === 'history' ? (
+          {active === 'rules' ? (
+            <RulesScreen
+              tabs={RULES_TABS}
+              value={rulesTab}
+              onChange={setRulesTab}
+              actions={
+                <RulesActions
+                  tools={[
+                    { id: 'search', label: 'Search rules and tasks', icon: <SearchToolGlyph />, onClick: () => setLog('Search rules and tasks (comes next).') },
+                    { id: 'filter', label: 'Filter rules and tasks', icon: <FilterToolGlyph />, onClick: () => setLog('Filter rules and tasks (comes next).') },
+                    { id: 'sort', label: 'Sort rules and tasks', icon: <SortToolGlyph />, onClick: () => setLog('Sort rules and tasks (comes next).') },
+                  ]}
+                  newChoices={[
+                    { id: 'task', label: 'Scheduled task', description: 'A prompt that runs on a schedule or when something happens', onSelect: () => setLog('New scheduled task (the editor comes later).') },
+                    { id: 'rule', label: 'Rule', description: 'When something happens, send or file what matches', onSelect: () => setLog('New rule (the editor comes later).') },
+                    { id: 'template', label: 'From a template', onSelect: () => setRulesTab('templates') },
+                  ]}
+                />
+              }
+            >
+              {rules.status === 'failed' ? (
+                <p className="sd-rules__note" role="alert">Couldn’t load your rules: {rules.error}</p>
+              ) : rules.status === 'loading' ? null : rulesTab === 'yours' ? (
+                <RuleGrid
+                  rules={ruleCards}
+                  onOpen={(id) => {
+                    rules.markSeen(id);
+                    setLog(`Open ${ruleCards.find((r) => r.id === id)?.title} (its entries come later); its new entries are marked as seen.`);
+                  }}
+                />
+              ) : (
+                <TemplateGrid
+                  templates={templateCards}
+                  onUse={(id) => setLog(`Start from the template “${templateCards.find((t) => t.id === id)?.title}” (the editor comes later).`)}
+                />
+              )}
+            </RulesScreen>
+          ) : active === 'history' ? (
             <SessionHistoryScreen
               sessions={history.sessions}
               loading={history.status === 'loading'}

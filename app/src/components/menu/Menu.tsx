@@ -142,12 +142,14 @@ export function MenuOption({ title, description, checked = false, icon, onSelect
 
 export type MenuItemProps = {
   label: ReactNode;
+  /** A second, muted line under the label. */
+  description?: ReactNode;
   icon?: ReactNode;
   onSelect?: () => void;
 };
 
 /** An action in a menu (e.g. "New project"). */
-export function MenuItem({ label, icon, onSelect }: MenuItemProps) {
+export function MenuItem({ label, description, icon, onSelect }: MenuItemProps) {
   const menu = useMenu();
   const onPointerMove = usePointerFocus(null);
   return (
@@ -155,7 +157,7 @@ export function MenuItem({ label, icon, onSelect }: MenuItemProps) {
       type="button"
       role="menuitem"
       data-menu-item=""
-      className="sd-menu__item"
+      className={`sd-menu__item${description ? ' sd-menu__item--two-line' : ''}`}
       initial="rest"
       animate="rest"
       whileHover="hover"
@@ -169,6 +171,7 @@ export function MenuItem({ label, icon, onSelect }: MenuItemProps) {
       {icon && <span className="sd-menu__icon">{icon}</span>}
       <span className="sd-menu__text">
         <span className="sd-menu__title">{label}</span>
+        {description && <span className="sd-menu__description">{description}</span>}
       </span>
     </motion.button>
   );

@@ -157,6 +157,13 @@
   --sd-response-lead: 30.95px;    /* a paragraph first in a response: as if under a status line */
   --sd-gloss-period: 2.8s;        /* status line highlight: sweep, then rest */
   --sd-word-in: 420ms cubic-bezier(0.2, 0.6, 0.3, 1);
+
+  /* Rules page (rules.svg: 2 units per px, as home.svg). */
+  --sd-strong: rgb(50 36 28);           /* card titles, the selected tab, the "New task" button */
+  --sd-on-strong: #fcfbf9;              /* text on it */
+  --sd-strong-hover: rgb(74 56 47);
+  --sd-flag-new: rgb(62 162 239);       /* a rule with new entries */
+  --sd-flag-inactive: rgb(255 164 54);  /* a rule that isn't running */
 }
 
 *,

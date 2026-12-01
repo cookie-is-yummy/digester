@@ -1,0 +1,78 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * As in rules.svg (2 units per px): 15px icons about 30px apart, 16px
+ * before the "New task" button, 24.8px tall with 6.5px corners.
+ */
+.sd-rules-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.sd-rules-actions__tools {
+  display: flex;
+  gap: 2px;
+}
+
+.sd-rules-actions__tool {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-rules-actions__tool[data-engaged],
+.sd-rules-actions__tool[aria-pressed='true'] {
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+}
+
+.sd-rules-actions__tool:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-rules-actions__new {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24.8px;
+  padding: 0 11.5px 0 10.5px;
+  border: 0;
+  border-radius: 6.5px;
+  background: var(--sd-strong);
+  color: var(--sd-on-strong);
+  font-family: var(--sd-font);
+  font-size: 11.2px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-rules-actions__new:hover,
+.sd-rules-actions__new[data-open] {
+  background: var(--sd-strong-hover);
+}
+
+.sd-rules-actions__new:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 2px;
+}
+
+.sd-rules-actions__chevron {
+  display: grid;
+  transition: rotate 220ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+/* Open: the chevron turns over, one small move. */
+.sd-rules-actions__new[data-open] .sd-rules-actions__chevron {
+  rotate: 180deg;
+}

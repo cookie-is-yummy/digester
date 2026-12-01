@@ -1,0 +1,86 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * The Rules page, as in rules.svg (2 units per px): a column 909px wide
+ * (two 444px cards and the gap between them), 68px in from each side, the
+ * heading's line box 52px from the top.
+ */
+.sd-rules {
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.sd-rules__column {
+  max-width: calc(909px + 2 * 68px);
+  margin-inline: auto;
+  padding: 52.3px clamp(16px, 6.5%, 68px) 64px;
+}
+
+.sd-rules__heading {
+  margin: 0;
+  color: var(--sd-heading);
+  font-family: var(--sd-font-display);
+  font-size: var(--sd-heading-size);
+  font-weight: 450;
+  line-height: var(--sd-heading-line);
+  letter-spacing: var(--sd-heading-tracking);
+}
+
+.sd-rules__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 19.9px;
+}
+
+.sd-rules__tabs {
+  display: flex;
+  gap: 9.4px;
+}
+
+.sd-rules__tab {
+  height: 23.9px;
+  padding: 0 12.8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-icon);
+  font-family: var(--sd-font);
+  font-size: 12.2px;
+  font-weight: 450;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-rules__tab:hover {
+  background: color-mix(in srgb, var(--sd-chip) 60%, transparent);
+  color: var(--sd-ink);
+}
+
+.sd-rules__tab[aria-selected='true'] {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-rules__tab:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-rules__actions {
+  display: flex;
+  align-items: center;
+}
+
+.sd-rules__panel {
+  margin-top: 21.9px;
+}
+
+/* What a tab shows when there's nothing (yet) or it failed. */
+.sd-rules__note {
+  margin: 28px 0 0;
+  color: var(--sd-ink-muted);
+  font-size: 12.2px;
+  line-height: 18px;
+}

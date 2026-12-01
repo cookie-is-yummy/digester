@@ -1,0 +1,106 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * A rule's card, as in rules.svg (2 units per px): 444 x 104.5px, 7.5px
+ * corners. The title's baseline is 24.5px down, the prompt's two lines 21px
+ * apart from 48.5px, the meta line's at 92px; text starts 15.5px in and ends
+ * 19.8px from the right. The flag is 5.25px across, centred 20.2px from the
+ * right edge on the title's capitals.
+ */
+.sd-rule-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 104.5px;
+  padding: 12px 19.8px 9px 15.5px;
+  border: 0;
+  border-radius: 7.5px;
+  background: var(--sd-chip);
+  color: var(--sd-ink-muted);
+  font-family: var(--sd-font);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-rule-card:hover {
+  background: var(--sd-chip-hover);
+}
+
+.sd-rule-card:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 2px;
+}
+
+.sd-rule-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sd-rule-card__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sd-strong);
+  font-size: 12.4px;
+  font-weight: 450;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-rule-card__flag {
+  flex: none;
+  width: 5.25px;
+  height: 5.25px;
+  margin: 0.5px -2.2px 0 0;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-rule-card__flag[data-flag='new'] {
+  background: var(--sd-flag-new);
+}
+
+.sd-rule-card__flag[data-flag='inactive'] {
+  background: var(--sd-flag-inactive);
+}
+
+.sd-rule-card__text {
+  display: -webkit-box;
+  margin-top: 5.5px;
+  overflow: hidden;
+  font-size: 12.4px;
+  line-height: 21px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.sd-rule-card__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 5px;
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.sd-rule-card__when {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sd-rule-card__dot {
+  margin: 0 7px;
+  color: var(--sd-icon);
+}
+
+.sd-rule-card__project {
+  flex: none;
+}

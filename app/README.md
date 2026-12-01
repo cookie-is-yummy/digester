@@ -88,6 +88,14 @@ src/
 │  ├─ records.ts                reading records from outside (whole ones only; unknown kinds left out), and turning them into what the components show
 │  ├─ stores.ts                 kept on this device (in memory, or localStorage; the desktop app's database later), or on the backend over HTTP
 │  └─ useScrollHistory.ts       the hook: sessions newest first, older ones a page at a time, each digest fetched as its session comes into focus, and what's recorded or written elsewhere as it happens
+├─ rules/                       rules and scheduled tasks: their records and where they're kept (no UI); see "Rules and scheduled tasks" below
+│  ├─ types.ts                  the records (a rule or agent task: its prompt, trigger, status, project and how many entries are new), the templates, the events a store hears of, and the store
+│  ├─ describe.ts               a trigger in words: "Every Sunday at 10:00 AM", "Weekdays at 9:00 AM", "Random, 10 times a week", "Every email received", "3 days before each deadline" (cron's common shapes; others as the cron)
+│  ├─ records.ts                reading records from outside (whole ones only)
+│  ├─ stores.ts                 kept on this device (in memory, or localStorage), or on the backend over HTTP
+│  ├─ useRules.ts               the hook: the rules and templates, changes heard of elsewhere, and `markSeen` (opening a rule's entries clears its new ones)
+│  └─ view.ts                   the cards' data from the records: the flag (blue: new entries; orange: not running; none: running, nothing new), "Active"/"Inactive", the project's name
+├─ mock/rules.ts                stand-in tasks as in rules.svg (rewritten in the first person, no one's name) and eight templates
 ├─ mock/scrollSessions.ts       stand-in scroll sessions and their digests, as history records: mixed from the stand-in results and dated back from now, the digests made up
 ├─ mock/workspace.ts           the design's sample projects and chats, a new device's starting point in the playground
 ├─ mock/feedResults.ts          stand-in results, one of each kind of card (public posts by organisations, a site's own examples), and stand-ins from outside the person's saves (the Blender Foundation's open films)
@@ -111,6 +119,14 @@ src/
 │  ├─ stackLayout.ts            the pile's layout: grouped by kind, each kind fanned out; one card per item for small sessions, growing more slowly to at most 15 (stackCardCount); the turns come from the session's id, so a session always looks the same
 │  ├─ sessionDates.ts           "Today", "Yesterday", "Nov 23" ("Nov 23, 2025" another year), the time ("9:15 PM"), both in full ("Nov 26, 2026, 9:40 PM") and how long ("48m", "1h 5m", "~48m")
 │  └─ types.ts                  what the components take: a scroll session (when it began, how long it lasted and whether that's an estimate, what was watched, its linked chats), its digest (heading, sections whose words cite chats, items or personal context) and where a digest is (loading, not written yet, failed, ready)
+├─ components/rules/             the Rules page (rules.svg)
+│  ├─ RulesScreen.tsx           the page: "Rules and scheduled tasks", the tabs ("Yours", "Templates"; arrow keys move between them) with `actions` at the right, and the tab's content, faded across when it changes. In the playground it is the sidebar's Rules
+│  ├─ RulesActions.tsx          icon buttons that name themselves in a tooltip (search, filter, sort) and the dark "New task ⌄" with its menu, all from data
+│  ├─ RuleCard.tsx              a rule or task: title with its flag at the right, two lines of its prompt, "Active · Every Sunday at 10:00 AM" and its project
+│  ├─ TemplateCard.tsx          a template: its glyph on a tile, title, what it does, when it would run (a clock, or a bolt for an event)
+│  ├─ RuleGrid.tsx              the cards two to a row (one when narrow), for rules and for templates, with a note when there are none
+│  ├─ glyphs.tsx                the toolbar's icons, the clock and bolt, and the templates' glyphs by name
+│  └─ types.ts                  what the cards take
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
 │  ├─ RecentSessions.tsx        heading, "View all", a card per session from data
@@ -258,6 +274,28 @@ GET {url}/events                        optional: {"type":"session","session":{�
 Errors are a 4xx or 5xx with `{"error":"…"}`, shown with their reason. Sessions are listed newest first; each item's `id` is its own within the session (the same video watched twice is two items), and a digest's `ref`s point at those ids, at the session's `chats`, or at the personal context (`{"kind":"personal"}`). A session and its linked chats are the person's own; the digest is derived (written by the processor once the session has been read, and written again by a newer `processorVersion`), so it's fetched on its own and may come later: the page shows the session at once and the digest when it's there. Anything that doesn't fit these shapes is left out (`records.ts`), and a digest's words are only ever shown as text.
 
 This format is a draft as well: sessions are among the contract changes still to be made (`docs/11-app-mvp.md`), and these shapes should follow `docs/03-data-contract.md` once they're in it. `history-preview` keeps its sessions in a store that answers at once or slowly ("Slow store"), records new ones ("Record a session now") and writes their digests a few seconds later, as the processor would.
+
+### Rules and scheduled tasks
+
+The Rules page's rules, tasks and templates come from a `RulesStore` (`rules/`). Without `VITE_RULES_URL` the playground keeps the stand-in ones in memory; with it, they come from the backend (`VITE_RULES_LIVE=1` if it sends events):
+
+```
+GET  {url}/rules                200 {"rules":[{"id":"rul_…","kind":"task" | "rule","title":"…","text":"You are my …",
+                                      "when":{"type":"schedule","cron":"0 10 * * 0","timezone":"…"}
+                                           | {"type":"random","perWeek":10}
+                                           | {"type":"input_event","event":"email.received" | "calendar.changed" | "item.saved" | "session.ended"}
+                                           | {"type":"deadline","offset":"-P3D"},
+                                      "status":"active" | "paused" | "draft","projectId":"…" | null,"unseen":2,
+                                      "createdBy":"user" | "agent" | "default" | "template","templateId":"…",
+                                      "lastRunAt":"…","nextRunAt":"…","createdAt":"…","updatedAt":"…"}]}
+GET  {url}/rule-templates       200 {"templates":[{"id":"…","kind":"task","title":"…","description":"…","text":"…","when":{…},"icon":"sparkle"}]}
+POST {url}/rules/{id}/seen      its new entries have been opened
+GET  {url}/rules/events         optional: {"type":"rule","rule":{…}}, {"type":"rule.removed","id":"…"} as server-sent events
+```
+
+Errors are a 4xx or 5xx with `{"error":"…"}`. `unseen` counts the entries a run wrote that the person hasn't opened: it is what turns a card's flag blue. Paused and draft rules show "Inactive" and "Draft" with an orange flag, unless they still have new entries. Template icons are `sparkle`, `target`, `shuffle`, `mail`, `calendar`, `digest`, `bell` and `trend`; an unknown one shows the sparkle.
+
+This format is a draft: agent tasks are among the contract changes still to be made (`docs/11-app-mvp.md`, A-004). `when` follows RuleSpec's (`docs/06-rules-and-actions.md`), plus `random`.
 
 ### Ideas for later
 
