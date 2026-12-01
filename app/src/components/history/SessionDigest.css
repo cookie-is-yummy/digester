@@ -8,12 +8,14 @@
  * the chips, each 71.7px below the section before; the words in Inter at
  * 15.86px on 20.64px lines, the first baseline 37.4px under its heading,
  * a blank line between paragraphs. Cited words are in the icon colour.
- * The linked chats, as in chatchip.svg: 362px wide, 37.5px tall.
+ * The column is 460px at most, a little wider than drawn (400px) to read
+ * more comfortably. The linked chats, as in chatchip.svg: 362px wide, 37.5px
+ * tall.
  */
 .sd-digest {
   --sd-digest-text: 15.86px;
   --sd-digest-line: 20.64px;
-  max-width: 400px;
+  max-width: 460px;
   padding: 69.5px 0 110px;
   color: var(--sd-ink);
   font-family: var(--sd-font);
@@ -41,7 +43,6 @@
 
 /* The chips under the heading: when, how long, what was watched. */
 .sd-digest__facts,
-.sd-digest__themes,
 .sd-digest__chat-list {
   margin: 0;
   padding: 0;
@@ -53,8 +54,7 @@
   gap: 8.8px;
   margin-top: 11px;
 }
-.sd-digest__fact,
-.sd-digest__theme {
+.sd-digest__fact {
   display: inline-flex;
   align-items: center;
   height: 21.3px;
@@ -112,20 +112,6 @@
   font-size: 7.75px;
 }
 
-/* What the session kept coming back to: quieter chips, outlined, on a line of their own. */
-.sd-digest__themes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.sd-digest__theme {
-  padding: 0 9px;
-  border: 1px solid var(--sd-chip-hover);
-  border-radius: 10.65px;
-  color: var(--sd-ink);
-}
-
 /* Sections: the heading's baseline 58.6px under the chips, 71.7px under the last words before it. */
 .sd-digest__section {
   margin-top: 33.3px;
@@ -134,7 +120,7 @@
   margin-top: 45.8px;
 }
 .sd-digest__paragraph,
-.sd-digest__pending {
+.sd-digest__note {
   margin: 0;
 }
 .sd-digest__heading + .sd-digest__paragraph {
@@ -143,8 +129,28 @@
 .sd-digest__paragraph + .sd-digest__paragraph {
   margin-top: var(--sd-digest-line);
 }
-.sd-digest__pending {
+.sd-digest__note {
   margin-top: 40px;
+  color: var(--sd-ink-muted);
+}
+.sd-digest__retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-icon);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--sd-fade);
+}
+.sd-digest__retry:hover {
+  color: var(--sd-ink);
+}
+
+/* Until the digest comes, its heading is the plain "Session digest", quieter; the real one fades in. */
+.sd-digest__title {
+  transition: color var(--sd-fade);
+}
+.sd-digest__title[data-placeholder] {
   color: var(--sd-ink-muted);
 }
 
@@ -245,6 +251,7 @@ button.sd-digest__chip:hover {
 
 .sd-digest__cite:focus-visible,
 .sd-digest__chip:focus-visible,
+.sd-digest__retry:focus-visible,
 .sd-digest__chat:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--sd-focus);

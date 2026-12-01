@@ -28,7 +28,9 @@ import { FeedViewer } from './components/selffeed/FeedViewer';
 import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
 import { SessionHistoryScreen } from './components/history/SessionHistoryScreen';
-import { mockScrollSessions } from './mock/scrollSessions';
+import { createHttpHistoryStore, createLocalHistoryStore } from './history/stores';
+import { useScrollHistory } from './history/useScrollHistory';
+import { mockHistory } from './mock/scrollSessions';
 import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
 import { useStoredSetting } from './settings/useStoredSetting';
@@ -81,6 +83,13 @@ const WORKSPACE_URL: string | undefined = import.meta.env.VITE_WORKSPACE_URL;
 const WORKSPACE = WORKSPACE_URL
   ? createHttpWorkspaceStore({ url: WORKSPACE_URL })
   : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v1', seed: WORKSPACE_SEED });
+// Where the session history is kept: the backend (VITE_HISTORY_URL, with
+// VITE_HISTORY_LIVE=1 if it sends events: history/stores.ts), or else this
+// tab's memory, with stand-in sessions dated from now.
+const HISTORY_URL: string | undefined = import.meta.env.VITE_HISTORY_URL;
+const HISTORY = HISTORY_URL
+  ? createHttpHistoryStore({ url: HISTORY_URL, live: import.meta.env.VITE_HISTORY_LIVE === '1' })
+  : createLocalHistoryStore({ seed: mockHistory() });
 // As in the design: Recents lists chats outside the projects, and the first project starts folded.
 const SIDEBAR_OPTIONS: SidebarDataOptions = { recents: 'unfiled', collapsed: new Set(['life']) };
 
@@ -159,7 +168,7 @@ function Playground() {
   const [tab, setTab] = useState('answer');
   const browser = useInAppBrowser();
   const feed = useFeedSearch(FEED_SEARCH);
-  const [scrollSessions] = useState(() => mockScrollSessions());
+  const history = useScrollHistory(HISTORY);
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [feedOutside, setFeedOutside] = useState(false);
   const outsideOffer = useOutsideOffer(feed, feedOutside, setFeedOutside);
@@ -349,7 +358,13 @@ function Playground() {
         <LinkOpenerProvider value={browser.navigate}>
           {active === 'history' ? (
             <SessionHistoryScreen
-              sessions={scrollSessions}
+              sessions={history.sessions}
+              loading={history.status === 'loading'}
+              empty={history.status === 'failed' ? `Couldn’t load the history: ${history.error}` : undefined}
+              digestOf={(session) => history.digestOf(session.id)}
+              onFocusSession={(session) => history.requestDigest(session.id)}
+              onRetryDigest={(session) => history.requestDigest(session.id, { force: true })}
+              onNearEnd={history.loadMore}
               onReopen={(session) => setLog(`Reopen the scroll session of ${session.startedAt.toLocaleString()} (reopening comes later).`)}
               onOpenItem={(item) => {
                 window.open(item.url, '_blank', 'noopener,noreferrer');

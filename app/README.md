@@ -8,7 +8,7 @@ npm run dev        # playground at http://localhost:5173 (chat components at /ch
 npm run build      # type-check + production build into dist/
 ```
 
-`src/main.tsx` (the home screen), `src/chat-preview.tsx` (the chat components on their own, with a fake stream) `src/selffeed-preview.tsx` (the self-feed components, with a fake search) and `src/history-preview.tsx` (the session history screen and its piles, with stand-in sessions) are component playgrounds, not the app shell.
+`src/main.tsx` (the home screen), `src/chat-preview.tsx` (the chat components on their own, with a fake stream) `src/selffeed-preview.tsx` (the self-feed components, with a fake search) and `src/history-preview.tsx` (the session history screen and its piles, with stand-in sessions in a store that records new ones and writes their digests) are component playgrounds, not the app shell.
 
 ## Layout
 
@@ -83,7 +83,12 @@ src/
 │  ├─ stores.ts                 kept in this browser (localStorage; the desktop app's database later), or on the backend over HTTP
 │  ├─ useWorkspace.ts           the hook: the snapshot, and create, rename, pin, move and delete for projects and chats; each shows at once and is taken back if the store refuses it
 │  └─ sidebar.ts                the sidebar's and the project picker's data from the records (Pinned, Recents)
-├─ mock/scrollSessions.ts       stand-in scroll sessions for the history, mixed from the stand-in results and dated back from now, each with a made-up digest
+├─ history/                     the session history's records and where they're kept (no UI); see "Session history" below
+│  ├─ types.ts                  the records (a scroll session, its digest), a page of sessions, the events a store hears of, and the store they're kept in
+│  ├─ records.ts                reading records from outside (whole ones only; unknown kinds left out), and turning them into what the components show
+│  ├─ stores.ts                 kept on this device (in memory, or localStorage; the desktop app's database later), or on the backend over HTTP
+│  └─ useScrollHistory.ts       the hook: sessions newest first, older ones a page at a time, each digest fetched as its session comes into focus, and what's recorded or written elsewhere as it happens
+├─ mock/scrollSessions.ts       stand-in scroll sessions and their digests, as history records: mixed from the stand-in results and dated back from now, the digests made up
 ├─ mock/workspace.ts           the design's sample projects and chats, a new device's starting point in the playground
 ├─ mock/feedResults.ts          stand-in results, one of each kind of card (public posts by organisations, a site's own examples), and stand-ins from outside the person's saves (the Blender Foundation's open films)
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
@@ -93,19 +98,19 @@ src/
 │  ├─ useEmbedHeight.ts         posts that size themselves (X, Bluesky, Instagram, Threads) report their height; a Bluesky handle is looked up for its DID
 │  └─ platformMarks.tsx         each site's mark in its colour (Simple Icons paths, CC0)
 ├─ components/carousel/          the media carousel (selffeedcarousell.svg)
-│  ├─ MediaCarousel.tsx         results as a wheel of thumbnails, cut off at the right edge with the glow's centre past it: scrolls (wheel, touch, mouse drag, arrow keys: the browser's own scrolling, snapped to each item, `--sd-carousel-step` of scrolling per item) and always settles on one, reported once it rests (not while dragging past) (and its position on every frame, `onPosition`, for what moves with it); click another to bring it in, the one in focus to open it. Given children, it fills its box and they sit beside it inside the same scrolling. `end` adds an empty stop past the last item; `handleRef.bounceTo(i)` glides back to an item with an overshoot. When the list changes it stays on the same item, and new ones fade in
+│  ├─ MediaCarousel.tsx         results as a wheel of thumbnails, cut off at the right edge with the glow's centre past it: scrolls (wheel, touch, mouse drag, arrow keys: the browser's own scrolling, snapped to each item, `--sd-carousel-step` of scrolling per item) and always settles on one, reported once it rests (not while dragging past) (and its position on every frame, `onPosition`, for what moves with it); click another to bring it in, the one in focus to open it. Given children, it fills its box and they sit beside it inside the same scrolling. `end` adds an empty stop past the last item; `handleRef.bounceTo(i)` glides back to an item with an overshoot. When the list changes it stays on the same item, and new ones fade in. `resting` eases it out of focus until the pointer or keyboard is on it; `narrow` gives a narrower rail, for a page with no player beside it
 │  ├─ layout.ts                 where each thumbnail sits, how faded and how blurred, by its distance from the focus (measured from the design), and the spacing that keeps a gap between neighbours of any shape
 │  ├─ CarouselThumb.tsx         a thumbnail labelled with its site's mark, a video's length and watched bar, or a short video's views; the title on a plain card when there's no picture
 │  ├─ useSnapScroll.ts          the same scrolling for any list drawn from the scroll position: snapped one step per item, the item in focus as it passes and the one it rests on, steering, dragging, the keys, staying on the same item when the list changes (the session wheel uses it)
 │  └─ useDragToScroll.ts        dragging with the mouse, as touch can; says while a drag is under way, so nothing it passes counts as at rest
 ├─ components/history/           the session history (session.svg): past scroll sessions
-│  ├─ SessionHistoryScreen.tsx  the History screen: the wheel at the left, the session's digest in the middle (SessionDigest, or what `digest` returns), and what was watched in it on the media carousel at the right edge, where the self-feed has it, on its own (no player beside it, so it scrolls only under the pointer, and it rests out of focus until the pointer or the keyboard is on it; clicking the item in focus opens its link). Turning the wheel crossfades to the next session's digest and carousel, from its first item. In the playground it is the sidebar's History
+│  ├─ SessionHistoryScreen.tsx  the History screen: the wheel at the left, the session's digest in the middle (SessionDigest, or what `digest` returns), and what was watched in it on the media carousel at the right edge, where the self-feed has it, on its own (no player beside it, so it scrolls only under the pointer, and it rests out of focus until the pointer or the keyboard is on it; clicking the item in focus opens its link). Turning the wheel crossfades to the next session's digest and carousel, from its first item. It asks for the digest of each session that comes into focus and for older sessions as the wheel nears the last one loaded (`useScrollHistory` answers both). The carousel is `narrow` here. In the playground it is the sidebar's History
 │  ├─ SessionWheel.tsx          the sessions on a wheel: a line curving round a centre off to the left, a dot and the day ("Today", "Yesterday", "Nov 23") for each, along its spoke, and its pile beyond; the one in focus at the middle, its day and dot darker and the time it began just inside the circle, the others out of focus the further they are (dates, dots, piles and the line itself, drawn in layers that soften towards its ends; the piles also smaller and fainter). Scrolls like the media carousel and reports the session it rests on; click another to turn to it, the one in focus to reopen it. `pictures`: the session in focus shows its thumbnails ('focused', as drawn), or none do ('never'), or all ('always')
-│  ├─ SessionDigest.tsx         what the agent took from a session: a heading saying what it was about (Petrona for FS Brabo) and its themes as chips; chips for when it began, how long it lasted ("~" when estimated) and what was watched (a count and the sites' marks, "+1" for more); its sections ("Summary", "Deep Dive") whose words can cite a linked chat, something watched or personal context (in the icon colour) or end in a chip (a site's mark and a handle); and the linked chats at the foot, each a chip that opens it. Without a digest yet, a line saying so
+│  ├─ SessionDigest.tsx         what the agent took from a session: a heading saying what it was about (Petrona for FS Brabo); chips for when it began, how long it lasted ("~" when estimated, and on hover what from) and what was watched (a count and the sites' marks, "+1" for more); its sections ("Summary", "Deep Dive") whose words can cite a linked chat, something watched or personal context (in the icon colour) or end in a chip (a site's mark and a handle); and the session's linked chats at the foot, each a chip that opens it. The session's own facts show at once; while the digest loads its heading is a quiet "Session digest", and it says so if the digest isn't written yet or couldn't be loaded (with "Try again")
 │  ├─ SessionStack.tsx          a session drawn as a pile of what was watched: a translucent card per item, shaped by its kind (wide videos, tall short videos, near-square posts), so how much and what kind show at a glance; or the items' own thumbnails: the cards fan out to where the thumbnails go and the pictures fade in over them, and back the other way; a thumbnail further down is more out of focus the more lie on it
 │  ├─ stackLayout.ts            the pile's layout: grouped by kind, each kind fanned out, up to five of each; the turns come from the session's id, so a session always looks the same
 │  ├─ sessionDates.ts           "Today", "Yesterday", "Nov 23" ("Nov 23, 2025" another year), the time ("9:15 PM"), both in full ("Nov 26, 2026, 9:40 PM") and how long ("48m", "1h 5m", "~48m")
-│  └─ types.ts                  a scroll session: when it began, how long it lasted (and whether that's an estimate), what was watched, and its digest (heading, themes, sections whose words cite chats, items or personal context, linked chats); an app-side draft until the contract has sessions
+│  └─ types.ts                  what the components take: a scroll session (when it began, how long it lasted and whether that's an estimate, what was watched, its linked chats), its digest (heading, sections whose words cite chats, items or personal context) and where a digest is (loading, not written yet, failed, ready)
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
 │  ├─ RecentSessions.tsx        heading, "View all", a card per session from data
@@ -227,6 +232,36 @@ GET  {url}/events    optional (live: true): the snapshot again, as server-sent e
 The changes are `project.create`, `project.rename`, `project.pin`, `project.move` (into another project, as a sub-project), `project.delete` (its chats move up, or go with it), `chat.create`, `chat.rename`, `chat.move` and `chat.delete`; `changes.ts` says what each does, and a backend should do the same. Ids are made by the app, so a change shows at once and can be sent again safely (`changeId`). Chat flags (rule, board) come from the store and no change sets them. The desktop app's own database can answer the same interface (`load`, `apply`, `subscribe`) when it comes.
 
 This format is a draft too: projects and sessions are among the contract changes still to be made (`docs/11-app-mvp.md`), and these shapes should follow `docs/03-data-contract.md` once they're in it.
+
+### Session history
+
+The History page's sessions and digests come from a `HistoryStore` (`history/`). Without `VITE_HISTORY_URL` the playground keeps stand-in ones in memory, dated from now; with it, they come from the backend (`VITE_HISTORY_LIVE=1` if it sends events):
+
+```
+GET {url}/sessions?limit=20             200 {"sessions":[{"id":"…","startedAt":"2026-12-01T09:40:00Z",
+                                              "duration":{"minutes":32,"estimated":true,"basis":"Estimated from …"},
+                                              "items":[{"id":"…","url":"https://…","title":"…"}],
+                                              "chats":[{"id":"…","title":"…"}]}],
+                                             "next":"<cursor>" | null}
+GET {url}/sessions?limit=20&cursor=…    the page after it (older)
+GET {url}/sessions/{id}/digest          200 {"sessionId":"…","title":"…","sections":[{"id":"summary","heading":"Summary",
+                                              "paragraphs":[{"inlines":[{"type":"text","text":"…"},
+                                                {"type":"cite","text":"…","ref":{"kind":"item","itemId":"…"}},
+                                                {"type":"chip","label":"…","ref":{"kind":"chat","chatId":"…"}}]}]}],
+                                             "processorVersion":"…","createdAt":"…"}
+                                        404 (or 202) while it isn't written yet
+PUT {url}/sessions/{id}                 a session the app measured itself (a self-scroll); the same one twice is kept once
+GET {url}/events                        optional: {"type":"session","session":{…}}, {"type":"session.removed","id":"…"},
+                                        {"type":"digest","digest":{…}} as server-sent events
+```
+
+Errors are a 4xx or 5xx with `{"error":"…"}`, shown with their reason. Sessions are listed newest first; each item's `id` is its own within the session (the same video watched twice is two items), and a digest's `ref`s point at those ids, at the session's `chats`, or at the personal context (`{"kind":"personal"}`). A session and its linked chats are the person's own; the digest is derived (written by the processor once the session has been read, and written again by a newer `processorVersion`), so it's fetched on its own and may come later: the page shows the session at once and the digest when it's there. Anything that doesn't fit these shapes is left out (`records.ts`), and a digest's words are only ever shown as text.
+
+This format is a draft as well: sessions are among the contract changes still to be made (`docs/11-app-mvp.md`), and these shapes should follow `docs/03-data-contract.md` once they're in it. `history-preview` keeps its sessions in a store that answers at once or slowly ("Slow store"), records new ones ("Record a session now") and writes their digests a few seconds later, as the processor would.
+
+### Ideas for later
+
+- **Theme chips under a session digest's heading** (tried and taken out, Dec 2026): the themes a session kept coming back to ("3D animation", "Blender") as quiet outlined chips on a row under the date, duration and media chips. They made two rows of chips and the heading already says what the session was about. If they return, they'd be a `themes` list on the digest (derived, like the rest of it), drawn as chips 21.3px tall with a 1px `--sd-chip-hover` outline and a round end.
 
 ### Links
 

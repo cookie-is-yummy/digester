@@ -1,12 +1,14 @@
 import type { EmbedItem } from '../components/embed/types';
-import type { DigestInline, DigestRef, ScrollSession, SessionDigest, SessionDuration } from '../components/history/types';
+import type { DigestInline, DigestRef, DigestSection, LinkedChat, SessionDuration } from '../components/history/types';
+import type { ScrollSessionRecord, SessionDigestRecord } from '../history/types';
 import { FEED_RESULTS, OUTSIDE_RESULTS } from './feedResults';
 
 /*
  * Stand-in scroll sessions for the session history: the self-feed's public
  * stand-in results (feedResults.ts), mixed into sessions of different sizes
  * and kinds, dated back from now, each with a made-up digest of the kind the
- * agent would write. Nobody's watch history; the chats that aren't in the
+ * agent would write, as the records a history store keeps
+ * (history/types.ts). Nobody's watch history; the chats that aren't in the
  * workspace seed (mock/workspace.ts) are made up too.
  */
 const BY_ID = new Map([...FEED_RESULTS, ...OUTSIDE_RESULTS].map((item) => [item.id, item]));
@@ -29,14 +31,21 @@ const para = (...inlines: (string | DigestInline)[]) => ({ inlines: inlines.map(
 /** Points to the first time the stand-in result `id` was watched in the session. */
 type ItemRef = (id: string) => DigestRef;
 
+/** What the stand-in processor wrote. */
+type MockDigest = { title: string; sections: DigestSection[] };
+
 type Plan = {
   daysAgo: number;
   hour: number;
   minute: number;
   ids: readonly string[];
   duration: SessionDuration;
-  digest: (item: ItemRef) => SessionDigest;
+  chats?: LinkedChat[];
+  digest: (item: ItemRef) => MockDigest;
 };
+
+/** Estimated sessions say what they were worked out from. */
+const FROM_EXPORT = 'Estimated from the times in your watch history export';
 
 /** Newest first. */
 const PLAN: readonly Plan[] = [
@@ -45,10 +54,13 @@ const PLAN: readonly Plan[] = [
     hour: 9,
     minute: 40,
     ids: ['r1', 'o1', 'r9', 'r2', 'r6'],
-    duration: { minutes: 32, estimated: true },
+    duration: { minutes: 32, estimated: true, basis: FROM_EXPORT },
+    chats: [
+      { id: 'd1', title: 'How is the toon shading in this animation done?' },
+      { id: 'r3', title: 'Easy Blender tutorials' },
+    ],
     digest: (item) => ({
       title: 'Blender short films and stylised animation',
-      themes: ['3D animation', 'Blender', 'Character style'],
       sections: [
         {
           id: 'summary',
@@ -68,10 +80,6 @@ const PLAN: readonly Plan[] = [
             para('If you want to try it yourself, your ', cite('Easy Blender tutorials', chat('r3')), ' board already has two beginner walkthroughs of the same technique.'),
           ],
         },
-      ],
-      chats: [
-        { id: 'd1', title: 'How is the toon shading in this animation done?' },
-        { id: 'r3', title: 'Easy Blender tutorials' },
       ],
     }),
   },
@@ -101,9 +109,12 @@ const PLAN: readonly Plan[] = [
     minute: 5,
     ids: ['r1', 'r12', 'o2', 'o3', 'r9', 'r3', 'r2', 'r6', 'r2', 'r8'],
     duration: { minutes: 48 },
+    chats: [
+      { id: 'd2', title: 'Which open movie is best to study for lighting?' },
+      { id: 'c3', title: 'Learning projects' },
+    ],
     digest: (item) => ({
       title: 'Blender open movies, back to back',
-      themes: ['Open movies', 'Blender releases'],
       sections: [
         {
           id: 'summary',
@@ -123,10 +134,6 @@ const PLAN: readonly Plan[] = [
           ],
         },
       ],
-      chats: [
-        { id: 'd2', title: 'Which open movie is best to study for lighting?' },
-        { id: 'c3', title: 'Learning projects' },
-      ],
     }),
   },
   {
@@ -134,7 +141,7 @@ const PLAN: readonly Plan[] = [
     hour: 13,
     minute: 30,
     ids: ['r4', 'r8', 'o4'],
-    duration: { minutes: 21, estimated: true },
+    duration: { minutes: 21, estimated: true, basis: FROM_EXPORT },
     digest: (item) => ({
       title: 'Blender 4.5 and two classic shorts',
       sections: [
@@ -151,7 +158,8 @@ const PLAN: readonly Plan[] = [
     hour: 19,
     minute: 50,
     ids: ['r2', 'r6', 'r2', 'r6', 'r2', 'r6'],
-    duration: { minutes: 9, estimated: true },
+    duration: { minutes: 9, estimated: true, basis: FROM_EXPORT },
+    chats: [{ id: 'r6', title: 'Identifying the best trends' }],
     digest: (item) => ({
       title: 'The same two clips, three times over',
       sections: [
@@ -164,7 +172,6 @@ const PLAN: readonly Plan[] = [
           ],
         },
       ],
-      chats: [{ id: 'r6', title: 'Identifying the best trends' }],
     }),
   },
   {
@@ -189,10 +196,10 @@ const PLAN: readonly Plan[] = [
     hour: 23,
     minute: 10,
     ids: ['o5', 'r1', 'r12', 'r13', 'o1', 'o2', 'r5', 'r11'],
-    duration: { minutes: 95, estimated: true },
+    duration: { minutes: 95, estimated: true, basis: FROM_EXPORT },
+    chats: [{ id: 'c4', title: 'Finding inspiration for art' }],
     digest: (item) => ({
       title: 'A long run of Blender films, then music',
-      themes: ['Open movies', 'Podcasts'],
       sections: [
         {
           id: 'summary',
@@ -203,7 +210,6 @@ const PLAN: readonly Plan[] = [
           ],
         },
       ],
-      chats: [{ id: 'c4', title: 'Finding inspiration for art' }],
     }),
   },
   {
@@ -225,15 +231,19 @@ const PLAN: readonly Plan[] = [
   },
 ];
 
-/** The stand-in sessions, dated back from `now`. */
-export function mockScrollSessions(now: Date = new Date()): ScrollSession[] {
-  return PLAN.map(({ daysAgo, hour, minute, ids, duration, digest }, i) => {
+/** The stand-in sessions, dated back from `now`, and their digests. */
+export function mockHistory(now: Date = new Date()): { sessions: ScrollSessionRecord[]; digests: SessionDigestRecord[] } {
+  const sessions: ScrollSessionRecord[] = [];
+  const digests: SessionDigestRecord[] = [];
+  PLAN.forEach(({ daysAgo, hour, minute, ids, duration, chats, digest }, i) => {
     const startedAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hour, minute);
     // Today's session can't have started later than now.
     if (startedAt > now) startedAt.setTime(now.getTime() - 40 * 60 * 1000);
     const id = `s${i + 1}`;
     const items = pick(id, ids);
     const item: ItemRef = (base) => ({ kind: 'item', itemId: items.find((it) => it.id.endsWith(`-${base}`))?.id ?? base });
-    return { id, startedAt, duration, items, digest: digest(item) };
+    sessions.push({ id, startedAt: startedAt.toISOString(), duration, items, ...(chats ? { chats } : {}) });
+    digests.push({ sessionId: id, ...digest(item), processorVersion: 'mock', createdAt: new Date(startedAt.getTime() + 60 * 60 * 1000).toISOString() });
   });
+  return { sessions, digests };
 }

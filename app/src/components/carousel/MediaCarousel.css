@@ -31,6 +31,12 @@
   width: 100%;
 }
 
+/* Narrow (the session history, with no player beside it): the focus nearer the rail's left edge, less of the curve past it. */
+.sd-carousel[data-narrow] {
+  --sd-carousel-focus-x: 122px;
+  --sd-carousel-cut-x: 160px;
+}
+
 .sd-carousel__rail {
   position: absolute;
   top: 0;

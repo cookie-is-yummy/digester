@@ -61,6 +61,8 @@ export type MediaCarouselProps = {
   resting?: boolean;
   /** Names the carousel for screen readers. */
   label?: string;
+  /** A narrower rail, for a page with no player beside it (the session history). */
+  narrow?: boolean;
 };
 
 /** Pictures are loaded for the items this close to the focus. */
@@ -107,7 +109,7 @@ function prefersReducedMotion(): boolean {
  * the finger. Clicking another item brings it into focus; clicking the one
  * in focus opens it.
  */
-export function MediaCarousel({ items, end = false, handleRef, index, onIndexChange, onPosition, onActivity, onOpen, children, resting = false, label = 'Results' }: MediaCarouselProps) {
+export function MediaCarousel({ items, end = false, handleRef, index, onIndexChange, onPosition, onActivity, onOpen, children, resting = false, label = 'Results', narrow = false }: MediaCarouselProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -326,6 +328,7 @@ export function MediaCarousel({ items, end = false, handleRef, index, onIndexCha
       className="sd-carousel"
       data-fill={fill || undefined}
       data-resting={resting || undefined}
+      data-narrow={narrow || undefined}
       role="region"
       aria-roledescription="carousel"
       aria-label={label}

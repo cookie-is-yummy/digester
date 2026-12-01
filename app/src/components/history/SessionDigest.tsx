@@ -4,7 +4,7 @@ import type { EmbedItem } from '../embed/types';
 import { PlatformMark } from '../embed/platformMarks';
 import { embedTarget, PLATFORM_NAMES, type PlatformId } from '../embed/platforms';
 import { sessionDateTime, sessionDuration } from './sessionDates';
-import type { DigestInline, DigestRef, LinkedChat, ScrollSession } from './types';
+import type { DigestInline, DigestRef, DigestView, LinkedChat, ScrollSession } from './types';
 import './SessionDigest.css';
 
 /** Sites shown by their mark on the media chip; any more are counted ("+1"). */
@@ -75,26 +75,38 @@ export type SessionDigestProps = {
   onOpenChat?: (chat: LinkedChat) => void;
   /** Words or a chip citing something watched in the session were clicked: open it. */
   onOpenItem?: (item: EmbedItem) => void;
-  /** Shown in place of the sections while there is no digest yet. */
+  /** The session's digest, or where it is (src/history/useScrollHistory.ts fetches it). */
+  digest: DigestView;
+  /** Fetching the digest failed and the person asked to try again. */
+  onRetry?: () => void;
+  /** Shown in place of the sections while the digest isn't written yet. */
   pending?: ReactNode;
 };
 
 /**
  * What the agent took from a scroll session, as in session.svg: a heading
- * saying what it was about (FS Brabo; Petrona stands in), the themes it kept
- * coming back to, chips for when it was, how long it lasted ("~" when that's
- * an estimate) and what was watched (how many, and on which sites), then its
- * sections ("Summary", "Deep dive"), set like an answer, whose words can cite
- * the session's chats and what was watched, and last the chats tied to the
- * session, each a chip that opens it.
+ * saying what it was about (FS Brabo; Petrona stands in), chips for when it
+ * was, how long it lasted ("~" when that's an estimate, and on hover what
+ * it's worked out from) and what was watched (how many, and on which sites),
+ * then its sections ("Summary", "Deep Dive"), set like an answer, whose words
+ * can cite the session's chats and what was watched, and last the chats
+ * linked to the session, each a chip that opens it. The session's own facts
+ * and chats show at once; the digest's heading and sections when it comes.
  */
-export function SessionDigest({ session, onOpenChat, onOpenItem, pending = 'The digest of this session isn’t ready yet.' }: SessionDigestProps) {
-  const { digest } = session;
+export function SessionDigest({
+  session,
+  digest: view,
+  onOpenChat,
+  onOpenItem,
+  onRetry,
+  pending = 'The digest of this session isn’t written yet. It comes shortly after a session ends.',
+}: SessionDigestProps) {
+  const digest = view.status === 'ready' ? view.digest : null;
   const sites = sitesOf(session.items);
   const shownSites = sites.slice(0, MEDIA_MARKS);
   const moreSites = sites.length - shownSites.length;
   const count = session.items.length;
-  const chats = digest?.chats ?? [];
+  const chats = session.chats ?? [];
   const chatById = new Map(chats.map((c) => [c.id, c]));
   const itemById = new Map(session.items.map((item) => [item.id, item]));
 
@@ -171,16 +183,18 @@ export function SessionDigest({ session, onOpenChat, onOpenItem, pending = 'The 
   };
 
   return (
-    <article className="sd-digest" aria-label="Session digest">
+    <article className="sd-digest" aria-label="Session digest" aria-busy={view.status === 'loading' || undefined}>
       <header className="sd-digest__head">
-        <h2 className="sd-digest__title">{digest?.title ?? 'Session digest'}</h2>
+        <h2 className="sd-digest__title" data-placeholder={digest ? undefined : ''}>
+          {digest?.title ?? 'Session digest'}
+        </h2>
         <ul className="sd-digest__facts">
           <li className="sd-digest__fact">
             <CalendarGlyph />
             <time dateTime={session.startedAt.toISOString()}>{sessionDateTime(session.startedAt)}</time>
           </li>
           {session.duration && (
-            <li className="sd-digest__fact" title={session.duration.estimated ? 'An estimate' : undefined}>
+            <li className="sd-digest__fact" title={session.duration.estimated ? session.duration.basis ?? 'An estimate' : undefined}>
               <ClockGlyph />
               <span>
                 {sessionDuration(session.duration)}
@@ -216,15 +230,6 @@ export function SessionDigest({ session, onOpenChat, onOpenItem, pending = 'The 
             )}
           </li>
         </ul>
-        {digest?.themes && digest.themes.length > 0 && (
-          <ul className="sd-digest__themes" aria-label="Themes">
-            {digest.themes.map((theme) => (
-              <li key={theme} className="sd-digest__theme">
-                {theme}
-              </li>
-            ))}
-          </ul>
-        )}
       </header>
 
       {digest ? (
@@ -238,9 +243,21 @@ export function SessionDigest({ session, onOpenChat, onOpenItem, pending = 'The 
             ))}
           </section>
         ))
-      ) : (
-        <p className="sd-digest__pending">{pending}</p>
-      )}
+      ) : view.status === 'pending' ? (
+        <p className="sd-digest__note">{pending}</p>
+      ) : view.status === 'failed' ? (
+        <p className="sd-digest__note" role="alert">
+          The digest couldn’t be loaded: {view.error}
+          {onRetry && (
+            <>
+              {' '}
+              <button type="button" className="sd-digest__retry" onClick={onRetry}>
+                Try again
+              </button>
+            </>
+          )}
+        </p>
+      ) : null}
 
       {chats.length > 0 && (
         <section className="sd-digest__section sd-digest__chats">

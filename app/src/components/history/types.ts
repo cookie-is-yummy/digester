@@ -1,23 +1,40 @@
 import type { EmbedItem } from '../embed/types';
 
 /*
- * The session history's records. An app-side draft, like the workspace
- * store's (workspace/types.ts): scroll sessions and their digests are on the
- * list of contract changes in docs/11-app-mvp.md and are not in
- * docs/03-data-contract.md yet; these shapes should follow the contract once
- * it's written.
+ * What the session history shows, as the components take it. Where it's
+ * kept and how it travels (JSON records, stores, the backend's API) is in
+ * src/history/; these are its view.
  *
- * The digest is derived data (the agent's reading of the session, rebuilt
- * when the processor runs again); the chats are the person's own.
+ * A session and the chats linked to it are the person's own (core data, in
+ * the docs' terms). Its digest is derived: written by the agent after the
+ * session, rebuilt when the processor runs again, so it is kept and loaded
+ * on its own.
  */
 
 /**
  * How long a session lasted. `estimated` when it wasn't timed but worked out
- * (from what was watched, say): it is then shown with a "~" ("~48m").
+ * (from an export's timestamps, say): it is then shown with a "~" ("~48m"),
+ * and `basis` says from what, on hover ("From your Instagram export").
  */
-export type SessionDuration = { minutes: number; estimated?: boolean };
+export type SessionDuration = { minutes: number; estimated?: boolean; basis?: string };
 
-/** What some words of a digest point to: a chat tied to the session, something watched in it, or what the app knows about the person. */
+/** A chat started during the session, or tied to it afterwards. */
+export type LinkedChat = { id: string; title: string };
+
+/**
+ * One scroll session, as the session history lists it: when it began, how
+ * long it lasted, what was watched (in the order it was watched) and the
+ * chats linked to it.
+ */
+export type ScrollSession = {
+  id: string;
+  startedAt: Date;
+  duration?: SessionDuration;
+  items: readonly EmbedItem[];
+  chats?: readonly LinkedChat[];
+};
+
+/** What some words of a digest point to: a chat linked to the session, something watched in it, or what the app knows about the person. */
 export type DigestRef =
   | { kind: 'chat'; chatId: string }
   | { kind: 'item'; itemId: string }
@@ -31,33 +48,25 @@ export type DigestInline =
   /** A chip after a sentence: the site's logo and a short label (a creator's handle), or a chat's title. */
   | { type: 'chip'; label: string; ref: DigestRef };
 
-export type DigestParagraph = { inlines: DigestInline[] };
+export type DigestParagraph = { inlines: readonly DigestInline[] };
 
-/** A part of the digest under its own heading ("Summary", "Deep dive"). */
-export type DigestSection = { id: string; heading: string; paragraphs: DigestParagraph[] };
-
-/** A chat started during the session, or tied to it afterwards. */
-export type LinkedChat = { id: string; title: string };
+/** A part of the digest under its own heading ("Summary", "Deep Dive"). */
+export type DigestSection = { id: string; heading: string; paragraphs: readonly DigestParagraph[] };
 
 /** What the agent took from a session. */
 export type SessionDigest = {
-  /** What the session was about, as a heading ("Motion graphics and a Blender showreel"). */
+  /** What the session was about, as a heading ("Blender short films and stylised animation"). */
   title: string;
-  /** What it kept coming back to, shown as chips under the heading. */
-  themes?: readonly string[];
   sections: readonly DigestSection[];
-  chats?: readonly LinkedChat[];
 };
 
 /**
- * One scroll session, as the session history lists it: when it began, how
- * long it lasted, what was watched (in the order it was watched) and what
- * the agent took from it, once it has.
+ * Where a session's digest is: being fetched ('loading'), not written yet
+ * ('pending': the session has only just ended, or is still being read),
+ * couldn't be fetched ('failed', with why), or here ('ready').
  */
-export type ScrollSession = {
-  id: string;
-  startedAt: Date;
-  duration?: SessionDuration;
-  items: readonly EmbedItem[];
-  digest?: SessionDigest;
-};
+export type DigestView =
+  | { status: 'loading' }
+  | { status: 'pending' }
+  | { status: 'failed'; error: string }
+  | { status: 'ready'; digest: SessionDigest };

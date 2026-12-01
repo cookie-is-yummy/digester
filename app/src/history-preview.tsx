@@ -16,8 +16,9 @@ import { SessionStack } from './components/history/SessionStack';
 import { SessionHistoryScreen } from './components/history/SessionHistoryScreen';
 import type { WheelPictures } from './components/history/SessionWheel';
 import { sessionDay, sessionTime } from './components/history/sessionDates';
-import type { ScrollSession } from './components/history/types';
-import { mockScrollSessions } from './mock/scrollSessions';
+import { createLocalHistoryStore, type LocalHistoryStore } from './history/stores';
+import { useScrollHistory } from './history/useScrollHistory';
+import { mockHistory } from './mock/scrollSessions';
 
 const PICTURE_MODES: { mode: WheelPictures; label: string }[] = [
   { mode: 'focused', label: 'Thumbnails in focus' },
@@ -25,21 +26,47 @@ const PICTURE_MODES: { mode: WheelPictures; label: string }[] = [
   { mode: 'always', label: 'Thumbnails everywhere' },
 ];
 
+/** Sessions per page here: small, so turning the wheel down loads older ones. */
+const PAGE_SIZE = 4;
+/** How long the stand-in processor takes to write a new session's digest. */
+const DIGEST_AFTER_MS = 3000;
+
+/** A store in memory with the stand-in sessions, answering at once or slowly. */
+function makeStore(now: Date, slow: boolean): LocalHistoryStore {
+  return createLocalHistoryStore({ seed: mockHistory(now), delayMs: slow ? 700 : 0 });
+}
+
 function Preview() {
   const [now] = useState(() => new Date());
-  const [sessions, setSessions] = useState<ScrollSession[]>(() => mockScrollSessions(now));
+  const [slow, setSlow] = useState(false);
+  const [store, setStore] = useState(() => makeStore(now, false));
+  const history = useScrollHistory(store, { pageSize: PAGE_SIZE });
+  const { sessions } = history;
   const [pictures, setPictures] = useState<WheelPictures>('focused');
   const [index, setIndex] = useState(0);
   const [log, setLog] = useState('Click the session in focus to reopen it, or a linked chat, cited words or a chip in the digest.');
   const labels = useMemo(() => sessions.map((s) => `${sessionDay(s.startedAt, now)}, ${sessionTime(s.startedAt)}`), [sessions, now]);
-  const all = useMemo(() => mockScrollSessions(now), [now]);
+  const templates = useMemo(() => mockHistory(now), [now]);
+
+  const setSpeed = (next: boolean) => {
+    setSlow(next);
+    setStore(makeStore(now, next));
+    setIndex(0);
+    setLog(next ? 'A slow store: each answer takes 0.7s, so the loading states show.' : 'Answers at once.');
+  };
 
   const addNewest = () => {
-    const template = all[sessions.length % all.length];
+    const k = sessions.length % templates.sessions.length;
+    const template = templates.sessions[k];
     const id = `added-${Date.now()}`;
-    // Just ended: timed roughly, and no digest yet.
-    setSessions([{ id, startedAt: new Date(), duration: { minutes: 3, estimated: true }, items: template.items.map((item, k) => ({ ...item, id: `${id}-${k}` })) }, ...sessions]);
-    setLog('Added a session just now, at the top, with no digest yet. The wheel stays on the session it was on.');
+    const items = template.items.map((item, n) => ({ ...item, id: `${id}-${n}` }));
+    // Just ended: measured in the app, and no digest yet. The stand-in processor writes one a little later.
+    void store.saveSession({ id, startedAt: new Date().toISOString(), duration: { minutes: 3 }, items });
+    const digest = templates.digests[k];
+    window.setTimeout(() => {
+      void store.saveDigest({ ...digest, sessionId: id, createdAt: new Date().toISOString() });
+    }, DIGEST_AFTER_MS);
+    setLog(`Recorded a session just now, at the top. Its digest is written ${DIGEST_AFTER_MS / 1000}s later. The wheel stays on the session it was on.`);
   };
 
   const current = sessions[index];
@@ -55,21 +82,31 @@ function Preview() {
           ))}
         </span>
         <button type="button" className="hp__button" onClick={addNewest}>
-          Add a session now
+          Record a session now
         </button>
-        <button type="button" className="hp__button" onClick={() => setSessions(sessions.slice(1))} disabled={sessions.length < 2}>
+        <button type="button" className="hp__button" onClick={() => void store.removeSession(sessions[0].id)} disabled={sessions.length < 2}>
           Remove the newest
+        </button>
+        <button type="button" className="hp__button" aria-pressed={slow} onClick={() => setSpeed(!slow)}>
+          Slow store
         </button>
         <span className="hp__note">Scroll, drag or use the arrow keys on the wheel, or on the carousel at the right.</span>
       </div>
       <p className="hp__status">
         Resting on <strong>{current ? labels[index] : 'nothing'}</strong>
-        {current && ` · ${current.items.length} ${current.items.length === 1 ? 'item' : 'items'}`} · {log}
+        {current && ` · ${current.items.length} ${current.items.length === 1 ? 'item' : 'items'}`} · {sessions.length} loaded
+        {history.hasMore ? (history.loadingMore ? ', loading older…' : ', more to load') : ', all loaded'} · {log}
       </p>
 
       <div className="hp__window">
         <SessionHistoryScreen
           sessions={sessions}
+          loading={history.status === 'loading'}
+          empty={history.status === 'failed' ? `Couldn’t load the history: ${history.error}` : undefined}
+          digestOf={(session) => history.digestOf(session.id)}
+          onFocusSession={(session) => history.requestDigest(session.id)}
+          onRetryDigest={(session) => history.requestDigest(session.id, { force: true })}
+          onNearEnd={history.loadMore}
           index={index}
           onIndexChange={setIndex}
           onReopen={(session) => setLog(`Reopen the scroll session of ${labels[sessions.indexOf(session)]} (${session.items.length} items).`)}
