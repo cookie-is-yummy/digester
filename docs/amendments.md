@@ -84,6 +84,8 @@ A like or dislike on each card in the links-only mode, and the same for normal a
 | Private topics | A thumb whose title or message names one keeps no words at all. It never reaches the small model. |
 | Use | The links grader reads the lines and the last titles. Code lowers a card they turned down by one grade. |
 | Deletion | "Delete my data" and "start over" remove the row with the rest of the person's state. |
+| Spending | The small model is asked only with the person's consent to Anthropic and room under the Claude cap. |
+| Off switch | `MVP_TASTE=0`: thumbs are kept, no line is written, no search reads them. |
 
 **Why it is better than the current approach**
 A thumb now changes what the next links answer shows. A thumb down on an answer no longer hides up to 30 items for good. Events are few and short lived, so the store does not grow with use. No measurement yet: see costs.
@@ -96,6 +98,8 @@ A thumb now changes what the next links answer shows. A thumb down on an answer 
 - The lines describe content. A model can still write a line that reads as a statement about the person.
 - Two new prompts (`taste_v1`, `links_grade_v7`) have no eval set. A person with no thumbs still gets `links_grade_v6` unchanged.
 - The chat model's own answers do not read the record yet. That is a prompt change and needs an eval first.
+- A card they turned down counts lower in every later links search while its event is held, whatever is asked.
+- These thumbs no longer reach the older `feedback` table. Rules, digests and the MCP server do not see them.
 
 **Agent's assessment**
 Agree with changes. Keep it hidden from the chat, as asked, but give the person one place to read and clear it before any test with other people. Treat the events as core data and the lines as a summary of them, and say so in the contract. Do not let the chat model read the lines until an eval shows it never states them as facts about the person.
@@ -109,7 +113,8 @@ Docs: 03-data-contract (a feedback record), 07-privacy-and-safety (inferred reco
 - **Status:** **Proposed.** The requesting founder confirmed the request on 1 Dec ("write that amendment up and confirm it"). The co-founder's yes is still needed: it changes a privacy default and adds a stored setting. Nothing is built; the filter is unchanged.
 - **Conflicts with:**
   - `docs/07-privacy-and-safety.md` › Personal data: "Sensitive categories (health, relationships, money) are tagged on item cards and hidden from agents and digests unless the user opts in."
-  - `docs/03-data-contract.md` › Item card: `sensitive_category`: "health, relationships, money; hidden from agents unless opted in". There is no field for a level.
+  - `docs/03-data-contract.md` › ItemCard: `sensitive_category`: "health, relationships, money; hidden from agents unless opted in". There is no field for a level.
+  - `docs/03-data-contract.md` › Question: the type `sensitive_opt_in` already exists. A lasting opt-in for a topic is therefore largely inside the docs; a level is not.
   - `AGENTS.md` rule 1: "Do not invent fields ad hoc." A per-person level is a new field.
   - The prototype goes further than the docs: its word list also covers religion, politics and sexuality (`experiments/mvp/outside.py`).
 
@@ -117,20 +122,20 @@ Docs: 03-data-contract (a feedback record), 07-privacy-and-safety (inferred reco
 "I do think that the current filter is too strict but perhaps that will be a setting that the user can choose (i.e, how strict filtering on sensitive topics are)."
 
 **Why the requester wants it**
-A normal answer about videos from outside the feed was refused by the last check. The reason code was `sensitive`. The words that tripped it came from descriptions of public videos, not from anything about the person.
+A normal answer about videos from outside the feed was refused by the last check. The reason code was `sensitive`. The words that tripped it likely came from text of public videos, not from anything about the person. The debug line names the topic, not where the word stood, so this is not confirmed.
 
 **What is proposed**
 
 | Level | What the check does |
 | --- | --- |
-| Strict (today, and the default) | Any sentence with a word of the list fails, unless the person asked about that topic in this turn. |
+| Strict (today, and the default) | Any sentence with a word of the list fails, unless the person's message opened that topic. The opening carries to the next message at most. |
 | Standard | Words inside the title or channel of a public find from outside the feed do not count. Sentences about the person still fail. |
 | Topics I allow | The person names topics they are fine with. Those topics pass in every turn, until they take it back. |
 
 Three things do not change at any level. Items of a sensitive topic stay out of digests and rules unless opted in. The person's agent (MCP) sees them only with the opt-in the docs already require. No level lets an answer state something sensitive about the person as a fact.
 
 **Why it is better than the current approach**
-The docs already allow an opt-in; the prototype has none that lasts beyond one turn. The check is a word list, so it cannot tell a public video's title from a claim about the person. One failing case is on record (above). There is no measurement of how often the check refuses a harmless answer.
+The docs already allow an opt-in; in the prototype it comes from the words of one message and is carried one message further at most. The check is a word list, so it cannot tell a public video's title from a claim about the person. One failing case is on record (above). There is no measurement of how often the check refuses a harmless answer.
 
 **Costs and risks**
 - A looser level can let a sentence about the person's health, money or relationships through when it is phrased as a video's subject.

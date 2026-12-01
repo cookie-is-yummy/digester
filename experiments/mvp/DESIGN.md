@@ -10838,9 +10838,18 @@ This is amendment A-026, Proposed. The module is `brain/taste.py`.
 | Without thumbs | The request is `links_grade_v6` word for word. |
 | Code's own rule | A card they turned down counts one grade lower while its event is held. |
 | The record of a turn | Counts only: events, lines, cards lowered. |
+| One penalty | The grader is told not to lower a listed card itself. Only code does. |
+| Spending | The small model is asked only with consent to Anthropic and room under the Claude cap. |
+| A failed request | None is made again for 30 minutes. Lines and events stay as they were. |
+| A reply with no usable line | The same: nothing is overwritten. |
+| A turn that opened a private topic | A thumb on its cards keeps the key only. |
+| Off switch | `MVP_TASTE=0`: thumbs are kept, no line is written, the grading request is `links_grade_v6`. |
 
 Limits to know.
 Normal answers take thumbs but their model does not read the record yet. That needs an eval of the chat prompt first.
 `taste_v1` and `links_grade_v7` are not measured. No request was made to a live provider from this branch.
 The older test page (`web_page.html`) has no card thumbs.
 The person cannot read the record yet. "Delete my data" and "start over" remove it.
+A card they turned down is lowered in every later links search for up to 30 days, whatever is asked.
+These thumbs do not reach the older `feedback` table, so rules, digests and the MCP server do not see them.
+Checked in a headless browser on a made-up footer: the thumbs draw, post, survive a reload and can be taken back.

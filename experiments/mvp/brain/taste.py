@@ -27,6 +27,14 @@ ASK_CHARS = 160
 SHOWN_EACH = 6         # liked and disliked titles shown to the grader beside the lines
 PROMPT = "taste_v1"
 SECONDS = 12.0
+RETRY_MINUTES = 30     # after a request that failed or brought no line, none is made again before this
+
+
+def on():
+    """MVP_TASTE=0: thumbs are still kept, but no line is written and no search reads them (the grading request is
+    links_grade_v6; for a before and after run)."""
+    import os
+    return os.environ.get("MVP_TASTE", "1").strip().lower() not in ("0", "off", "false", "no")
 
 SYSTEM = (
     "You read a person's thumbs on results a media assistant showed them, and keep a short profile of what to show "
@@ -82,7 +90,8 @@ def load(store, h):
     return {"v": 1, "events": [e for e in st.get("events") or [] if isinstance(e, dict)],
             "toward": [x for x in st.get("toward") or [] if isinstance(x, str)],
             "away": [x for x in st.get("away") or [] if isinstance(x, str)],
-            "new": int(st.get("new") or 0), "written_at": st.get("written_at"), "prompt": st.get("prompt")}
+            "new": int(st.get("new") or 0), "written_at": st.get("written_at"), "prompt": st.get("prompt"),
+            "tried_at": st.get("tried_at")}
 
 
 def _trim(st, now):
@@ -103,10 +112,11 @@ def _trim(st, now):
 
 
 def add(store, h, now, kind, what, where, key, title=None, channel=None, platform=None, outside=False, ask=None,
-        answer=None):
+        answer=None, hidden=False):
     """One thumb. `kind`: "up", "down", or None (the thumb was taken back). `what`: "card" or "answer"; `where`:
     "links" or "answer"; `key`: the item's id, "out:<video id>" for a find from outside, "run:<id>" for an answer.
-    One event a key: the last click stands. -> the state as stored."""
+    One event a key: the last click stands. `hidden`: the answer showed a private topic the person had opened
+    for that turn, so the event keeps no words whatever they are. -> the state as stored."""
     st = load(store, h)
     key = str(key)[:80]
     had = any(e.get("key") == key and e.get("what") == what for e in st["events"])
@@ -114,7 +124,7 @@ def add(store, h, now, kind, what, where, key, title=None, channel=None, platfor
     if kind in ("up", "down"):
         title, channel = clean(title, TITLE_CHARS), clean(channel, 60)
         ask, answer = clean(ask, ASK_CHARS), clean(answer, 200)
-        hidden = private(title, channel, ask, answer)
+        hidden = bool(hidden) or private(title, channel, ask, answer)
         ev = {"at": now.isoformat(), "kind": kind, "what": what, "where": where, "key": key,
               "platform": platform if isinstance(platform, str) else None, "outside": bool(outside)}
         if hidden:
@@ -133,8 +143,23 @@ def readable(st):
     return [e for e in st["events"] if not e.get("private") and (e.get("title") or e.get("ask") or e.get("answer"))]
 
 
-def due(st):
-    return st["new"] >= DISTIL_AFTER and len(readable(st)) >= 2
+def due(st, now=None):
+    if st["new"] < DISTIL_AFTER or len(readable(st)) < 2:
+        return False
+    last = _iso(st.get("tried_at"))
+    if now is not None and last is not None:
+        if (last.tzinfo is None) != (now.tzinfo is None):
+            last = last.replace(tzinfo=now.tzinfo)
+        return now - last >= timedelta(minutes=RETRY_MINUTES)
+    return True
+
+
+def tried(store, h, now):
+    """A request that failed: none is made again for RETRY_MINUTES. The thumbs and the lines stay as they are."""
+    st = load(store, h)
+    st["tried_at"] = now.isoformat()
+    store.set_state(STATE.format(h=h), st)
+    return st
 
 
 def distil_text(st):
@@ -180,12 +205,17 @@ def lines(raw, names=()):
 
 
 def apply(store, h, got, now):
-    """Stores the lines a distil returned and drops the older events. -> the state as stored."""
+    """Stores the lines a distil returned and drops the older events. A reply with no line that stands changes
+    neither. -> the state as stored."""
     st = load(store, h)
     names = [e.get(k) for e in st["events"] for k in ("title", "channel")]
-    st["toward"], st["away"] = lines(got.get("toward"), names), lines(got.get("away"), names)
+    toward, away = lines(got.get("toward"), names), lines(got.get("away"), names)
+    if not toward and not away:
+        # nothing stood after the cleaning: the lines there are and every event stay; asked again only later
+        return tried(store, h, now)
+    st["toward"], st["away"] = toward, away
     st["events"] = st["events"][-RAW_KEEP:]
-    st["new"], st["written_at"], st["prompt"] = 0, now.isoformat(), PROMPT
+    st["new"], st["written_at"], st["prompt"], st["tried_at"] = 0, now.isoformat(), PROMPT, None
     _trim(st, now)
     store.set_state(STATE.format(h=h), st)
     return st

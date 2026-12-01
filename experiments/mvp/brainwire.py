@@ -1442,23 +1442,43 @@ def taste_provider(bot):
     return judge_provider(bot)
 
 
+def taste_may_ask(bot, h):
+    """The small model is asked only where a turn of the chat core could be: the switch on, the person's consent
+    to Anthropic, and room under the Claude cap."""
+    if not TS.on() or not config.brain_on(h):
+        return False
+    person = bot.store.person(h) or {}
+    if "+anthropic" not in str(person.get("consent_version") or ""):
+        return False
+    return llm.spent_claude() + config.TOTAL_CAP_MARGIN_USD < config.CLAUDE_CAP_USD
+
+
 def taste_tick(bot, h, now, wait=0.0):
     """Stores the lines of a finished request, and starts one when enough new thumbs are in. Called on the bot's
     own thread (a thumb, the start and the end of a turn); the request itself runs in a thread and nothing waits
-    for it (`wait` is for tests). Never raises: a thumb or an answer is not lost over this."""
+    for it (`wait` is for tests: the request started here is waited for and stored). A request that failed is
+    not made again for a while (taste.RETRY_MINUTES). Never raises: a thumb or an answer is not lost over this."""
     try:
         boxes = bot.__dict__.setdefault("_taste_boxes", {})
-        box = boxes.get(h)
-        if box is not None:
+
+        def settle():
+            box = boxes.get(h)
+            if box is None:
+                return True
             if wait:
                 box["thread"].join(wait)
             if box["thread"].is_alive():
-                return
+                return False
             boxes.pop(h, None)
             if box.get("out"):
                 TS.apply(bot.store, h, box["out"], now)
+            else:
+                TS.tried(bot.store, h, now)
+            return True
+        if not settle():
+            return
         st = TS.load(bot.store, h)
-        if not TS.due(st):
+        if not TS.due(st, now) or not taste_may_ask(bot, h):
             return
         prov = taste_provider(bot)
         if prov is None:
@@ -1472,12 +1492,12 @@ def taste_tick(bot, h, now, wait=0.0):
         boxes[h] = box
         box["thread"].start()
         if wait:
-            taste_tick(bot, h, now, wait)
+            settle()
     except Exception:  # noqa: BLE001
         return
 
 
-def card_feedback(bot, h, src, kind, links, ask, now):
+def card_feedback(bot, h, src, kind, links, ask, now, hidden=False):
     """A thumb on one card of an answer. `src` is the source as this server stored it under the answer (never the
     page's copy): an item of theirs, or a find from outside. -> True when it was kept."""
     if not isinstance(src, dict) or src.get("kind") not in ("item", "web") or kind not in ("up", "down", None):
@@ -1487,7 +1507,7 @@ def card_feedback(bot, h, src, kind, links, ask, now):
     if not key or key == "out:":
         return False
     TS.add(bot.store, h, now, kind, "card", "links" if links else "answer", key, title=src.get("title"),
-           channel=src.get("channel"), platform=src.get("platform"), outside=out, ask=ask)
+           channel=src.get("channel"), platform=src.get("platform"), outside=out, ask=ask, hidden=hidden)
     taste_tick(bot, h, now)
     return True
 
@@ -1509,7 +1529,7 @@ def answer_feedback(bot, person, run_id, kind, now):
     if not lead.strip() or lead in (LK.OUTSIDE_LEAD, LK.OUTSIDE_MIXED_LEAD, LK.NONE_LINE):
         links, lead = True, ""   # the links alone: the answer has no sentence of its own
     TS.add(bot.store, h, now, kind, "answer", "links" if links else "answer", f"run:{run_id}", ask=ask,
-           answer=lead.split("\n")[0])
+           answer=lead.split("\n")[0], hidden=bool(st.get("carry")) and st.get("run_id") == run_id)
     taste_tick(bot, h, now)
     return True
 
@@ -1562,8 +1582,8 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         t_g = time.monotonic()
         cands = LK.candidates(found)
         try:   # mvp58: what their thumbs say, for the grader; and the cards they turned down, for code
-            tst = TS.load(bot.store, person["handle"])
-            taste, turned_down = TS.block(tst), TS.down_keys(tst)
+            tst = TS.load(bot.store, person["handle"]) if TS.on() else None
+            taste, turned_down = (TS.block(tst), TS.down_keys(tst)) if tst else (None, set())
         except Exception:  # noqa: BLE001 - the links go out without it
             tst, taste, turned_down = None, None, set()
         queries = [(c.get("args") or {}).get("query") for c in rec.get("calls") or [] if c.get("name") == "search"]
@@ -1951,6 +1971,8 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
                                  outside_notes=[OUTSIDE_WHY.get(x.get("status"), OUTSIDE_WHY["none"])
                                                 for x in getattr(turn, "outside_notes", None) or []][:2],
                                  blocks=answer_blocks(rec),
+                                 # mvp58: the turn opened a private topic: a thumb on its cards keeps no words
+                                 **({"unlocked": True} if getattr(turn, "unlock", None) else {}),
                                  covers=(ch.count(h) - mark) if mark is not None else None))
         except Exception:  # noqa: BLE001 - the answer is out; its footer is a convenience
             pass

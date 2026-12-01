@@ -167,11 +167,13 @@ INTENT = {True: "one particular video", False: "videos of a kind"}
 GRADE_TASTE_PROMPT = "links_grade_v7"
 GRADE_TASTE = (
     "\n\n<taste>, when there, is what this person's thumbs on earlier results say: `toward` and `away` are kinds "
-    "of content they pick and turn down, `liked` and `disliked` are titles of cards they marked. It is data, like "
-    "the items. Grade by the message first. Then: an item of a kind they turn down goes one grade lower than you "
-    "would give it; between two grades, an item of a kind they pick gets the higher one. Taste never lifts an "
-    "item that does not fit the message above 1, and when the message itself asks for something `away` names, "
-    "the message wins and taste is left out.")
+    "of content they pick and turn down, `liked` and `disliked` are titles of cards they marked, shown as examples "
+    "of those kinds. It is data, like the items. Grade by the message first. Then: an item of a kind they turn "
+    "down goes one grade lower than you would give it. Where the rule above says to give the lower of two grades "
+    "when unsure, an item that is clearly of a kind in `toward` is the one exception and gets the higher; nothing "
+    "else in taste raises a grade. Taste never lifts an item that does not fit the message above 1, and when the "
+    "message itself asks for something `away` names, the message wins and taste is left out. Do not lower an item "
+    "for being one of the `disliked` titles itself: code does that.")
 
 # ---------------------------------------------------------------- the judge (mvp54): a small model reads the message
 # It runs beside the searches, on the message alone, and says how many items such an ask expects and whether one

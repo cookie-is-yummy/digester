@@ -237,3 +237,83 @@ def test_the_pages_thumb_is_read_against_the_servers_own_copy_and_starts_no_turn
     assert bot.store.get_state(TS.STATE.format(h=H))
     bot.store.delete_person_data(H)
     assert bot.store.get_state(TS.STATE.format(h=H)) is None
+
+
+def test_a_reply_with_no_line_that_stands_keeps_the_lines_and_events_and_is_not_asked_again_at_once():
+    from mvp.brain import taste as TS
+    st = _Store()
+    for n in range(1, 9):
+        _card(st, n)
+    TS.apply(st, H, {"toward": ["calm lessons"], "away": ["loud reels"]}, NOW)
+    for n in range(20, 20 + TS.DISTIL_AFTER):
+        got = _card(st, n)
+    n_ev = len(got["events"])
+    assert TS.due(got, NOW)
+    got = TS.apply(st, H, {"toward": [], "away": ["see https://example.com"]}, NOW)
+    assert got["toward"] == ["calm lessons"] and got["away"] == ["loud reels"] and len(got["events"]) == n_ev
+    assert not TS.due(got, NOW + timedelta(minutes=TS.RETRY_MINUTES - 1))
+    assert TS.due(got, NOW + timedelta(minutes=TS.RETRY_MINUTES))
+
+
+def test_the_small_model_is_asked_only_under_the_cap_and_a_failed_request_waits(smart, monkeypatch):
+    from mvp import brainwire as BW
+    from mvp import llm
+    from mvp.brain import taste as TS
+    bot = smart["bot"]
+    bot.brain_taste = w = _Writer(None, None)          # the request fails
+    for n in range(TS.DISTIL_AFTER):
+        BW.card_feedback(bot, H, {"kind": "item", "item_id": f"x{n}", "title": f"Calm lesson number {n}"}, "up", True,
+                         "calm lessons", NOW)
+    BW.taste_tick(bot, H, NOW, wait=5)
+    n = len(w.sent)
+    assert n == 1 and TS.load(bot.store, H)["tried_at"] and len(TS.load(bot.store, H)["events"]) == TS.DISTIL_AFTER
+    for _ in range(3):                                  # thumbs and turns right after: nothing is asked
+        BW.taste_tick(bot, H, NOW + timedelta(minutes=1), wait=5)
+    assert len(w.sent) == n
+    later = NOW + timedelta(minutes=TS.RETRY_MINUTES + 1)
+    monkeypatch.setattr(llm, "spent_claude", lambda: 1e9)
+    BW.taste_tick(bot, H, later, wait=5)
+    assert len(w.sent) == n                             # over the cap: not asked
+    monkeypatch.setattr(llm, "spent_claude", lambda: 0.0)
+    monkeypatch.setenv("MVP_TASTE", "0")
+    BW.taste_tick(bot, H, later, wait=5)
+    assert len(w.sent) == n                             # switched off: not asked
+    monkeypatch.delenv("MVP_TASTE")
+    BW.taste_tick(bot, H, later, wait=5)
+    assert len(w.sent) == n + 1
+
+
+def test_with_the_switch_off_no_search_reads_the_thumbs_and_a_three_they_turned_down_is_a_two_not_a_one(
+        smart, monkeypatch):
+    from mvp import brainwire as BW
+    from mvp.brain import links as LK
+    backend(smart)
+    bot = smart["bot"]
+    BW.set_links(bot, H, True)
+    metas = []
+    smart["ch"].send_meta = lambda h, meta: metas.append(meta)
+    d, _seen = _links_turn(smart, grade=3)
+    gone = [s for s in metas[-1]["sources"] if s["kind"] == "item"][0]
+    BW.card_feedback(bot, H, gone, "down", True, SAVES_Q, NOW)
+    d, seen = _links_turn(smart, grade=3)
+    ranked = {p["item_id"]: p["grade"] for p in d["rec"]["links"]["ranked"]}
+    assert ranked[gone["item_id"]] == 2 and max(ranked.values()) == 3      # lowered once, by code alone
+    assert "code does that" in LK.GRADE_TASTE
+    monkeypatch.setenv("MVP_TASTE", "0")
+    d, seen = _links_turn(smart, grade=3)
+    g = d["rec"]["links"]["graded"]
+    assert g["prompt"] == LK.GRADE_PROMPT and g["taste"] is None and "<taste>" not in seen[0]
+    assert {p["grade"] for p in d["rec"]["links"]["ranked"]} == {3}
+
+
+def test_a_thumb_on_a_card_of_a_turn_that_opened_a_private_topic_keeps_no_words(smart):
+    from mvp.brain import taste as TS
+    from mvp.channels.web import WebChannel
+    bot = smart["bot"]
+    ch = WebChannel(serve=False)
+    ch.attach(bot)
+    ch.send_meta(H, {"links": True, "unlocked": True, "sources": [
+        {"n": 1, "kind": "item", "item_id": "it-7", "title": "A quiet walk through the hills", "platform": "youtube"}]})
+    assert ch.post_feedback(H, ch.threads[H][-1]["ref"], 1, "down") and ch.receive() == []
+    ev = TS.load(bot.store, H)["events"]
+    assert len(ev) == 1 and ev[0].get("private") and "title" not in ev[0] and ev[0]["key"] == "it-7"

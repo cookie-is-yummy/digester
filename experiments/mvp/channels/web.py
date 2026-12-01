@@ -356,7 +356,7 @@ class WebChannel(Channel):
             src["fb"] = kind
             ask = next((m.get("text") or "" for m in reversed(rows[:at]) if m.get("dir") == "in"), "")
             payload = {"op": "feedback", "handle": handle, "kind": kind, "source": dict(src),
-                       "links": bool(meta.get("links")), "ask": ask}
+                       "links": bool(meta.get("links")), "ask": ask, "hidden": bool(meta.get("unlocked"))}
         self.inbox.put(("control", payload))
         return True
 
@@ -380,7 +380,7 @@ class WebChannel(Channel):
             from .. import brainwire as BW
             with bot.lock_for(c.get("handle")):
                 BW.card_feedback(bot, c.get("handle"), c.get("source"), c.get("kind"), c.get("links"), c.get("ask"),
-                                 self.clock())
+                                 self.clock(), hidden=bool(c.get("hidden")))
         elif op == "start_over" and bot:
             handle = c.get("handle")
             with bot.lock_for(handle):  # not in the middle of an answer to this person
