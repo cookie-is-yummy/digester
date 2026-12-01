@@ -26,7 +26,12 @@ export type ScrollMotion = {
   target: () => number | null;
 };
 
-export function createScrollMotion(scroller: HTMLElement): ScrollMotion {
+/**
+ * `onRest` is called when a motion comes to its end by itself (not when
+ * it's stopped): the browser's scrollend comes after every frame of a
+ * motion like this, so it can't say when the scroller is at rest.
+ */
+export function createScrollMotion(scroller: HTMLElement, onRest?: () => void): ScrollMotion {
   let frame = 0;
   let heading: number | null = null;
   // The spring's state, kept here rather than read back, since scrollTop rounds.
@@ -83,6 +88,7 @@ export function createScrollMotion(scroller: HTMLElement): ScrollMotion {
         if (Math.abs(top - x) < REST_DISTANCE && Math.abs(v) < REST_SPEED) {
           scroller.scrollTop = top;
           stop();
+          onRest?.();
           return;
         }
         scroller.scrollTop = x;
@@ -106,7 +112,10 @@ export function createScrollMotion(scroller: HTMLElement): ScrollMotion {
         const u = Math.min(1, (now - start) / ms);
         scroller.scrollTop = from + (top - from) * ease(u);
         if (u < 1) frame = requestAnimationFrame(tick);
-        else stop();
+        else {
+          stop();
+          onRest?.();
+        }
       };
       frame = requestAnimationFrame(tick);
     },

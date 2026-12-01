@@ -167,6 +167,11 @@ export function MediaCarousel({ items, end = false, handleRef, index, onIndexCha
   const restTimer = useRef(0);
   const report = useCallback(() => {
     window.clearTimeout(restTimer.current);
+    // Still moving on our own clock, or being dragged: the browser's scrollend
+    // comes after every frame of those, not only at the end. The motion says
+    // when it's done (onRest); a drag ends in a smooth scroll of the browser's own.
+    const scroller = scrollerRef.current;
+    if (scroller && (scroller.dataset.gliding !== undefined || scroller.dataset.dragging !== undefined)) return;
     if (focusRef.current === reportedRef.current) return;
     reportedRef.current = focusRef.current;
     onIndexChange?.(focusRef.current);
@@ -203,10 +208,18 @@ export function MediaCarousel({ items, end = false, handleRef, index, onIndexCha
   );
 
   // Moving on its own clock (scrollMotion.ts): the wheel's spring, and the bounce.
+  // At its end, the thumbnails are placed for where it stopped and the item there reported.
+  const restRef = useRef(() => {});
+  useEffect(() => {
+    restRef.current = () => {
+      place();
+      report();
+    };
+  });
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
-    const m = createScrollMotion(scroller);
+    const m = createScrollMotion(scroller, () => restRef.current());
     motion.current = m;
     return () => {
       m.stop();
