@@ -56,7 +56,7 @@
   background: var(--sd-bg);
 }
 .hp__status {
-  margin: 300px 24px 0;
+  margin: 0 0 10px;
   color: var(--sd-ink-muted);
   font-size: 12px;
   line-height: 1.7;

@@ -1,13 +1,15 @@
 /*
  * Preview of the session history on its own: the screen (the wheel of past
- * scroll sessions, and the media carousel of what was watched in the one in
- * focus) in a window-sized frame, and each session's pile as plain cards and
+ * scroll sessions, the digest of the one in focus, and the media carousel of
+ * what was watched in it) in a window-sized frame, and each session's pile as plain cards and
  * as thumbnails. Sessions are stand-ins (src/mock/scrollSessions.ts).
  */
 import { StrictMode, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/figtree';
+import '@fontsource-variable/petrona';
+import '@fontsource/pt-mono';
 import './styles/tokens.css';
 import './history-preview.css';
 import { SessionStack } from './components/history/SessionStack';
@@ -28,15 +30,16 @@ function Preview() {
   const [sessions, setSessions] = useState<ScrollSession[]>(() => mockScrollSessions(now));
   const [pictures, setPictures] = useState<WheelPictures>('focused');
   const [index, setIndex] = useState(0);
-  const [log, setLog] = useState('Click the session in focus to reopen it.');
+  const [log, setLog] = useState('Click the session in focus to reopen it, or a linked chat, cited words or a chip in the digest.');
   const labels = useMemo(() => sessions.map((s) => `${sessionDay(s.startedAt, now)}, ${sessionTime(s.startedAt)}`), [sessions, now]);
   const all = useMemo(() => mockScrollSessions(now), [now]);
 
   const addNewest = () => {
     const template = all[sessions.length % all.length];
     const id = `added-${Date.now()}`;
-    setSessions([{ id, startedAt: new Date(), items: template.items.map((item, k) => ({ ...item, id: `${id}-${k}` })) }, ...sessions]);
-    setLog('Added a session just now, at the top. The wheel stays on the session it was on.');
+    // Just ended: timed roughly, and no digest yet.
+    setSessions([{ id, startedAt: new Date(), duration: { minutes: 3, estimated: true }, items: template.items.map((item, k) => ({ ...item, id: `${id}-${k}` })) }, ...sessions]);
+    setLog('Added a session just now, at the top, with no digest yet. The wheel stays on the session it was on.');
   };
 
   const current = sessions[index];
@@ -59,6 +62,10 @@ function Preview() {
         </button>
         <span className="hp__note">Scroll, drag or use the arrow keys on the wheel, or on the carousel at the right.</span>
       </div>
+      <p className="hp__status">
+        Resting on <strong>{current ? labels[index] : 'nothing'}</strong>
+        {current && ` · ${current.items.length} ${current.items.length === 1 ? 'item' : 'items'}`} · {log}
+      </p>
 
       <div className="hp__window">
         <SessionHistoryScreen
@@ -67,16 +74,7 @@ function Preview() {
           onIndexChange={setIndex}
           onReopen={(session) => setLog(`Reopen the scroll session of ${labels[sessions.indexOf(session)]} (${session.items.length} items).`)}
           onOpenItem={(item) => setLog(`Open ${item.url}`)}
-          digest={() => (
-            <p className="hp__status">
-              Resting on <strong>{current ? labels[index] : 'nothing'}</strong>
-              {current && ` · ${current.items.length} ${current.items.length === 1 ? 'item' : 'items'}`}
-              <br />
-              {log}
-              <br />
-              (The session's digest goes here.)
-            </p>
-          )}
+          onOpenChat={(chat) => setLog(`Open the chat “${chat.title}”`)}
           pictures={pictures}
           now={now}
         />

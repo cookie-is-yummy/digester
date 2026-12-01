@@ -27,7 +27,7 @@
   --sd-wheel-time-x: 11px; /* the dot to the time's right end, inside the circle */
   --sd-wheel-px: calc(100px / 100); /* one design px, scaled */
   /* Out of focus, per step from the focus (the media carousel's, less pronounced): */
-  --sd-wheel-blur: 0.5; /* design px of blur (WHEEL_BLUR) */
+  --sd-wheel-blur: 0.5; /* design px of blur per step (the line's own layers blur more: ARC_BLUR) */
   --sd-wheel-shrink: 0.035;
   --sd-wheel-wash: 0.1;
   --sd-wheel-line: rgb(190 166 156);

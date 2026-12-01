@@ -11,10 +11,13 @@ export const WHEEL_STEP_DEG = 18;
 const WHEEL_REACH = 3;
 /** The circle's radius in design px, as drawn (531 units). */
 export const WHEEL_RADIUS = 560.6;
-/** Out of focus per step from the focus, in design px of blur (the media carousel's, less pronounced); as SessionWheel.css's --sd-wheel-blur. */
-const WHEEL_BLUR = 0.5;
-/** The line's layers, each a step further out and more out of focus; the last carries on to the ends. */
-const ARC_LAYERS = 4;
+/**
+ * The line's layers, each a step further out and more out of focus (design
+ * px of blur): more than the sessions themselves, growing faster towards the
+ * top and bottom. The last carries on to the ends.
+ */
+const ARC_BLUR = [0, 0.8, 1.9, 3.2] as const;
+const ARC_LAYERS = ARC_BLUR.length;
 
 /** How far above or below the middle a session `steps` from the focus sits on the line, in design px. */
 function heightAt(steps: number): number {
@@ -122,7 +125,7 @@ export function SessionWheel({ sessions, index, onIndexChange, onOpen, pictures 
         <div className="sd-wheel__stage">
           <div className="sd-wheel__arc" aria-hidden="true">
             {ARC_MASKS.map((mask, k) => (
-              <div key={k} className="sd-wheel__circle" style={{ maskImage: mask, '--blur': (k * WHEEL_BLUR).toFixed(2), zIndex: k } as CSSProperties} />
+              <div key={k} className="sd-wheel__circle" style={{ maskImage: mask, '--blur': ARC_BLUR[k], zIndex: k } as CSSProperties} />
             ))}
           </div>
           {sessions.map((session, i) => (

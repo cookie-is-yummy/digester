@@ -57,7 +57,7 @@ export type MediaCarouselProps = {
    * and docks against the right edge; without it, it is just the carousel.
    */
   children?: ReactNode;
-  /** Eased out of focus (shifted right and blurred), while the person watches; hovering or scrolling brings it back. */
+  /** Eased out of focus (shifted right and blurred), while the person watches; hovering, scrolling or the keyboard brings it back. */
   resting?: boolean;
   /** Names the carousel for screen readers. */
   label?: string;

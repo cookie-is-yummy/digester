@@ -23,9 +23,16 @@ function pieceStyle(p: StackPiece): CSSProperties {
   return { '--x': p.x.toFixed(2), '--y': p.y.toFixed(2), '--r': p.rotate.toFixed(2), width: chromeRem(p.width), height: chromeRem(p.height), borderRadius: chromeRem(p.radius) } as CSSProperties;
 }
 
-/** How long the cards take to fan out into the thumbnails' places (or gather back), and the pictures to fade in or out (ms; as in SessionStack.css). */
-export const FAN_MS = 380;
-export const SWAP_MS = 300;
+/**
+ * How long the cards take to fan out into the thumbnails' places (or gather
+ * back), and the pictures to fade in or out (ms; as in SessionStack.css).
+ * The cards set off one after another, 28ms apart (at most
+ * FAN_STAGGER_MAX of them), so the pile opens like a hand of cards; the
+ * pictures fade in as the last ones settle.
+ */
+export const FAN_MS = 640;
+export const SWAP_MS = 420;
+const FAN_STAGGER_MAX = 8;
 
 /**
  * Where the pile is between plain cards and thumbnails: 'cards' (gathered),
@@ -74,7 +81,7 @@ export function SessionStack({ session, pictures = false }: SessionStackProps) {
     <span className="sd-stack" data-phase={phase}>
       <span className="sd-stack__layer sd-stack__cards">
         {cards.map((p, k) => (
-          <span key={p.item} className="sd-stack__card" style={pieceStyle(fanned ? photos[k] : p)} />
+          <span key={p.item} className="sd-stack__card" style={{ ...pieceStyle(fanned ? photos[k] : p), '--k': Math.min(k, FAN_STAGGER_MAX) } as CSSProperties} />
         ))}
       </span>
       {loaded && (

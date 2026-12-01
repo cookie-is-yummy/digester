@@ -21,3 +21,17 @@ export function sessionDay(date: Date, now: Date = new Date()): string {
 export function sessionTime(date: Date): string {
   return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
+
+/** The day and time a session began, in full: "Nov 26, 2026, 9:40 PM". */
+export function sessionDateTime(date: Date): string {
+  return date.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+/** How long a session lasted: "48m", "1h 5m", "2h"; "~48m" when it's an estimate. */
+export function sessionDuration({ minutes, estimated = false }: { minutes: number; estimated?: boolean }): string {
+  const total = Math.max(1, Math.round(minutes));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  const text = h === 0 ? `${m}m` : m === 0 ? `${h}h` : `${h}h ${m}m`;
+  return estimated ? `~${text}` : text;
+}

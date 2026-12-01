@@ -21,7 +21,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  transition: opacity 0.3s ease; /* SWAP_MS */
+  transition: opacity 0.42s cubic-bezier(0.45, 0, 0.25, 1); /* SWAP_MS */
 }
 
 .sd-stack__card,
@@ -34,12 +34,17 @@
 
 .sd-stack__card {
   background: var(--sd-stack-fill);
-  /* Fanning out and gathering in (FAN_MS), and the hover's colour fade. */
+  /*
+   * Fanning out and gathering in: a soft start and a long settle, each card
+   * a beat after the one under it (--k), then the hover's
+   * colour fade.
+   */
+  --sd-stack-fan: 0.72s cubic-bezier(0.45, 0, 0.2, 1) calc(var(--k, 0) * 28ms);
   transition:
-    transform 0.38s cubic-bezier(0.32, 0.72, 0, 1),
-    width 0.38s cubic-bezier(0.32, 0.72, 0, 1),
-    height 0.38s cubic-bezier(0.32, 0.72, 0, 1),
-    border-radius 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    transform var(--sd-stack-fan),
+    width var(--sd-stack-fan),
+    height var(--sd-stack-fan),
+    border-radius var(--sd-stack-fan),
     background-color var(--sd-fade);
 }
 

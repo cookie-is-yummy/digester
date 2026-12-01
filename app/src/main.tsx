@@ -355,6 +355,7 @@ function Playground() {
                 window.open(item.url, '_blank', 'noopener,noreferrer');
                 setLog(`Opened ${item.title}`);
               }}
+              onOpenChat={(chat) => setLog(`Open the chat “${chat.title}” (opening chats from here comes later).`)}
             />
           ) : active === 'search' ? (
             <SelfFeedScreen

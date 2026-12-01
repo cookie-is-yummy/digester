@@ -77,7 +77,8 @@
     opacity 0.7s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.sd-carousel[data-resting] .sd-carousel__rail:not(:hover) .sd-carousel__cards {
+/* Back in focus under the pointer, or while the keyboard is on it. */
+.sd-carousel[data-resting] .sd-carousel__rail:not(:hover):not(:has(:focus-visible)) .sd-carousel__cards {
   translate: 30px 0;
   filter: blur(1.6px);
   opacity: 0.85;

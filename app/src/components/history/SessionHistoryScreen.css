@@ -24,10 +24,24 @@
 }
 
 .sd-history__digest {
+  display: grid;
   flex: 1;
   min-width: 0;
   height: 100%;
-  overflow: auto;
+}
+
+/* One session's digest, scrolling on its own; the words fade out towards the bottom edge, as drawn. */
+.sd-history__digest-page {
+  grid-area: 1 / 1;
+  min-height: 0;
+  padding-right: 24px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 96px), transparent);
+}
+.sd-history__digest-page::-webkit-scrollbar {
+  display: none;
 }
 
 /* As wide as the carousel itself (its rail); an outgoing and an incoming session's overlap in the one cell. */
