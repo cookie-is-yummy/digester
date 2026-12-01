@@ -459,6 +459,10 @@ def timing_detail(rec):
                                                       if isinstance(first, (int, float)) else "")
         elif str(label).startswith("tool:"):
             words = "Tool " + str(label)[5:40]
+            parts = more.get("parts")
+            if isinstance(parts, dict) and parts:
+                words += " (" + ", ".join(f"{str(k)[:20]} {float(v):.1f} s" for k, v in parts.items()
+                                           if isinstance(v, (int, float))) + ")"
         else:
             words = SPAN_WORDS.get(label, str(label)[:40])
         out.append(f"{words}: {secs:.2f} s (from {start:.1f} s)")

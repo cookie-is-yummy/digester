@@ -350,3 +350,35 @@ def test_a_failure_is_named_once_in_plain_words_and_a_run_where_all_fail_stops_a
     path = os.path.join(VT.folder(), "text.jsonl")
     assert not os.path.exists(path) or not open(path).read().strip()
     assert VT.plan(str(smart["lib"]))["to_read"] == s["to_read"]   # all still on the list
+
+
+def test_the_fast_weave_picks_the_same_items_as_reading_every_description():
+    """mvp47: a search read every described item (6 to 7 s on a real library); the index must change no pick."""
+    import random
+    from types import SimpleNamespace as NS
+    from mvp.brain import searchback as SB
+    rnd = random.Random(5)
+    voc = ("watercolor brush wash paper kitchen bread sourdough starter tokyo ramen budget camera lens review beginner "
+           "strawberries berries tomatoes café naïve limit guide tutorial history").split() + \
+          ["w" + str(k) for k in range(400)]
+    items, info, text = {}, {}, {}
+    for i in range(3000):
+        vid = f"v{i}" if i % 10 else None
+        items[f"i{i}"] = NS(video_id=vid, caption=" ".join(rnd.choice(voc).title() for _ in range(4)))
+        if vid and i % 7:
+            info[vid] = {"tags": [rnd.choice(voc) for _ in range(4)], "topics": [rnd.choice(voc)],
+                         "about": " ".join(rnd.choice(voc) for _ in range(25)) + "\nsecond line " + rnd.choice(voc),
+                         "views": rnd.randint(0, 10 ** 6), "likes": rnd.randint(0, 10 ** 4)}
+        if vid and i % 20 == 3:
+            text[vid] = {"summary": " ".join(rnd.choice(voc) for _ in range(12)), "form": "tutorial",
+                         "topics": [rnd.choice(voc)]}
+    view = NS(items=items)
+    near = {f"v{k}": 0.31 + k / 1000 for k in (3, 23, 43, 11)}
+    for q in (["sourdough", "starter"], ["watercolor"], ["tokyo", "ramen", "budget"], ["zzzz"], [],
+              ["berry", "tomato", "cafe", "limit"], ["camera", "lens", "review", "beginner", "guide"]):
+        for nr in ({}, near):
+            for scope in (None, lambda iid: int(iid[1:]) % 3 != 0):
+                args = (["i1", "i2", "i5"], view, info, q, scope, text, nr)
+                assert SB.with_described(*args) == SB.with_described_slow(*args), (q, bool(nr))
+    assert SB.described_index(view, info, text) is SB.described_index(view, info, text)      # built once
+    assert SB.described_index(view, dict(info), text) is not SB.described_index(view, info, text)   # new rows: rebuilt

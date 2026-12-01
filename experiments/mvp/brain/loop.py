@@ -312,8 +312,10 @@ def run_turn(provider, turn, message=None, screen=None, now=time.monotonic, roun
             else:
                 calls_made += 1
                 t_c = elapsed()
+                turn.span_parts = None
                 env = TL.call(turn, u.get("name"), args, sent=held)
-                span("tool:" + str(u.get("name")), t_c)
+                parts = getattr(turn, "span_parts", None)   # a tool's own parts (the search engine's), seconds only
+                span("tool:" + str(u.get("name")), t_c, **({"parts": parts} if isinstance(parts, dict) else {}))
                 if u.get("name") == "web_search":
                     mark("web_back")   # mvp46: a second model's request sits inside this call
             if u.get("name") == "learned":
