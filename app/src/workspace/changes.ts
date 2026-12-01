@@ -8,6 +8,10 @@ import type { ChatRecord, ProjectRecord, WorkspaceChange, WorkspaceSnapshot } fr
 
 /** The longest name or title kept. */
 export const MAX_NAME_LENGTH = 200;
+/** The longest description kept. */
+export const MAX_DESCRIPTION_LENGTH = 500;
+/** The longest instructions kept. */
+export const MAX_INSTRUCTIONS_LENGTH = 20_000;
 
 /** A change that can't be made, with the reason to show. */
 export class WorkspaceChangeError extends Error {
@@ -27,6 +31,11 @@ function cleanName(value: string, what: string): string {
   if (!name) throw new WorkspaceChangeError(`A ${what} needs a name.`);
   return name.slice(0, MAX_NAME_LENGTH);
 }
+
+/** A description: one line, trimmed; may be empty. */
+const cleanDescription = (value: string | undefined) => (value ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_DESCRIPTION_LENGTH);
+/** Instructions keep their lines. */
+const cleanInstructions = (value: string | undefined) => (value ?? '').trim().slice(0, MAX_INSTRUCTIONS_LENGTH);
 
 function project(snapshot: WorkspaceSnapshot, id: string): ProjectRecord {
   const found = snapshot.projects.find((p) => p.id === id);
@@ -78,6 +87,8 @@ export function applyChange(snapshot: WorkspaceSnapshot, change: WorkspaceChange
       const record: ProjectRecord = {
         id,
         name: cleanName(change.project.name, 'project'),
+        description: cleanDescription(change.project.description),
+        instructions: cleanInstructions(change.project.instructions),
         parentId: parent(snapshot, change.project.parentId),
         pinned: change.project.pinned ?? false,
         createdAt: at,
@@ -88,6 +99,9 @@ export function applyChange(snapshot: WorkspaceSnapshot, change: WorkspaceChange
     case 'project.rename':
       project(snapshot, change.id);
       return updateProject(snapshot, change.id, { name: cleanName(change.name, 'project'), updatedAt: at });
+    case 'project.describe':
+      project(snapshot, change.id);
+      return updateProject(snapshot, change.id, { description: cleanDescription(change.description), updatedAt: at });
     case 'project.pin':
       project(snapshot, change.id);
       return updateProject(snapshot, change.id, { pinned: change.pinned, updatedAt: at });
@@ -113,10 +127,11 @@ export function applyChange(snapshot: WorkspaceSnapshot, change: WorkspaceChange
       if (snapshot.chats.some((c) => c.id === id)) throw new WorkspaceChangeError('That chat already exists.');
       const record: ChatRecord = {
         id,
-        title: cleanName(change.chat.title, 'chat'),
+        title: cleanName(change.chat.title, change.chat.kind === 'scroll' ? 'scroll session' : 'chat'),
         projectId: parent(snapshot, change.chat.projectId),
         createdAt: at,
         updatedAt: at,
+        ...(change.chat.kind === 'scroll' ? { kind: 'scroll' as const } : {}),
       };
       return { ...snapshot, chats: [...snapshot.chats, record] };
     }
@@ -146,6 +161,8 @@ function toProject(row: unknown): ProjectRecord | null {
   return {
     id: row.id,
     name: row.name,
+    description: typeof row.description === 'string' ? cleanDescription(row.description) : '',
+    instructions: typeof row.instructions === 'string' ? cleanInstructions(row.instructions) : '',
     parentId: str(row.parentId) ? row.parentId : null,
     pinned: row.pinned === true,
     createdAt: row.createdAt,
@@ -162,6 +179,7 @@ function toChat(row: unknown): ChatRecord | null {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
+  if (row.kind === 'scroll') record.kind = 'scroll';
   const flags = Array.isArray(row.flags) ? row.flags.filter((f): f is NonNullable<ChatRecord['flags']>[number] => typeof f === 'string' && FLAGS.has(f)) : [];
   if (flags.length) record.flags = flags;
   return record;

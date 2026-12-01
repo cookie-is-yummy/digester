@@ -104,14 +104,14 @@ export function usePluginDetail(store: PluginsStore, id: string | null, version 
     );
   }, [store, id]);
 
-  /** Sets actions' permissions (one action, or a whole group's). */
+  /** Sets actions' permissions (one action, or a whole group's); `confirmed` names overrides the person confirmed. */
   const setPermissions = useCallback(
-    (changes: Record<string, ActionPermission>) => {
+    (changes: Record<string, ActionPermission>, confirmed: readonly string[] = []) => {
       if (!id || !detail) return;
       const before = detail.actionGroups;
       let next: PluginDetail['actionGroups'];
       try {
-        next = applyPermissions(before, changes);
+        next = applyPermissions(before, changes, confirmed);
       } catch (e) {
         setError(message(e));
         return;
@@ -119,7 +119,7 @@ export function usePluginDetail(store: PluginsStore, id: string | null, version 
       setError(null);
       setDetail((d) => (d ? { ...d, actionGroups: next } : d));
       const gen = generation.current;
-      store.setPermissions(id, changes).then(
+      store.setPermissions(id, changes, confirmed).then(
         (kept) => {
           if (gen === generation.current) setDetail((d) => (d ? { ...d, actionGroups: kept } : d));
         },

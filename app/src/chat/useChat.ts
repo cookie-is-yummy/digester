@@ -104,6 +104,8 @@ export function useChat(transport: ChatTransport, { feedback: sendFeedback }: Us
 
   const reset = useCallback(() => {
     stop();
+    // So a prompt sent straight after (a new chat in a project) starts afresh.
+    stateRef.current = { chatId: null, turns: [] };
     setChatId(null);
     setTitle(null);
     setTurns([]);

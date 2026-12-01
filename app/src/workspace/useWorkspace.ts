@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { applyChange, newId } from './changes';
-import type { WorkspaceChange, WorkspaceChangeBody, WorkspaceSnapshot, WorkspaceStore } from './types';
+import type { SessionKind, WorkspaceChange, WorkspaceChangeBody, WorkspaceSnapshot, WorkspaceStore } from './types';
 
 export type WorkspaceState = {
   /** Projects and chats as the person sees them: what the store has, with their changes on top. Null until loaded. */
@@ -85,18 +85,19 @@ export function useWorkspace(store: WorkspaceStore) {
 
   const actions = useMemo(
     () => ({
-      createProject: (name: string, options: { parentId?: string | null; pinned?: boolean } = {}) => {
+      createProject: (name: string, options: { description?: string; instructions?: string; parentId?: string | null; pinned?: boolean } = {}) => {
         const id = newId('project');
         change({ type: 'project.create', project: { id, name, ...options } });
         return id;
       },
       renameProject: (id: string, name: string) => change({ type: 'project.rename', id, name }),
+      describeProject: (id: string, description: string) => change({ type: 'project.describe', id, description }),
       pinProject: (id: string, pinned: boolean) => change({ type: 'project.pin', id, pinned }),
       moveProject: (id: string, parentId: string | null) => change({ type: 'project.move', id, parentId }),
       deleteProject: (id: string, chats: 'keep' | 'delete' = 'keep') => change({ type: 'project.delete', id, chats }),
-      createChat: (title: string, projectId: string | null = null) => {
-        const id = newId('chat');
-        change({ type: 'chat.create', chat: { id, title, projectId } });
+      createChat: (title: string, projectId: string | null = null, kind: SessionKind = 'chat') => {
+        const id = newId(kind === 'scroll' ? 'scroll' : 'chat');
+        change({ type: 'chat.create', chat: { id, title, projectId, kind } });
         return id;
       },
       renameChat: (id: string, title: string) => change({ type: 'chat.rename', id, title }),

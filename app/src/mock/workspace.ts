@@ -8,7 +8,17 @@ import type { ChatRecord, ProjectRecord, WorkspaceSnapshot } from '../workspace/
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
-const project = (id: string, name: string, age: number): ProjectRecord => ({ id, name, parentId: null, pinned: true, createdAt: daysAgo(age), updatedAt: daysAgo(age) });
+const project = (id: string, name: string, age: number, more: Partial<ProjectRecord> = {}): ProjectRecord => ({
+  id,
+  name,
+  description: '',
+  instructions: '',
+  parentId: null,
+  pinned: true,
+  createdAt: daysAgo(age),
+  updatedAt: daysAgo(age),
+  ...more,
+});
 
 const chat = (id: string, title: string, projectId: string | null, age: number, flags?: ChatRecord['flags']): ChatRecord => ({
   id,
@@ -19,9 +29,33 @@ const chat = (id: string, title: string, projectId: string | null, age: number, 
   ...(flags ? { flags } : {}),
 });
 
+/** A scroll session started in a project: what was searched for. */
+const scroll = (id: string, title: string, projectId: string, age: number): ChatRecord => ({ ...chat(id, title, projectId, age), kind: 'scroll' });
+
 export const WORKSPACE_SEED: WorkspaceSnapshot = {
-  projects: [project('life', 'Life + Productivity', 60), project('work', 'Work', 50), project('art', 'Art + Creativity', 45)],
+  projects: [
+    project('life', 'Life + Productivity', 60, { description: 'Habits, routines and the small systems that keep my week running' }),
+    project('work', 'Work', 50),
+    project('art', 'Art + Creativity', 45, {
+      description: 'What I’m drawing, modelling and collecting references for',
+      instructions: 'I’m learning Blender and digital painting. Point me to the tutorials and references I’ve saved before suggesting new ones, and keep answers practical.',
+    }),
+    project('learning', 'Learning', 70, {
+      pinned: false,
+      description: 'I hope to push the boundary of my knowledge in fields of my choice',
+      instructions: 'Explain from first principles, then point to the videos I’ve saved on the topic.',
+    }),
+    project('cooking', 'Weeknight cooking', 30, { pinned: false, description: 'Recipes I’ve saved and actually want to make' }),
+    project('lisbon', 'Lisbon trip', 20, { pinned: false }),
+  ],
   chats: [
+    chat('l1', 'Linear algebra: eigenvectors, visually', 'learning', 5),
+    scroll('l2', 'Physics explainers I saved', 'learning', 6),
+    chat('l3', 'Codeforces lock and unlock problem', 'learning', 12),
+    chat('l4', 'Subsequence sum DP problem', 'learning', 25),
+    scroll('k1', 'Quick pasta reels', 'cooking', 3),
+    chat('k2', 'A week of dinners from what I saved', 'cooking', 10),
+    chat('t1', 'Cafés from my saved reels', 'lisbon', 7),
     chat('c0', 'Morning routine ideas', 'life', 1),
     chat('c1', 'Advertisement project inspiration', 'work', 2),
     chat('c2', 'Instagram trends search', 'work', 9),

@@ -52,8 +52,9 @@ export type RulesActionsProps = {
   /** The icon buttons with menus after it (filter, sort). */
   menus?: readonly RulesMenuTool[];
   newLabel?: string;
-  /** What "New task" offers. */
-  newChoices: readonly RulesNewChoice[];
+  /** What "New task" offers: a menu. Or `onNew`, for a plain button ("New project"). */
+  newChoices?: readonly RulesNewChoice[];
+  onNew?: () => void;
 };
 
 function MenuToolButton({ tool }: { tool: RulesMenuTool }) {
@@ -113,7 +114,7 @@ function MenuToolButton({ tool }: { tool: RulesMenuTool }) {
  * naming itself in a tooltip, then the dark "New task ⌄" with its menu.
  * Everything in them comes from data.
  */
-export function RulesActions({ search, menus = [], newLabel = 'New task', newChoices }: RulesActionsProps) {
+export function RulesActions({ search, menus = [], newLabel = 'New task', newChoices = [], onNew }: RulesActionsProps) {
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -126,23 +127,31 @@ export function RulesActions({ search, menus = [], newLabel = 'New task', newCho
           ))}
         </div>
       )}
-      <button
-        ref={ref}
-        type="button"
-        className="sd-rules-actions__new"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        data-open={open || undefined}
-        onClick={() => setOpen((o) => !o)}
-      >
-        {newLabel}
-        <span className="sd-rules-actions__chevron"><ChevronDownGlyph /></span>
-      </button>
-      <Menu anchorRef={ref} open={open} onClose={() => setOpen(false)} placement="bottom-end" aria-label={newLabel} width={232}>
-        {newChoices.map((choice) => (
-          <MenuItem key={choice.id} label={choice.label} description={choice.description} onSelect={choice.onSelect} />
-        ))}
-      </Menu>
+      {onNew ? (
+        <button type="button" className="sd-rules-actions__new sd-rules-actions__new--plain" onClick={onNew}>
+          {newLabel}
+        </button>
+      ) : (
+        <>
+          <button
+            ref={ref}
+            type="button"
+            className="sd-rules-actions__new"
+            aria-haspopup="menu"
+            aria-expanded={open}
+            data-open={open || undefined}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {newLabel}
+            <span className="sd-rules-actions__chevron"><ChevronDownGlyph /></span>
+          </button>
+          <Menu anchorRef={ref} open={open} onClose={() => setOpen(false)} placement="bottom-end" aria-label={newLabel} width={232}>
+            {newChoices.map((choice) => (
+              <MenuItem key={choice.id} label={choice.label} description={choice.description} onSelect={choice.onSelect} />
+            ))}
+          </Menu>
+        </>
+      )}
     </div>
   );
 }

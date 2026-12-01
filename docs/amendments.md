@@ -56,6 +56,30 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-008 · Let the person override "always asks" for one action, after two warnings
+- **Date:** 2026-12-01
+- **Requested by:** Derrick
+- **Status:** Proposed (prototyped in `app/` on `claude/adoring-mendel-0juis3`; not merged)
+- **Conflicts with:** A-004 › Agent's assessment, the auto-mode limits Derrick accepted on 30 Nov ("deleting things and sending to other people still ask the user")
+
+**What is requested**
+On a plugin's Permissions tab, an action that deletes things or reaches other people (`alwaysAsks`) can be set to "Always allow" for that one action, so rules and tasks that use the plugin run it without asking. The person is warned twice first: a dialog says what it means, then a second step asks them to tick that they understand before the button works. The action then keeps an orange warning mark, and its row says how to set it back. Setting a whole heading to "Always allow" leaves these actions as they are.
+
+**Why the requester wants it**
+"In case the user really wants it to be auto." Asking every time can be the wrong default for someone who has decided they trust a task with, say, deleting the calendar events it made itself.
+
+**Why it is better than the current approach**
+The person owns their accounts; a hard rule they can't change pushes them to work around it (or to stop using auto mode at all). One action at a time, after two warnings, keeps it a deliberate choice rather than a default.
+
+**Costs and risks**
+It removes the one guarantee A-004 gave for auto mode: that a task fooled by third-party text (a caption, a comment, later an email) still can't delete or send without asking. With the override on, an injected instruction can do exactly that, with no one checking. Deleting may not be undoable, and sending to other people never is. Support and trust cost if it goes wrong, even though the person chose it. The backend must check the override itself (the app sends `confirmed` with the change; a store refuses "allow" on an `alwaysAsks` action without it), and every run must still be logged where the person can see it.
+
+**Agent's assessment**
+Agree with changes, reluctantly. Keep it per action (never per plugin or per heading), behind both warnings, and visible afterwards. Also recommended before it ships: keep the override off for actions that send to other people until outbound email exists and has been tested against injected text, and keep showing every auto-run of an overridden action in History with a way to undo it where possible. Because it changes a limit both founders accepted in A-004, it needs both founders.
+
+**Affected**
+Docs: amendments (A-004), 06, 07, 10 · Code: `app/src/plugins/` (`applyPermissions`, stores, `usePluginDetail`), `app/src/components/plugins/PluginPermissions.tsx`, `OverrideDialog.tsx` · Contract change: no (plugins are app-side) · Needs both founders: yes
+
 
 ### The app direction, 30 Nov 2026 (context for A-001 to A-007)
 

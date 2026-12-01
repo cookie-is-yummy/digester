@@ -18,6 +18,13 @@ import type { SidebarChatFlag } from '../components/sidebar/types';
 export type ProjectRecord = {
   id: string;
   name: string;
+  /** A line under its name, in the person's words ("I hope to push the boundary of my knowledge…"); '' for none. */
+  description: string;
+  /**
+   * What every chat started in it is told first, as the person wrote it (a
+   * template may start it); '' for none.
+   */
+  instructions: string;
   /** The project it sits in, for a sub-project; null at the top. */
   parentId: string | null;
   /** Shown under "Pinned" in the sidebar. */
@@ -26,9 +33,14 @@ export type ProjectRecord = {
   updatedAt: string;
 };
 
+/** A chat, or a scroll session (a self-feed search) started in a project (A-005). */
+export type SessionKind = 'chat' | 'scroll';
+
 export type ChatRecord = {
   id: string;
   title: string;
+  /** Absent for a chat. A scroll session's title is what was searched for; what was watched is kept in the history (history/types.ts), under the same id. */
+  kind?: 'scroll';
   /** The project it's filed under, or null. */
   projectId: string | null;
   createdAt: string;
@@ -50,8 +62,10 @@ export type WorkspaceSnapshot = {
 
 /** What the person can do to their projects and chats. */
 export type WorkspaceChangeBody =
-  | { type: 'project.create'; project: { id: string; name: string; parentId?: string | null; pinned?: boolean } }
+  | { type: 'project.create'; project: { id: string; name: string; description?: string; instructions?: string; parentId?: string | null; pinned?: boolean } }
   | { type: 'project.rename'; id: string; name: string }
+  /** Its description; '' takes it away. */
+  | { type: 'project.describe'; id: string; description: string }
   | { type: 'project.pin'; id: string; pinned: boolean }
   /** Moves it into another project (a sub-project), or to the top (null). */
   | { type: 'project.move'; id: string; parentId: string | null }
@@ -60,7 +74,7 @@ export type WorkspaceChangeBody =
    * with it ('delete').
    */
   | { type: 'project.delete'; id: string; chats: 'keep' | 'delete' }
-  | { type: 'chat.create'; chat: { id: string; title: string; projectId?: string | null } }
+  | { type: 'chat.create'; chat: { id: string; title: string; projectId?: string | null; kind?: SessionKind } }
   | { type: 'chat.rename'; id: string; title: string }
   /** Files it under a project, or takes it out of one (null). */
   | { type: 'chat.move'; id: string; projectId: string | null }

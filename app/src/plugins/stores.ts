@@ -1,14 +1,23 @@
 import { toActionGroups, toConnection, toPluginCatalog, toPluginDetail, toPluginRecord, toPlugins, toPluginsEvent } from './records';
 import type { ActionPermission, PluginCatalog, PluginConnection, PluginDetail, PluginRecord, PluginsEvent, PluginsStore } from './types';
 
-/** Sets `changes` on `groups`; "Always allow" on an action that always asks is refused. */
-export function applyPermissions(groups: PluginDetail['actionGroups'], changes: Record<string, ActionPermission>): PluginDetail['actionGroups'] {
+/**
+ * Sets `changes` on `groups`. "Always allow" on an action that always asks
+ * is refused unless the person confirmed that override (`confirmed`).
+ */
+export function applyPermissions(
+  groups: PluginDetail['actionGroups'],
+  changes: Record<string, ActionPermission>,
+  confirmed: readonly string[] = [],
+): PluginDetail['actionGroups'] {
   return groups.map((g) => ({
     ...g,
     actions: g.actions.map((a) => {
       const next = changes[a.id];
       if (!next) return a;
-      if (next === 'allow' && a.alwaysAsks) throw new Error(`“${a.label}” always asks first.`);
+      if (next === 'allow' && a.alwaysAsks && a.permission !== 'allow' && !confirmed.includes(a.id)) {
+        throw new Error(`“${a.label}” always asks first unless you confirm otherwise.`);
+      }
       return { ...a, permission: next };
     }),
   }));
@@ -82,9 +91,9 @@ export function createLocalPluginsStore({
         return { connection: connect(id, 'connected') };
       }),
     disconnect: (id) => later(() => connect(id, 'not_connected')),
-    setPermissions: (id, changes) =>
+    setPermissions: (id, changes, confirmed) =>
       later(() => {
-        const kept = applyPermissions(page(id).actionGroups, changes);
+        const kept = applyPermissions(page(id).actionGroups, changes, confirmed);
         pages.set(id, { ...page(id), actionGroups: kept });
         return structuredClone(kept);
       }),
@@ -200,7 +209,8 @@ export function createHttpPluginsStore({
       return { connection: toConnection(body), ...(/^https:\/\//.test(url) ? { signInUrl: url } : {}) };
     },
     disconnect: async (id) => toConnection(await send(`${plugin(id)}/connection`, { method: 'DELETE' })),
-    setPermissions: async (id, actions) => toActionGroups(await send(`${plugin(id)}/permissions`, { method: 'PATCH', body: JSON.stringify({ actions }) })),
+    setPermissions: async (id, actions, confirmed = []) =>
+      toActionGroups(await send(`${plugin(id)}/permissions`, { method: 'PATCH', body: JSON.stringify(confirmed.length ? { actions, confirmed } : { actions }) })),
     subscribe: live
       ? (onEvent) => {
           const source = new EventSource(`${base}/plugins/events`, { withCredentials: credentials === 'include' });

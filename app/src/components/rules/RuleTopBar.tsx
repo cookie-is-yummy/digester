@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Menu, MenuOption } from '../menu/Menu';
 import { ChevronDownGlyph } from '../menu/glyphs';
 import './RuleTopBar.css';
@@ -12,6 +12,8 @@ export type RuleTopBarProps = {
   siblings: readonly { id: string; title: string }[];
   currentId: string;
   onSwitch: (id: string) => void;
+  /** At the right: buttons for the page (a project's search and pin). */
+  end?: ReactNode;
 };
 
 /**
@@ -19,7 +21,7 @@ export type RuleTopBarProps = {
  * across the main area, as the chat's top bar. The title opens a menu of the
  * other rules. With the sidebar hidden it starts clear of its corner icons.
  */
-export function RuleTopBar({ parent, onBack, title, siblings, currentId, onSwitch }: RuleTopBarProps) {
+export function RuleTopBar({ parent, onBack, title, siblings, currentId, onSwitch, end }: RuleTopBarProps) {
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -60,6 +62,7 @@ export function RuleTopBar({ parent, onBack, title, siblings, currentId, onSwitc
           </Menu>
         </li>
       </ol>
+      {end && <div className="sd-rule-top__end">{end}</div>}
     </nav>
   );
 }

@@ -69,6 +69,10 @@
   transition: background-color var(--sd-fade);
 }
 
+.sd-rules-actions__new--plain {
+  padding: 0 11.5px;
+}
+
 .sd-rules-actions__new:hover,
 .sd-rules-actions__new[data-open] {
   background: var(--sd-strong-hover);

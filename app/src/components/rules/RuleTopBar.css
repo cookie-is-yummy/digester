@@ -100,3 +100,13 @@
 .sd-rule-top__current[data-open] .sd-rule-top__chevron {
   rotate: 180deg;
 }
+
+/* A page's own buttons, at the right of the bar. */
+.sd-rule-top__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding-left: 12px;
+}

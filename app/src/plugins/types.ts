@@ -109,7 +109,9 @@ export type PluginAction = {
   permission: ActionPermission;
   /**
    * Deleting things and sending to other people: in auto mode it still asks
-   * (A-004), so it can't be set to "Always allow".
+   * (A-004). It is set to "Always allow" only when the person has confirmed
+   * that override, twice (A-008, proposed): a permission of 'allow' on it
+   * means they did.
    */
   alwaysAsks?: boolean;
 };
@@ -182,6 +184,10 @@ export type PluginDetailStore = {
   getPlugin(id: string): Promise<PluginDetail>;
   connect(id: string): Promise<ConnectResult>;
   disconnect(id: string): Promise<PluginConnection>;
-  /** Sets actions' permissions, by action id; answers with every group as kept. */
-  setPermissions(id: string, changes: Record<string, ActionPermission>): Promise<PluginActionGroup[]>;
+  /**
+   * Sets actions' permissions, by action id; answers with every group as
+   * kept. "Always allow" on an action that always asks is refused unless
+   * its id is in `confirmed`: the person went through both warnings.
+   */
+  setPermissions(id: string, changes: Record<string, ActionPermission>, confirmed?: readonly string[]): Promise<PluginActionGroup[]>;
 };

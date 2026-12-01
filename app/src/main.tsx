@@ -58,6 +58,7 @@ import { PluginSection } from './components/plugins/PluginSection';
 import { PluginShelf } from './components/plugins/PluginShelf';
 import { CategoryCatalog, PluginCategories } from './components/plugins/PluginCategories';
 import { UninstallDialog } from './components/plugins/UninstallDialog';
+import { OverrideDialog } from './components/plugins/OverrideDialog';
 import { createHttpPluginsStore, createLocalPluginsStore } from './plugins/stores';
 import { usePlugins } from './plugins/usePlugins';
 import {
@@ -97,6 +98,18 @@ import { WORKSPACE_SEED } from './mock/workspace';
 import { sidebarData, type SidebarDataOptions } from './workspace/sidebar';
 import { createHttpWorkspaceStore, createLocalWorkspaceStore } from './workspace/stores';
 import { useWorkspace } from './workspace/useWorkspace';
+import { DEFAULT_PROJECTS_QUERY, lastActivity, queryProjects, relativeDay, searchSessions, sessionsIn, titleFrom, type ProjectsQuery } from './workspace/projects';
+import type { ProjectRecord } from './workspace/types';
+import { ProjectGrid, ProjectsScreen } from './components/projects/ProjectsScreen';
+import { ProjectCard } from './components/projects/ProjectCard';
+import { ProjectPage } from './components/projects/ProjectPage';
+import { ModeToggle } from './components/projects/ModeToggle';
+import { DeleteProjectDialog } from './components/projects/DeleteProjectDialog';
+import { ChatModeGlyph, PinGlyph, ScrollModeGlyph } from './components/projects/glyphs';
+import type { ProjectSideItemData } from './components/projects/types';
+import { ExpandingSearch } from './components/rules/ExpandingSearch';
+import { HintButton } from './components/tooltip/HintButton';
+import { PROJECT_TEMPLATES } from './mock/projectTemplates';
 import {
   BoardsIcon, HistoryIcon, NewIcon, PluginsIcon, ProjectsIcon, RulesIcon, SearchIcon, TrackerIcon,
 } from './components/icons';
@@ -117,7 +130,19 @@ const PLUGIN_TRUST = [
 const YOUR_PLUGINS_SHOWN = 4;
 /** Over a plugin's Permissions tab: what the three permissions mean (A-004's auto mode). */
 const PERMISSIONS_INTRO =
-  'Choose when your rules and tasks may use each action. A task that asks first follows these. In auto mode, a separate check may approve an action set to “Needs approval”, but never one that deletes things or reaches other people. Restricted actions never run.';
+  'Choose when your rules and tasks may use each action, once you add this plugin to them. In auto mode, a separate check may approve an action set to “Needs approval”, but never one that deletes things or reaches other people: those ask you, unless you set them to “Always allow” yourself. Restricted actions never run.';
+
+// The Projects page's sort menu (workspace/projects.ts).
+const PROJECT_SORTS = [
+  { id: 'updated', label: 'Last updated' },
+  { id: 'created', label: 'Date created' },
+  { id: 'name', label: 'Name' },
+];
+// What a project's prompt box starts: a chat, or a scroll session (a self-feed search) filed under it.
+const SESSION_MODES = [
+  { id: 'chat', label: 'Chat', icon: <ChatModeGlyph /> },
+  { id: 'scroll', label: 'Scroll session', icon: <ScrollModeGlyph /> },
+];
 
 const NAV: SidebarNavItemData[] = [
   { id: 'new', label: 'New', icon: NewIcon, shortcutKey: 'N' },
@@ -137,7 +162,7 @@ const NAV: SidebarNavItemData[] = [
 const WORKSPACE_URL: string | undefined = import.meta.env.VITE_WORKSPACE_URL;
 const WORKSPACE = WORKSPACE_URL
   ? createHttpWorkspaceStore({ url: WORKSPACE_URL })
-  : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v1', seed: WORKSPACE_SEED });
+  : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v2', seed: WORKSPACE_SEED });
 // Where the session history is kept: the backend (VITE_HISTORY_URL, with
 // VITE_HISTORY_LIVE=1 if it sends events: history/stores.ts), or else this
 // tab's memory, with stand-in sessions dated from now.
@@ -192,8 +217,8 @@ const RULES_TABS = [
   { id: 'yours', label: 'Yours' },
   { id: 'templates', label: 'Templates' },
 ];
-// As in the design: Recents lists chats outside the projects, and the first project starts folded.
-const SIDEBAR_OPTIONS: SidebarDataOptions = { recents: 'unfiled', collapsed: new Set(['life']) };
+// As in the design: Recents lists chats not under a pinned project (those in unpinned ones too, so every chat can be reached), and the first project starts folded.
+const SIDEBAR_OPTIONS: SidebarDataOptions = { recents: 'unpinned', collapsed: new Set(['life']) };
 
 const MODELS: ModelChoice[] = [
   { id: 'fable-5.2', name: 'Fable 5.2', description: 'For your toughest challenges' },
@@ -287,6 +312,9 @@ function Playground() {
   // The plugin being uninstalled, kept while its dialog fades out.
   const [uninstallId, setUninstallId] = useState<string | null>(null);
   const [uninstallOpen, setUninstallOpen] = useState(false);
+  // The action that always asks being set to run without asking, kept while its warnings fade out.
+  const [overrideId, setOverrideId] = useState<string | null>(null);
+  const [overrideOpen, setOverrideOpen] = useState(false);
   // Plugins added from the cards while on the page stay among them, with a tick.
   const [justAdded, setJustAdded] = useState<ReadonlySet<string>>(new Set());
   const installPlugin = (id: string) => {
@@ -450,11 +478,69 @@ function Playground() {
       setAskOpen(false);
     }
   }, [active]);
+  // The Projects page's search and sort; a project's page, its Recents search, and what its prompt box starts.
+  const [projectsQuery, setProjectsQuery] = useState<ProjectsQuery>(DEFAULT_PROJECTS_QUERY);
+  const [projectSearch, setProjectSearch] = useState('');
+  const [projectMode, setProjectMode] = useState<'chat' | 'scroll'>('chat');
+  // A project whose name to put the cursor in when its page opens (just made, or "Rename").
+  const [nameFocusFor, setNameFocusFor] = useState<string | null>(null);
+  // The project being deleted, kept while its dialog fades out.
+  const [deleteProjectId, setDeleteProjectId] = useState<string | null>(null);
+  const [deleteProjectOpen, setDeleteProjectOpen] = useState(false);
+  const openProject = workspace.snapshot?.projects.find((p) => p.id === active);
+  const activeSession = workspace.snapshot?.chats.find((c) => c.id === active);
+  useEffect(() => {
+    setProjectSearch('');
+    setNameFocusFor((id) => (id === active ? id : null));
+  }, [active]);
+  const showProject = (id: string, focusName = false) => {
+    setActive(id);
+    if (focusName) setNameFocusFor(id);
+  };
   const newProject = () => {
     const id = workspace.createProject('New project', { pinned: true });
-    setActive(id);
-    setLog('New project (kept in this browser, or sent to VITE_WORKSPACE_URL).');
+    showProject(id, true);
+    setLog('New project (kept in this browser, or sent to VITE_WORKSPACE_URL). Type its name.');
   };
+  const pinProject = (p: ProjectRecord, pinned: boolean) => {
+    workspace.pinProject(p.id, pinned);
+    setLog(pinned ? `Pinned “${p.name}”: it shows in the sidebar.` : `Unpinned “${p.name}”.`);
+  };
+  /** A prompt sent from a project's page: a new chat, or a new scroll session, filed under it (and in the sidebar, if it's pinned). */
+  const startInProject = (p: ProjectRecord, text: string) => {
+    if (projectMode === 'scroll') {
+      const id = workspace.createChat(titleFrom(text), p.id, 'scroll');
+      setActive(id);
+      feed.search(text, { includeOutside: feedOutside });
+      setLog(`Started a scroll session in “${p.name}”: “${text}”.`);
+      return;
+    }
+    const id = workspace.createChat(titleFrom(text), p.id);
+    chat.reset(); // a new chat starts empty, with the browser closed
+    browser.setOpen(false);
+    setProject(p.id); // its follow-ups stay in the project
+    setActive(id);
+    chat.send(text, { projectId: p.id, model, effort, permission });
+    setTab('answer');
+    setLog(`Started a chat in “${p.name}”: “${text}”.`);
+  };
+  const openSession = (id: string) => {
+    const s = workspace.snapshot?.chats.find((c) => c.id === id);
+    if (!s) return;
+    setActive(id);
+    if (s.kind === 'scroll') {
+      feed.search(s.title, { includeOutside: feedOutside });
+      setLog(`Opened the scroll session “${s.title}” (here its search runs again).`);
+    } else setLog(`Opened “${s.title}” (its messages load here later).`);
+  };
+  const projectRules = (id: string) => rules.rules.filter((r) => r.projectId === id);
+  const projectSide = (p: ProjectRecord): ProjectSideItemData[] => [
+    { id: 'instructions', label: 'Instructions', icon: 'instructions', action: p.instructions ? 'Edit' : 'Add', ...(p.instructions ? { summary: p.instructions } : {}) },
+    { id: 'context', label: 'Context', icon: 'context', action: 'Add', summary: 'Your personal context is always attached.' },
+    { id: 'memory', label: 'Memory', icon: 'memory', action: 'View' },
+    { id: 'rules', label: 'Rules and tasks', icon: 'rules', action: 'Add', links: projectRules(p.id).map((r) => ({ id: r.id, label: r.title })) },
+  ];
+  const deletingProject = workspace.snapshot?.projects.find((p) => p.id === deleteProjectId);
   useEffect(() => {
     if (workspace.error) setLog(`Couldn’t save that: ${workspace.error}`);
   }, [workspace.error]);
@@ -562,6 +648,7 @@ function Playground() {
                 onSelect={() => {
                   setActive(item.id);
                   if (item.id === 'rules') setOpenRuleId(null); // back to the list
+                  if (item.id === 'projects') setProjectsQuery(DEFAULT_PROJECTS_QUERY);
                   if (item.id === 'plugins') {
                     setPluginViews([{ kind: 'home' }]);
                     setPluginQuery(DEFAULT_PLUGINS_QUERY);
@@ -594,7 +681,7 @@ function Playground() {
                   setMenuFor(menuFor === id ? null : id);
                   setLog(`Menu for ${id} (the menu itself comes later).`);
                 }}
-                onViewAll={(id) => setLog(`View all in ${id}`)}
+                onViewAll={(id) => showProject(id)}
               />
             ))}
           </SidebarSection>
@@ -663,7 +750,7 @@ function Playground() {
                   setEditAt(section);
                   setEditorOpen(true);
                 }}
-                onOpenProject={(id) => setLog(`Open the project “${ruleDetail.project?.name ?? id}” (project pages come later).`)}
+                onOpenProject={(id) => showProject(id)}
                 onOpenRun={(id) => {
                   const row = runRows.find((r) => r.id === id);
                   if (row?.status === 'waiting') {
@@ -707,7 +794,10 @@ function Playground() {
                   autoNote={AUTO_NOTE}
                   connectors={ruleDetail.connectors}
                   projects={workspace.snapshot?.projects ?? []}
-                  onOpenProject={(id) => setLog(`Open the project “${workspace.snapshot?.projects.find((p) => p.id === id)?.name ?? id}” (project pages come later).`)}
+                  onOpenProject={(id) => {
+                    setEditorOpen(false);
+                    showProject(id);
+                  }}
                   onSave={(draft) => {
                     const { permission, ...rest } = draftChanges(ruleDraft, draft);
                     rules.updateRule(openRule.id, { ...rest, ...(permission ? { permission: permission as RulePermission } : {}) });
@@ -918,9 +1008,14 @@ function Playground() {
                           onSetGroup: (groupId, permission) => {
                             const group = page.actionGroups.find((g) => g.id === groupId);
                             if (!group) return;
+                            // "Always allow" for a heading leaves the actions that always ask as they are: each is overridden on its own.
                             pluginPage.setPermissions(
-                              Object.fromEntries(group.actions.map((a) => [a.id, permission === 'allow' && a.alwaysAsks ? 'ask' : permission])),
+                              Object.fromEntries(group.actions.filter((a) => !(permission === 'allow' && a.alwaysAsks)).map((a) => [a.id, permission])),
                             );
+                          },
+                          onOverride: (actionId) => {
+                            setOverrideId(actionId);
+                            setOverrideOpen(true);
                           },
                         }}
                         related={related.length > 0 && (
@@ -945,6 +1040,24 @@ function Playground() {
                   )}
                 </PluginsPage>
               )}
+              {pluginView.kind === 'plugin' && (() => {
+                const action = pluginPage.detail?.actionGroups.flatMap((g) => g.actions).find((a) => a.id === overrideId);
+                return (
+                  <OverrideDialog
+                    open={overrideOpen && !!action}
+                    onClose={() => setOverrideOpen(false)}
+                    action={action?.label ?? ''}
+                    plugin={openedPlugin?.name ?? ''}
+                    onConfirm={() => {
+                      if (action) {
+                        pluginPage.setPermissions({ [action.id]: 'allow' }, [action.id]);
+                        setLog(`“${action.label}” now runs without asking. Set it back to Needs approval to be asked again.`);
+                      }
+                      setOverrideOpen(false);
+                    }}
+                  />
+                );
+              })()}
               <UninstallDialog
                 open={uninstallOpen && !!uninstalling}
                 onClose={() => setUninstallOpen(false)}
@@ -957,7 +1070,160 @@ function Playground() {
                 }}
               />
             </>
-          ) : active === 'history' ? (
+          ) : active === 'projects' ? (() => {
+            const list = queryProjects(workspace.snapshot, projectsQuery);
+            const chats = workspace.snapshot?.chats ?? [];
+            return (
+              <ProjectsScreen
+                actions={
+                  <RulesActions
+                    search={{ label: 'Search projects', value: projectsQuery.search, onChange: (search) => setProjectsQuery((q) => ({ ...q, search })) }}
+                    menus={[
+                      {
+                        id: 'sort',
+                        label: 'Sort projects',
+                        icon: <SortToolGlyph />,
+                        width: 160,
+                        groups: [{ id: 'sort', value: projectsQuery.sort, onChange: (sort) => setProjectsQuery((q) => ({ ...q, sort: sort as ProjectsQuery['sort'] })), options: PROJECT_SORTS }],
+                      },
+                    ]}
+                    newLabel="New project"
+                    onNew={newProject}
+                  />
+                }
+                templates={
+                  projectsQuery.search
+                    ? undefined
+                    : {
+                        intro: 'Set up a project for what you’re working toward',
+                        list: PROJECT_TEMPLATES,
+                        onUse: (id) => {
+                          const t = PROJECT_TEMPLATES.find((x) => x.id === id);
+                          if (!t) return;
+                          const projectId = workspace.createProject(t.name, { description: t.projectDescription, instructions: t.instructions, pinned: true });
+                          showProject(projectId, true);
+                          setLog(`Started a project from “${t.title}”, with its instructions. Type its name.`);
+                        },
+                      }
+                }
+              >
+                {workspace.status === 'failed' && !workspace.snapshot ? (
+                  <p className="sd-projects__note" role="alert">Couldn’t load your projects: {workspace.error}</p>
+                ) : !workspace.snapshot ? null : list.length === 0 ? (
+                  <p className="sd-projects__note">
+                    {projectsQuery.search ? (
+                      <>
+                        Nothing matches.{' '}
+                        <button type="button" className="sd-projects__clear" onClick={() => setProjectsQuery((q) => ({ ...q, search: '' }))}>
+                          Clear the search
+                        </button>
+                      </>
+                    ) : (
+                      'No projects yet. Start one with “New project”, or from a template above.'
+                    )}
+                  </p>
+                ) : (
+                  <ProjectGrid>
+                    {list.map((p) => {
+                      const at = new Date(lastActivity(p, chats));
+                      return (
+                        <ProjectCard
+                          key={p.id}
+                          project={{ id: p.id, name: p.name, date: relativeDay(at), dateTime: at.toISOString(), pinned: p.pinned }}
+                          onOpen={() => showProject(p.id)}
+                          onPin={(pinned) => pinProject(p, pinned)}
+                          onRename={() => showProject(p.id, true)}
+                          onDelete={() => {
+                            setDeleteProjectId(p.id);
+                            setDeleteProjectOpen(true);
+                          }}
+                        />
+                      );
+                    })}
+                  </ProjectGrid>
+                )}
+              </ProjectsScreen>
+            );
+          })() : openProject ? (() => {
+            const p = openProject;
+            const sessions = searchSessions(sessionsIn(workspace.snapshot, p.id), projectSearch);
+            return (
+              <ProjectPage
+                projectId={p.id}
+                top={
+                  <RuleTopBar
+                    parent="Projects"
+                    onBack={() => setActive('projects')}
+                    title={p.name}
+                    currentId={p.id}
+                    siblings={queryProjects(workspace.snapshot, DEFAULT_PROJECTS_QUERY).map((x) => ({ id: x.id, title: x.name }))}
+                    onSwitch={(id) => showProject(id)}
+                    end={
+                      <>
+                        <ExpandingSearch label={`Search ${p.name}`} value={projectSearch} onChange={setProjectSearch} hintPlacement="below" />
+                        <HintButton
+                          label={p.pinned ? 'Unpin' : 'Pin'}
+                          placement="below"
+                          className="sd-rules-actions__tool sd-project-top__pin"
+                          aria-pressed={p.pinned}
+                          onClick={() => pinProject(p, !p.pinned)}
+                        >
+                          <PinGlyph filled={p.pinned} />
+                        </HintButton>
+                      </>
+                    }
+                  />
+                }
+                name={p.name}
+                description={p.description}
+                onRename={(name) => {
+                  workspace.renameProject(p.id, name);
+                  setLog(`Renamed to “${name}”.`);
+                }}
+                onDescribe={(description) => {
+                  workspace.describeProject(p.id, description);
+                  setLog(description ? 'Saved the description.' : 'Took the description away.');
+                }}
+                focusName={nameFocusFor === p.id}
+                composer={
+                  <>
+                    <PromptBox
+                      placeholder={projectMode === 'scroll' ? `Search what you’ve watched and saved, for ${p.name}` : `New chat in ${p.name}`}
+                      submitIcon={projectMode === 'scroll' ? <SearchGlyph /> : undefined}
+                      submitLabel={projectMode === 'scroll' ? 'Search' : undefined}
+                      onSubmit={(text) => startInProject(p, text)}
+                      onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
+                      onDictate={() => setLog('Dictation')}
+                      onVoiceMode={() => setLog('Voice mode')}
+                    />
+                    <PromptOptions
+                      start={<ModeToggle label="What the prompt box starts" choices={SESSION_MODES} value={projectMode} onChange={(m) => setProjectMode(m as 'chat' | 'scroll')} />}
+                      end={
+                        projectMode === 'chat' ? (
+                          <>
+                            <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={EFFORTS} effort={effort} onEffortChange={setEffort} />
+                            <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
+                          </>
+                        ) : undefined
+                      }
+                    />
+                  </>
+                }
+                sessions={sessions.map((s) => {
+                  const at = new Date(s.updatedAt);
+                  return { id: s.id, title: s.title, kind: s.kind ?? 'chat', date: relativeDay(at), dateTime: s.updatedAt };
+                })}
+                onOpenSession={openSession}
+                empty={projectSearch ? 'Nothing in it matches.' : 'Chats and scroll sessions you start here show up here.'}
+                side={projectSide(p)}
+                onSideAction={(id) => setLog(`${projectSide(p).find((x) => x.id === id)?.action} ${id} for “${p.name}” (comes next).`)}
+                onSideLink={(_item, ruleId) => {
+                  setActive('rules');
+                  setOpenRuleId(ruleId);
+                }}
+              />
+            );
+          })() : active === 'history' ? (
             <SessionHistoryScreen
               sessions={history.sessions}
               loading={history.status === 'loading'}
@@ -973,7 +1239,7 @@ function Playground() {
               }}
               onOpenChat={(chat) => setLog(`Open the chat “${chat.title}” (opening chats from here comes later).`)}
             />
-          ) : active === 'search' ? (
+          ) : active === 'search' || activeSession?.kind === 'scroll' ? (
             <SelfFeedScreen
               search={feed.current}
               hero={<AskHero heading="Find it in what you've already seen." />}
@@ -1078,6 +1344,20 @@ function Playground() {
               }
             />
           )}
+          <DeleteProjectDialog
+            open={deleteProjectOpen && !!deletingProject}
+            onClose={() => setDeleteProjectOpen(false)}
+            name={deletingProject?.name ?? ''}
+            sessions={deletingProject ? sessionsIn(workspace.snapshot, deletingProject.id).length : 0}
+            rules={deletingProject ? projectRules(deletingProject.id).length : 0}
+            onDelete={() => {
+              if (deletingProject) {
+                workspace.deleteProject(deletingProject.id, 'keep');
+                setLog(`Deleted “${deletingProject.name}”; what was in it moved to Recents.`);
+              }
+              setDeleteProjectOpen(false);
+            }}
+          />
         </LinkOpenerProvider>
         <p className="pg__log" aria-live="polite">{log}</p>
       </main>

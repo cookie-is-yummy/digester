@@ -124,9 +124,9 @@ function toAction(v: unknown): PluginAction | null {
   const label = str(v.label);
   if (!id || !label) return null;
   const alwaysAsks = v.alwaysAsks === true;
-  // A record that doesn't say asks first; one that always asks can't be allowed outright.
-  let permission = oneOf(PERMISSIONS, v.permission) ?? 'ask';
-  if (alwaysAsks && permission === 'allow') permission = 'ask';
+  // A record that doesn't say asks first. One that always asks may say "allow":
+  // the person overrode it (A-008, proposed), and the backend kept that.
+  const permission = oneOf(PERMISSIONS, v.permission) ?? 'ask';
   return { id, label, description: str(v.description) ?? '', permission, ...(alwaysAsks ? { alwaysAsks } : {}) };
 }
 

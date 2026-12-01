@@ -17,8 +17,8 @@ function toChatData(chat: ChatRecord): SidebarChatData {
 }
 
 export type SidebarDataOptions = {
-  /** Which chats Recents lists: every chat, or only those not in a project. Default 'all'. */
-  recents?: 'all' | 'unfiled';
+  /** Which chats Recents lists: every chat, only those not in a project, or those not under a pinned project (which the sidebar shows anyway). Default 'all'. */
+  recents?: 'all' | 'unfiled' | 'unpinned';
   /** How many chats Recents lists. Default 6. */
   recentLimit?: number;
   /** Projects whose chats start hidden in the sidebar. */
@@ -37,11 +37,12 @@ export function sidebarData(snapshot: WorkspaceSnapshot | null, { recents = 'all
   if (!snapshot) return { pinned: [], recents: [], projectGroups: [] };
   const chatsIn = (projectId: string) => snapshot.chats.filter((c) => c.projectId === projectId).sort(newestFirst).map(toChatData);
   const pinnedProjects = snapshot.projects.filter((p) => p.pinned).sort(topFirst);
+  const pinnedIds = new Set(pinnedProjects.map((p) => p.id));
   const others = snapshot.projects.filter((p) => !p.pinned).sort(topFirst);
   return {
     pinned: pinnedProjects.map((p) => ({ id: p.id, name: p.name, chats: chatsIn(p.id), ...(collapsed?.has(p.id) ? { expanded: false } : {}) })),
     recents: snapshot.chats
-      .filter((c) => recents === 'all' || c.projectId === null)
+      .filter((c) => recents === 'all' || c.projectId === null || (recents === 'unpinned' && !pinnedIds.has(c.projectId)))
       .sort(newestFirst)
       .slice(0, recentLimit)
       .map(toChatData),

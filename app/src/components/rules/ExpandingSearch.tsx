@@ -9,6 +9,8 @@ export type ExpandingSearchProps = {
   /** The button's tooltip and the field's name: "Search rules and tasks". */
   label: string;
   placeholder?: string;
+  /** Where the button's tooltip shows: above (default), or below in a top bar. */
+  hintPlacement?: 'above' | 'below';
 };
 
 /** How long the field takes to fold back into the button (ms; as in ExpandingSearch.css). */
@@ -20,7 +22,7 @@ const FOLD_MS = 200;
  * empties it, or closes it when it's empty; so do Escape, and leaving it
  * empty. It stays open while it holds a search.
  */
-export function ExpandingSearch({ value, onChange, label, placeholder = `${label}…` }: ExpandingSearchProps) {
+export function ExpandingSearch({ value, onChange, label, placeholder = `${label}…`, hintPlacement = 'above' }: ExpandingSearchProps) {
   const [phase, setPhase] = useState<'closed' | 'open' | 'closing'>(value ? 'open' : 'closed');
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -48,7 +50,7 @@ export function ExpandingSearch({ value, onChange, label, placeholder = `${label
 
   if (phase === 'closed') {
     return (
-      <HintButton anchorRef={button} label={label} placement="above" className="sd-rules-actions__tool" onClick={() => setPhase('open')}>
+      <HintButton anchorRef={button} label={label} placement={hintPlacement} className="sd-rules-actions__tool" onClick={() => setPhase('open')}>
         <SearchToolGlyph />
       </HintButton>
     );

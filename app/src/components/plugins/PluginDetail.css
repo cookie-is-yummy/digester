@@ -50,11 +50,12 @@
   gap: 7px;
   margin: 0;
   color: var(--sd-strong);
-  font-family: var(--sd-font-response);
-  font-size: 25px;
+  /* Figtree, not the serif: the page heading is the plugin's name, not a page title. */
+  font-family: var(--sd-font-display);
+  font-size: 22px;
   font-weight: 550;
-  line-height: 30px;
-  letter-spacing: -0.005em;
+  line-height: 28px;
+  letter-spacing: -0.01em;
 }
 
 .sd-plugin-head__name .sd-plugin-badge svg {
@@ -775,4 +776,49 @@
 
 .sd-permission-select[data-open] .sd-permission-select__chevron svg {
   rotate: 180deg;
+}
+
+/* An action that always asks, set to run without asking anyway (A-008, proposed): an orange mark stays beside it. */
+.sd-permission-select[data-warn] .sd-permission-select__icon {
+  color: var(--sd-flag-inactive);
+}
+
+.sd-permission-select[data-warn] .sd-permission-select__label {
+  color: color-mix(in srgb, var(--sd-flag-inactive) 55%, var(--sd-strong));
+}
+
+/* The override's two warnings. */
+.sd-override {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  color: var(--sd-ink);
+  font-size: 12px;
+  line-height: 19px;
+}
+
+.sd-override p {
+  margin: 0;
+}
+
+.sd-override__step {
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.sd-override__warning {
+  display: flex;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--sd-flag-inactive) 10%, var(--sd-surface));
+  color: color-mix(in srgb, var(--sd-flag-inactive) 45%, var(--sd-strong));
+}
+
+.sd-override__warning svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--sd-flag-inactive);
 }

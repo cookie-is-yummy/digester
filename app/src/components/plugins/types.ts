@@ -45,7 +45,7 @@ export type PluginActionData = {
   label: string;
   description: string;
   permission: ActionPermissionId;
-  /** Can't be set to "Always allow" (deleting, sending to other people). */
+  /** Deletes things or reaches other people: asks first unless the person overrides it, after two warnings. */
   alwaysAsks: boolean;
 };
 
