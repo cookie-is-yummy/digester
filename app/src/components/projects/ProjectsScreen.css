@@ -59,7 +59,10 @@
   list-style: none;
 }
 
-/* A template: white, a hairline border, its drawing at the right. */
+/*
+ * A template: the page's own colour inside a hairline border, its drawing
+ * at the right. A faint shadow under it grows when it's pointed at (Image 1).
+ */
 .sd-project-template {
   display: flex;
   align-items: center;
@@ -69,17 +72,18 @@
   padding: 10px 14px 10px 13.5px;
   border: 0.65px solid var(--sd-guide);
   border-radius: 10px;
-  background: var(--sd-surface);
+  background: var(--sd-bg);
+  box-shadow: 0 1px 2px rgb(90 55 35 / 0.03);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--sd-fade), border-color var(--sd-fade);
+  transition: border-color var(--sd-fade), box-shadow 220ms ease;
 }
 
 .sd-project-template:hover {
-  border-color: color-mix(in srgb, var(--sd-guide) 70%, var(--sd-ink-muted));
-  background: color-mix(in srgb, var(--sd-chip) 45%, var(--sd-surface));
+  border-color: color-mix(in srgb, var(--sd-guide) 80%, var(--sd-ink-muted));
+  box-shadow: 0 6px 18px rgb(90 55 35 / 0.08), 0 1px 4px rgb(90 55 35 / 0.06);
 }
 
 .sd-project-template:focus-visible {

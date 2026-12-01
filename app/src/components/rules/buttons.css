@@ -39,6 +39,17 @@
   color: var(--sd-on-strong);
 }
 
+/* Danger: red words on a light red fill, for what can't be undone ("Discard"). */
+.sd-rule-btn--danger {
+  background: var(--sd-danger-fill);
+  color: var(--sd-danger);
+}
+
+.sd-rule-btn--danger:hover {
+  background: var(--sd-danger-fill-hover);
+  color: var(--sd-danger);
+}
+
 /* Plain: no fill until pointed at. */
 .sd-rule-btn--plain {
   background: transparent;

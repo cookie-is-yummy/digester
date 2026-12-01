@@ -15,6 +15,20 @@
   background: rgb(43 31 24 / 0.32);
 }
 
+/* A short question, in the middle of the window. */
+.sd-dialog[data-centered] {
+  place-items: center;
+  padding-top: 24px;
+}
+
+/* Over another dialog: that one goes soft behind it, and the page dims no further. */
+.sd-dialog[data-blur] {
+  z-index: 81;
+  background: rgb(43 31 24 / 0.1);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
 .sd-dialog__card {
   display: flex;
   flex-direction: column;
@@ -26,6 +40,7 @@
   box-shadow: 0 18px 50px rgb(90 55 35 / 0.16), 0 2px 6px rgb(174 102 73 / 0.08);
   color: var(--sd-ink);
   font-family: var(--sd-font);
+  transform-origin: 50% 50%;
 }
 
 .sd-dialog__card:focus {
@@ -85,4 +100,12 @@
   justify-content: flex-end;
   gap: 8px;
   padding: 14px 22px 18px;
+}
+
+/* A dialog's few words (a question's). */
+.sd-dialog__text {
+  margin: 0;
+  color: var(--sd-ink);
+  font-size: 12.2px;
+  line-height: 18px;
 }

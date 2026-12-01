@@ -1,0 +1,104 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * A question and its answer box, as on the Create project screens and in
+ * the "Create a project" dialog: the question over a soft filled box that
+ * goes white with a hairline while typed in.
+ */
+.sd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sd-field + .sd-field {
+  margin-top: 16px;
+}
+
+.sd-field__label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--sd-ink);
+  font-size: 12.2px;
+  font-weight: 500;
+  line-height: 17px;
+}
+
+.sd-field__optional {
+  color: var(--sd-ink-muted);
+  font-weight: 400;
+}
+
+.sd-field__hint {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--sd-ink-muted);
+  cursor: help;
+  transition: color var(--sd-fade), background-color var(--sd-fade);
+}
+
+.sd-field__hint:hover,
+.sd-field__hint[data-engaged] {
+  background: var(--sd-chip);
+  color: var(--sd-icon);
+}
+
+.sd-field__hint svg {
+  width: 13.5px;
+  height: 13.5px;
+}
+
+.sd-field__input {
+  width: 100%;
+  min-height: 38px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--sd-chip) 62%, var(--sd-bg));
+  box-shadow: inset 0 0 0 0.65px transparent;
+  color: var(--sd-strong);
+  font-family: var(--sd-font);
+  font-size: 12.8px;
+  line-height: 20px;
+  outline: none;
+  transition: background-color var(--sd-fade), box-shadow var(--sd-fade);
+}
+
+textarea.sd-field__input {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.sd-field__input::placeholder {
+  color: var(--sd-ink-muted);
+}
+
+.sd-field__input:hover {
+  background: var(--sd-chip);
+}
+
+.sd-field__input:focus {
+  background: var(--sd-surface);
+  box-shadow: inset 0 0 0 0.65px var(--sd-prompt-border-focus);
+}
+
+/* "+ Add context": a chip with a plus. */
+.sd-field__add {
+  align-self: flex-start;
+}
+
+.sd-field__add svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* The dialog's form: its fields, then any files picked over "Add context". */
+.sd-create-project .sd-picked-files:not(:empty) {
+  margin: -2px -8px 2px;
+}

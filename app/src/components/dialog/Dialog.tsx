@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { chromeRem } from '../../styles/scale';
@@ -19,24 +19,36 @@ export type DialogProps = {
   width?: number;
   /** Buttons at its foot (Cancel, Save). */
   footer?: ReactNode;
-  /** The close button's glyph. */
-  closeIcon: ReactNode;
+  /** The close button's glyph. Without it, there's no close button (a question that its buttons answer). */
+  closeIcon?: ReactNode;
+  /** Over another dialog: what's behind it is blurred as well as dimmed ("Discard unsaved changes?"). */
+  blurBehind?: boolean;
+  /** Held in the middle of the window, rather than from the top (for a short question). */
+  centered?: boolean;
   children: ReactNode;
 };
+
+/**
+ * The dialogs open now, oldest first: only the newest answers Escape, so a
+ * question asked over a dialog closes before the dialog under it.
+ */
+const openDialogs: symbol[] = [];
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * A dialog over the page: a white card on a dimmed page that fades in and
- * rises 6px, one move. Tab stays inside it; Escape closes it (after any menu
- * open in it), and focus goes back to what opened it.
+ * A dialog over the page: a white card on a dimmed page that fades in as it
+ * grows from its middle (96% to full size), one move, and shrinks back the
+ * same way. Tab stays inside it; Escape closes it (after any menu open in
+ * it, and only the newest of several), and focus goes back to what opened it.
  */
 export function Dialog({
-  open, onClose, title, 'aria-label': label, initialFocus, dismissable = true, width = 560, footer, closeIcon, children,
+  open, onClose, title, 'aria-label': label, initialFocus, dismissable = true, width = 560, footer, closeIcon, blurBehind = false, centered = false, children,
 }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const [me] = useState(() => Symbol('dialog'));
 
   useEffect(() => {
     if (!open) return;
@@ -44,9 +56,10 @@ export function Dialog({
     const el = ref.current;
     const target = initialFocus ? el?.querySelector<HTMLElement>(initialFocus) : null;
     (target ?? el)?.focus({ preventScroll: true });
+    openDialogs.push(me);
     const onKey = (e: KeyboardEvent) => {
-      // A menu inside it takes Escape first (and stops it here).
-      if (e.key === 'Escape' && !e.defaultPrevented) {
+      // A menu inside it takes Escape first (and stops it here); a dialog over it, too.
+      if (e.key === 'Escape' && !e.defaultPrevented && openDialogs[openDialogs.length - 1] === me) {
         e.preventDefault();
         onCloseRef.current();
       }
@@ -54,9 +67,10 @@ export function Dialog({
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
+      openDialogs.splice(openDialogs.indexOf(me), 1);
       opener?.focus({ preventScroll: true });
     };
-  }, [open, initialFocus]);
+  }, [open, initialFocus, me]);
 
   const trapTab = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'Tab' || !ref.current) return;
@@ -79,6 +93,8 @@ export function Dialog({
         <motion.div
           key="dialog"
           className="sd-dialog"
+          data-blur={blurBehind || undefined}
+          data-centered={centered || undefined}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -95,17 +111,19 @@ export function Dialog({
             aria-label={label ?? (typeof title === 'string' ? title : undefined)}
             tabIndex={-1}
             style={{ '--sd-dialog-width': chromeRem(width) } as CSSProperties}
-            initial={{ y: 6 }}
-            animate={{ y: 0 }}
-            exit={{ y: 6 }}
+            initial={{ scale: 0.96, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.96, opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.3, 0, 0.2, 1] }}
             onKeyDown={trapTab}
           >
             <header className="sd-dialog__head">
               <h2 className="sd-dialog__title">{title}</h2>
-              <button type="button" className="sd-dialog__close" aria-label="Close" onClick={onClose}>
-                {closeIcon}
-              </button>
+              {closeIcon && (
+                <button type="button" className="sd-dialog__close" aria-label="Close" onClick={onClose}>
+                  {closeIcon}
+                </button>
+              )}
             </header>
             <div className="sd-dialog__body sd-scroll">{children}</div>
             {footer && <footer className="sd-dialog__foot">{footer}</footer>}

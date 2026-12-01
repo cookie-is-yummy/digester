@@ -112,7 +112,7 @@ src/
 ├─ mock/integrations.ts         what rules can act through (email, Google Calendar, boards, personal context, documents) and their actions, until the Plugins page lists the real ones
 ├─ mock/scrollSessions.ts       stand-in scroll sessions and their digests, as history records: mixed from the stand-in results and dated back from now, the digests made up
 ├─ mock/workspace.ts           the design's sample projects and chats, a new device's starting point in the playground
-├─ mock/projectTemplates.ts    the Projects page's templates (trip, cooking, learning): each a name, a line about it and instructions to start from
+├─ mock/projectTemplates.ts    the Projects page's templates (trip, cooking, learning): each its setup heading and question (whose answer names the project), a line about the project and instructions to start from
 ├─ mock/feedResults.ts          stand-in results, one of each kind of card (public posts by organisations, a site's own examples), and stand-ins from outside the person's saves (the Blender Foundation's open films)
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
 ├─ components/embed/             media embed cards (selffeedcard.svg): the site's own player in a card, with its mark, the title and thumbs up/down
@@ -147,7 +147,7 @@ src/
 │  ├─ RuleEditor.tsx            "Edit scheduled task" (or rule): name, instructions with the permission and (a task's) model under them, the auto mode note, when it runs, and Advanced settings folded away: General (what of the person's media it reads: their history, outside results, posts friends sent them; its project, chosen from a menu to move it, with a button to open it), Connectors and Notifications (placeholders until the Plugins page). "Save changes" waits for a change; a click outside closes it only while nothing has changed
 │  ├─ TriggerField.tsx          when it runs, in the editor: the kind of trigger, then a frequency, day or date and time; how many times a week; which event; how long before a deadline; or a date. A custom schedule is kept, with a note, until a frequency is chosen
 │  ├─ SelectField.tsx           a filled field that opens a menu of choices ("Schedule ⌄")
-│  ├─ buttons.css               the page's and editor's buttons: dark ("Run now", "Save changes"), filled and plain
+│  ├─ buttons.css               the page's and editor's buttons: dark ("Run now", "Save changes"), filled, plain, and danger (red words on a light red fill, "Discard")
 │  ├─ glyphs.tsx                the toolbar's icons, the clock and bolt, the templates' glyphs by name, and the rule page's (run, failed, allowed, trash, project, permission modes, integrations by id)
 │  └─ types.ts                  what the cards, the rule page and its history take
 ├─ components/plugins/           the Plugins page's parts
@@ -171,12 +171,16 @@ src/
 │  ├─ UninstallDialog.tsx       "Uninstall Notion?": signed out and removed, and the rules that use it stop
 │  └─ glyphs.tsx                the badge, "…", "+", the tick, the arrows, and the categories' icons by name (an unknown one shows a tag)
 ├─ components/projects/          the Projects page and a project's own page
-│  ├─ ProjectsScreen.tsx        the page: "Projects" in the serif with search, sort and the dark "New project" at its right; the templates under a line, each with its drawing; then `ProjectGrid`, two to a row (one when narrow)
-│  ├─ ProjectCard.tsx           a project: its icon on a tile, its name and when it was last worked on; pinned, a dark pin. Pointed at, it fills a shade deeper, the icon's lids lift, and "…" (Rename, Delete) and the pin (turns it on or off) show
+│  ├─ ProjectsScreen.tsx        the page: "Projects" in the serif with search, sort and the dark "New project" at its right; the templates under a line, each with its drawing, in the page's colour inside a hairline border, its faint shadow growing when pointed at; then `ProjectGrid`, two to a row (one when narrow)
+│  ├─ ProjectCard.tsx           a project: its icon on a tile, its name and when it was last worked on; pinned, a dark pin. Pointed at, it fills a shade deeper, the icon's lids lift, and "…" (Rename, Delete) and the pin (turns it on or off) show. Pinned or unpinned, it glides to its new place, and the pin fills in or empties as a fade
 │  ├─ ProjectPage.tsx           a project's page under the top bar ("Projects / Learning ⌄", search and the pin): its name and description, edited where they stand; the prompt box; its Recents (chats and scroll sessions); at the right Instructions, Context, Memory and Rules and tasks, each row filling when pointed at, with what it holds under it
 │  ├─ ModeToggle.tsx            under a project's prompt box: Chat or Scroll session (what sending starts)
 │  ├─ DeleteProjectDialog.tsx   "Delete “Learning”?": its chats move to Recents, its rules and tasks keep running
-│  ├─ glyphs.tsx                the pin, the modes, the side column's icons and the templates' drawings
+│  ├─ CreateProjectDialog.tsx   "Create a project" ("New project"): what you're working on (its name), what you're trying to achieve (its description), optional context files; "Create project" waits for a name. Closed with anything in it, it asks "Discard unsaved changes?" over itself first
+│  ├─ ProjectSetup.tsx          a template's two screens, in place of the Projects page: the template's question ("Where are you going?", an ⓘ beside it), whose answer names the project; then "Add reference materials": Memory ("Only you", "View memory") and Context (a "+", a drop zone, the files picked), and Continue to the project's page
+│  ├─ ContextFiles.tsx          picking files for a project's context: a button or a drop zone (drag over it, or click), and the list of what's picked, each with a remove button. Kept in the page for now: attaching them comes with the Context editor
+│  ├─ fields.css                a question over its soft filled answer box, as on the setup screens and in the dialog
+│  ├─ glyphs.tsx                the pin (its fill fades, glyphs.css), the modes, the side column's icons, the templates' drawings, and the setup screens' plus, ⓘ, lock, file, remove and pages drawing
 │  └─ types.ts                  what the cards, templates, Recents and side column take
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
@@ -186,7 +190,8 @@ src/
 │  └─ illustrations/            vision board (bitmap from ask.svg), calendar (vectors from ask.svg), scroll session (film strip, bitmap from scroll_session_diagram.svg)
 ├─ components/switch/Switch.tsx  a small on/off switch with its label (role "switch"), as under the self-feed's query bar
 ├─ components/checkbox/Checkbox.tsx  a checkbox with its label: a small rounded box that fills with ink, over a real checkbox
-├─ components/dialog/Dialog.tsx  a dialog over the dimmed page: fades in and rises 6px; Tab stays inside, Escape closes it (after a menu open in it), focus goes back to what opened it
+├─ components/dialog/Dialog.tsx  a dialog over the dimmed page: fades in as it grows from its middle (96% to full size) and shrinks back the same way; Tab stays inside, Escape closes it (after a menu open in it, and only the newest of several), focus goes back to what opened it. `centered` holds it in the middle of the window; `blurBehind` blurs what's under it (a question over another dialog); without `closeIcon` it has no close button
+├─ components/dialog/DiscardDialog.tsx  "Discard unsaved changes?" over a dialog closing with changes: "Keep editing" (focused) or "Discard" in red
 ├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items, flyout submenus
 ├─ components/tooltip/          small tooltip above or below a button, HintButton (a button with one), and the shared open/close timing
 ├─ components/icons/            animated icons, one per file
@@ -204,7 +209,7 @@ src/
    ├─ useRowEngagement.ts       hover + keyboard-focus state for a row: "+" and "…" show while it's hovered or reached from the keyboard, not just because it's selected
    ├─ SidebarButton.tsx         top-section row: icon, label, optional "+" or shortcut hint
    ├─ SidebarSection.tsx        small heading ("Pinned", "Recents") with a chevron; collapses what's under it; optional hover button (filter)
-   ├─ SidebarCollapse.tsx       the smooth open/close box shared by sections and projects
+   ├─ SidebarCollapse.tsx       the smooth open/close box shared by sections and projects, and `SidebarAppear`: a pinned project opens in, and closes up when unpinned
    ├─ SidebarProject.tsx        one project from data: its row, then its chats, which collapse smoothly
    ├─ SidebarProjectItem.tsx    the project's own row: icon (a chevron toggle on hover), name, "…" on hover
    ├─ SidebarSubList.tsx        indented list under a project, with the guide line and "View all"

@@ -1,4 +1,5 @@
 import type { ProjectSideIcon, ProjectTemplateArt } from './types';
+import './glyphs.css';
 
 /*
  * The Projects pages' icons, drawn on a 16-unit grid with 1.2-unit strokes
@@ -17,12 +18,12 @@ const svg = {
   focusable: false,
 } as const;
 
-/** A pushpin, leaning right. Filled while the project is pinned. */
+/** A pushpin, leaning right. Its body fills in while the project is pinned (a fade, glyphs.css). */
 export function PinGlyph({ filled = false }: { filled?: boolean }) {
   return (
-    <svg {...svg} className="sd-pin-glyph">
+    <svg {...svg} className="sd-pin-glyph" data-filled={filled || undefined}>
       <g transform="rotate(40 8 8)">
-        <path d="M6.2 2.6v3.6L4.1 9h7.8L9.8 6.2V2.6Z" fill={filled ? 'currentColor' : 'none'} />
+        <path className="sd-pin-glyph__body" d="M6.2 2.6v3.6L4.1 9h7.8L9.8 6.2V2.6Z" fill="currentColor" />
         <path d="M5.2 2.6h5.6M8 9v4.6" />
       </g>
     </svg>
@@ -128,4 +129,70 @@ const ART: Record<ProjectTemplateArt, () => React.JSX.Element> = {
 export function TemplateArt({ art: kind }: { art: ProjectTemplateArt }) {
   const Art = ART[kind];
   return <Art />;
+}
+
+/* ---------- Setting a project up ---------- */
+
+/** "+": add context. */
+export function PlusGlyph() {
+  return (
+    <svg {...svg}>
+      <path d="M8 3.4v9.2M3.4 8h9.2" />
+    </svg>
+  );
+}
+
+/** A circled "i": what a question is for. */
+export function InfoGlyph() {
+  return (
+    <svg {...svg}>
+      <circle cx="8" cy="8" r="5.6" />
+      <path d="M8 7.4v3.4M8 5.2h.01" />
+    </svg>
+  );
+}
+
+/** A padlock: only you see it. */
+export function LockGlyph() {
+  return (
+    <svg {...svg}>
+      <rect x="3.6" y="7" width="8.8" height="6.2" rx="1.4" />
+      <path d="M5.6 7V5.4a2.4 2.4 0 0 1 4.8 0V7" />
+    </svg>
+  );
+}
+
+/** A page with its corner folded: an attached file. */
+export function FileGlyph() {
+  return (
+    <svg {...svg}>
+      <path d="M9 2.6H5.2a1.4 1.4 0 0 0-1.4 1.4v8a1.4 1.4 0 0 0 1.4 1.4h5.6a1.4 1.4 0 0 0 1.4-1.4V5.8Z" />
+      <path d="M9 2.6v3.2h3.2" />
+    </svg>
+  );
+}
+
+/** "×": take a file away. */
+export function RemoveGlyph() {
+  return (
+    <svg {...svg}>
+      <path d="M4.8 4.8l6.4 6.4M11.2 4.8l-6.4 6.4" />
+    </svg>
+  );
+}
+
+/** The drop zone's drawing: three pages fanned out, the middle one lined. */
+export function DocumentsArt() {
+  return (
+    <svg {...art} viewBox="0 0 64 44" className="sd-documents-art">
+      <g transform="rotate(-12 18 26)">
+        <rect x="8" y="10" width="20" height="26" rx="2.6" fill="var(--sd-surface)" />
+      </g>
+      <g transform="rotate(12 46 26)">
+        <rect x="36" y="10" width="20" height="26" rx="2.6" fill="var(--sd-surface)" />
+      </g>
+      <path d="M24 7.5h11.5l5 5V36a2.5 2.5 0 0 1-2.5 2.5H24a2.5 2.5 0 0 1-2.5-2.5V10a2.5 2.5 0 0 1 2.5-2.5Z" fill="var(--sd-surface)" />
+      <path d="M35.5 7.5v5h5M25.5 18h11M25.5 22.5h11M25.5 27h7" />
+    </svg>
+  );
 }

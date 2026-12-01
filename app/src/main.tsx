@@ -1,6 +1,6 @@
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/figtree';
 import './styles/tokens.css';
@@ -92,6 +92,7 @@ import { SidebarTopBar, SidebarTopBarSpace } from './components/sidebar/SidebarT
 import { SidebarChatList } from './components/sidebar/SidebarChatList';
 import { SidebarProject } from './components/sidebar/SidebarProject';
 import { SidebarSection } from './components/sidebar/SidebarSection';
+import { SidebarAppear } from './components/sidebar/SidebarCollapse';
 import { FilterGlyph } from './components/sidebar/icons';
 import type { SidebarNavItemData } from './components/sidebar/types';
 import { WORKSPACE_SEED } from './mock/workspace';
@@ -105,6 +106,9 @@ import { ProjectCard } from './components/projects/ProjectCard';
 import { ProjectPage } from './components/projects/ProjectPage';
 import { ModeToggle } from './components/projects/ModeToggle';
 import { DeleteProjectDialog } from './components/projects/DeleteProjectDialog';
+import { CreateProjectDialog } from './components/projects/CreateProjectDialog';
+import { ProjectSetupMaterials, ProjectSetupName } from './components/projects/ProjectSetup';
+import type { PickedFile } from './components/projects/ContextFiles';
 import { ChatModeGlyph, PinGlyph, ScrollModeGlyph } from './components/projects/glyphs';
 import type { ProjectSideItemData } from './components/projects/types';
 import { ExpandingSearch } from './components/rules/ExpandingSearch';
@@ -487,21 +491,24 @@ function Playground() {
   // The project being deleted, kept while its dialog fades out.
   const [deleteProjectId, setDeleteProjectId] = useState<string | null>(null);
   const [deleteProjectOpen, setDeleteProjectOpen] = useState(false);
+  // "New project": its dialog. A template: its setup screens, in place of the Projects page.
+  const [createProjectOpen, setCreateProjectOpen] = useState(false);
+  const [setup, setSetup] = useState<{ templateId: string; step: 1 | 2; projectId?: string } | null>(null);
   const openProject = workspace.snapshot?.projects.find((p) => p.id === active);
   const activeSession = workspace.snapshot?.chats.find((c) => c.id === active);
   useEffect(() => {
     setProjectSearch('');
     setNameFocusFor((id) => (id === active ? id : null));
+    if (active !== 'projects') setSetup(null);
   }, [active]);
   const showProject = (id: string, focusName = false) => {
     setActive(id);
     if (focusName) setNameFocusFor(id);
   };
-  const newProject = () => {
-    const id = workspace.createProject('New project', { pinned: true });
-    showProject(id, true);
-    setLog('New project (kept in this browser, or sent to VITE_WORKSPACE_URL). Type its name.');
-  };
+  const newProject = () => setCreateProjectOpen(true);
+  /** Files picked for a new project's context: listed for now; attaching them comes with the Context editor. */
+  const fileNote = (files: readonly PickedFile[]) =>
+    files.length ? ` ${files.length === 1 ? '1 file' : `${files.length} files`} picked for its context (${files.map((f) => f.name).join(', ')}): attaching ${files.length === 1 ? 'it' : 'them'} comes with the Context editor.` : '';
   const pinProject = (p: ProjectRecord, pinned: boolean) => {
     workspace.pinProject(p.id, pinned);
     setLog(pinned ? `Pinned “${p.name}”: it shows in the sidebar.` : `Unpinned “${p.name}”.`);
@@ -648,7 +655,10 @@ function Playground() {
                 onSelect={() => {
                   setActive(item.id);
                   if (item.id === 'rules') setOpenRuleId(null); // back to the list
-                  if (item.id === 'projects') setProjectsQuery(DEFAULT_PROJECTS_QUERY);
+                  if (item.id === 'projects') {
+                    setProjectsQuery(DEFAULT_PROJECTS_QUERY);
+                    setSetup(null); // back to the list
+                  }
                   if (item.id === 'plugins') {
                     setPluginViews([{ kind: 'home' }]);
                     setPluginQuery(DEFAULT_PLUGINS_QUERY);
@@ -670,20 +680,24 @@ function Playground() {
           </nav>
 
           <SidebarSection title="Pinned">
-            {side.pinned.map((project) => (
-              <SidebarProject
-                key={project.id}
-                project={project}
-                activeId={active}
-                onSelect={setActive}
-                menuOpenId={menuFor}
-                onMore={(id) => {
-                  setMenuFor(menuFor === id ? null : id);
-                  setLog(`Menu for ${id} (the menu itself comes later).`);
-                }}
-                onViewAll={(id) => showProject(id)}
-              />
-            ))}
+            {/* A project pinned or unpinned opens in or closes up, rather than jumping in or out. */}
+            <AnimatePresence initial={false}>
+              {side.pinned.map((project) => (
+                <SidebarAppear key={project.id}>
+                  <SidebarProject
+                    project={project}
+                    activeId={active}
+                    onSelect={setActive}
+                    menuOpenId={menuFor}
+                    onMore={(id) => {
+                      setMenuFor(menuFor === id ? null : id);
+                      setLog(`Menu for ${id} (the menu itself comes later).`);
+                    }}
+                    onViewAll={(id) => showProject(id)}
+                  />
+                </SidebarAppear>
+              ))}
+            </AnimatePresence>
           </SidebarSection>
 
           <SidebarSection
@@ -1070,7 +1084,33 @@ function Playground() {
                 }}
               />
             </>
-          ) : active === 'projects' ? (() => {
+          ) : active === 'projects' && setup ? (() => {
+            const t = PROJECT_TEMPLATES.find((x) => x.id === setup.templateId);
+            if (!t) return null;
+            return setup.step === 1 || !setup.projectId ? (
+              <ProjectSetupName
+                key="name"
+                title={t.setupTitle}
+                question={t.question}
+                hint={t.questionHint}
+                onCancel={() => setSetup(null)}
+                onCreate={(name) => {
+                  const projectId = workspace.createProject(name, { description: t.projectDescription, instructions: t.instructions, pinned: true });
+                  setSetup({ ...setup, step: 2, projectId });
+                  setLog(`Made “${name}” from “${t.title}”, with its instructions (kept in this browser, or sent to VITE_WORKSPACE_URL).`);
+                }}
+              />
+            ) : (
+              <ProjectSetupMaterials
+                key="materials"
+                onViewMemory={() => setLog('View memory: the Memory panel comes next.')}
+                onContinue={(files) => {
+                  showProject(setup.projectId!);
+                  setLog(`Set up.${fileNote(files)}`);
+                }}
+              />
+            );
+          })() : active === 'projects' ? (() => {
             const list = queryProjects(workspace.snapshot, projectsQuery);
             const chats = workspace.snapshot?.chats ?? [];
             return (
@@ -1097,13 +1137,7 @@ function Playground() {
                     : {
                         intro: 'Set up a project for what you’re working toward',
                         list: PROJECT_TEMPLATES,
-                        onUse: (id) => {
-                          const t = PROJECT_TEMPLATES.find((x) => x.id === id);
-                          if (!t) return;
-                          const projectId = workspace.createProject(t.name, { description: t.projectDescription, instructions: t.instructions, pinned: true });
-                          showProject(projectId, true);
-                          setLog(`Started a project from “${t.title}”, with its instructions. Type its name.`);
-                        },
+                        onUse: (id) => setSetup({ templateId: id, step: 1 }),
                       }
                 }
               >
@@ -1344,6 +1378,16 @@ function Playground() {
               }
             />
           )}
+          <CreateProjectDialog
+            open={createProjectOpen}
+            onClose={() => setCreateProjectOpen(false)}
+            onCreate={({ name, description, files }) => {
+              const id = workspace.createProject(name, { description, pinned: true });
+              setCreateProjectOpen(false);
+              showProject(id);
+              setLog(`Made “${name}” (kept in this browser, or sent to VITE_WORKSPACE_URL).${fileNote(files)}`);
+            }}
+          />
           <DeleteProjectDialog
             open={deleteProjectOpen && !!deletingProject}
             onClose={() => setDeleteProjectOpen(false)}

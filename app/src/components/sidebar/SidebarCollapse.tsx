@@ -37,3 +37,16 @@ export function SidebarCollapse({ open, id, className, children }: SidebarCollap
     </motion.div>
   );
 }
+
+/**
+ * A row that opens in as it's added and closes up as it's taken away (a
+ * project pinned or unpinned), with the same height and fade. Put it in an
+ * `AnimatePresence initial={false}`, with a key.
+ */
+export function SidebarAppear({ children }: { children: ReactNode }) {
+  return (
+    <motion.div className="sd-collapse" variants={collapse} initial="closed" animate="open" exit="closed" transition={collapseTransition}>
+      {children}
+    </motion.div>
+  );
+}

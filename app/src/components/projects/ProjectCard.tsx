@@ -22,6 +22,8 @@ export type ProjectCardProps = {
  * shows a dark pin at the right. Pointed at, the card fills a shade deeper,
  * the icon's lids lift, and "…" (rename, delete) shows beside the pin, which
  * turns it on or off; an unpinned one shows the pin's outline there.
+ * Pinning moves it to the front of the grid: it glides there, and the pin
+ * fills in as a fade.
  */
 export function ProjectCard({ project, onOpen, onPin, onRename, onDelete }: ProjectCardProps) {
   const [menu, setMenu] = useState(false);
@@ -34,6 +36,9 @@ export function ProjectCard({ project, onOpen, onPin, onRename, onDelete }: Proj
       initial="rest"
       animate="rest"
       whileHover="hover"
+      // Pinned or unpinned, it glides to its new place in the grid rather than jumping there.
+      layout="position"
+      transition={{ layout: { duration: 0.34, ease: [0.3, 0, 0.2, 1] } }}
     >
       <button type="button" className="sd-project-card__open" aria-label={`Open ${project.name}`} onClick={onOpen} />
       <span className="sd-project-card__tile" aria-hidden="true">
