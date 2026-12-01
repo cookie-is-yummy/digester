@@ -340,7 +340,8 @@ def test_an_ask_for_new_finds_is_the_chat_cores_and_it_searches_outside_only_aft
     bad = [tu("outside_search", {"query": "wet on wet basics", "limit": 1}), tu("learned", {"topic": "art"})]
     _o, _c, d = send(smart, "find me new watercolor videos", [bad, [ga(lead)]], NEW_FINDS)
     # mvp48: the turn that called a switched-off tool ends in the chat core's own answer (never the older bot's)
-    assert d.get("kept_after") == "search_or_learned", d
+    # mvp49: that turn is tried once more first; the script here has no second try, so the last reason is the provider's
+    assert d.get("kept_after") in ("search_or_learned", "provider"), d
     assert "vidBBBBBBB2" not in OW.shown(smart["bot"].store, H, smart["bot"].clock())
 
 
