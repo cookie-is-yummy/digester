@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-026 · Thumbs on single cards and on answers, kept as a short hidden record of what to show a person
 - **Date:** 2026-12-01
 - **Requested by:** the founder, on 1 Dec 2026. Written by the coding agent.
-- **Status:** **Proposed.** The requesting founder asked for it and for a prototype. The co-founder's yes is still needed: it adds a stored shape and drops data a derived record was built from. Built as a prototype on `experiments/search-loop` (`experiments/mvp/brain/taste.py`, DESIGN 37.3u).
+- **Status:** **Proposed.** The requesting founder asked for it and for a prototype. On 1 Dec the same founder decided the record need not be rebuildable ("the user's tastes will always change"), provided each rewrite checks the old lines. The co-founder's yes is still needed: it adds a stored shape and sets rule 2 aside for it. Built as a prototype on `experiments/search-loop` (`experiments/mvp/brain/taste.py`, DESIGN 37.3u).
 - **Conflicts with:**
   - `AGENTS.md` rule 2: "Derived data (cards, embeddings, themes, reports) must always be rebuildable by re-running the processor." The lines are written from thumbs that are then dropped, so they cannot be rebuilt.
   - `AGENTS.md` rule 1: "Do not invent fields ad hoc." The record is a new shape that `docs/03-data-contract.md` does not define.
@@ -85,6 +85,10 @@ A like or dislike on each card in the links-only mode, and the same for normal a
 | Use | The links grader reads the lines and the last titles. Code lowers a card they turned down by one grade. |
 | Deletion | "Delete my data" and "start over" remove the row with the rest of the person's state. |
 | Spending | The small model is asked only with the person's consent to Anthropic and room under the Claude cap. |
+| Review on every rewrite (mvp59) | The small model goes through each old line: keep, reword or leave out. It marks which lines a new thumb backs. |
+| Ageing (mvp59) | Code dates each line by its last backing thumb. A line with none for 60 days is dropped. |
+| Normal answers (mvp59) | A small model first says whether the lines bear on the message. If so, one cleaned line goes on the chat model's screen as data. |
+| The person's view (mvp59) | A "Taste" panel on the chat page shows the lines, their dates and a count of thumbs. One button clears all of it. |
 | Off switch | `MVP_TASTE=0`: thumbs are kept, no line is written, no search reads them. |
 
 **Why it is better than the current approach**
@@ -97,12 +101,13 @@ A thumb now changes what the next links answer shows. A thumb down on an answer 
 - Titles of rated items and the person's message go to Anthropic's smallest model. The grader already sends the same kind of text.
 - The lines describe content. A model can still write a line that reads as a statement about the person.
 - Two new prompts (`taste_v1`, `links_grade_v7`) have no eval set. A person with no thumbs still gets `links_grade_v6` unchanged.
-- The chat model's own answers do not read the record yet. That is a prompt change and needs an eval first.
+- The hint for normal answers (`taste_hint_v1`) is a new stage with no eval set. The chat prompt's text is unchanged, but its screen gains a block.
+- A hint can still tempt the chat model to say something about the person. The last check would then refuse that sentence.
 - A card they turned down counts lower in every later links search while its event is held, whatever is asked.
 - These thumbs no longer reach the older `feedback` table. Rules, digests and the MCP server do not see them.
 
 **Agent's assessment**
-Agree with changes. Keep it hidden from the chat, as asked, but give the person one place to read and clear it before any test with other people. Treat the events as core data and the lines as a summary of them, and say so in the contract. Do not let the chat model read the lines until an eval shows it never states them as facts about the person.
+Agree with changes. The person can now read and clear the record, which answers the first concern. Treat the events as core data and the lines as a dated summary of them, and say so in the contract. Run an eval of normal answers with and without the hint (`MVP_TASTE_HINT=0`) before other people test it.
 
 **Affected**
 Docs: 03-data-contract (a feedback record), 07-privacy-and-safety (inferred records, retention), 05-processor (search reads feedback), 10-decisions · Code: `experiments/mvp/brain/taste.py`, `brainwire.py`, `handler.py`, `channels/web.py`, `channels/chat_page.html`, `brain/links.py` · Contract change: yes · Needs both founders: yes
@@ -110,7 +115,7 @@ Docs: 03-data-contract (a feedback record), 07-privacy-and-safety (inferred reco
 ### A-025 · Let each person choose how strict the filter on sensitive topics is
 - **Date:** 2026-12-01
 - **Requested by:** the founder, on 1 Dec 2026. Written by the coding agent.
-- **Status:** **Proposed.** The requesting founder confirmed the request on 1 Dec ("write that amendment up and confirm it"). The co-founder's yes is still needed: it changes a privacy default and adds a stored setting. Nothing is built; the filter is unchanged.
+- **Status:** **Proposed.** The requesting founder confirmed the request on 1 Dec ("write that amendment up and confirm it") and then asked for it to be built ("lets try to resolve these issues"). The co-founder's yes is still needed: it changes a privacy default and adds a stored setting. A first part is built as a prototype on `experiments/search-loop` (DESIGN 37.3v): see "What is built". With nothing ticked the filter is unchanged.
 - **Conflicts with:**
   - `docs/07-privacy-and-safety.md` › Personal data: "Sensitive categories (health, relationships, money) are tagged on item cards and hidden from agents and digests unless the user opts in."
   - `docs/03-data-contract.md` › ItemCard: `sensitive_category`: "health, relationships, money; hidden from agents unless opted in". There is no field for a level.
@@ -132,6 +137,19 @@ A normal answer about videos from outside the feed was refused by the last check
 | Standard | Words inside the title or channel of a public find from outside the feed do not count. Sentences about the person still fail. |
 | Topics I allow | The person names topics they are fine with. Those topics pass in every turn, until they take it back. |
 
+**What is built (mvp59)**
+
+| Part | What it does |
+| --- | --- |
+| A "Privacy" panel on the chat page | Lists the seven word groups and the names marked private in the person's library, each with a box. |
+| Why a name is marked | A channel is marked when at least half of the person's items from it are on a private topic. |
+| A ticked topic | Its words no longer stop a sentence at the last check. |
+| A ticked name | Naming that channel no longer stops a sentence. |
+| Storage | One state row a person (`privacy:<handle>`). It never goes on the model's screen or into a log. Deletion removes it. |
+| Not built | The "Standard" level. Items of a ticked topic are still left out of searches and counts by the tools. |
+
+The reported refusals were of three kinds. One was a name marked private in the library, which the panel now covers. Two were other checks (`unfound_name`, `wrong_value`) and are not part of this filter.
+
 Three things do not change at any level. Items of a sensitive topic stay out of digests and rules unless opted in. The person's agent (MCP) sees them only with the opt-in the docs already require. No level lets an answer state something sensitive about the person as a fact.
 
 **Why it is better than the current approach**
@@ -147,7 +165,7 @@ The docs already allow an opt-in; in the prototype it comes from the words of on
 Agree with changes. Build "Standard" first: it fixes the reported case and leaves statements about the person as strict as today. Keep "Strict" as the default until a held-out run shows how many harmless answers it refuses and how many harmful ones "Standard" lets through. Add "Topics I allow" second, as the lasting form of the opt-in the docs already describe.
 
 **Affected**
-Docs: 07-privacy-and-safety (Sensitive categories), 03-data-contract (a per-person setting), 10-decisions · Code: none yet (`experiments/mvp/brain/verify.py` step 3.11, `experiments/mvp/outside.py`) · Contract change: yes · Needs both founders: yes
+Docs: 07-privacy-and-safety (Sensitive categories), 03-data-contract (a per-person setting), 10-decisions · Code: `experiments/mvp/brain/verify.py` step 3.11, `brainwire.py`, `channels/web.py`, `channels/chat_page.html` · Contract change: yes · Needs both founders: yes
 
 ### A-024 · Know what each YouTube video contains: its description and tags from the official API, then one AI text pass
 - **Date:** 2026-11-30

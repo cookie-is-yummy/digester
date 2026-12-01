@@ -10853,3 +10853,35 @@ The person cannot read the record yet. "Delete my data" and "start over" remove 
 A card they turned down is lowered in every later links search for up to 30 days, whatever is asked.
 These thumbs do not reach the older `feedback` table, so rules, digests and the MCP server do not see them.
 Checked in a headless browser on a made-up footer: the thumbs draw, post, survive a reload and can be taken back.
+
+### 37.3v Lines that stay current, a hint for normal answers, and two panels (mvp59, 1 Dec)
+
+The founder: the record need not be rebuildable, but each rewrite must check the old lines against the new trend.
+Normal answers should use the pattern without being distracted: a small model decides whether it bears on the message.
+The pattern gets a tab of its own. The private-topic check needs a place to see and change what it stops.
+
+| Part | What happens |
+| --- | --- |
+| Review (`taste_v2`) | The small model goes through every old line: keep, reword, or leave out. Then it adds what is new. |
+| Backed or not | Each returned line says whether a thumb of this round backs it. |
+| Dates | Code dates a backed line now. A line kept with nothing new behind it keeps its old date. |
+| Ageing | A line no thumb has backed for 60 days is dropped at the next rewrite. |
+| The hint's gate (`taste_hint_v1`) | For a normal turn with lines, the small model says whether they bear on the message. |
+| The hint | If so, one sentence on what to prefer. Code cuts it to 160 characters, with no digits, links or private topic. |
+| Where it goes | The chat model's screen, key `showing_hint`, under code's note. The system prompt `brain_v9` is unchanged. |
+| The check | The verifier's copy of the screen is the one without the hint, so no word of it counts as found. |
+| Waiting | The request runs beside the turn's setup. The first request waits 2.5 s for it at most. |
+| A second try | It reads the first try's hint; nothing is asked again. |
+| Not asked | Links only, no lines, over the cap, `MVP_TASTE_HINT=0`, `MVP_TASTE=0`. |
+| The record of a turn | Whether it answered and whether it was used, and seconds. Never the line. |
+| Taste panel | The lines with the day each was last backed, a count of thumbs, and "Clear all of it". |
+| Privacy panel | Seven word groups and the names marked private in their library, each with a box. |
+| A name is marked | When at least half of their items from that channel are on a private topic. |
+| What a tick does | That topic's words, or that name, no longer stop a sentence at the last check. |
+| Storage | `privacy:<handle>` in the store. Read by the check only; never on the screen or in a log. |
+
+Limits to know.
+A tick changes the last check only. The tools still leave items of a private topic out of searches and counts.
+The "Standard" level of A-025 is not built.
+`taste_v2` and `taste_hint_v1` are not measured. No request was made to a live provider from this branch.
+Both panels were clicked through in a headless browser on made-up data.

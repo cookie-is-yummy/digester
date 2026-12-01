@@ -144,6 +144,9 @@
   .dsec { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
   .dsec h3 { margin: 0; font: 500 13.5px var(--sans); color: var(--ink); }
   .dsec textarea { height: 52vh; font-family: var(--mono); max-height: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; line-height: 1.45; background: var(--bg); }
+  .pchk { display: flex; gap: 8px; align-items: baseline; font-size: 14px; color: var(--ink); cursor: pointer; }
+  .pchk input { flex: none; }
+  .pnames { max-height: 38vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
   .dbtn { align-self: flex-start; background: var(--strong); color: var(--bg); border: 0; border-radius: 8px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
   .dl { display: flex; gap: 8px; align-items: baseline; font: 400 15.5px/1.4 var(--serif); color: var(--ink); }
   .dl .q { font: 11px var(--mono); color: var(--quiet); white-space: nowrap; }
@@ -199,7 +202,7 @@
 <div class="app" id="app">
   <div class="bar">
     <button class="tab on" id="tab-a"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V6h4v14M8 20V4h4v16M13 8l4-1 3 12-4 1zM3 20h18"/></svg>Answer</button>
-    <button class="tab" id="tab-s"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Sources</button><button class="tab" id="tab-c" data-notes="1" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/></svg><span class="lg">Personal context</span><span class="sm">Context</span></button>
+    <button class="tab" id="tab-s"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Sources</button><button class="tab" id="tab-c" data-notes="1" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/></svg><span class="lg">Personal context</span><span class="sm">Context</span></button><button class="tab" id="tab-t" data-taste="1" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2.3l-1 6A2 2 0 0 1 17 20H7"/></svg>Taste</button><button class="tab" id="tab-p" data-privacy="1" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Privacy</button>
     <span class="sp"></span><span class="st" id="status"></span>
     <a class="icon" href="/" title="Test tools" aria-label="Test tools"><svg class="i" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></svg></a>
   </div>
@@ -501,6 +504,42 @@ async function openSide(id) {
   }
   v.innerHTML = head + go;
 }
+// mvp59: what their thumbs were written down to. Read only, with one button that clears all of it.
+async function openTaste() {
+  if (!me) return;
+  let d;
+  try { d = await api("/api/taste?as=" + encodeURIComponent(me)); } catch (e) { return; }
+  $("app").classList.add("open");
+  $("side-ico").innerHTML = I.up;
+  const a = $("side-url"); a.textContent = "Taste"; a.removeAttribute("href");
+  const rows = xs => xs.length ? xs.map(l => `<div class="dl"><span>${esc(l.text)}</span>${l.seen ? `<span class="q">last backed ${esc(l.seen)}</span>` : ""}</div>`).join("") : `<div class="dl none">Nothing yet.</div>`;
+  const left = Math.max(0, d.after - d.new);
+  $("side-view").innerHTML = `<h2 class="t">Taste</h2>
+    <div class="m">Worked out from your thumbs on cards and answers. A guess about what to show you, not something you said. It is used to choose and order results, and is never quoted back to you.${d.on ? "" : " (Switched off on this machine.)"}</div>
+    <div class="dsec"><h3>More of</h3>${rows(d.toward)}</div>
+    <div class="dsec"><h3>Less of</h3>${rows(d.away)}</div>
+    <div class="dsec"><h3>How it is kept</h3>
+      <div class="note">${d.thumbs} thumb${d.thumbs === 1 ? "" : "s"} held, none longer than ${d.days} days.${d.written ? ` Lines last written ${esc(d.written)}.` : ""} ${left ? `They are written again after ${left} more thumb${left === 1 ? "" : "s"}.` : "They are written again with your next message."} Each time, every line is checked against your newer thumbs; a line nothing has backed for ${d.line_days} days goes.</div>
+      <div class="dbar"><button id="taste-clear" class="dbtn alt">Clear all of it</button><span id="taste-msg" class="note"></span></div></div>`;
+}
+// mvp59: the private topics and the names marked private in their library, each with a box to allow it in answers.
+const TOPIC = {health: "Health", relationships: "Relationships and dating", money: "Money and investing", religion: "Religion", politics: "Politics", sexuality: "Sexuality and gender", other: "Other private words (a named condition, an observance)"};
+async function openPrivacy() {
+  if (!me) return;
+  let d;
+  try { d = await api("/api/privacy?as=" + encodeURIComponent(me)); } catch (e) { return; }
+  $("app").classList.add("open");
+  $("side-ico").innerHTML = "";
+  const a = $("side-url"); a.textContent = "Privacy"; a.removeAttribute("href");
+  const topics = d.topics.map(t => `<label class="pchk"><input type="checkbox" data-ptopic="${esc(t.key)}"${t.allowed ? " checked" : ""}><span>${esc(TOPIC[t.key] || t.key)}</span></label>`).join("");
+  const names = d.names.length ? d.names.map(n => `<label class="pchk"><input type="checkbox" data-pname="${esc(n.name)}"${n.allowed ? " checked" : ""}><span>${esc(n.name)}</span></label>`).join("")
+    : `<div class="dl none">${d.ready ? "None." : "Your library is still loading."}</div>`;
+  $("side-view").innerHTML = `<h2 class="t">Privacy</h2>
+    <div class="m">Answers leave private topics out. A sentence that names one is dropped by the last check unless your own message asks about that topic. Tick what you are fine with seeing in every answer. Your choice stays on this machine and is never shown to the model.</div>
+    <div class="dsec"><h3>Topics</h3><div class="note">A word from one of these lists stops a sentence. Ticked: it no longer does.</div>${topics}</div>
+    <div class="dsec"><h3>Names marked private in your library</h3><div class="note">A channel is marked when at least half of what you have from it is on a private topic. Naming it stops a sentence. Ticked: it no longer does.${d.more ? ` ${d.more} more are not listed.` : ""}</div><div class="pnames">${names}</div></div>
+    <div class="dbar"><button id="priv-save" class="dbtn">Save</button><span id="priv-msg" class="note"></span></div>`;
+}
 // the personal context document, in the panel: one markdown text in four sections, read as a page or edited as text
 let docVer = null;
 async function openDoc(edit) {
@@ -573,6 +612,19 @@ document.addEventListener("click", e => {
     return;
   }
   if (e.target.closest("[data-notes]")) { openDoc(); return; }
+  if (e.target.closest("[data-taste]")) { openTaste(); return; }
+  if (e.target.closest("[data-privacy]")) { openPrivacy(); return; }
+  if (e.target.closest("#taste-clear")) {
+    api("/api/taste", {handle: me, clear: true}).then(() => openTaste()).catch(() => { $("taste-msg").textContent = "Not cleared"; });
+    return;
+  }
+  if (e.target.closest("#priv-save")) {
+    const topics = [...document.querySelectorAll("[data-ptopic]")].filter(x => x.checked).map(x => x.dataset.ptopic);
+    const names = [...document.querySelectorAll("[data-pname]")].filter(x => x.checked).map(x => x.dataset.pname);
+    api("/api/privacy", {handle: me, topics, names}).then(() => { $("priv-msg").textContent = "Saved. It applies from your next message."; })
+      .catch(() => { $("priv-msg").textContent = "Not saved"; });
+    return;
+  }
   if (e.target.closest("#doc-edit")) { openDoc(true); return; }
   if (e.target.closest("#doc-cancel")) { openDoc(); return; }
   if (e.target.closest("#doc-undo")) { api("/api/context", {handle: me, undo: true}).then(() => openDoc()).catch(() => openDoc()); return; }

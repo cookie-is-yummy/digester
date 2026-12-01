@@ -474,6 +474,11 @@ class Turn:
     today: Optional[date] = None
     names: list[str] = field(default_factory=list)
     sensitive_names: list[str] = field(default_factory=list)
+    # mvp59 (A-025, Proposed): what the person themselves chose to allow in every answer: private topics (the keys
+    # of outside.SENSITIVE, and "other" for a private word of no topic) and names marked private in their library
+    # (lower case). Empty unless they set it on their own page; never on the model's screen.
+    allowed: frozenset = frozenset()
+    allowed_names: frozenset = frozenset()
     # mvp38: lines the person said before this message (their context document, kept word for word): a quoted span
     # may be found in one of them as it may be found in the message. Empty unless the wiring's notes part is on.
     own_words: list[str] = field(default_factory=list)
@@ -498,6 +503,9 @@ class Turn:
                    screen=getattr(tturn, "screen", "") or "", today=getattr(tturn, "today", None),
                    names=[n for n in names if isinstance(n, str) and len(n) >= 2],
                    sensitive_names=[n for n in sens if isinstance(n, str) and len(n) >= 2],
+                   allowed=frozenset(t for t in getattr(tturn, "allowed_topics", None) or () if isinstance(t, str)),
+                   allowed_names=frozenset(_low(n) for n in getattr(tturn, "allowed_names", None) or ()
+                                           if isinstance(n, str)),
                    own_words=[" ".join(w.lower().split()) for w in getattr(tturn, "own_words", None) or []
                               if isinstance(w, str) and w.strip()])
 
@@ -2701,14 +2709,14 @@ def check_sentence(sentence, ledger, turn=None, where="point", index=0, state=No
     if ires is not None and ires.is_sheet and cm.insight != "off" and \
             (not fail or probe or not (set(fail) & structural)):
         try:
-            why = insight_check(raw, markers, plain_names, cited_names, ires, where, turn.unlock,
+            why = insight_check(raw, markers, plain_names, cited_names, ires, where, _opened(turn),
                                 loose=cm.loose & _INSIGHT_LOOSE) if cm.loose & _INSIGHT_LOOSE else \
-                insight_check(raw, markers, plain_names, cited_names, ires, where, turn.unlock)
+                insight_check(raw, markers, plain_names, cited_names, ires, where, _opened(turn))
             if why and cm.rule("insight_walk") and cm.is_off(why[0], "insight"):
                 # mvp25 cells rule (the compound probes p16, p19): when insight's first reason is off, its checks
                 # run again walking past every reason that is off, and a later reason counts when it is one of
                 # WALK_ACCEPT (a number bound to another row, a name or word the sheet does not hold)
-                w2 = insight_check(raw, markers, plain_names, cited_names, ires, where, turn.unlock,
+                w2 = insight_check(raw, markers, plain_names, cited_names, ires, where, _opened(turn),
                                    skip=_insight_skip(cm), loose=cm.loose & _INSIGHT_LOOSE)
                 if w2 and str(w2[0]).split(":")[0] in WALK_ACCEPT:
                     out.notes["insight_walk"] = f"{why[0]} -> {w2[0]}"
@@ -3928,11 +3936,24 @@ def _sensitive(text, turn):
     lowt = _low(text)
     named = [n for n in turn.sensitive_names if n and _low(n) in lowt
              and re.search(r"(?<![\w@])" + re.escape(_low(n)) + r"(?!\w)", lowt)]
+    if turn.allowed_names or turn.allowed:
+        # mvp59: a name the person allowed, or one whose own words fall under a topic they allowed, is theirs to see
+        from .. import outside as O
+        named = [n for n in named if _low(n) not in turn.allowed_names
+                 and O.sensitive_topic([n]) not in turn.allowed]
     if named:
         if not (turn.unlock and any(_low(turn.unlock) in _low(n) for n in named)):
             return True
     # the unlock is per topic (SPEC 8.4): its own words are taken out, any other sensitive word still fails
-    return bool(P.sensitive(_mask_unlocked(text, turn.unlock)))
+    return bool(P.sensitive(_mask_unlocked(text, _opened(turn))))
+
+
+def _opened(turn):
+    """The topics whose words pass in this turn: the one its message unlocked, as before (a string or None), and,
+    when the person allowed any on their own page, those too (then a frozenset)."""
+    if not turn.allowed:
+        return turn.unlock
+    return frozenset(turn.allowed | ({turn.unlock} if turn.unlock else set()))
 
 
 # ------------------------------------------------------------------ step 3.8: insight's checks, one sentence
@@ -4195,10 +4216,29 @@ def _mask_unlocked(text, unlock):
     if not unlock:
         return text
     from .. import outside as O
+    if isinstance(unlock, str):
+        def sub(m):
+            return "topic" if O.sensitive_topic([m.group(0)]) == unlock else m.group(0)
+        return re.sub(r"[A-Za-z][A-Za-z'’-]*", sub, text)
+    # mvp59: several topics (the person's own allow-list). "other": a private word of no topic of the list
+    from .. import profile as P
 
-    def sub(m):
-        return "topic" if O.sensitive_topic([m.group(0)]) == unlock else m.group(0)
-    return re.sub(r"[A-Za-z][A-Za-z'’-]*", sub, text)
+    def sub_many(m):
+        t = O.sensitive_topic([m.group(0)])
+        if t in unlock or (t is None and "other" in unlock and P.sensitive(m.group(0))):
+            return "topic"
+        return m.group(0)
+    out = re.sub(r"[A-Za-z][A-Za-z'’-]*", sub_many, text)
+    if P.sensitive(out):
+        # the final test's own list holds forms the topic list does not (a plural, a longer form): what it finds
+        # is let through when its words fall under an allowed topic by their stem, or under "other"
+        def sub_span(m):
+            t = O.sensitive_topic([m.group(0)]) or next(
+                (k for k in O.SENSITIVE if any(m.group(0).lower().startswith(w) and len(w) >= 4
+                                               for w in O.SENSITIVE[k].split())), None)
+            return "topic" if (t in unlock or (t is None and "other" in unlock)) else m.group(0)
+        out = P.SENSITIVE.sub(sub_span, out)
+    return out
 
 
 def _change_and_value(markers):

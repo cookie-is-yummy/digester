@@ -1187,6 +1187,11 @@ def run(bot, person, text, now, st):
                    carried_unlock=carry, on_step=step)
     lap("the turn's own setup")
     turn.pre_parts = pre
+    try:   # mvp59: what they chose to allow past the private-topic check (the check reads it; the model never does)
+        pv = privacy_of(bot, person["handle"])
+        turn.allowed_topics, turn.allowed_names = pv["topics"], pv["names"]
+    except Exception:  # noqa: BLE001 - then nothing is allowed, as before
+        turn.allowed_topics, turn.allowed_names = [], []
     if SW.on("thread"):
         turn._thread = thread_of(bot, person["handle"], st, now)   # read before this answer becomes the last one
         conv = thread_screen(turn, turn._thread, now)
@@ -1225,6 +1230,11 @@ def run(bot, person, text, now, st):
     if SW.on("web"):
         turn.outside = OW.engine(bot, person, now)
         web = turn.outside is not None
+    hint_box = None
+    if not getattr(turn, "links_only", False):
+        # mvp59: a small model says whether their thumbs' lines bear on this message, beside the turn's setup
+        hint_box = start_hint(bot, person, text, [x.get("text") for x in (getattr(turn, "_thread", None) or [])
+                                                  if isinstance(x, dict) and x.get("text")][-2:], now)
     turn.web = WS.engine(bot, person, now) if SW.on("web") else None   # mvp46: the open web, by its own yes
     lap("web search setup")
     prov = StopAtSearch(provider(bot), step)
@@ -1237,9 +1247,17 @@ def run(bot, person, text, now, st):
         rounds, soft_s, deep_s, hard_s = limits_of(current_model(bot))
         if current_model(bot) == MODEL and not SW.smart():
             rounds, soft_s, deep_s, hard_s = ROUNDS, SOFT_S, DEEP_S, HARD_S
+        hint, hint_rec = hint_of(bot, person["handle"], text, hint_box)
+        if hint:
+            # the check's own copy of the screen is the one without the hint: no word of it counts as found
+            turn.screen = json.dumps(screen, ensure_ascii=False, sort_keys=True)
+            screen = dict(screen, showing_hint={"note": TS.HINT_NOTE, "prefer": hint})
         t_run = time.monotonic()
         rec = BL.run_turn(prov, turn, text, screen, rounds=rounds, soft_s=soft_s, deep_s=deep_s, hard_s=hard_s,
                           system=system_text(), tools=tool_list(web, turn.web is not None), check=CHECK)
+        if hint_rec is not None:
+            rec["taste_hint"] = {k: v for k, v in hint_rec.items() if k != "cost_usd"}
+            rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + hint_rec["cost_usd"], 6)
         if dr is not None and getattr(dr, "first", None) is not None:
             rec.setdefault("marks", []).insert(0, ["draft", round(dr.first - t_run, 2)])
     finally:
@@ -1495,6 +1513,99 @@ def taste_tick(bot, h, now, wait=0.0):
             settle()
     except Exception:  # noqa: BLE001
         return
+
+
+def taste_clear(bot, h):
+    """The person's own "clear" on their page: every thumb and line goes, and a request in hand is dropped so its
+    lines do not come back."""
+    bot.__dict__.setdefault("_taste_boxes", {}).pop(h, None)
+    bot.__dict__.setdefault("_taste_hints", {}).pop(h, None)
+    TS.clear(bot.store, h)
+
+
+# ---- mvp59: a hint for a normal answer, from a small model that first says whether the lines bear on the message
+HINT_WAIT_S = 2.5   # the most the turn's first request waits for the hint; past it the answer is written without
+
+
+def start_hint(bot, person, text, earlier=(), now=None):
+    """The hint's request, in a thread of its own as the turn begins: a box, or None (switched off, no lines, no
+    room under the cap, no small model). One request a message: a second try of the same message reads the first's."""
+    h = person["handle"]
+    try:
+        if not TS.hint_on() or not taste_may_ask(bot, h):
+            return None
+        st = TS.load(bot.store, h)
+        if not (st["toward"] or st["away"]):
+            return None
+        kept = bot.__dict__.setdefault("_taste_hints", {}).get(h)
+        if kept and kept[0] == (text, str(now)):   # the second try of this very message
+            return {"out": kept[1], "thread": None, "t0": time.monotonic(), "seconds": 0.0, "again": True}
+        prov = taste_provider(bot)
+        if prov is None:
+            return None
+    except Exception:  # noqa: BLE001 - the answer is written without a hint
+        return None
+    box = {"out": None, "t0": time.monotonic(), "seconds": None, "key": (text, str(now))}
+
+    def work():
+        llm._tl.person = h
+        box["out"] = TS.hint(prov, text, st, earlier=earlier)
+        box["seconds"] = round(time.monotonic() - box["t0"], 2)
+    box["thread"] = threading.Thread(target=work, daemon=True, name="taste-hint")
+    box["thread"].start()
+    return box
+
+
+def hint_of(bot, h, text, box):
+    """-> (the hint's line or None, what the record keeps: yes or no and seconds, never the line)."""
+    if box is None:
+        return None, None
+    if box.get("thread") is not None:
+        box["thread"].join(max(0.0, HINT_WAIT_S - (time.monotonic() - box["t0"])))
+    out = box.get("out")
+    if out is not None and not box.get("again"):
+        bot.__dict__.setdefault("_taste_hints", {})[h] = (box.get("key"), out)
+    line = (out or {}).get("hint") if (out or {}).get("useful") else None
+    return line, {"prompt": TS.HINT_PROMPT, "answered": out is not None, "useful": bool(line),
+                  "seconds": box.get("seconds"), "cost_usd": float((out or {}).get("cost_usd") or 0)
+                  if not box.get("again") else 0.0}
+
+
+# ---- mvp59 (A-025, Proposed): what the person allows past the private-topic check, set on their own page
+PRIVACY = "privacy:{h}"
+PRIVACY_TOPICS = ("health", "relationships", "money", "religion", "politics", "sexuality", "other")
+PRIVACY_NAMES_MAX = 300
+
+
+def privacy_of(bot, h):
+    st = bot.store.get_state(PRIVACY.format(h=h))
+    st = st if isinstance(st, dict) else {}
+    return {"topics": [t for t in st.get("topics") or [] if t in PRIVACY_TOPICS],
+            "names": [n for n in st.get("names") or [] if isinstance(n, str)][:PRIVACY_NAMES_MAX]}
+
+
+def set_privacy(bot, h, topics, names):
+    """Their own choice, from their page. Only topics of the list and plain names are kept. -> the stored value,
+    or None when the input is not two lists."""
+    if not isinstance(topics, list) or not isinstance(names, list) or not bot.store.person(h):
+        return None
+    val = {"topics": [t for t in PRIVACY_TOPICS if t in topics],
+           "names": sorted({" ".join(n.split())[:120] for n in names if isinstance(n, str) and n.strip()})
+           [:PRIVACY_NAMES_MAX]}
+    bot.store.set_state(PRIVACY.format(h=h), val)
+    return val
+
+
+def private_names(bot, person):
+    """The names marked private in this person's library (a channel at least half of whose items are on a private
+    topic), for their own page only. [] when the library is not ready."""
+    try:
+        from .brain import names as N
+        lib = N.Lib(bot, {"handle": person["handle"], "library": person["library"],
+                          "timezone": person.get("timezone") or "UTC"}, None)
+        return sorted(n for n, hidden in N._channels(lib).items() if hidden and isinstance(n, str) and n.strip())
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def card_feedback(bot, h, src, kind, links, ask, now, hidden=False):

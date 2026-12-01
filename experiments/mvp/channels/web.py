@@ -251,6 +251,45 @@ class WebChannel(Channel):
                                       NT.day_of(dict(person), self.bot.clock()))}
         return {"ok": False}
 
+    def taste_page(self, handle):
+        """mvp59: what the person's thumbs were written down to, for their own page (lines and counts, no title)."""
+        from ..brain import taste as TS
+        person = self.bot.store.person(handle) if self.bot is not None and handle else None
+        return TS.page_data(self.bot.store, handle) if person else None
+
+    def taste_post(self, body):
+        """mvp59: "clear" from the person's page: every thumb and line goes."""
+        from .. import brainwire as BW
+        handle = (body or {}).get("handle")
+        if self.bot is None or not handle or not self.bot.store.person(handle) or body.get("clear") is not True:
+            return None
+        with self.bot.lock_for(handle):
+            BW.taste_clear(self.bot, handle)
+        return {"ok": True}
+
+    def privacy_page(self, handle):
+        """mvp59 (A-025, Proposed): the private topics and the names marked private in their library, each with
+        whether they allowed it. Shown to that person only; none of it goes to a model or a log."""
+        from .. import brainwire as BW
+        person = self.bot.store.person(handle) if self.bot is not None and handle else None
+        if not person:
+            return None
+        pv = BW.privacy_of(self.bot, handle)
+        marked = BW.private_names(self.bot, dict(person)) if self.ready else []
+        low = {n.lower() for n in pv["names"]}
+        names = [{"name": n, "allowed": n.lower() in low} for n in marked[:BW.PRIVACY_NAMES_MAX]]
+        return {"topics": [{"key": t, "allowed": t in pv["topics"]} for t in BW.PRIVACY_TOPICS],
+                "names": names, "more": max(0, len(marked) - len(names)), "ready": bool(self.ready)}
+
+    def privacy_post(self, body):
+        from .. import brainwire as BW
+        handle = (body or {}).get("handle")
+        if self.bot is None or not handle:
+            return None
+        with self.bot.lock_for(handle):
+            got = BW.set_privacy(self.bot, handle, body.get("topics"), body.get("names"))
+        return {"ok": True} if got is not None else None
+
     def send_meta(self, handle, meta):
         """mvp38: the footer of a chat core answer (code's sources, platform chips, steps and seconds), drawn by the
         page under the answer. Data built by code from checked rows; the page escapes every string."""
@@ -612,6 +651,13 @@ class WebChannel(Channel):
                     got = ch.context_doc((parse_qs(query).get("as") or [None])[0])
                     return self._json(200, got) if got else self._json(404, {"error": "not found"})
                 # ---------- end round 10, slice D ----------
+                if path in ("/api/taste", "/api/privacy"):   # mvp59: two panels of the person's own page
+                    if not self._ok():
+                        return self._json(403, {"error": "token"})
+                    from urllib.parse import parse_qs
+                    who = (parse_qs(query).get("as") or [None])[0]
+                    got = ch.taste_page(who) if path == "/api/taste" else ch.privacy_page(who)
+                    return self._json(200, got) if got else self._json(404, {"error": "not found"})
                 if path == "/api/outbox":
                     if not self._ok():
                         return self._json(403, {"error": "token"})
@@ -684,6 +730,11 @@ class WebChannel(Channel):
                     if got is None:
                         return self._json(404, {"error": "not found"})
                     return self._json(200 if got["ok"] else 409, got)
+                elif self.path in ("/api/taste", "/api/privacy"):   # mvp59
+                    got = ch.taste_post(body) if self.path == "/api/taste" else ch.privacy_post(body)
+                    if got is None:
+                        return self._json(400, {"error": "input"})
+                    return self._json(200, got)
                 elif self.path == "/api/connections":   # round 10, slice D: seal or remove one value
                     code, out = connections_post(body)
                     body = None   # the value is not kept a moment longer than the seal needs
