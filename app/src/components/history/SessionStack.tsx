@@ -20,7 +20,7 @@ const PICTURE_SIZES = Object.fromEntries(
 ) as Record<ThumbShape, StackSize>;
 
 function pieceStyle(p: StackPiece): CSSProperties {
-  return { '--x': p.x.toFixed(2), '--y': p.y.toFixed(2), '--r': p.rotate.toFixed(2), zIndex: 1 } as CSSProperties;
+  return { '--x': p.x.toFixed(2), '--y': p.y.toFixed(2), '--r': p.rotate.toFixed(2) } as CSSProperties;
 }
 
 export type SessionStackProps = {
@@ -34,7 +34,8 @@ export type SessionStackProps = {
  * shaped by its kind (wide for videos, tall for short videos, near square for
  * posts), translucent so the pile darkens where they overlap, so how much
  * was watched and of what shows at a glance. With `pictures` the cards become
- * the items' own thumbnails. The pile's anchor is its left end, at mid-height.
+ * the items' own thumbnails, those further down the pile more out of focus
+ * the more lie on top of them. The pile's anchor is its left end, at mid-height.
  */
 export function SessionStack({ session, pictures = false }: SessionStackProps) {
   const shapes = useMemo(() => session.items.map(thumbShapeOf), [session.items]);
@@ -57,8 +58,13 @@ export function SessionStack({ session, pictures = false }: SessionStackProps) {
       </span>
       {loaded && (
         <span className="sd-stack__layer sd-stack__pictures">
-          {photos.map((p) => (
-            <span key={p.item} className="sd-stack__picture" style={{ ...pieceStyle(p), width: chromeRem(p.width), height: chromeRem(p.height), borderRadius: chromeRem(p.radius) }}>
+          {photos.map((p, k) => (
+            <span
+              key={p.item}
+              className="sd-stack__picture"
+              // How many pictures lie on top of this one: the deeper, the more out of focus.
+              style={{ ...pieceStyle(p), '--under': photos.length - 1 - k, width: chromeRem(p.width), height: chromeRem(p.height), borderRadius: chromeRem(p.radius) } as CSSProperties}
+            >
               <span className="sd-stack__thumb">
                 <CarouselThumb item={session.items[p.item]} />
               </span>

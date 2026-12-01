@@ -11,7 +11,7 @@ import './styles/tokens.css';
 import './history-preview.css';
 import { SessionStack } from './components/history/SessionStack';
 import { SessionWheel, type WheelPictures } from './components/history/SessionWheel';
-import { sessionLabels } from './components/history/sessionDates';
+import { sessionDay, sessionTime } from './components/history/sessionDates';
 import type { ScrollSession } from './components/history/types';
 import { mockScrollSessions } from './mock/scrollSessions';
 
@@ -27,7 +27,7 @@ function Preview() {
   const [pictures, setPictures] = useState<WheelPictures>('focused');
   const [index, setIndex] = useState(0);
   const [log, setLog] = useState('Click the session in focus to reopen it.');
-  const labels = useMemo(() => sessionLabels(sessions, now), [sessions, now]);
+  const labels = useMemo(() => sessions.map((s) => `${sessionDay(s.startedAt, now)}, ${sessionTime(s.startedAt)}`), [sessions, now]);
   const all = useMemo(() => mockScrollSessions(now), [now]);
 
   const addNewest = () => {

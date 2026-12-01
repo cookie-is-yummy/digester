@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, type CSSProperties } from 'react';
 import { useSnapScroll } from '../carousel/useSnapScroll';
-import { sessionLabels } from './sessionDates';
+import { sessionDay, sessionTime } from './sessionDates';
 import { SessionStack } from './SessionStack';
 import type { ScrollSession } from './types';
 import './SessionWheel.css';
@@ -37,10 +37,12 @@ export type SessionWheelProps = {
 /**
  * The session history's past scroll sessions on a wheel, as in session.svg:
  * a line curving round a centre off to the left, a dot on it for each
- * session with its date beside it, along the wheel's spoke, and a pile of
- * what was watched beyond (SessionStack). The session in focus sits at the
- * wheel's rightmost point, in the middle, its date and dot darker; the
- * others turn away above and below.
+ * session with its day beside it ("Today", "Yesterday", "Nov 23"), along the
+ * wheel's spoke, and a pile of what was watched beyond (SessionStack). The
+ * session in focus sits at the wheel's rightmost point, in the middle, its
+ * day and dot darker and the time it began just inside the circle; the
+ * others turn away above and below, their piles a little smaller, fainter
+ * and out of focus the further they are (as the media carousel's, less so).
  *
  * It scrolls like the media carousel (wheel, trackpad, touch, dragging with
  * the mouse, the arrow keys), snapped to one session per step, and tells the
@@ -50,7 +52,8 @@ export type SessionWheelProps = {
 export function SessionWheel({ sessions, index, onIndexChange, onOpen, pictures = 'focused', now, label = 'Scroll sessions' }: SessionWheelProps) {
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const ids = useMemo(() => sessions.map((s) => s.id), [sessions]);
-  const labels = useMemo(() => sessionLabels(sessions, now), [sessions, now]);
+  const days = useMemo(() => sessions.map((s) => sessionDay(s.startedAt, now)), [sessions, now]);
+  const times = useMemo(() => sessions.map((s) => sessionTime(s.startedAt)), [sessions]);
   const count = sessions.length;
 
   /** Turns every session to where the scroll position puts it. */
@@ -62,8 +65,12 @@ export function SessionWheel({ sessions, index, onIndexChange, onOpen, pictures 
       el.style.visibility = hidden ? 'hidden' : '';
       if (hidden) return;
       el.style.setProperty('--t', t.toFixed(4));
+      // How far from the focus, in steps: its pile is out of focus with it.
+      el.style.setProperty('--d', Math.abs(t).toFixed(4));
       // How much it is the one in focus, 0 to 1: its date and dot darken with it.
       el.style.setProperty('--f', Math.max(0, 1 - Math.abs(t)).toFixed(3));
+      // Its time shows only in focus, gone by halfway to the next.
+      el.style.setProperty('--ft', Math.max(0, 1 - 2 * Math.abs(t)).toFixed(3));
       // Fading from one step out until it is hidden: half gone two steps out.
       el.style.setProperty('--o', Math.min(1, (WHEEL_REACH - Math.abs(t)) / (WHEEL_REACH - 1)).toFixed(3));
     });
@@ -99,7 +106,7 @@ export function SessionWheel({ sessions, index, onIndexChange, onOpen, pictures 
               style={{ zIndex: count - Math.abs(i - focus) }}
               aria-current={i === focus || undefined}
               aria-label={
-                `${labels[i]}: ${session.items.length} ${session.items.length === 1 ? 'item' : 'items'}` +
+                `${days[i]}, ${times[i]}: ${session.items.length} ${session.items.length === 1 ? 'item' : 'items'}` +
                 (i === focus ? '. Reopen this scroll session' : ` (${i + 1} of ${count})`)
               }
               tabIndex={i === focus ? 0 : -1}
@@ -107,7 +114,10 @@ export function SessionWheel({ sessions, index, onIndexChange, onOpen, pictures 
             >
               <span className="sd-wheel__spoke">
                 <span className="sd-wheel__dot" />
-                <span className="sd-wheel__label">{labels[i]}</span>
+                <span className="sd-wheel__time" aria-hidden="true">
+                  {times[i]}
+                </span>
+                <span className="sd-wheel__label">{days[i]}</span>
                 <span className="sd-wheel__pile">
                   <SessionStack session={session} pictures={showPictures(i)} />
                 </span>

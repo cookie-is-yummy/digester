@@ -1,5 +1,3 @@
-import type { ScrollSession } from './types';
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Midnight at the start of a date's day, in local time. */
@@ -19,16 +17,7 @@ export function sessionDay(date: Date, now: Date = new Date()): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
-/**
- * Labels for a list of sessions: the day, and the time as well where another
- * session in the list was on the same day ("Today, 9:40 AM").
- */
-export function sessionLabels(sessions: readonly ScrollSession[], now: Date = new Date()): string[] {
-  const days = sessions.map((s) => sessionDay(s.startedAt, now));
-  return sessions.map((s, i) => {
-    const shared = days.some((d, j) => j !== i && d === days[i]);
-    if (!shared) return days[i];
-    const time = s.startedAt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    return `${days[i]}, ${time}`;
-  });
+/** The time a session began, as "9:15 PM". */
+export function sessionTime(date: Date): string {
+  return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }

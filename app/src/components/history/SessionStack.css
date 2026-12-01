@@ -4,7 +4,8 @@
  * A session's pile (SessionStack.tsx). Each card is placed by --x and --y
  * (design px, from the pile's anchor) and turned by --r (deg). The cards are
  * the design's translucent brown, rgb(154,116,102) at 47%, so they darken
- * where they overlap. The pictures layer fades in over the cards.
+ * where they overlap. The pictures layer fades in over the cards; a picture
+ * is blurred a little for each one on top of it (--under).
  */
 .sd-stack {
   --sd-stack-px: calc(100px / 100); /* one design px, scaled */
@@ -34,9 +35,13 @@
   transition: background-color var(--sd-fade);
 }
 
-/* The thumbnails, drawn at the carousel's size and shrunk to the pile's. */
+/* The thumbnails, drawn at the carousel's size and shrunk to the pile's;
+   each a little more out of focus for each picture on top of it (--under). */
 .sd-stack__picture {
+  --sd-stack-under-blur: 0.4; /* design px of blur per picture on top */
+  --sd-stack-under-max: 1.8;
   box-shadow: 0 3px 9px rgb(106 79 63 / 0.22);
+  filter: blur(calc(min(var(--under, 0) * var(--sd-stack-under-blur), var(--sd-stack-under-max)) * var(--sd-stack-px)));
 }
 .sd-stack__thumb {
   position: absolute;

@@ -9,8 +9,10 @@
  * by --t steps (SessionWheel.tsx): its dot on the line (5.5 units across), its
  * date 14.8 units further out (Inter at 10px), and its pile beyond, its
  * left edge 74 units out, 10 above the spoke. --f is how
- * much a session is the one in focus (its date and dot darken), --o fades
- * the ones turning out of the box.
+ * much a session is the one in focus (its date and dot darken), --ft the
+ * same but gone by half a step (the time, inside the circle, shows only in
+ * focus), --d how many steps from the focus (its pile shrinks, fades and
+ * blurs a little with it), --o fades the ones turning out of the box.
  */
 .sd-wheel {
   --sd-wheel-radius: 560.6px;
@@ -20,6 +22,12 @@
   --sd-wheel-label-x: 15.6px;
   --sd-wheel-pile-x: 78px; /* the pile's left edge */
   --sd-wheel-pile-y: -10.5px;
+  --sd-wheel-time-x: 11px; /* the dot to the time's right end, inside the circle */
+  --sd-wheel-px: calc(100px / 100); /* one design px, scaled */
+  /* Out of focus, per step from the focus (the media carousel's, less pronounced): */
+  --sd-wheel-blur: 0.5; /* design px of blur */
+  --sd-wheel-shrink: 0.035;
+  --sd-wheel-wash: 0.1;
   --sd-wheel-line: rgb(190 166 156);
   --sd-wheel-dot: rgb(224 210 204);
   --sd-wheel-dot-focus: rgb(192 169 159);
@@ -146,6 +154,21 @@
   line-height: 1;
   white-space: nowrap;
 }
+.sd-wheel__time {
+  position: absolute;
+  right: var(--sd-wheel-time-x);
+  top: 0;
+  translate: 0 -50%;
+  color: var(--sd-icon);
+  opacity: var(--ft, 0);
+  font-family: var(--sd-font);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 .sd-wheel__item:focus-visible .sd-wheel__label {
   box-shadow: 0 0 0 2px var(--sd-focus);
 }
@@ -154,6 +177,10 @@
   position: absolute;
   left: var(--sd-wheel-pile-x);
   top: var(--sd-wheel-pile-y);
+  opacity: calc(1 - var(--sd-wheel-wash) * min(var(--d, 0), 2.5));
+  filter: blur(calc(var(--sd-wheel-blur) * min(var(--d, 0), 2.5) * var(--sd-wheel-px)));
+  scale: calc(1 - var(--sd-wheel-shrink) * min(var(--d, 0), 2.5));
+  transform-origin: 0 0;
 }
 
 /* Hover: the pile's cards deepen a little, a colour fade. */
