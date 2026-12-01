@@ -30,15 +30,24 @@
   height: 100%;
 }
 
-/* One session's digest, scrolling on its own; the words fade out towards the bottom edge, as drawn. */
+/*
+ * One session's digest, scrolling on its own; the words fade out towards the
+ * bottom edge, as drawn. The digest's column sits in the middle of the room
+ * between the wheel and the carousel, with up to 48px on its left and 24px
+ * on its right: with the sidebar open the room is narrow and the column moves
+ * away from the wheel; with it closed the extra room goes to both sides.
+ */
 .sd-history__digest-page {
   grid-area: 1 / 1;
   min-height: 0;
-  padding-right: 24px;
+  padding: 0 clamp(12px, 4%, 24px) 0 clamp(16px, 8%, 48px);
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
   mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 96px), transparent);
+}
+.sd-history__digest-page > .sd-digest {
+  margin-inline: auto;
 }
 .sd-history__digest-page::-webkit-scrollbar {
   display: none;
