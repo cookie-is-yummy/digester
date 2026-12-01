@@ -10740,3 +10740,11 @@ Live runs after 37.3n found 96 to 127 items for an ask, so supply is no longer t
 
 The debug line says the model's size, the size taken where it differs, and any part asked again.
 Not measured: the step-up rule and the phrases code reads are judgments, with no eval set.
+
+### 37.3p The model says whether one item is meant (mvp53, 1 Dec)
+
+Code's phrase rule of 37.3o missed a live ask that put words between "that one" and "video".
+The founder asked for a model to judge this, not a rule of code's.
+The grading request now also returns `single`: true when the message points at one particular video.
+Where it is true the size is "one" (3 at most) and does not move up. Code's phrase rule is gone.
+This adds no request: it is one more field of the grading reply (`links_grade_v4`). Not measured.

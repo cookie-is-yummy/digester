@@ -105,7 +105,7 @@ def shown_order(picks, seed):
 GRADE_MAX = 100       # rows sent to be graded, best by code's score first (weak rows too: the grade decides)
 GRADE_KEEP = 2        # the least grade a link is shown with (a 1 is shown only when nothing got more)
 GRADE_WORDS = {3: "Strong match", 2: "Good match", 1: "Fair match"}
-GRADE_PROMPT = "links_grade_v3"   # v2 (mvp50): also how many items such an ask expects; v3 (mvp51): by how much it pins down
+GRADE_PROMPT = "links_grade_v4"   # v2 (mvp50): also how many items such an ask expects; v3 (mvp51): by how much it pins down; v4 (mvp53): and whether one item is meant
 # how many links an ask of each size may show, and the least grade shown ("one" shows only the 3s where there are any)
 EXPECT = {"one": (3, 3), "few": (10, 2), "some": (30, 2), "many": (60, 2)}
 EXPECT_DEFAULT = "some"
@@ -135,15 +135,20 @@ GRADE_SYSTEM = (
     "A long message with many details narrows the ask; a short one with a single wide word widens it. When "
     "unsure between two sizes, take the larger: a missing good item costs them more than an extra one. This "
     "sets how long the list may be; it never changes a grade.\n\n"
-    "Call grade_links once, with one grade for every item, in the order of the list, and expect. Write nothing "
-    "else.")
+    "Last, say whether they are after a single item (single): true when the message points at one particular "
+    "video they have in mind and want found again, however few details it gives. Signs: \"that one ... video\", "
+    "\"that video\", \"the one where\", \"the clip with\", a singular \"a video I saw\". False when they want "
+    "videos of a kind, even a narrow kind. When single is true, expect is one.\n\n"
+    "Call grade_links once, with one grade for every item, in the order of the list, expect and single. Write "
+    "nothing else.")
 GRADE_TOOL = {"name": "grade_links",
               "description": "One grade (0 to 3) for every item, in the order of the list, and how many items "
                              "such an ask expects.",
               "input_schema": {"type": "object", "additionalProperties": False, "required": ["grades"],
                                "properties": {"grades": {"type": "array",
                                                          "items": {"type": "integer", "minimum": 0, "maximum": 3}},
-                                              "expect": {"type": "string", "enum": list(EXPECT)}}}}
+                                              "expect": {"type": "string", "enum": list(EXPECT)},
+                                              "single": {"type": "boolean"}}}}
 _SHOWN = ("title", "channel", "platform", "why_matched", "tags", "topics", "about", "gist", "form")
 
 
@@ -239,6 +244,7 @@ def grade(provider, message, queries, cands, timeout=GRADE_SECONDS, why=None, se
     if replies:
         info = {"cost_usd": round(sum(float(getattr(r, "cost_usd", 0) or 0) for r in replies), 6),
                 "expect": next((e for e in (expected(r) for r in replies) if e), None),
+                "single": any(single(r) for r in replies),
                 "requests": len(replies), "asked_again": sum(1 for _g, _rs, w in done if w)}
     if any(g is None for g, _rs, _w in done):
         return None, info
@@ -257,17 +263,26 @@ def expected(reply):
     return e if e in EXPECT else None
 
 
-# "that one video", "the reel where ...": they want a single item found again, whatever the model sized the ask as
-_THE_ONE = re.compile(r"\b(?:that|this)\s+(?:one\s+)?(?:specific\s+|particular\s+)?(?:video|reel|clip|short|post|tiktok)\b"
-                      r"|\bthe\s+(?:one\s+)?(?:video|reel|clip|short|post)\s+(?:where|with|about|of|that|i\s)", re.I)
 _SIZES = list(EXPECT)   # smallest first
 
 
-def size_of(message, expect, grades):
-    """The size that sets the list's length. Code's word first: a message that asks for "that one video" is "one"
-    whatever the model said, and stays 3 at most. Else the model's size, moved up one step when more items got a
-    grade of 2 or 3 than that size shows: a person with much on a subject gets more of it. Never moved down."""
-    if _THE_ONE.search(str(message or "")):
+def single(reply):
+    """Whether the model said they are after one particular item (its `single`), read from a reply or grade's info."""
+    if isinstance(reply, dict):
+        return reply.get("single") is True
+    try:
+        use = next((u for u in reply.tool_uses() if u.get("name") == "grade_links"), None)
+        return (use or {}).get("input", {}).get("single") is True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def size_of(expect, grades, one=False):
+    """The size that sets the list's length. Where the model said they are after a single item (mvp53: the model
+    judges this, no rule of code's reads the message), the size is "one" and stays 3 at most. Else the model's
+    size, moved up one step when more items got a grade of 2 or 3 than that size shows: a person with much on a
+    subject gets more of it. Never moved down."""
+    if one:
         return "one"
     size = expect if expect in EXPECT else EXPECT_DEFAULT
     good = sum(1 for g in grades if g >= GRADE_KEEP)

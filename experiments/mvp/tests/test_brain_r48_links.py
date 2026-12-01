@@ -409,7 +409,7 @@ def test_the_size_the_model_gives_the_ask_sets_how_many_links_and_the_least_grad
     assert [p["grade"] for p in LK.pick_graded(cands, [0, 2, 1] + [0] * 77, expect="one")] == [2]
     assert len(LK.pick_graded(cands, twos, most=5, expect="many")) == 5
     assert set(LK.GRADE_TOOL["input_schema"]["properties"]["expect"]["enum"]) == set(LK.EXPECT)
-    assert LK.GRADE_PROMPT == "links_grade_v3" and "never changes a grade" in LK.GRADE_SYSTEM
+    assert LK.GRADE_PROMPT == "links_grade_v4" and "never changes a grade" in LK.GRADE_SYSTEM
 
 
 def test_the_wired_links_answer_records_the_size_the_model_gave(smart):
@@ -514,20 +514,38 @@ def test_a_hundred_items_are_graded_in_two_parts_and_a_part_that_came_back_short
     why, named = [], []
     grades, info = LK.grade(g, "x", ["q"], _cands(80), why=why, setup=lambda: named.append(1))
     assert grades == [2] * 80 and sorted(g.sent) == [30, 30, 50] and len(named) == 2
-    assert info == {"cost_usd": 0.003, "expect": "few", "requests": 3, "asked_again": 1}
+    assert info == {"cost_usd": 0.003, "expect": "few", "single": False, "requests": 3, "asked_again": 1}
     assert why == ["29 grades came back for 30 items"]
 
 
-def test_the_size_moves_up_with_what_was_found_and_that_one_video_stays_at_three():
+def test_the_size_moves_up_with_what_was_found_and_a_single_item_the_model_names_stays_at_three():
+    from types import SimpleNamespace as NS
     from mvp.brain import links as LK
-    assert LK.size_of("videos on a narrow thing", "few", [2] * 10) == "few"
-    assert LK.size_of("videos on a narrow thing", "few", [3] * 11 + [0] * 50) == "some"      # more good ones than shown
-    assert LK.size_of("videos on a narrow thing", "some", [2] * 31) == "many"
-    assert LK.size_of("videos on a narrow thing", "many", [2] * 99) == "many"
-    assert LK.size_of("videos on a narrow thing", "some", [1] * 99) == "some"                # fair ones move nothing
-    assert LK.size_of("videos on a narrow thing", None, [2]) == "some"                       # never moved down
-    for m in ("that one video with the red kite", "find that video about the kite", "the reel where a kite lands",
-              "That one specific clip of the kite"):
-        assert LK.size_of(m, "many", [3] * 40) == "one", m
-    assert LK.size_of("one video a day keeps me sane, show me cooking", "some", [2]) == "some"
-    assert LK.size_of("a kite video", "one", [3] * 9) == "one"                               # the model's "one" holds
+    assert LK.size_of("few", [2] * 10) == "few"
+    assert LK.size_of("few", [3] * 11 + [0] * 50) == "some"      # more good ones than shown
+    assert LK.size_of("some", [2] * 31) == "many"
+    assert LK.size_of("many", [2] * 99) == "many"
+    assert LK.size_of("some", [1] * 99) == "some"                # fair ones move nothing
+    assert LK.size_of(None, [2]) == "some"                       # never moved down
+    assert LK.size_of("many", [3] * 40, one=True) == "one"       # the model said one item is meant: no step up
+    assert LK.size_of("one", [3] * 9) == "one"
+    # the model judges it, in the grading request: no rule of code's reads the message
+    assert not hasattr(LK, "_THE_ONE") and "single" in LK.GRADE_TOOL["input_schema"]["properties"]
+    assert LK.GRADE_PROMPT == "links_grade_v4" and "that one" in LK.GRADE_SYSTEM
+    r = NS(tool_uses=lambda: [{"name": "grade_links", "input": {"grades": [3], "expect": "some", "single": True}}])
+    assert LK.single(r) and LK.single({"single": True}) and not LK.single({"single": "yes"}) and not LK.single(None)
+
+
+def test_the_models_word_that_one_item_is_meant_reaches_the_wired_answer(smart):
+    from mvp import brainwire as BW
+    backend(smart)
+    BW.set_links(smart["bot"], H, True)
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6})]
+
+    def grades(messages):
+        n = messages[0]["content"].count('{"n":')
+        return [tu("grade_links", {"grades": [3] * n, "expect": "some", "single": True})]
+    _o, _c, d = send(smart, SAVES_Q, [r1, grades], ASK)
+    g = d["rec"]["links"]["graded"]
+    assert g["single"] and g["size"] == "one" and g["most"] == 3 and len(d["rec"]["links"]["shown"]) <= 3, g
+    assert any("after a single item" in x for x in BW.timing_lines(d["rec"], debug=True))
