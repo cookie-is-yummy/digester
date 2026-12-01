@@ -42,21 +42,19 @@ def by_list(items, sents):
 
 def run(items, sents, provider=None, judge=None):
     prov = provider or PR.new_provider()
-    got, cost = [], 0.0
+    got, cost, why = [], 0.0, []
     for k in range(0, len(items), PR.PART):
         part = items[k:k + PR.PART]
-        out, c = PR.ask(prov, [(r["channel"], r["caption"]) for r in part])
+        out, c = PR.ask(prov, [(r["channel"], r["caption"]) for r in part], why=why)
         cost += c
         got += [p for p, _t in out] if out is not None else [None] * len(part)
     if judge is None:
-        from .brain import provider as BP
-        judge = BP.AnthropicProvider(model=PR.model(), effort="low", max_tokens=100,
-                                     prompt_version=PR.SENTENCE_PROMPT, purpose="mvp_privacy_eval",
-                                     thinking="disabled", strict=True, loose=False, cache=True, stream=False)
-    sgot = [PR.sentence(judge, r["sentence"], r["message"]) for r in sents]
+        judge = PR.new_provider(PR.SENTENCE_PROMPT, "mvp_privacy_eval")
+    sgot = [PR.sentence(judge, r["sentence"], r["message"], why=why) for r in sents]
     return {"model": PR.model(), "prompts": [PR.PROMPT, PR.SENTENCE_PROMPT],
             "items": score([r["private"] for r in items], got),
             "sentences": score([r["private"] for r in sents], sgot), "items_cost_usd": round(cost, 4),
+            "first_error": why[0] if why else None,
             "wrong_items": [n for n, (r, g) in enumerate(zip(items, got)) if r["private"] != (g is not False)],
             "wrong_sentences": [n for n, (r, g) in enumerate(zip(sents, sgot)) if r["private"] != (g is not False)]}
 

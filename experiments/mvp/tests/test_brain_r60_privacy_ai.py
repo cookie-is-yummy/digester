@@ -169,8 +169,11 @@ def test_a_reply_that_is_not_whole_is_asked_once_more_and_a_failed_part_stays_hi
 def test_the_run_stops_at_its_cap_and_a_verdict_of_another_shape_counts_for_none(lib):
     from mvp import privacyread as PR
     before, _t = _hidden(lib.view)
-    row = PR.run(lib.view, provider=_Reader(cost=0.6), cap=1.0, workers=1, log=lambda s: None, now=NOW)
-    assert row["stopped"] == "cap" and row["read"] == min(len(before), 2 * PR.PART) and row["cost_usd"] == 1.2
+    # no request is made that could pass the cap: at 0.6 a part, the second would
+    row = PR.run(lib.view, provider=_Reader(cost=0.6), cap=0.6 + PR.estimate(PR.PART) / 2, workers=1,
+                 log=lambda s: None, now=NOW)
+    assert row["stopped"] == "cap" and row["read"] == min(len(before), PR.PART) and row["cost_usd"] == 0.6
+    assert row["first_error"] is None
     bad = NS(send=lambda *a, **k: NS(cost_usd=0.0, tool_uses=lambda: [
         {"name": "privacy_read", "input": {"items": [{"n": 1, "private": "no"}]}}]))
     assert PR.ask(bad, [("a", "b")]) == (None, 0.0)
@@ -239,6 +242,7 @@ def test_the_wiring_gives_no_judge_without_a_small_model_consent_or_the_switch(s
     from mvp import brainwire as BW
     bot = smart["bot"]
     turn = NS()
+    bot.brain_provider = object()
     assert BW.privacy_judge(bot, H, "hi", turn) is None                   # a fake chat model and no fake judge
     bot.brain_privacy = j = _Judge(False)
     fn = BW.privacy_judge(bot, H, "what did i watch", turn)
@@ -308,3 +312,104 @@ def test_their_privacy_page_says_in_counts_what_the_reading_changed(lib):
     assert p["names"] == []                                               # no item of it is hidden: no longer marked
     page = open(os.path.join(os.path.dirname(HERE), "channels", "chat_page.html")).read()
     assert 'id="priv-reading"' in page
+
+
+# ---------------------------------------------------------------- after review: the shown state, end to end
+def test_a_channel_whose_items_were_read_as_not_private_is_counted_named_and_passes_the_whole_check(lib):
+    """The founder's complaint, the other way round from mvp59's test: before the reading the channel cannot be
+    named and the answer is lost; after it, the tools count its items, the name index holds it and the same
+    sentence is sent."""
+    from mvp import brainwire as BW
+    from mvp import privacyread as PR
+    from mvp.brain import verify as V
+    from mvp.tests.test_brain_r36_wire import Y24
+    from mvp.tests.test_brain_tools import call
+    args = {"by": "theme", "window": Y24}
+    lead = "In 2024, Heart Notes[r1.channels[0]] led with 50[r1.channels[0].items] videos."
+    seen = {}
+    real = BW.BL.run_turn
+
+    def spy(prov, turn, text, screen, **kw):
+        seen["v"] = V.Turn.of(turn)
+        seen["rec"] = real(prov, turn, text, screen, **kw)
+        return seen["rec"]
+
+    def ask():
+        lib.e["clock"][0] += timedelta(minutes=2)
+        out, _c, _d = send(lib.e, "top channels i watched in 2024?",
+                           [[tu("breakdown", {"by": "channel", "window": Y24})], [ga(lead)]] + [[ga(lead)]] * 2)
+        return out
+    BW.BL.run_turn = spy
+    try:
+        before = call(lib.e, "breakdown", args, message="themes in 2024")[0]
+        assert "Heart Notes" not in ask() and seen["v"].sensitive_names == ["Heart Notes"]
+        PR.run(lib.view, provider=_Reader(private=lambda ch, c: False), log=lambda s: None, now=NOW)
+        assert ask() == "In 2024, Heart Notes led with 50 videos."
+        assert seen["v"].sensitive_names == [] and "Heart Notes" in seen["v"].names
+        outs = [o for v in seen["rec"]["verdicts"] for o in v["outcomes"]]
+        assert outs and all(o["kept"] and not o["reasons"] for o in outs)
+        after = call(lib.e, "breakdown", args, message="themes in 2024")[0]
+    finally:
+        BW.BL.run_turn = real
+    # the counts stay whole: the 50 are in the total and under no theme; no theme row is new or renamed
+    b, a = json.loads(json.dumps(before, default=str)), json.loads(json.dumps(after, default=str))
+
+    names = lambda d: [t.get("name") for t in d["sheet"]["themes"]]   # noqa: E731
+    assert names(a) == names(b) and all(n for n in names(a))
+    ta, tb = a["sheet"]["totals"], b["sheet"]["totals"]
+    themed = lambda d: sum(t["items"] for t in d["sheet"]["themes"])   # noqa: E731
+    assert ta["items"] - tb["items"] == 50 and themed(a) == themed(b)       # the 50 are under no theme
+    assert b["meta"]["hidden"]["sensitive"] == 50 and a["meta"]["hidden"]["sensitive"] == 0
+    assert abs(sum(t["share"] for t in a["sheet"]["themes"]) - themed(a) / ta["items"]) < 0.001
+
+
+def test_the_live_providers_build_and_their_requests_hold_the_rule_the_form_and_room_to_answer(monkeypatch):
+    """No request is made: the providers are built as the job and the turn build them, and the body they would
+    send is read."""
+    from mvp import brainwire as BW
+    from mvp import privacyread as PR
+    for prov, system, tool, prompt in ((PR.new_provider(), PR.SYSTEM, PR.TOOL, PR.PROMPT),
+                                       (BW.small_provider(PR.SENTENCE_PROMPT, "x"), PR.SENTENCE_SYSTEM,
+                                        PR.SENTENCE_TOOL, PR.SENTENCE_PROMPT)):
+        body = prov.body(system, [tool], [{"role": "user", "content": "x"}], 400)
+        assert body["model"] == PR.model() == "claude-haiku-5-5" and prov.prompt_version == prompt
+        assert body["tools"][0]["name"] == tool["name"] and PR.RULE in body["system"][0]["text"]
+        assert json.dumps(body)                                           # it can be sent as JSON
+    monkeypatch.setattr(BW, "_PROV", {})
+    bot = NS(brain_privacy=None, brain_provider=None)
+    assert BW.privacy_provider(bot).prompt_version == PR.SENTENCE_PROMPT
+    assert BW.privacy_provider(NS(brain_privacy=None, brain_provider=object())) is None
+
+
+def test_a_turn_reads_a_sentence_once_and_no_more_than_its_ceiling_and_a_failure_says_its_kind(smart):
+    from mvp import brainwire as BW
+    from mvp import privacyread as PR
+    bot = smart["bot"]
+    bot.brain_privacy = j = _Judge(False)
+    turn = NS()
+    fn = BW.privacy_judge(bot, H, "hi", turn)
+    assert fn("One about investing.") is False and fn("One about investing.") is False and len(j.sent) == 1
+    for n in range(BW.PRIVACY_ASKS + 3):
+        fn(f"Another about investing, number {n}.")
+    assert len(j.sent) == BW.PRIVACY_ASKS == turn.privacy_judged["asked"]
+    assert fn("One more about investing.") is None                         # past the ceiling: it stays stopped
+    line = [x for x in BW.timing_lines({"privacy_judge": dict(turn.privacy_judged, seconds=0.4)}, debug=True)
+            if "Private-topic reading" in x]
+    assert line and "investing" not in line[0]
+    why = []
+    assert PR.sentence(_Judge(None), "x", "y", why=why) is None and why == ["TimeoutError"]
+    assert PR.ask(_Reader(fail=True), [("a", "b")], why=why) == (None, 0.0) and why[-1] == "TimeoutError"
+    assert PR.ask(_Reader(short=1), [("a", "b"), ("c", "d")], why=why)[0] is None and why[-1] == "not the form"
+
+
+def test_the_readings_come_over_to_a_new_library_folder_and_the_dry_run_counts_channels(lib, tmp_path):
+    from mvp import privacyread as PR
+    c = PR.counts(lib.view)
+    assert c["channels_marked"] == 1 and c["nothing_to_read"] == 0
+    PR.run(lib.view, provider=_Reader(private=lambda ch, c: False), log=lambda s: None, now=NOW)
+    assert PR.counts(lib.view)["channels_marked"] == 0
+    new = tmp_path / "newlib"
+    assert PR.carry(lib.view.lib, str(new)) and not PR.carry(lib.view.lib, str(new))     # once; never over a file
+    assert open(os.path.join(PR.folder(str(new)), "rows.jsonl")).read() == \
+        open(os.path.join(PR.folder(lib.view.lib), "rows.jsonl")).read()
+    assert not PR.carry(None, str(tmp_path / "other")) and not PR.carry(str(tmp_path / "none"), str(tmp_path / "o"))

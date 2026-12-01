@@ -36,12 +36,13 @@ Files (derived, rebuildable, in the library's own folder, so they go when the li
     <library>/privacy-ai-v1/runs.jsonl   one row per run
 
     python3 -m mvp.privacyread <library> --dry-run       counts only, no call
-    python3 -m mvp.privacyread <library> --cap 1.00      read, stopping before $1.00
+    python3 -m mvp.privacyread <library> --cap 1.00      read; no request is made that could pass $1.00
 """
 import concurrent.futures as cf
 import hashlib
 import json
 import os
+import shutil
 import sys
 import threading
 import time
@@ -203,6 +204,18 @@ def stamp(lib):
     return (st.st_mtime_ns, st.st_size)
 
 
+def carry(old_lib, new_lib):
+    """A new import builds a new library folder: the readings come over (item ids stay; a reading of a caption
+    that changed no longer counts, and a row of an item the new library leaves out is never looked at)."""
+    src = os.path.join(folder(old_lib), "rows.jsonl") if old_lib else None
+    dst = os.path.join(folder(new_lib), "rows.jsonl")
+    if not src or not os.path.isfile(src) or os.path.exists(dst):
+        return False
+    os.makedirs(folder(new_lib), exist_ok=True)
+    shutil.copyfile(src, dst)
+    return True
+
+
 def cleared(view):
     """{item id} of the items a fresh reading says are NOT private (empty when switched off or with no file).
     facts.sensitive_items shows these again when the word list alone had hidden them."""
@@ -244,8 +257,25 @@ def counts(view, tz="UTC"):
             read += 1
             clear += r["private"] is False
     picked = sum(by_route.values())
+    blank = sum(1 for i, (route, _t) in rt.items() if route is not None and not caption_of(view.items[i]))
     return {"items": len(rt), "hidden": picked, "by_route": dict(by_route),
-            "by_topic": dict(sorted(by_topic.items())), "read": read, "cleared": clear, "to_read": picked - read}
+            "by_topic": dict(sorted(by_topic.items())), "read": read, "cleared": clear,
+            "nothing_to_read": blank, "to_read": picked - read - blank, "channels_marked": channels_marked(view, tz)}
+
+
+def channels_marked(view, tz="UTC"):
+    """How many channels are marked private now (at least half of their items hidden), after the readings."""
+    from collections import Counter
+    from . import facts as F
+    idx, facts = F.index(view, tz)
+    hid = F.sensitive_items(view, idx, facts, None)[0]
+    n, h = Counter(), Counter()
+    for k, i in enumerate(idx.ids):
+        ch = channel_of(view.items[i])
+        if ch:
+            n[ch] += 1
+            h[ch] += bool(hid[k])
+    return sum(1 for ch in n if h[ch] / n[ch] >= 0.5)
 
 
 def todo(view, tz="UTC"):
@@ -270,29 +300,34 @@ def part_text(caps):
                                       for n, (ch, c) in enumerate(caps, 1)) + "\n</captions>"
 
 
-def ask(provider, caps, timeout=SECONDS):
+def ask(provider, caps, timeout=SECONDS, why=None):
     """One part. -> ([(private, topic)] in order, cost) or (None, cost): a reply that is not one verdict for
-    every caption counts for none of them."""
+    every caption counts for none of them. `why`: a list that gets the failure's kind (an error's type name or
+    "not the form"; never a caption)."""
+    def no(kind, cost=0.0):
+        if why is not None:
+            why.append(kind)
+        return None, cost
     try:
         r = provider.send(SYSTEM, [TOOL], [{"role": "user", "content": part_text(caps)}],
-                          max_tokens=60 + 24 * len(caps), timeout=timeout)
-    except Exception:  # noqa: BLE001 - these items stay hidden
-        return None, 0.0
+                          max_tokens=500 + 40 * len(caps), timeout=timeout)
+    except Exception as e:  # noqa: BLE001 - these items stay hidden
+        return no(type(e).__name__)
     cost = float(getattr(r, "cost_usd", 0) or 0)
     use = next((u for u in r.tool_uses() if u.get("name") == "privacy_read"), None)
     items = ((use or {}).get("input") or {}).get("items")
     if not isinstance(items, list) or len(items) != len(caps):
-        return None, cost
+        return no("not the form", cost)
     out = []
     for n, x in enumerate(items, 1):
         if not isinstance(x, dict) or x.get("n") != n or not isinstance(x.get("private"), bool):
-            return None, cost
+            return no("not the form", cost)
         topic = x.get("topic") if x.get("topic") in TOPICS else None
         out.append((x["private"], topic if x["private"] else None))
     return out, cost
 
 
-def sentence(provider, text, message="", timeout=SENTENCE_SECONDS):
+def sentence(provider, text, message="", timeout=SENTENCE_SECONDS, why=None):
     """-> True (private), False (not private) or None (no answer: the caller then keeps the sentence stopped)."""
     if provider is None:
         return None
@@ -300,19 +335,21 @@ def sentence(provider, text, message="", timeout=SENTENCE_SECONDS):
         r = provider.send(SENTENCE_SYSTEM, [SENTENCE_TOOL],
                           [{"role": "user", "content": "<message>\n" + str(message or "")[:400] +
                             "\n</message>\n<sentence>\n" + str(text or "")[:600] + "\n</sentence>"}],
-                          max_tokens=100, timeout=timeout)
+                          max_tokens=400, timeout=timeout)
         use = next((u for u in r.tool_uses() if u.get("name") == "privacy_sentence"), None)
         got = ((use or {}).get("input") or {}).get("private")
-    except Exception:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001
+        if why is not None:
+            why.append(type(e).__name__)
         return None
+    if not isinstance(got, bool) and why is not None:
+        why.append("not the form")
     return got if isinstance(got, bool) else None
 
 
-def new_provider():
-    from .brain import provider as P
-    return P.AnthropicProvider(model=model(), effort="low", max_tokens=1200, prompt_version=PROMPT,
-                               purpose="mvp_privacy_read", thinking="disabled", strict=True, loose=False, cache=True,
-                               stream=False)
+def new_provider(prompt=PROMPT, purpose="mvp_privacy_read"):
+    from . import brainwire as BW     # here, not at the top: the wiring imports this module
+    return BW.small_provider(prompt, purpose)
 
 
 def estimate(n, prices=None):
@@ -330,18 +367,26 @@ def run(view, provider=None, cap=1.0, workers=4, tz="UTC", log=print, now=None):
     os.makedirs(folder(view.lib), exist_ok=True)
     path = os.path.join(folder(view.lib), "rows.jsonl")
     parts = [items[k:k + PART] for k in range(0, len(items), PART)]
-    done = {"read": 0, "cleared": 0, "failed": 0, "cost": 0.0, "stopped": None, "row": 0}
+    done = {"read": 0, "cleared": 0, "failed": 0, "cost": 0.0, "stopped": None, "row": 0, "held": 0.0}
+    errors = []
+    est_part = max(estimate(PART), 0.0001)
     wlock = threading.Lock()
     at = (now or datetime.now(timezone.utc)).isoformat()
 
     def one(part):
-        if done["stopped"]:
-            return
         caps = [(ch, c) for _i, ch, c in part]
         got = None
         for _try in (1, 2):                      # a part that did not come back whole is asked once more
-            got, cost = ask(prov, caps)
             with wlock:
+                if done["stopped"]:
+                    return
+                if done["cost"] + done["held"] + est_part > cap:
+                    done["stopped"] = "cap"      # before the request that could cross it, not after
+                    return
+                done["held"] += est_part
+            got, cost = ask(prov, caps, why=errors)
+            with wlock:
+                done["held"] -= est_part
                 done["cost"] += cost
             if got is not None:
                 break
@@ -360,14 +405,13 @@ def run(view, provider=None, cap=1.0, workers=4, tz="UTC", log=print, now=None):
                                             "model": model(), "prompt": PROMPT, "at": at}) + "\n")
                         done["read"] += 1
                         done["cleared"] += private is False
-            if done["cost"] >= cap:
-                done["stopped"] = "cap"
 
     with cf.ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         list(pool.map(one, parts))
     wall = time.time() - t0
     row = {"at": at, "to_read": len(items), "read": done["read"], "cleared": done["cleared"],
-           "failed": done["failed"], "stopped": done["stopped"], "cost_usd": round(done["cost"], 4),
+           "failed": done["failed"], "stopped": done["stopped"], "first_error": errors[0] if errors else None,
+           "cost_usd": round(done["cost"], 4),
            "wall_s": round(wall, 1), "items_per_s": round(done["read"] / wall, 2) if wall > 0 else None,
            "model": model(), "prompt": PROMPT}
     with open(os.path.join(folder(view.lib), "runs.jsonl"), "a", encoding="utf-8") as f:

@@ -10923,11 +10923,20 @@ Here the list only picks what is looked at. A small model then decides, by a wri
 | Privacy panel | Counts of what the list picked, what was read and what was shown again. |
 | Switches | `MVP_PRIVACY_AI=0` turns both off. `MVP_PRIVACY_JUDGE=0` turns the sentence reading off. |
 | Fail closed | No file, a stale reading, a failed request, "unsure": hidden or stopped, as before. |
+| A new import | The readings come over to the new library folder (`privacyread.carry`, called by the refresh). |
+| A turn's ceiling | One request a sentence a turn, 8 sentences at most. Past that the sentence stays stopped. |
+| The cap | No request is made that could pass `--cap`. |
+| A failure | The run's row and the eval name the first failure's kind (an error type or "not the form"). |
+| Settings | Both providers take the links judge's own settings; only the prompt version and purpose differ. |
+| Debug lines | "Private-topic reading: N sentences read in S s", with the three counts. |
 
 Limits to know.
 The list still decides what is looked at. A private item with no listed word is shown, as before.
 Reading every item would close that gap; it is the next step if the founders accept the rule.
 A theme the list marked stays unnamed until the themes are rebuilt with the model's own judgement.
+Checked end to end on the made-up library: a channel read as not private is counted, named and sent.
+Its 50 items join the total and sit under no theme; the theme rows and their counts do not change.
+The Privacy panel was opened in a headless browser on made-up data.
 The message unlock, outside-search gating, taste's word strip, the older bot and digests still use the lists.
 `privacy_read_v1` and `privacy_sentence_v1` are not measured. No request was made to a live provider from here.
 `mvp/eval_privacy.py` scores both on a made-up set (`mvp/evalset/privacy_read.jsonl`).

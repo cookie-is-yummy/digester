@@ -676,6 +676,11 @@ class Refresher:
         LIB.write_json(LIB.p(new_lib, "library.json"), man)
         carried = carry_over(old_lib, new_lib, set(sources), graph=social_graph(ig) if ig else None)
         row["carried"] = carried
+        try:   # mvp60: what the small model read of the old library's items comes over (privacyread)
+            from . import privacyread as PR
+            PR.carry(old_lib, new_lib)
+        except Exception:  # noqa: BLE001 - then the items are hidden until the job is run again
+            pass
         est = self.estimate(new_lib)
         row["estimate_usd"] = est
         if est > config.IMPORT_CAP_USD:

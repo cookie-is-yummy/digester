@@ -512,6 +512,11 @@ def timing_lines(rec, debug=None):
                 out.append("The answer's form was refused by the last check")
         except Exception:  # noqa: BLE001
             pass
+        pj = rec.get("privacy_judge") if isinstance(rec.get("privacy_judge"), dict) else None
+        if pj:   # mvp60: counts and seconds only
+            out.append(f"Private-topic reading: {pj.get('asked')} sentences read in {pj.get('seconds')} s "
+                       f"({pj.get('not_private', 0)} not private, {pj.get('private', 0)} private, "
+                       f"{pj.get('no_answer', 0)} no answer)")
         g = (rec.get("links") or {}).get("graded") if isinstance(rec.get("links"), dict) else None
         lkd = rec.get("links") if isinstance(rec.get("links"), dict) else None
         if g:   # mvp50: counts and code's own words only
@@ -1476,11 +1481,16 @@ def privacy_provider(bot):
         return None
     with _PROV_LOCK:
         if _PROV.get("privacy") is None:
-            _PROV["privacy"] = P.AnthropicProvider(
-                model=PR.model(), effort="low", max_tokens=100, prompt_version=PR.SENTENCE_PROMPT,
-                purpose="mvp_privacy_sentence", thinking="disabled", strict=True, loose=False, cache=True,
-                stream=False)
+            _PROV["privacy"] = small_provider(PR.SENTENCE_PROMPT, "mvp_privacy_sentence")
         return _PROV["privacy"]
+
+
+def small_provider(prompt_version, purpose, model=None):
+    """A provider of the smallest Claude model with the settings the links judge's own has (new_provider), under
+    its own prompt version and purpose on the ledger."""
+    return P.AnthropicProvider(model=model or PR.model(), effort=EFFORT, max_tokens=MAX_TOKENS,
+                               prompt_version=prompt_version, purpose=purpose, thinking=THINKING, strict=STRICT,
+                               loose=LOOSE, cache=True, stream=STREAM)
 
 
 def privacy_judge(bot, h, message, turn):
@@ -1499,17 +1509,26 @@ def privacy_judge(bot, h, message, turn):
     except Exception:  # noqa: BLE001
         return None
     seen = turn.privacy_judged = {"asked": 0, "not_private": 0, "private": 0, "no_answer": 0, "seconds": 0.0}
+    said = {}
 
     def ask(sentence):
-        if llm.spent_claude() + config.TOTAL_CAP_MARGIN_USD >= config.CLAUDE_CAP_USD:
+        # one request a sentence a turn (a second try of the answer reads the first's verdict), and at most
+        # PRIVACY_ASKS a turn: past that there is no answer, so the sentence stays stopped
+        if sentence in said:
+            return said[sentence]
+        if seen["asked"] >= PRIVACY_ASKS or \
+                llm.spent_claude() + config.TOTAL_CAP_MARGIN_USD >= config.CLAUDE_CAP_USD:
             return None
         t0 = time.monotonic()
-        got = PR.sentence(prov, sentence, message)
+        got = said[sentence] = PR.sentence(prov, sentence, message)
         seen["asked"] += 1
         seen["seconds"] += time.monotonic() - t0
         seen["not_private" if got is False else "private" if got is True else "no_answer"] += 1
         return got
     return ask
+
+
+PRIVACY_ASKS = 8   # sentences the small model reads in one turn, at up to privacyread.SENTENCE_SECONDS each
 
 
 # ---------------------------------------------------------------- thumbs (mvp58, DESIGN 37.3u)
