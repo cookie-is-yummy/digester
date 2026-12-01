@@ -350,6 +350,32 @@ def provider(bot):
         return _PROV["p"]
 
 
+def warm_start(bot, wait=False):
+    """mvp48: read, once at start, what a first message otherwise waits for: each switched-on person's library as the
+    tools read it (their record, the facts' index, what is hidden), the library's titles and the index of described
+    items. In a thread of its own; a failure only means the first message reads it, as before."""
+    if not SW.smart():
+        return None
+
+    def work():
+        from .brain import names as N
+        for p in bot.store.q("SELECT handle, library, timezone FROM people WHERE library IS NOT NULL"):
+            try:
+                if not p["library"] or not config.brain_on(p["handle"]):
+                    continue
+                lib = N.Lib(bot, {"handle": p["handle"], "library": p["library"], "timezone": p["timezone"] or "UTC"})
+                TL.title_index(lib.view)
+                if SW.on("search"):
+                    SB.described_index(lib.view, SB.info_rows(), SB.text_rows())
+            except Exception as e:  # noqa: BLE001
+                print(f"chat core not warmed for one library ({type(e).__name__})", file=sys.stderr)
+    t = threading.Thread(target=work, daemon=True, name="brain-warm-start")
+    t.start()
+    if wait:
+        t.join()
+    return t
+
+
 def _warm(p):
     try:
         p.warm(system_text(), tool_list(), connections=1)

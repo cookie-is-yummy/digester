@@ -238,3 +238,25 @@ def test_the_debug_lines_split_the_time_before_the_turn_and_keep_an_engine_steps
     BW.wire_span(rec, "before", 4.5, first=True, parts={"thread and personal context": 4.1})
     lines = " | ".join(BW.timing_detail(rec))
     assert "thread and personal context 4.1 s" in lines and "engine: query rewrite (model) 1.2 s" in lines, lines
+
+
+def test_same_title_rows_are_counted_through_the_librarys_title_index_as_before(smart):
+    from mvp import history as Hm
+    from mvp.brain import tools as TL
+    from mvp.tests.test_brain_tools import turn
+    t = turn(smart, "x")
+    view = t.lib.view
+    by = TL.title_index(view)
+    assert by is TL.title_index(view) and sum(len(v) for v in by.values()) == len(view.items)   # built once
+    for kinds in (set(Hm.HOW_KINDS["watched"]), set(Hm.HOW_KINDS["saved"])):
+        whole = TL._same_titles(t, kinds)                                  # the old way: every title read
+        some = sorted(whole, key=lambda k: -whole[k])[:25] + ["no such title"]
+        assert TL._same_titles(t, kinds, titles=some) == {k: whole[k] for k in some if k in whole}
+
+
+def test_what_a_first_message_waits_for_is_read_at_start(smart):
+    from mvp import brainwire as BW
+    from mvp.brain import tools as TL
+    TL._TITLES.clear()
+    assert BW.warm_start(smart["bot"], wait=True) is not None
+    assert TL._TITLES                                                       # the titles are read before any message

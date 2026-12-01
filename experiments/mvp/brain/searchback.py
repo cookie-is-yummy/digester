@@ -234,33 +234,61 @@ def with_described(ids, view, info, words, in_scope=None, text=None, near=None):
                 hold = h if hold is None else hold & h
             for k in hold or ():
                 count[k] = count.get(k, 0) + 1
-        cand = {idx.iids[k] for k, c in count.items() if c >= need} if n else set()
-        if near:
-            cand |= {iid for iid, it in view.items.items() if it.video_id in near and iid in idx.at}
-        pool = ((iid, view.items[iid]) for iid in cand)
-    else:
-        pool = view.items.items()
-    extra = []
-    for iid, it in pool:
-        row = info.get(it.video_id) if it.video_id else None
-        read = text.get(it.video_id) if it.video_id else None
-        if (row is None and read is None) or iid in have:
-            continue
-        # mvp46: a reading near the query by meaning comes first (its cosine), then the word matches as before
-        cos = near.get(it.video_id, 0.0)
-        said = f"{it.caption} {VI.text_of(row)} {VT.text_of(read)}"
-        held = sum(1 for w in words if Hm.holds(said, w))
-        if (cos or enough(held, len(words))) and (in_scope is None or in_scope(iid)):
-            score = VI.reception(row.get("views"), row.get("likes"))[0] if row else None
-            extra.append((-round(cos, 3), -held, -(score or 0.0), iid))
-    extra = [x[-1] for x in sorted(extra)[:RECALL]]
-    out = []
-    while ids or extra:
-        out += ids[:2]
-        ids = ids[2:]
-        if extra:
-            out.append(extra.pop(0))
-    return out
+        extra, seen = [], set()
+
+        def read_one(iid, top=None):
+            """One candidate read as the slow way reads it; -> its held count when it is a pick, else None."""
+            it = view.items[iid]
+            row = info.get(it.video_id) if it.video_id else None
+            read = text.get(it.video_id) if it.video_id else None
+            if (row is None and read is None) or iid in have or iid in seen:
+                return None
+            seen.add(iid)
+            cos = near.get(it.video_id, 0.0)
+            said = f"{it.caption} {VI.text_of(row)} {VT.text_of(read)}"
+            held = sum(1 for w in words if Hm.holds(said, w))
+            if (cos or enough(held, len(words))) and (in_scope is None or in_scope(iid)):
+                score = VI.reception(row.get("views"), row.get("likes"))[0] if row else None
+                extra.append((-round(cos, 3), -held, -(score or 0.0), iid))
+                return held
+            return None
+
+        if near:   # the readings near by meaning come first whatever their words: read them all (20 at most)
+            for iid, it in view.items.items():
+                if it.video_id in near and iid in idx.at:
+                    read_one(iid)
+        # mvp48: the candidates in the order they would be picked (most words, then the better received), so the
+        # reading stops once RECALL of them stand: a common word used to mean tens of thousands of items read
+        groups = {}
+        for k, c in count.items():
+            if c >= need:
+                groups.setdefault(c, []).append(idx.iids[k])
+        exact = True      # so far every candidate held as many words as the index said it could
+        for c in sorted(groups, reverse=True):
+            def rank(iid):
+                it = view.items[iid]
+                row = info.get(it.video_id) if it.video_id else None
+                return (-((VI.reception(row.get("views"), row.get("likes"))[0] if row else None) or 0.0), iid)
+            full = 0
+            for iid in sorted(groups[c], key=rank):
+                held = read_one(iid)
+                if held == c:
+                    full += 1
+                elif held is not None:
+                    exact = False      # a pick of a lower class: no early stop from here on
+                if exact and full >= RECALL:
+                    break
+            if exact and full >= RECALL:
+                break
+        extra = [x[-1] for x in sorted(extra)[:RECALL]]
+        out = []
+        while ids or extra:
+            out += ids[:2]
+            ids = ids[2:]
+            if extra:
+                out.append(extra.pop(0))
+        return out
+    return with_described_slow(ids, view, info, words, in_scope, text, near)
 
 
 def with_described_slow(ids, view, info, words, in_scope=None, text=None, near=None):
@@ -325,7 +353,9 @@ def engine_search(bot):
         def in_scope(iid):
             return any(k in kinds and (start is None or d >= start) and (end is None or d <= end)
                        for d, k in rec.events.get(iid, []))
-        for iid in with_described(r.get("ids") or [], view, info, words, in_scope, text, near):
+        woven = with_described(r.get("ids") or [], view, info, words, in_scope, text, near)
+        t_d = time.monotonic()
+        for iid in woven:
             it = view.items.get(iid)
             if it is None:
                 continue
@@ -343,7 +373,7 @@ def engine_search(bot):
                 break
         try:   # mvp47: the search's own parts, for the debug timing lines (seconds only)
             turn.span_parts = {"engine": round(t_b - t_a, 2), "by meaning": round(t_c - t_b, 2),
-                               "descriptions": round(time.monotonic() - t_c, 2)}
+                               "descriptions": round(t_d - t_c, 2), "fit of each row": round(time.monotonic() - t_d, 2)}
             if r.get("cached"):
                 turn.span_parts["engine (kept list)"] = turn.span_parts.pop("engine")
             for k, name in ENGINE_STEPS:   # the engine's own split: which of its steps the time went to

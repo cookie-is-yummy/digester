@@ -10618,3 +10618,18 @@ The engine itself can make two small-model calls for one search: a query rewrite
 - A search text seen before on the same library build shows as "engine (kept list)" and costs no call.
 - `MVP_SEARCH_REFINE=0` skips the re-rank call. The chat model reads the rows itself. It is off by default.
 - Skipping it changes the order of rows, so it needs a before and after run first.
+
+### 37.3k What the founder's debug lines showed, and three fixes (mvp48, 1 Dec)
+
+One normal answer took 27.3 s: provider 10.9 s, tools 12.5 s, our own code 4.0 s. Made-up data was used for every check here.
+
+| Where the time went | Cause | Fix |
+| --- | --- | --- |
+| About 1.4 s in every search, outside the engine | Each search read the title of every item to mark same-title rows | `tools.title_index`: titles are read once a library, then looked up |
+| Up to 1.6 s in "descriptions" | A common word made tens of thousands of candidates, each read in full | Candidates are read in pick order and the reading stops at 40 picks (same picks, tested) |
+| 3.6 s before the first message's turn | The person's library, record and hidden items were read on the first message | `brainwire.warm_start` reads them when the bot starts |
+| 1.1 to 4.4 s "query rewrite (model)" | The engine's small-model call | Kept: the founder judged it is needed for some searches |
+
+- The search's debug line now also shows "fit of each row" and "rows and notes".
+- The second and third fixes are not confirmed on a real library. The next debug lines will show them.
+- In links-only mode the screen note now asks the model for a descriptive search text.

@@ -20,7 +20,9 @@ NEUTRAL = 0.5         # an item with no public counts (every Instagram post) is 
 BANDS = ((0.75, "Strong match"), (0.6, "Good match"), (0.0, "Fair match"))
 NOTE = ("They switched on links only: they want as many fitting items of their own as there are, as links, with no "
         "text. Call search now and nothing else: one search, or two in one response when what they asked has two "
-        "angles, with the window and the kind (saved, opened) they named. Do not call give_answer: "
+        "angles, with the window and the kind (saved, opened) they named. A row is matched on the item's own words, "
+        "so write each search as the words such videos carry in their titles, captions and descriptions: the "
+        "subject, its usual names and close words, not only the few words they typed. Do not call give_answer: "
         "code scores the rows, leaves out the weak ones and shows the links.")
 NONE_LINE = "Nothing in your history fits that well enough to link. Try other words?"
 _REF = re.compile(r"^(r\d+)\.items\[(\d+)\]$")

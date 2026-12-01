@@ -1258,29 +1258,64 @@ def _whole_titles(turn, rows):
     return n
 
 
-def _same_titles(turn, kinds, start=None, end=None):
+_TITLES = {}   # id(view.items) -> (the items dict, {title: [item ids]}): each item's title is read once a library
+
+
+def title_index(view):
+    """mvp48: {title: [item ids]} of a library, built once for a view (reading 100,000 titles took 1.4 s a search).
+    A view that loads again has a new items dict, so its index is built again."""
+    items = view.items
+    got = _TITLES.get(id(items))
+    if got is None or got[0] is not items or got[2] != len(items):
+        by = {}
+        for iid, it in items.items():
+            by.setdefault(item_title(it), []).append(iid)
+        if len(_TITLES) > 3:
+            _TITLES.clear()
+        got = _TITLES[id(items)] = (items, by, len(items))
+    return got[1]
+
+
+def _same_titles(turn, kinds, start=None, end=None, titles=None):
     """mvp26 toolfix2 6 (run2 N049.0: 5 of 21 rows titled "Integrals by parts", and the answer said "shows up again" as
-    if complete): {title: how many of their items, with an event of `kinds` in the window, have it}."""
+    if complete): {title: how many of their items, with an event of `kinds` in the window, have it}. `titles`: only
+    these titles are counted (the rows' own), through the library's title index."""
     out = Counter()
-    for iid, evs in turn.lib.rec.events.items():
-        if not turn.lib.is_visible(iid) or turn.carried_hidden(iid):
-            continue
-        if not any(k in kinds and (start is None or dd >= start) and (end is None or dd <= end) for dd, k in evs):
-            continue
-        it = turn.lib.view.items.get(iid)
-        if it is not None:
-            out[item_title(it)] += 1
+    events = turn.lib.rec.events
+
+    def counts(iid):
+        evs = events.get(iid)
+        if not evs or not turn.lib.is_visible(iid) or turn.carried_hidden(iid):
+            return False
+        return any(k in kinds and (start is None or dd >= start) and (end is None or dd <= end) for dd, k in evs)
+
+    if titles is not None:
+        by = title_index(turn.lib.view)
+        for t in set(titles):
+            n = sum(1 for iid in by.get(t, ()) if counts(iid))
+            if n:
+                out[t] = n
+        return out
+    for iid in events:
+        if counts(iid):
+            it = turn.lib.view.items.get(iid)
+            if it is not None:
+                out[item_title(it)] += 1
     return out
 
 
 def _mark_same_titles(turn, rows, kinds, start, end, meta):
     if not rows:
         return
-    got = _same_titles(turn, kinds, start, end)
-    marked = False
+    mine = {}
     for r in rows:
         it = turn.lib.view.items.get(r.get("item_id"))
-        n = got.get(item_title(it), 0) if it is not None else 0
+        if it is not None:
+            mine[id(r)] = item_title(it)
+    got = _same_titles(turn, kinds, start, end, titles=mine.values())
+    marked = False
+    for r in rows:
+        n = got.get(mine.get(id(r)), 0)
         if n > 1:
             r["other_items_same_title"] = n - 1
             marked = True
@@ -2092,6 +2127,7 @@ def run_search(turn, a: SearchArgs):
     wide = a.min_minutes is not None or bool(a.not_channels)   # most candidates may be dropped: read more of them
     limit = max(a.limit, int(getattr(turn, "links_limit", 0) or 0))   # mvp48: the links-only mode keeps more rows
     got = turn.search(turn, a.query, a.how, start, end, max(SEARCH_POOL, limit) if wide else limit) or {}
+    t_got = time.monotonic()
     left_out = {_chan(c) for c in a.not_channels}
     out_hit = set()
     kinds = set(Hm.HOW_KINDS[HOW[a.how]])
@@ -2182,8 +2218,11 @@ def run_search(turn, a: SearchArgs):
                           "has_weak_rows": len(rows) > len(hit)}   # a flag, never a number to cite
         meta["notes"] += [FOUND_NOTE, FIT_NOTE]
     _mark_same_titles(turn, rows, kinds, start, end, meta)
-    return _finish(turn, "search", rid, None, sheet, meta, t0, w, got.get("cost_usd", 0.0), keep="items",
-                   dates=_search_dates(turn, start, end))
+    out = _finish(turn, "search", rid, None, sheet, meta, t0, w, got.get("cost_usd", 0.0), keep="items",
+                  dates=_search_dates(turn, start, end))
+    if isinstance(getattr(turn, "span_parts", None), dict):   # mvp48: this tool's own share, for the debug lines
+        turn.span_parts["rows and notes"] = round(time.monotonic() - t_got, 2)
+    return out
 
 
 def _search_dates(turn, start, end):

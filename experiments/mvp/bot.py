@@ -89,6 +89,11 @@ def main():
             except Exception as e:  # noqa: BLE001 - the status is a report; the bot runs without it
                 print(f"WARNING: history answers: status not read ({type(e).__name__})", file=sys.stderr)
         # ---------- end round 12, pass 2 ----------
+        try:   # mvp48: what the chat core reads on a first message (3.6 s then), read now, off the start's own path
+            from . import brainwire
+            brainwire.warm_start(bot)
+        except Exception as e:  # noqa: BLE001 - warming is a convenience
+            print(f"chat core not warmed ({type(e).__name__})", file=sys.stderr)
         # ---------- round 10, slice S: each library's caption marks, after the libraries are ready (until a file
         # exists no item is marked, today's behaviour; a first answer never waits for this) ----------
         if config.CM_BUILD_AT_START:
