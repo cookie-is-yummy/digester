@@ -199,7 +199,7 @@ class WebChannel(Channel):
         on = config.brain_on(handle)
         return {"on": on, "smart": SW.smart(), "model": BW.current_model(self.bot) if on else None,
                 "draft": bool(on and BW.draft_on(self.bot)),
-                "links": bool(on and BW.links_on(self.bot)),   # mvp48: the links-only switch
+                "links": bool(on and BW.links_on(self.bot, handle)),   # mvp48: the links-only switch
                 "models": list(BW.MODELS),
                 "parts": [p for p in SW.PARTS + SW.ALONE if SW.on(p)] if on else [],
                 "last": dict(getattr(self, "core", {}).get(handle) or {}) or None}
@@ -619,7 +619,7 @@ class WebChannel(Channel):
                         return self._json(400, {"error": "draft"})
                 elif self.path == "/api/links":   # mvp48: the page's links-only switch (true or false only)
                     from .. import brainwire as BW
-                    if ch.bot is None or not BW.set_links(ch.bot, body.get("on")):
+                    if ch.bot is None or not BW.set_links(ch.bot, body.get("handle"), body.get("on")):
                         return self._json(400, {"error": "links"})
                 elif self.path == "/api/context":   # mvp40: their own text, or one line removed
                     got = ch.context_post(body)

@@ -10,6 +10,7 @@ from mvp.tests.test_brain_tools import brain, built, no_real_keys  # noqa: E402,
 from mvp.tests.test_brain_r36_wire import OCT, OCT_Q, TRUE_LEAD, ga, requests_sent, send, tu, wired  # noqa: E402,F401
 from mvp.tests.test_brain_r41_doc import smart  # noqa: E402,F401
 from mvp.tests.test_brain_r38_search import ASK, SAVES_Q, backend  # noqa: E402
+from mvp.tests.test_slice2 import H  # noqa: E402
 
 
 # ---------------------------------------------------------------- the score, the floor, the order
@@ -27,10 +28,23 @@ def test_a_weak_row_never_passes_and_a_row_with_no_counts_is_neither_helped_nor_
     refs = [p["ref"] for p in picks]
     assert read == 6 and refs[0] == "r1.items[0]" and picks[0]["match"] == "Strong match"
     assert "r1.items[2]" not in refs and "r1.items[3]" not in refs      # weak: out, however well the video did
-    assert "r1.items[4]" not in refs and "r1.items[5]" in refs          # the last close row: only a well received one
+    assert "r1.items[4]" not in refs and "r1.items[5]" in refs          # row 30 of 30, close: only a well received one
     assert picks[0]["quality"] == LK.NEUTRAL                             # no public counts (an Instagram post)
     assert all(p["score"] >= LK.FLOOR for p in picks) and refs == [p["ref"] for p in sorted(
         picks, key=lambda p: -p["score"])]
+
+
+def test_the_last_row_of_a_short_search_is_not_marked_down_for_being_last():
+    from mvp.brain import links as LK
+    from mvp.brain import verify as V
+    rows = [dict(row(i, "close"), platform="instagram") for i in range(2)]
+    results = {"r1": {"rid": "r1", "tool": "search", "sheet": {"kind": "search", "items": rows}, "meta": {}}}
+    rec = {"calls": [{"name": "search", "result": {"rid": "r1"}}]}
+    found = LK.rows_of(rec, V.Ledger(results))
+    assert [round(p, 3) for _r, p in found] == [0.0, round(1 / (LK.SEARCH_LIMIT - 1), 3)]
+    picks, _ = LK.pick(found)
+    assert len(picks) == 2                                               # both close rows are linked
+    assert LK.by_platform(found, picks) == {"instagram": {"read": 2, "linked": 2, "weak": 0}}
 
 
 def test_an_item_found_by_two_searches_counts_once_and_ranks_higher_and_the_cut_keeps_the_best():
@@ -57,7 +71,7 @@ def test_links_only_sends_the_scored_links_after_the_search_round_with_no_answer
     from mvp import brainwire as BW
     from mvp.brain import links as LK
     backend(smart)
-    assert BW.set_links(smart["bot"], True) and not BW.set_links(smart["bot"], "yes")
+    assert BW.set_links(smart["bot"], H, True) and not BW.set_links(smart["bot"], H, "yes")
     metas = []
     smart["ch"].send_meta = lambda h, meta: metas.append(meta)
     r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6}),
@@ -72,6 +86,8 @@ def test_links_only_sends_the_scored_links_after_the_search_round_with_no_answer
     assert sorted(lk["shown"]) == sorted(p["ref"] for p in lk["ranked"])
     assert len(set(p["item_id"] for p in lk["ranked"])) == len(lk["ranked"])              # one link an item
     assert rec["answer"]["lead"] == "" and not rec["answer"]["points"]
+    assert sum(d["linked"] for d in lk["by_platform"].values()) == len(lk["ranked"])
+    assert not BW.links_on(smart["bot"], "+15550009999")                 # the switch is this person's only
     assert "match" in out and "watercolor" in out.lower(), out
     m = metas[-1]
     assert m["links"] is True and not m["blocks"]
@@ -83,11 +99,11 @@ def test_links_only_searches_their_words_itself_when_the_model_called_no_search_
     from mvp import brainwire as BW
     from mvp.brain import links as LK
     backend(smart)
-    BW.set_links(smart["bot"], True)
+    BW.set_links(smart["bot"], H, True)
     out, _c, d = send(smart, SAVES_Q, [[ga("Here you go.")]], ASK)
     assert d["decision"] == "sent" and d["rec"]["links"]["ranked"], d
     assert "Here you go" not in out
-    BW.set_links(smart["bot"], True)
+    BW.set_links(smart["bot"], H, True)
     out, _c, d = send(smart, "any zzqx vvkw in my saves?", [[tu("search", {"query": "zzqx vvkw"})]], ASK)
     assert d["decision"] == "sent" and not d["rec"]["links"]["ranked"] and LK.NONE_LINE in out, (out, d)
 
@@ -103,14 +119,25 @@ def test_with_the_switch_off_a_search_keeps_its_own_limit_and_the_answer_is_aske
 
 # ---------------------------------------------------------------- nothing goes to the older bot after the turn
 def test_a_lead_that_claims_an_action_is_written_again_in_the_turn(smart):
+    from mvp import brainwire as BW
+    notes = []
+    smart["ch"].core_note = lambda h, note: notes.append(note)
     r1 = [tu("breakdown", {"by": "channel", "window": OCT["window"]})]
-    bad = ga("I've emailed you the list of your top channels.")
+    # every cell is right; the claim is the only fault
+    bad = ga("I've emailed you that in October 2026 Clip Factory[r1.channels[0]] led with "
+             "61[r1.channels[0].items] videos.")
     out, _c, d = send(smart, OCT_Q, [r1, [bad], [ga(TRUE_LEAD)]])
     assert d["decision"] == "sent" and d["rec"]["lead_source"] == "model_after_repair", d
     assert "Clip Factory" in out and "emailed" not in out
-    from mvp import brainwire as BW
+    # the check itself refuses most such sentences ("outcome"); the wiring's rule is the net under it
+    why = d["rec"]["verdicts"][0]["outcomes"][0]["reasons"]
+    assert set(why) & {"outcome", "claimed_action"} and d["rec"]["verdicts"][1]["lead_ok"], why
     rule = BW.claim_rule(d["turn"])
     assert rule("I've emailed you the list.")[0] == "claimed_action" and rule("Clip Factory led October.") is None
+    # the claim written twice: code's own lead goes out, and the page is still told why
+    out, _c, d = send(smart, OCT_Q, [r1, [bad], [bad]])
+    assert d["decision"] == "sent" and "emailed" not in out and out.strip(), (out, d)
+    assert notes[-1]["answered"] is True
 
 
 def test_a_turn_whose_model_request_fails_ends_in_the_chat_cores_own_line_not_the_older_bot(smart):
@@ -131,3 +158,75 @@ def test_an_answer_with_a_hand_back_goes_out_with_codes_line_and_the_old_way_com
     monkeypatch.setenv("MVP_HAND_OVER", "1")
     out, _c, d = send(smart, OCT_Q, [])
     assert d["decision"] == "declined", d
+
+
+def test_the_page_is_told_when_the_chat_core_kept_its_answer_or_said_its_line(smart):
+    notes = []
+    smart["ch"].core_note = lambda h, note: notes.append(note)
+    send(smart, OCT_Q, [])
+    assert notes[-1]["answered"] is True and notes[-1]["after"], notes[-1]
+
+
+# ---------------------------------------------------------------- the engine's own steps, and the page's switch
+def test_the_engines_own_steps_reach_the_debug_lines_and_a_search_without_the_re_rank_is_kept_apart(brain, monkeypatch):
+    from mvp import retrieve
+    from mvp.brain import searchback as SB
+    asked = []
+
+    class Pool:
+        def search(self, lib, query, **kw):
+            asked.append(kw)
+            return {"ids": ["a"], "mode": "normal", "cost_usd": 0.0,
+                    "latency": {"rewrite_s": 2.5, "embed_s": 0.4, "local_s": 0.1, "refine_s": 3.0}}
+
+    class Store:
+        def __init__(self):
+            self.rows = {}
+
+        def cache_get(self, table, key, since):
+            return self.rows.get(key)
+
+        def cache_put(self, table, key, value, **kw):
+            self.rows[key] = value
+
+        def x(self, *a):
+            pass
+
+    st = Store()
+    monkeypatch.setattr(retrieve.config, "RANKED_CACHE_HOURS", 24)
+    lib = brain["lib"] if isinstance(brain, dict) and "lib" in brain else os.getcwd()
+    r = retrieve.ranked(Pool(), lib, "paper cranes", store=st)
+    assert r["latency"]["refine_s"] == 3.0 and asked[-1] == {}
+    assert retrieve.ranked(Pool(), lib, "paper cranes", store=st).get("cached") and len(asked) == 1
+    retrieve.ranked(Pool(), lib, "paper cranes", store=st, refine=False)
+    assert asked[-1] == {"refine": False} and len(st.rows) == 2          # its own kept list
+    assert not SB.skip_refine()
+    monkeypatch.setenv("MVP_SEARCH_REFINE", "0")
+    assert SB.skip_refine()
+    assert [n for _k, n in SB.ENGINE_STEPS] == ["query rewrite (model)", "query vectors", "ranking", "re-rank (model)"]
+
+
+def test_the_pages_switch_is_one_persons_and_takes_true_or_false_only(smart):
+    from mvp import brainwire as BW
+    from mvp.channels.web import WebChannel
+    ch = WebChannel(serve=False)
+    ch.attach(smart["bot"])
+    assert ch.core_state(H)["links"] is False
+    assert BW.set_links(smart["bot"], H, True) and ch.core_state(H)["links"] is True
+    assert not BW.set_links(smart["bot"], H, 1) and not BW.set_links(smart["bot"], None, True)
+    assert BW.set_links(smart["bot"], H, False) and ch.core_state(H)["links"] is False
+    page = open(os.path.join(os.path.dirname(HERE), "channels", "chat_page.html")).read()
+    assert 'id="links"' in page and "/api/links" in page and "s.match" in page
+
+
+def test_the_wirings_rule_refuses_a_kept_sentence_and_names_its_reason():
+    from types import SimpleNamespace as NS
+    from mvp.brain import loop as BL
+    o = NS(where="lead", kept=True, sent="Done, I've emailed it.", reasons=[], notes={})
+    v = NS(form_error=None, outcomes=[o], lead_ok=False, repair=False)
+    BL._sentence_rule(v, NS(sentence_check=lambda s: ("claimed_action", "says it was done")))
+    assert o.reasons == ["claimed_action"] and o.sent is None and v.repair is True
+    o2 = NS(where="lead", kept=True, sent="You said \"x\".", reasons=[], notes={})
+    BL._sentence_rule(NS(form_error=None, outcomes=[o2], lead_ok=False, repair=False),
+                      NS(sentence_check=lambda s: "not their words"))
+    assert o2.reasons == ["unbacked_quote"]

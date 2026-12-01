@@ -447,6 +447,7 @@ function draw(s) {
   const lastMsg = (s.messages || []).slice(-1)[0], busy = s.busy || (lastMsg && lastMsg.dir === "in");
   const whyNot = !c.on ? "Chat core off: start the bot with MVP_SMART=1"
     : (c.last && !c.last.answered) ? "Older bot answered: " + (c.last.words || c.last.reason || "")
+    : (c.last && c.last.after) ? (c.last.line ? "The chat core could not answer and said so: " : "The chat core sent its own answer although: ") + c.last.after
     : (!c.last && lastMsg && lastMsg.dir === "out" && !lastMsg.meta) ? "Older bot answered: one of its own code paths took this message before the chat core was asked" : "";
   let wn = $("whynot");
   if (whyNot && !busy && lastMsg && lastMsg.dir === "out") {

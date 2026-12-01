@@ -280,16 +280,18 @@ def set_draft(bot, on):
     return True
 
 
-def links_on(bot):
-    """mvp48: the page's links-only switch (MVP_BRAIN_LINKS=1 starts with it on). Off unless asked."""
-    v = getattr(bot, "brain_links", None)
+def links_on(bot, h):
+    """mvp48: the page's links-only switch, one person at a time (MVP_BRAIN_LINKS=1 starts everyone with it on)."""
+    v = (getattr(bot, "brain_links", None) or {}).get(h)
     return os.environ.get("MVP_BRAIN_LINKS", "").strip() == "1" if v is None else bool(v)
 
 
-def set_links(bot, on):
-    if not isinstance(on, bool):
+def set_links(bot, h, on):
+    if not isinstance(on, bool) or not isinstance(h, str) or not h:
         return False
-    bot.brain_links = on
+    if getattr(bot, "brain_links", None) is None:
+        bot.brain_links = {}
+    bot.brain_links[h] = on
     return True
 
 
@@ -995,7 +997,7 @@ def run(bot, person, text, now, st):
         turn.results[NT.CONTEXT_RID] = env
         turn.own_words = NT.own_words(bot, person)
         screen = dict(screen, personal_context=dict(env["sheet"], rid=NT.CONTEXT_RID, note=NT.CONTEXT_NOTE))
-    if SW.on("search") and links_on(bot):
+    if SW.on("search") and links_on(bot, person["handle"]):
         # mvp48: the links alone. The model writes the searches (told so on the screen, as data of this message);
         # code scores, cuts and shows the rows, and no answer is asked for
         turn.links_only, turn.links_limit = True, LK.SEARCH_LIMIT
@@ -1100,8 +1102,11 @@ def show(bot, h, decision):
     if hasattr(ch, "core_note"):
         why = decision.get("reason")
         try:
+            after = decision.get("line") or decision.get("kept_after")   # mvp48: still said, though nothing is handed over
             ch.core_note(h, {"answered": decision.get("decision") == "sent", "site": decision.get("site"),
-                             "reason": why, "words": WHY.get(why, str(why or ""))[:160]})
+                             "reason": why, "words": WHY.get(why, str(why or ""))[:160],
+                             **({"after": WHY.get(after, str(after))[:160], "line": bool(decision.get("line"))}
+                                if after else {})})
         except Exception:  # noqa: BLE001 - a status line never fails a message
             pass
 
@@ -1226,7 +1231,8 @@ def links_render(bot, person, rec, turn, text, now):
     lk = BL._links(turn)
     cards = [c for c in (A.card(ledger, p["ref"], lk) for p in order) if c]
     match = {p["ref"]: p["match"] for p in picks}
-    rec["links"] = {"ranked": picks, "rows_read": read, "floor": LK.FLOOR, "shown": [c["ref"] for c in cards]}
+    rec["links"] = {"ranked": picks, "rows_read": read, "floor": LK.FLOOR, "shown": [c["ref"] for c in cards],
+                    "by_platform": LK.by_platform(found, picks)}
     rec["answer"] = dict(rec["answer"], lead="", points=[], limits=[], cards=cards, offers=[], ask=None,
                          scope_line=None, private_line=False, carried_line=None)
     rec["cited"], rec["lead_source"] = [], "links"
@@ -1517,6 +1523,8 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
     except Exception:  # noqa: BLE001 - the answer is out; this only spares a repeat
         pass
     wire_span(rec, "save", time.monotonic() - t_save)
+    if debug_timing() and rec.get("links"):   # counts only: which platform's rows were read, linked, weak
+        print("[links] " + json.dumps(rec["links"]["by_platform"], sort_keys=True), file=sys.stderr, flush=True)
     if debug_timing():   # mvp47: the same lines on this computer's terminal, for a channel with no place for them
         print("\n".join(["[timing] " + x for x in timing_lines(rec, debug=True)]), file=sys.stderr, flush=True)
     if rec.get("sources") is not None and hasattr(ch, "send_meta"):

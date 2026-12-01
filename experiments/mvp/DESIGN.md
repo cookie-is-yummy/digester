@@ -10579,14 +10579,15 @@ These still go to the older bot, because the chat core has no tool for them:
 | A question, draft or setup of the older bot is open (`open`, `clarify_draft`) | The flow in progress is the older bot's. |
 | A to-do, an email, a rule, a schedule (`ask_does_more`, other intents) | Only the executor acts. The chat core reads. |
 | A thank-you or greeting (`courtesy`) | Code's fixed line, no model. |
-| The person's daily cap (`cap`) | The older bot says the cap line. |
+| The person's daily cap (`cap`) | The older path handles the daily cap. |
 
 ### 37.3i Links only (mvp48, 1 Dec)
 
 A switch on the chat page ("Links only", `POST /api/links`, `MVP_BRAIN_LINKS=1` to start on).
 It answers with as many fitting items of theirs as there are, as links, with no text.
 
-- The model only writes the searches. The screen of the message tells it so (`links.NOTE`), as data. The prompt is unchanged.
+- The switch is per person. It never changes another person's answers.
+- The model only writes the searches (one, or two for two angles). The screen of the message tells it so (`links.NOTE`), as data. The prompt is unchanged.
 - Each search keeps up to 30 rows in this mode (8 otherwise).
 - The turn stops after the search round. No answer is asked for, so there is no write and no check to wait for.
 - If the model called no search, code searches the person's own words.
@@ -10594,7 +10595,7 @@ It answers with as many fitting items of theirs as there are, as links, with no 
 
 | Part of the match score | From | Weight |
 | --- | --- | --- |
-| Fit | The row's `fit` (clear 1.0, close 0.7, weak 0.25), less up to 40% for a low place in its search | 0.7 |
+| Fit | The row's `fit` (clear 1.0, close 0.7, weak 0.25), less up to 40% for a low place in a full search of 30 | 0.7 |
 | Found again | +0.1 for each further search of the turn that found the item (twice at most) | inside fit |
 | Reception | `videoinfo.reception` of the public counts; 0.5 when there are none | 0.3 |
 
@@ -10602,6 +10603,9 @@ It answers with as many fitting items of theirs as there are, as links, with no 
 - The rest are ranked, cut to 30, then shuffled for showing. The seed is the person, the time and the message.
 - Each link shows "Strong match" (0.75 and up), "Good match" (0.6 and up) or "Fair match".
 - New finds from the web are not part of this mode yet.
+- `fit` reads an item's own words. An item near by meaning with no word of the query is "weak" and is left out.
+- The record counts rows read, linked and weak for each platform. The debug switch prints the counts.
+- The page still says when the chat core kept its own answer, or said its plain line, and why.
 
 The weights and the floor are first guesses. They need a measured run before they are trusted (see 37.5).
 

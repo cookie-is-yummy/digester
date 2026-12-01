@@ -19,8 +19,8 @@ AGAIN = 0.1           # for each further search of the turn that found the same 
 NEUTRAL = 0.5         # an item with no public counts (every Instagram post) is neither helped nor hurt
 BANDS = ((0.75, "Strong match"), (0.6, "Good match"), (0.0, "Fair match"))
 NOTE = ("They switched on links only: they want as many fitting items of their own as there are, as links, with no "
-        "text. Call search now and nothing else: up to three searches in one response, each a different wording or "
-        "angle of what they asked, with the window and the kind (saved, opened) they named. Do not call give_answer: "
+        "text. Call search now and nothing else: one search, or two in one response when what they asked has two "
+        "angles, with the window and the kind (saved, opened) they named. Do not call give_answer: "
         "code scores the rows, leaves out the weak ones and shows the links.")
 NONE_LINE = "Nothing in your history fits that well enough to link. Try other words?"
 _REF = re.compile(r"^(r\d+)\.items\[(\d+)\]$")
@@ -41,7 +41,7 @@ def band(score):
 
 
 def rows_of(rec, ledger):
-    """[(row, place 0..1 in its search)] for every row of this turn's searches of their own items."""
+    """[(row, place 0..1 down a full search)] for every row of this turn's searches of their own items."""
     out = []
     for c in rec.get("calls") or []:
         env = c.get("result") or {}
@@ -51,7 +51,8 @@ def rows_of(rec, ledger):
         rows = (r.sheet.get("items") or []) if r is not None and isinstance(r.sheet, dict) else []
         rows = [x for x in rows if isinstance(x, dict) and x.get("item_id") and _REF.match(str(x.get("ref") or ""))]
         for k, x in enumerate(rows):
-            out.append((x, k / max(len(rows) - 1, 1)))
+            # the place is against a full search, so the last row of a short one is not marked down for being last
+            out.append((x, min(1.0, k / (SEARCH_LIMIT - 1))))
     return out
 
 
@@ -74,6 +75,20 @@ def pick(found, floor=FLOOR, most=LINKS_MAX):
                         "quality": round(q, 3), "match": band(score)})
     out.sort(key=lambda x: (-x["score"], x["ref"]))
     return out[:most], len(best)
+
+
+def by_platform(found, picks):
+    """{"platform": {"read", "linked", "weak"}}: counts only, so a platform whose rows never pass shows up."""
+    rows, out = {}, {}
+    for row, _place in found:
+        rows.setdefault(row["item_id"], row)
+    linked = {p["item_id"] for p in picks}
+    for iid, row in rows.items():
+        d = out.setdefault(str(row.get("platform") or "other"), {"read": 0, "linked": 0, "weak": 0})
+        d["read"] += 1
+        d["linked"] += iid in linked
+        d["weak"] += row.get("fit") not in ("clear", "close")
+    return out
 
 
 def shown_order(picks, seed):
