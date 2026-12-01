@@ -1,4 +1,4 @@
-import { useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useRef, type ButtonHTMLAttributes, type ReactNode, type RefObject } from 'react';
 import { useRowEngagement } from '../sidebar/useRowEngagement';
 import { Tooltip } from './Tooltip';
 
@@ -7,6 +7,8 @@ export type HintButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'ari
   label: string;
   /** Where the tooltip shows. */
   placement?: 'above' | 'below';
+  /** Its element, for a menu that opens from it; one of its own otherwise. */
+  anchorRef?: RefObject<HTMLButtonElement | null>;
   children: ReactNode;
 };
 
@@ -15,8 +17,9 @@ export type HintButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'ari
  * or focused from the keyboard. It sets `data-engaged` meanwhile, for the
  * hover circle; the look is up to `className`.
  */
-export function HintButton({ label, placement, children, ...rest }: HintButtonProps) {
-  const ref = useRef<HTMLButtonElement>(null);
+export function HintButton({ label, placement, anchorRef, children, ...rest }: HintButtonProps) {
+  const own = useRef<HTMLButtonElement>(null);
+  const ref = anchorRef ?? own;
   const { engaged, rowHandlers, focusHandlers } = useRowEngagement();
   return (
     <>

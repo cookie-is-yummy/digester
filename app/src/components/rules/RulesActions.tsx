@@ -1,17 +1,42 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { HintButton } from '../tooltip/HintButton';
-import { Menu, MenuItem } from '../menu/Menu';
+import { Menu, MenuDivider, MenuHeading, MenuItem, MenuOption } from '../menu/Menu';
 import { ChevronDownGlyph } from '../menu/glyphs';
+import { ExpandingSearch, type ExpandingSearchProps } from './ExpandingSearch';
 import './RulesActions.css';
 
-export type RulesTool = {
+/** One of several choices, under a heading in a menu ("Status": All, Active, Paused…). */
+export type RulesChoiceGroup = {
   id: string;
-  /** Its tooltip and accessible name: "Search rules and tasks". */
+  title?: string;
+  options: readonly { id: string; label: string }[];
+  value: string;
+  onChange: (id: string) => void;
+};
+
+/** An on/off choice at the foot of a menu ("Include completed"). */
+export type RulesToggle = {
+  id: string;
+  label: string;
+  description?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+};
+
+/** An icon button that opens a menu of choices (filter, sort). */
+export type RulesMenuTool = {
+  id: string;
+  /** Its tooltip, accessible name and the menu's name: "Filter rules and tasks". */
   label: string;
   icon: ReactNode;
-  onClick: () => void;
-  /** Its panel or menu is open, or it's narrowing the list: shown pressed. */
+  groups: readonly RulesChoiceGroup[];
+  toggles?: readonly RulesToggle[];
+  /** Something other than the defaults is chosen: the button stays shaded. */
   active?: boolean;
+  /** Choosing leaves the menu open, so several can be chosen in a row. Toggles always do. */
+  keepOpen?: boolean;
+  /** The menu's width in design px. */
+  width?: number;
 };
 
 export type RulesNewChoice = {
@@ -22,36 +47,82 @@ export type RulesNewChoice = {
 };
 
 export type RulesActionsProps = {
-  /** The icon buttons before "New task" (search, filter, sort). */
-  tools?: readonly RulesTool[];
+  /** The search button, which opens into a search bar. */
+  search?: Omit<ExpandingSearchProps, 'label'> & { label?: string };
+  /** The icon buttons with menus after it (filter, sort). */
+  menus?: readonly RulesMenuTool[];
   newLabel?: string;
   /** What "New task" offers. */
   newChoices: readonly RulesNewChoice[];
 };
 
+function MenuToolButton({ tool }: { tool: RulesMenuTool }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <HintButton
+        anchorRef={ref}
+        label={tool.label}
+        placement="above"
+        className="sd-rules-actions__tool"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        data-open={open || undefined}
+        data-active={tool.active || undefined}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {tool.icon}
+      </HintButton>
+      <Menu anchorRef={ref} open={open} onClose={() => setOpen(false)} placement="bottom-end" aria-label={tool.label} width={tool.width ?? 190}>
+        {tool.groups.map((group, k) => (
+          <Fragment key={group.id}>
+            {k > 0 && <MenuDivider />}
+            {group.title && <MenuHeading>{group.title}</MenuHeading>}
+            {group.options.map((option) => (
+              <MenuOption
+                key={option.id}
+                title={option.label}
+                checked={group.value === option.id}
+                keepOpen={tool.keepOpen}
+                onSelect={() => group.onChange(option.id)}
+              />
+            ))}
+          </Fragment>
+        ))}
+        {tool.toggles && tool.toggles.length > 0 && <MenuDivider />}
+        {tool.toggles?.map((toggle) => (
+          <MenuOption
+            key={toggle.id}
+            role="menuitemcheckbox"
+            keepOpen
+            title={toggle.label}
+            description={toggle.description}
+            checked={toggle.checked}
+            onSelect={() => toggle.onChange(!toggle.checked)}
+          />
+        ))}
+      </Menu>
+    </>
+  );
+}
+
 /**
- * The right of the Rules page's tab bar, as in rules.svg: icon buttons that
- * name themselves in a tooltip, then the dark "New task ⌄" button with its
- * menu.
+ * The right of the Rules page's tab bar, as in rules.svg: search (opening
+ * into a bar), icon buttons with menus of choices (filter, sort), each
+ * naming itself in a tooltip, then the dark "New task ⌄" with its menu.
+ * Everything in them comes from data.
  */
-export function RulesActions({ tools = [], newLabel = 'New task', newChoices }: RulesActionsProps) {
+export function RulesActions({ search, menus = [], newLabel = 'New task', newChoices }: RulesActionsProps) {
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   return (
     <div className="sd-rules-actions">
-      {tools.length > 0 && (
+      {(search || menus.length > 0) && (
         <div className="sd-rules-actions__tools">
-          {tools.map((tool) => (
-            <HintButton
-              key={tool.id}
-              label={tool.label}
-              placement="above"
-              className="sd-rules-actions__tool"
-              aria-pressed={tool.active ?? undefined}
-              onClick={tool.onClick}
-            >
-              {tool.icon}
-            </HintButton>
+          {search && <ExpandingSearch label="Search" {...search} />}
+          {menus.map((tool) => (
+            <MenuToolButton key={tool.id} tool={tool} />
           ))}
         </div>
       )}

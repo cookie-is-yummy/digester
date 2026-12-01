@@ -84,3 +84,23 @@
   font-size: 12.2px;
   line-height: 18px;
 }
+
+/* "Clear the search and filters", in a note. */
+.sd-rules__clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-icon);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--sd-fade);
+}
+
+.sd-rules__clear:hover {
+  color: var(--sd-strong);
+}
+
+.sd-rules__clear:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--sd-focus);
+}

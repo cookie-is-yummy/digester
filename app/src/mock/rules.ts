@@ -3,15 +3,37 @@ import type { RuleRecord, RuleTemplate } from '../rules/types';
 /*
  * Stand-in rules, scheduled tasks and templates for the playground, as in
  * rules.svg: what a device starts with before anything is kept
- * (createLocalRulesStore's seed). Made up; no real person's data. Projects
- * are the workspace seed's (mock/workspace.ts).
+ * (createLocalRulesStore's seed), plus one of each status and a finished
+ * one-off. Made up; no real person's data. Projects and chats are the
+ * workspace seed's (mock/workspace.ts).
  */
 
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+const DAY = 86_400_000;
+const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString();
 
-type Seed = Omit<RuleRecord, 'createdAt' | 'updatedAt' | 'createdBy'> & { age: number; createdBy?: RuleRecord['createdBy'] };
+/** The next time at `hour`:00 on one of `days` (0 is Sunday; any day without them), from now. */
+function nextAt(hour: number, days?: number[]): string {
+  const now = new Date();
+  for (let k = 0; k <= 7; k++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k, hour);
+    if (d > now && (!days || days.includes(d.getDay()))) return d.toISOString();
+  }
+  return now.toISOString();
+}
 
-const rule = ({ age, createdBy = 'user', ...rest }: Seed): RuleRecord => ({ ...rest, createdBy, createdAt: daysAgo(age), updatedAt: daysAgo(Math.max(0, age - 3)) });
+type Seed = Omit<RuleRecord, 'createdAt' | 'updatedAt' | 'createdBy' | 'source'> & {
+  age: number;
+  createdBy?: RuleRecord['createdBy'];
+  source?: RuleRecord['source'];
+};
+
+const rule = ({ age, createdBy = 'user', source = 'self', ...rest }: Seed): RuleRecord => ({
+  ...rest,
+  source,
+  createdBy,
+  createdAt: daysAgo(age),
+  updatedAt: daysAgo(Math.max(0, age - 3)),
+});
 
 export const RULES_SEED: RuleRecord[] = [
   rule({
@@ -23,6 +45,7 @@ export const RULES_SEED: RuleRecord[] = [
     status: 'active',
     projectId: 'art',
     unseen: 2,
+    nextRunAt: nextAt(10, [0]),
     age: 40,
   }),
   rule({
@@ -34,6 +57,7 @@ export const RULES_SEED: RuleRecord[] = [
     status: 'active',
     projectId: 'life',
     unseen: 1,
+    nextRunAt: nextAt(8),
     age: 39,
     createdBy: 'default',
   }),
@@ -46,6 +70,7 @@ export const RULES_SEED: RuleRecord[] = [
     status: 'active',
     projectId: 'art',
     unseen: 3,
+    nextRunAt: new Date(Date.now() + 5 * 3_600_000).toISOString(),
     age: 30,
   }),
   rule({
@@ -78,11 +103,24 @@ export const RULES_SEED: RuleRecord[] = [
     text: 'Put the opportunities I save (applications, open calls, competitions) on my calendar, three days before each deadline.',
     when: { type: 'deadline', offset: '-P3D' },
     status: 'active',
+    source: 'chat',
+    chatId: 'r1',
     projectId: 'work',
     unseen: 0,
     age: 20,
+  }),
+  rule({
+    id: 'rul_reading',
+    kind: 'rule',
+    title: 'Friday reading list',
+    text: 'Every Friday evening, email me the five articles I saved this week that I haven’t opened yet.',
+    when: { type: 'schedule', cron: '0 17 * * 5' },
+    status: 'on_hold',
+    statusNote: 'Waiting for you to confirm its first email',
+    projectId: 'life',
+    unseen: 0,
+    age: 2,
     createdBy: 'template',
-    templateId: 'tpl_deadlines',
   }),
   rule({
     id: 'rul_ads',
@@ -91,6 +129,8 @@ export const RULES_SEED: RuleRecord[] = [
     text: 'You are my source of inspiration for a commercial advertisement project. Find relevant media in what I have saved and in outside results, and file the strongest five to the project’s board.',
     when: { type: 'schedule', cron: '0 9 * * *' },
     status: 'paused',
+    source: 'chat',
+    chatId: 'c1',
     projectId: 'work',
     unseen: 0,
     age: 18,
@@ -101,10 +141,26 @@ export const RULES_SEED: RuleRecord[] = [
     title: 'Social media competition',
     text: 'You are my Instagram analyser. Find the most recent trends in my niche from what I have watched, and sum up what the leading posts have in common.',
     when: { type: 'schedule', cron: '0 10 * * 6' },
-    status: 'paused',
+    status: 'turned_off',
+    statusNote: 'It reached this month’s credit cap',
+    source: 'chat',
+    chatId: 'r6',
     projectId: 'work',
     unseen: 0,
     age: 15,
+  }),
+  rule({
+    id: 'rul_gifts',
+    kind: 'rule',
+    title: 'Gift ideas for the holidays',
+    text: 'Email me five gift ideas from the products I’ve saved, once, before the holidays.',
+    when: { type: 'once', at: new Date(new Date(Date.now() - 3 * DAY).setHours(9, 0, 0, 0)).toISOString() },
+    status: 'completed',
+    statusNote: 'Sent by email',
+    projectId: 'life',
+    unseen: 0,
+    lastRunAt: daysAgo(3),
+    age: 9,
   }),
 ];
 

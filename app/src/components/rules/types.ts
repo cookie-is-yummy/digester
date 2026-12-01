@@ -5,7 +5,8 @@
 
 /**
  * The dot at a card's top right: 'new' (blue) when it has entries the
- * person hasn't opened, 'inactive' (orange) when it isn't running and has
+ * person hasn't opened, 'inactive' (orange) when it isn't running (paused,
+ * on hold, turned off) and has
  * nothing new, none when it's running and there's nothing new.
  */
 export type RuleFlag = 'new' | 'inactive' | null;
@@ -15,8 +16,10 @@ export type RuleCardData = {
   title: string;
   /** The task's prompt, or the rule's request: two lines of it show. */
   text: string;
-  /** "Active", "Inactive", "Draft". */
+  /** "Active", "Paused", "On hold", "Turned off", "Completed". */
   status: string;
+  /** Why it's on hold, turned off or done, shown on hover. */
+  statusNote?: string;
   /** When it runs, in words: "Every Sunday at 10:00 AM". */
   when: string;
   /** The project its output is filed under. */

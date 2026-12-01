@@ -34,10 +34,11 @@ import { mockHistory } from './mock/scrollSessions';
 import { RulesScreen } from './components/rules/RulesScreen';
 import { RulesActions } from './components/rules/RulesActions';
 import { RuleGrid, TemplateGrid } from './components/rules/RuleGrid';
-import { FilterToolGlyph, SearchToolGlyph, SortToolGlyph } from './components/rules/glyphs';
+import { FilterToolGlyph, SortToolGlyph } from './components/rules/glyphs';
 import { createHttpRulesStore, createLocalRulesStore } from './rules/stores';
 import { useRules } from './rules/useRules';
-import { byStatusThenMade, toRuleCard, toTemplateCard } from './rules/view';
+import { toRuleCard, toTemplateCard } from './rules/view';
+import { DEFAULT_RULES_QUERY, isFiltered, queryRules, queryTemplates, type RulesQuery } from './rules/query';
 import { RULE_TEMPLATES, RULES_SEED } from './mock/rules';
 import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
@@ -105,6 +106,28 @@ const RULES_URL: string | undefined = import.meta.env.VITE_RULES_URL;
 const RULES = RULES_URL
   ? createHttpRulesStore({ url: RULES_URL, live: import.meta.env.VITE_RULES_LIVE === '1' })
   : createLocalRulesStore({ seed: RULES_SEED, templates: RULE_TEMPLATES });
+// What the Rules page's filter and sort menus offer (rules/query.ts).
+const RULES_KINDS = [
+  { id: 'all', label: 'All' },
+  { id: 'rule', label: 'Rules' },
+  { id: 'task', label: 'Scheduled tasks' },
+];
+const RULES_SOURCES = [
+  { id: 'all', label: 'All' },
+  { id: 'chat', label: 'Chat' },
+  { id: 'self', label: 'Self' },
+];
+const RULES_STATUSES = [
+  { id: 'all', label: 'All' },
+  { id: 'active', label: 'Active' },
+  { id: 'paused', label: 'Paused' },
+  { id: 'on_hold', label: 'On hold' },
+  { id: 'turned_off', label: 'Turned off' },
+];
+const RULES_SORTS = [
+  { id: 'next', label: 'Next run' },
+  { id: 'name', label: 'Name' },
+];
 const RULES_TABS = [
   { id: 'yours', label: 'Yours' },
   { id: 'templates', label: 'Templates' },
@@ -190,6 +213,8 @@ function Playground() {
   const history = useScrollHistory(HISTORY);
   const rules = useRules(RULES);
   const [rulesTab, setRulesTab] = useState('yours');
+  const [rulesQuery, setRulesQuery] = useState<RulesQuery>(DEFAULT_RULES_QUERY);
+  const setQuery = (change: Partial<RulesQuery>) => setRulesQuery((q) => ({ ...q, ...change }));
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [feedOutside, setFeedOutside] = useState(false);
   const outsideOffer = useOutsideOffer(feed, feedOutside, setFeedOutside);
@@ -208,9 +233,10 @@ function Playground() {
   const side = useMemo(() => sidebarData(workspace.snapshot, SIDEBAR_OPTIONS), [workspace.snapshot]);
   const ruleCards = useMemo(() => {
     const names = new Map((workspace.snapshot?.projects ?? []).map((p) => [p.id, p.name]));
-    return [...rules.rules].sort(byStatusThenMade).map((r) => toRuleCard(r, (id) => names.get(id)));
-  }, [rules.rules, workspace.snapshot]);
-  const templateCards = useMemo(() => rules.templates.map(toTemplateCard), [rules.templates]);
+    const name = (id: string) => names.get(id);
+    return queryRules(rules.rules, rulesQuery, name).map((r) => toRuleCard(r, name));
+  }, [rules.rules, rulesQuery, workspace.snapshot]);
+  const templateCards = useMemo(() => queryTemplates(rules.templates, rulesQuery.search).map(toTemplateCard), [rules.templates, rulesQuery.search]);
   const newProject = () => {
     const id = workspace.createProject('New project', { pinned: true });
     setActive(id);
@@ -389,11 +415,37 @@ function Playground() {
               onChange={setRulesTab}
               actions={
                 <RulesActions
-                  tools={[
-                    { id: 'search', label: 'Search rules and tasks', icon: <SearchToolGlyph />, onClick: () => setLog('Search rules and tasks (comes next).') },
-                    { id: 'filter', label: 'Filter rules and tasks', icon: <FilterToolGlyph />, onClick: () => setLog('Filter rules and tasks (comes next).') },
-                    { id: 'sort', label: 'Sort rules and tasks', icon: <SortToolGlyph />, onClick: () => setLog('Sort rules and tasks (comes next).') },
-                  ]}
+                  search={{
+                    label: rulesTab === 'yours' ? 'Search rules and tasks' : 'Search templates',
+                    value: rulesQuery.search,
+                    onChange: (search) => setQuery({ search }),
+                  }}
+                  menus={
+                    rulesTab === 'yours'
+                      ? [
+                          {
+                            id: 'filter',
+                            label: 'Filter rules and tasks',
+                            icon: <FilterToolGlyph />,
+                            active: isFiltered(rulesQuery),
+                            keepOpen: true,
+                            groups: [
+                              { id: 'kind', title: 'Type', value: rulesQuery.kind, onChange: (kind) => setQuery({ kind: kind as RulesQuery['kind'] }), options: RULES_KINDS },
+                              { id: 'source', title: 'Source', value: rulesQuery.source, onChange: (source) => setQuery({ source: source as RulesQuery['source'] }), options: RULES_SOURCES },
+                              { id: 'status', title: 'Status', value: rulesQuery.status, onChange: (status) => setQuery({ status: status as RulesQuery['status'] }), options: RULES_STATUSES },
+                            ],
+                          },
+                          {
+                            id: 'sort',
+                            label: 'Sort rules and tasks',
+                            icon: <SortToolGlyph />,
+                            width: 170,
+                            groups: [{ id: 'sort', value: rulesQuery.sort, onChange: (sort) => setQuery({ sort: sort as RulesQuery['sort'] }), options: RULES_SORTS }],
+                            toggles: [{ id: 'completed', label: 'Include completed', checked: rulesQuery.includeCompleted, onChange: (includeCompleted) => setQuery({ includeCompleted }) }],
+                          },
+                        ]
+                      : []
+                  }
                   newChoices={[
                     { id: 'task', label: 'Scheduled task', description: 'A prompt that runs on a schedule or when something happens', onSelect: () => setLog('New scheduled task (the editor comes later).') },
                     { id: 'rule', label: 'Rule', description: 'When something happens, send or file what matches', onSelect: () => setLog('New rule (the editor comes later).') },
@@ -407,6 +459,16 @@ function Playground() {
               ) : rules.status === 'loading' ? null : rulesTab === 'yours' ? (
                 <RuleGrid
                   rules={ruleCards}
+                  empty={
+                    rules.rules.length > 0 ? (
+                      <>
+                        Nothing matches.{' '}
+                        <button type="button" className="sd-rules__clear" onClick={() => setRulesQuery((q) => ({ ...DEFAULT_RULES_QUERY, sort: q.sort }))}>
+                          Clear the search and filters
+                        </button>
+                      </>
+                    ) : undefined
+                  }
                   onOpen={(id) => {
                     rules.markSeen(id);
                     setLog(`Open ${ruleCards.find((r) => r.id === id)?.title} (its entries come later); its new entries are marked as seen.`);
@@ -415,6 +477,7 @@ function Playground() {
               ) : (
                 <TemplateGrid
                   templates={templateCards}
+                  empty={rulesQuery.search ? 'No templates match.' : undefined}
                   onUse={(id) => setLog(`Start from the template “${templateCards.find((t) => t.id === id)?.title}” (the editor comes later).`)}
                 />
               )}

@@ -6,16 +6,29 @@
  * docs/11-app-mvp.md (A-004) and are not in docs/03-data-contract.md yet.
  * Processor rules are (`rules`, RuleSpec in docs/06-rules-and-actions.md);
  * these records carry what the page shows of either kind, with the trigger
- * in RuleSpec's `when` shape (plus `random`, which A-004 adds). They should
- * follow the contract once it's written.
+ * in RuleSpec's `when` shape (plus `random`, which A-004 adds). The status
+ * goes beyond the contract's RuleStatus (draft, active, paused): see
+ * RuleStatus below. They should follow the contract once it's written.
  *
  * Rules are the person's own (core data): changed only by what they do.
  * Times are ISO 8601 strings, so a record is plain JSON, the same in local
  * storage and on the wire.
  */
 
-/** As the contract's RuleStatus: a draft waits for its preview to be confirmed; paused ones don't run. */
-export type RuleStatus = 'draft' | 'active' | 'paused';
+/**
+ * Whether it runs. The contract's RuleStatus has draft, active and paused;
+ * the app's adds:
+ * - 'on_hold': waiting for the person before it can run (a first preview to
+ *   confirm, which is the contract's draft; a connection to sign in to again).
+ * - 'turned_off': stopped by the app, not the person (it reached its credit
+ *   cap, or failed too many times in a row).
+ * - 'completed': a one-off that has run.
+ * `statusNote` says why, for the last three.
+ */
+export type RuleStatus = 'active' | 'paused' | 'on_hold' | 'turned_off' | 'completed';
+
+/** Where it was set up: in a chat (`chatId`), or by the person on the Rules page (a default helper counts as theirs). */
+export type RuleSource = 'chat' | 'self';
 
 /**
  * The two kinds of rule (A-004): a processor rule (a RuleSpec: when
@@ -37,6 +50,8 @@ export type RuleEvent =
 
 /** When it runs: RuleSpec's `when`, and `random`. */
 export type RuleTrigger =
+  /** Once, at this time. */
+  | { type: 'once'; at: string }
   /** Cron, in the person's time zone unless one is given. */
   | { type: 'schedule'; cron: string; timezone?: string }
   /** At random times, about this many a week. */
@@ -56,6 +71,11 @@ export type RuleRecord = {
   text: string;
   when: RuleTrigger;
   status: RuleStatus;
+  /** Why it's on hold, turned off or done: "Waiting for you to confirm its first email". */
+  statusNote?: string;
+  source: RuleSource;
+  /** The chat it was set up in. */
+  chatId?: string;
   /** The project its output is filed under, or null. */
   projectId: string | null;
   /** How many of its outputs (entries) the person hasn't opened yet. */
@@ -64,6 +84,7 @@ export type RuleRecord = {
   /** The template it was made from. */
   templateId?: string;
   lastRunAt?: string;
+  /** When it runs next, if it runs at set times and is active. */
   nextRunAt?: string;
   createdAt: string;
   updatedAt: string;

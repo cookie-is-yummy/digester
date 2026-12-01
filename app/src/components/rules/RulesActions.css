@@ -11,6 +11,7 @@
 
 .sd-rules-actions__tools {
   display: flex;
+  align-items: center;
   gap: 2px;
 }
 
@@ -29,9 +30,20 @@
 }
 
 .sd-rules-actions__tool[data-engaged],
-.sd-rules-actions__tool[aria-pressed='true'] {
+.sd-rules-actions__tool[data-open] {
   background: var(--sd-chip);
   color: var(--sd-ink);
+}
+
+/* A filter is on: shaded, a little darker when pointed at. */
+.sd-rules-actions__tool[data-active] {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-rules-actions__tool[data-active][data-engaged],
+.sd-rules-actions__tool[data-active][data-open] {
+  background: var(--sd-chip-hover);
 }
 
 .sd-rules-actions__tool:focus-visible {

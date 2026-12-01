@@ -127,3 +127,12 @@ export function TemplateGlyph({ icon }: { icon: string }) {
   const draw = TEMPLATE_GLYPHS[icon] ?? TEMPLATE_GLYPHS.sparkle;
   return <>{draw()}</>;
 }
+
+/** The search bar's clear button: 9px. */
+export function CloseGlyph() {
+  return (
+    <Glyph size={9.5} stroke={2.6}>
+      <path d="M5 5l14 14M19 5 5 19" />
+    </Glyph>
+  );
+}

@@ -10,7 +10,8 @@ export type TemplateCardProps = {
 /**
  * A ready-made rule or task to start from: its glyph on a tile, its title,
  * what it does, and when it would run (a clock for set times, a bolt for
- * when something happens). Sized and coloured as the rule cards beside it.
+ * when something happens). Only the tile is filled, as in the templates
+ * the design was drawn from.
  */
 export function TemplateCard({ template, onUse }: TemplateCardProps) {
   return (

@@ -30,7 +30,8 @@ export function RuleCard({ rule, onOpen }: RuleCardProps) {
       <span className="sd-rule-card__text">{rule.text}</span>
       <span className="sd-rule-card__meta">
         <span className="sd-rule-card__when">
-          <span>{rule.status}</span>
+          <span title={rule.statusNote}>{rule.status}</span>
+          {rule.statusNote && <span className="sd-visually-hidden"> ({rule.statusNote})</span>}
           <span className="sd-rule-card__dot" aria-hidden="true">·</span>
           <span className="sd-visually-hidden">, </span>
           <span className="sd-rule-card__schedule">{rule.when}</span>

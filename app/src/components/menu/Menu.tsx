@@ -107,16 +107,20 @@ export type MenuOptionProps = {
   /** Shown before the title (e.g. a project's icon). Animated icons play on hover. */
   icon?: ReactNode;
   onSelect: () => void;
+  /** 'menuitemcheckbox' for an on/off choice ("Include completed") rather than one of several. */
+  role?: 'menuitemradio' | 'menuitemcheckbox';
+  /** Choosing it leaves the menu open, for menus where several choices are made in a row (filters). */
+  keepOpen?: boolean;
 };
 
 /** One choice in a menu, ticked when it's the current one. */
-export function MenuOption({ title, description, checked = false, icon, onSelect }: MenuOptionProps) {
+export function MenuOption({ title, description, checked = false, icon, onSelect, role = 'menuitemradio', keepOpen = false }: MenuOptionProps) {
   const menu = useMenu();
   const onPointerMove = usePointerFocus(null);
   return (
     <motion.button
       type="button"
-      role="menuitemradio"
+      role={role}
       aria-checked={checked}
       data-menu-item=""
       className={`sd-menu__item${description ? ' sd-menu__item--two-line' : ''}`}
@@ -127,7 +131,7 @@ export function MenuOption({ title, description, checked = false, icon, onSelect
       onPointerMove={onPointerMove}
       onClick={() => {
         onSelect();
-        menu.select();
+        if (!keepOpen) menu.select();
       }}
     >
       {icon && <span className="sd-menu__icon">{icon}</span>}

@@ -93,8 +93,9 @@ src/
 │  ├─ describe.ts               a trigger in words: "Every Sunday at 10:00 AM", "Weekdays at 9:00 AM", "Random, 10 times a week", "Every email received", "3 days before each deadline" (cron's common shapes; others as the cron)
 │  ├─ records.ts                reading records from outside (whole ones only)
 │  ├─ stores.ts                 kept on this device (in memory, or localStorage), or on the backend over HTTP
+│  ├─ query.ts                  search, filter (type, source, status) and sort (next run, name; completed one-offs only when asked for), for rules and templates
 │  ├─ useRules.ts               the hook: the rules and templates, changes heard of elsewhere, and `markSeen` (opening a rule's entries clears its new ones)
-│  └─ view.ts                   the cards' data from the records: the flag (blue: new entries; orange: not running; none: running, nothing new), "Active"/"Inactive", the project's name
+│  └─ view.ts                   the cards' data from the records: the flag (blue: new entries; orange: paused, on hold or turned off; none: running or done, nothing new), the status's name, the project's name
 ├─ mock/rules.ts                stand-in tasks as in rules.svg (rewritten in the first person, no one's name) and eight templates
 ├─ mock/scrollSessions.ts       stand-in scroll sessions and their digests, as history records: mixed from the stand-in results and dated back from now, the digests made up
 ├─ mock/workspace.ts           the design's sample projects and chats, a new device's starting point in the playground
@@ -121,9 +122,10 @@ src/
 │  └─ types.ts                  what the components take: a scroll session (when it began, how long it lasted and whether that's an estimate, what was watched, its linked chats), its digest (heading, sections whose words cite chats, items or personal context) and where a digest is (loading, not written yet, failed, ready)
 ├─ components/rules/             the Rules page (rules.svg)
 │  ├─ RulesScreen.tsx           the page: "Rules and scheduled tasks", the tabs ("Yours", "Templates"; arrow keys move between them) with `actions` at the right, and the tab's content, faded across when it changes. In the playground it is the sidebar's Rules
-│  ├─ RulesActions.tsx          icon buttons that name themselves in a tooltip (search, filter, sort) and the dark "New task ⌄" with its menu, all from data
+│  ├─ RulesActions.tsx          the search button, icon buttons that open menus of choices (filter, sort: headed groups with a tick, on/off toggles), each naming itself in a tooltip, and the dark "New task ⌄" with its menu, all from data
+│  ├─ ExpandingSearch.tsx       a search button that widens into a search bar (magnifier, text, clear); Escape, the clear button or leaving it empty folds it back
 │  ├─ RuleCard.tsx              a rule or task: title with its flag at the right, two lines of its prompt, "Active · Every Sunday at 10:00 AM" and its project
-│  ├─ TemplateCard.tsx          a template: its glyph on a tile, title, what it does, when it would run (a clock, or a bolt for an event)
+│  ├─ TemplateCard.tsx          a template: its glyph on a filled tile (nothing else filled), title, what it does, when it would run (a clock, or a bolt for an event)
 │  ├─ RuleGrid.tsx              the cards two to a row (one when narrow), for rules and for templates, with a note when there are none
 │  ├─ glyphs.tsx                the toolbar's icons, the clock and bolt, and the templates' glyphs by name
 │  └─ types.ts                  what the cards take
@@ -281,11 +283,13 @@ The Rules page's rules, tasks and templates come from a `RulesStore` (`rules/`).
 
 ```
 GET  {url}/rules                200 {"rules":[{"id":"rul_…","kind":"task" | "rule","title":"…","text":"You are my …",
-                                      "when":{"type":"schedule","cron":"0 10 * * 0","timezone":"…"}
+                                      "when":{"type":"once","at":"…"}
+                                           | {"type":"schedule","cron":"0 10 * * 0","timezone":"…"}
                                            | {"type":"random","perWeek":10}
                                            | {"type":"input_event","event":"email.received" | "calendar.changed" | "item.saved" | "session.ended"}
                                            | {"type":"deadline","offset":"-P3D"},
-                                      "status":"active" | "paused" | "draft","projectId":"…" | null,"unseen":2,
+                                      "status":"active" | "paused" | "on_hold" | "turned_off" | "completed","statusNote":"…",
+                                      "source":"chat" | "self","chatId":"…","projectId":"…" | null,"unseen":2,
                                       "createdBy":"user" | "agent" | "default" | "template","templateId":"…",
                                       "lastRunAt":"…","nextRunAt":"…","createdAt":"…","updatedAt":"…"}]}
 GET  {url}/rule-templates       200 {"templates":[{"id":"…","kind":"task","title":"…","description":"…","text":"…","when":{…},"icon":"sparkle"}]}
@@ -293,9 +297,9 @@ POST {url}/rules/{id}/seen      its new entries have been opened
 GET  {url}/rules/events         optional: {"type":"rule","rule":{…}}, {"type":"rule.removed","id":"…"} as server-sent events
 ```
 
-Errors are a 4xx or 5xx with `{"error":"…"}`. `unseen` counts the entries a run wrote that the person hasn't opened: it is what turns a card's flag blue. Paused and draft rules show "Inactive" and "Draft" with an orange flag, unless they still have new entries. Template icons are `sparkle`, `target`, `shuffle`, `mail`, `calendar`, `digest`, `bell` and `trend`; an unknown one shows the sparkle.
+Errors are a 4xx or 5xx with `{"error":"…"}`. `unseen` counts the entries a run wrote that the person hasn't opened: it is what turns a card's flag blue. Paused, on hold and turned off ones get an orange flag, unless they still have new entries; `statusNote` says why (shown on hover). On hold is waiting for the person (the contract's `draft`, a preview to confirm, is read as on hold); turned off is stopped by the app (a credit cap, repeated failures); completed is a one-off that has run, listed only with "Include completed". `source` is where it was set up: in a chat (`chatId`) or by the person ("Self"). Sorting by next run puts the soonest `nextRunAt` first, then those that run on an event, then those not running. Template icons are `sparkle`, `target`, `shuffle`, `mail`, `calendar`, `digest`, `bell` and `trend`; an unknown one shows the sparkle.
 
-This format is a draft: agent tasks are among the contract changes still to be made (`docs/11-app-mvp.md`, A-004). `when` follows RuleSpec's (`docs/06-rules-and-actions.md`), plus `random`.
+This format is a draft: agent tasks are among the contract changes still to be made (`docs/11-app-mvp.md`, A-004). `when` follows RuleSpec's (`docs/06-rules-and-actions.md`), plus `random`. The statuses go beyond the contract's RuleStatus (draft, active, paused): on hold, turned off and completed should be added to it when agent tasks are.
 
 ### Ideas for later
 

@@ -2,7 +2,8 @@
 /*
  * A rule's card, as in rules.svg (2 units per px): 444 x 104.5px, 7.5px
  * corners. The title's baseline is 24.5px down, the prompt's two lines 21px
- * apart from 48.5px, the meta line's at 92px; text starts 15.5px in and ends
+ * apart from 48.5px, the meta line's at 96px (92px as drawn; a little more
+ * room under the prompt, by request); text starts 15.5px in and ends
  * 19.8px from the right. The flag is 5.25px across, centred 20.2px from the
  * right edge on the title's capitals.
  */
@@ -10,7 +11,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 104.5px;
+  min-height: 108.5px;
   padding: 12px 19.8px 9px 15.5px;
   border: 0;
   border-radius: 7.5px;
@@ -84,7 +85,7 @@
   justify-content: space-between;
   gap: 16px;
   margin-top: auto;
-  padding-top: 5px;
+  padding-top: 9px;
   font-size: 11px;
   line-height: 15px;
   white-space: nowrap;

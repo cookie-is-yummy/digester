@@ -1,51 +1,47 @@
 /* sd-scale: --sd-chrome-scale */
 /*
- * A template's card: the rule cards' size, colour and type (RuleCard.css),
- * with a 32px tile at the left, in the page's colour, holding its glyph.
+ * A template: no card behind it, only its tile filled (a shade darker than
+ * the rule cards, 34px, 8.5px corners) with its glyph, and the rule cards' type beside it
+ * (RuleCard.css).
  */
 .sd-template-card {
   display: flex;
-  gap: 13px;
+  gap: 14px;
   min-width: 0;
-  min-height: 104.5px;
-  padding: 13px 19.8px 9px 13px;
+  padding: 0;
   border: 0;
-  border-radius: 7.5px;
-  background: var(--sd-chip);
+  border-radius: 8.5px;
+  background: none;
   color: var(--sd-ink-muted);
   font-family: var(--sd-font);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--sd-fade);
-}
-
-.sd-template-card:hover {
-  background: var(--sd-chip-hover);
 }
 
 .sd-template-card:focus-visible {
   outline: 2px solid var(--sd-focus);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 
 .sd-template-card__tile {
   display: grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--sd-bg);
+  width: 34px;
+  height: 34px;
+  border-radius: 8.5px;
+  background: var(--sd-chip-hover);
   color: var(--sd-icon);
-  transition: color var(--sd-fade);
+  transition: background-color var(--sd-fade), color var(--sd-fade);
 }
 
-/* The glyph darkens a little and rises 1px: one small move. */
+/* Pointed at: the tile darkens and the glyph rises 1px, one small move. */
 .sd-template-card__tile svg {
   transition: translate 220ms cubic-bezier(0.3, 0, 0.2, 1);
 }
 
 .sd-template-card:hover .sd-template-card__tile {
+  background: color-mix(in srgb, var(--sd-ink) 12%, var(--sd-chip));
   color: var(--sd-ink);
 }
 
@@ -58,6 +54,7 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  padding-top: 1px;
 }
 
 .sd-template-card__title {
@@ -72,7 +69,7 @@
 
 .sd-template-card__text {
   display: -webkit-box;
-  margin-top: 4.5px;
+  margin-top: 4px;
   overflow: hidden;
   font-size: 12.4px;
   line-height: 19px;
@@ -85,8 +82,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-top: auto;
-  padding-top: 5px;
+  margin-top: 6px;
   font-size: 11px;
   line-height: 15px;
   white-space: nowrap;

@@ -82,8 +82,17 @@ function describeOffset(offset: string): string | null {
   return `${n} ${n === 1 ? 'day' : 'days'} before each deadline`;
 }
 
-export function describeTrigger(when: RuleTrigger): string {
+/** "Once, Dec 5 at 9:00 AM" (with the year if it isn't this one). */
+function describeOnce(at: string, now: Date): string {
+  const d = new Date(at);
+  const day = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+  return `Once, ${day} at ${time(d.getHours(), d.getMinutes())}`;
+}
+
+export function describeTrigger(when: RuleTrigger, now: Date = new Date()): string {
   switch (when.type) {
+    case 'once':
+      return describeOnce(when.at, now);
     case 'schedule':
       return describeCron(when.cron) ?? `On the schedule ${when.cron}`;
     case 'random':
@@ -96,4 +105,4 @@ export function describeTrigger(when: RuleTrigger): string {
 }
 
 /** Runs at set times (a clock beside it), rather than when something happens (a bolt). */
-export const isTimed = (when: RuleTrigger) => when.type === 'schedule' || when.type === 'random';
+export const isTimed = (when: RuleTrigger) => when.type === 'once' || when.type === 'schedule' || when.type === 'random';
