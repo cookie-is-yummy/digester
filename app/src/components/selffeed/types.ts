@@ -1,3 +1,5 @@
+import type { EmbedItem } from '../embed/types';
+
 /**
  * Where a self-feed search is: under way (counting up from when it started),
  * done, with how many results it found and how long it took, or failed.
@@ -12,8 +14,11 @@ export type FeedSearchStatus =
     }
   | {
       state: 'done';
+      /** How many it found in all. */
       results: number;
       seconds: number;
+      /** The results to show, in order (may be fewer than `results`). */
+      items?: readonly EmbedItem[];
     }
   | {
       /** It didn't finish: the bar says so, and the query can be sent again. */

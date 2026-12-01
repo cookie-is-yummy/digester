@@ -19,7 +19,7 @@ export type MediaCarouselProps = {
   items: readonly EmbedItem[];
   /** The item in focus, if the parent steers it; the carousel starts on the first. */
   index?: number;
-  /** Called whenever another item settles into focus. */
+  /** Called whenever another item settles into focus: once the scrolling comes to rest, not for each item passed on the way. */
   onIndexChange?: (index: number) => void;
   /** Called on every bit of scrolling, so the parent can tell when it has come to rest. */
   onActivity?: () => void;
@@ -40,6 +40,9 @@ export type MediaCarouselProps = {
 
 /** Pictures are loaded for the items this close to the focus. */
 const LOAD_AHEAD = REACH + 2;
+
+/** Without a scrollend event, the scrolling has come to rest after this long (ms) without moving. */
+const REST_MS = 150;
 
 /** Keys that move the focus, and by how far. */
 const KEY_STEPS: Record<string, number> = {
@@ -77,6 +80,10 @@ export function MediaCarousel({ items, index, onIndexChange, onActivity, onOpen,
   const focusRef = useRef(0);
   /** The last index reported through onIndexChange, so the echo of it in `index` isn't taken as steering. */
   const reportedRef = useRef(0);
+  /** The item in focus, by id, so it stays in focus when the list changes around it. */
+  const focusedId = useRef<string | undefined>(items[0]?.id);
+  /** The ids already shown, to tell which items are new when the list changes. */
+  const shownIds = useRef<ReadonlySet<string> | null>(null);
   const count = items.length;
   const totals = useMemo(() => spacingTotals(items.map(thumbShapeOf)), [items]);
   const fill = children !== undefined;
@@ -104,19 +111,39 @@ export function MediaCarousel({ items, index, onIndexChange, onActivity, onOpen,
       card.style.setProperty('--sd-thumb-wash', p.wash.toFixed(3));
       card.style.setProperty('--sd-thumb-blur', p.blur.toFixed(2));
     });
-    const settled = Math.min(count - 1, Math.max(0, Math.round(position)));
-    if (settled !== focusRef.current) {
-      focusRef.current = settled;
-      setFocus(settled);
-      reportedRef.current = settled;
-      onIndexChange?.(settled);
+    const nearest = Math.min(count - 1, Math.max(0, Math.round(position)));
+    if (nearest !== focusRef.current) {
+      focusRef.current = nearest;
+      focusedId.current = items[nearest]?.id;
+      setFocus(nearest);
     }
-  }, [count, onIndexChange, step, totals]);
+  }, [count, items, step, totals]);
+
+  /** Tells the parent which item is in focus, once the scrolling has come to rest. */
+  const restTimer = useRef(0);
+  const report = useCallback(() => {
+    window.clearTimeout(restTimer.current);
+    if (focusRef.current === reportedRef.current) return;
+    reportedRef.current = focusRef.current;
+    onIndexChange?.(focusRef.current);
+  }, [onIndexChange]);
 
   const onScroll = () => {
     place();
     onActivity?.();
+    // Browsers without scrollend: rest is a moment without scrolling.
+    window.clearTimeout(restTimer.current);
+    restTimer.current = window.setTimeout(report, REST_MS);
   };
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    scroller?.addEventListener('scrollend', report);
+    return () => {
+      scroller?.removeEventListener('scrollend', report);
+      window.clearTimeout(restTimer.current);
+    };
+  }, [report]);
 
   const scrollToIndex = useCallback(
     (i: number, smooth = true) => {
@@ -152,10 +179,27 @@ export function MediaCarousel({ items, index, onIndexChange, onActivity, onOpen,
     if (index !== focusRef.current) scrollToIndex(index);
   }, [index, scrollToIndex]);
 
-  // Fewer items than before: keep the focus on one that exists.
-  useEffect(() => {
-    if (focusRef.current > count - 1) scrollToIndex(count - 1, false);
-  }, [count, scrollToIndex]);
+  // The list changed (results added, or a new list): stay on the same item if
+  // it's still there, wherever it now is, or else on one that exists. Items
+  // that weren't there before come in with a fade (data-arriving).
+  const arriving = useMemo(() => {
+    const before = shownIds.current;
+    return before ? new Set(items.filter((item) => !before.has(item.id)).map((item) => item.id)) : new Set<string>();
+  }, [items]);
+  useLayoutEffect(() => {
+    shownIds.current = new Set(items.map((item) => item.id));
+    const scroller = scrollerRef.current;
+    const kept = items.findIndex((item) => item.id === focusedId.current);
+    const target = kept !== -1 ? kept : Math.min(focusRef.current, Math.max(0, items.length - 1));
+    focusedId.current = items[target]?.id;
+    if (!scroller || target === focusRef.current) return;
+    focusRef.current = target;
+    reportedRef.current = target;
+    setFocus(target);
+    scroller.scrollTop = target * step();
+    place();
+    onIndexChange?.(target);
+  }, [items, onIndexChange, place, step]);
 
   const moveBy = useCallback(
     (delta: number, focusCard: boolean) => {
@@ -224,6 +268,7 @@ export function MediaCarousel({ items, index, onIndexChange, onActivity, onOpen,
                   }}
                   type="button"
                   className="sd-carousel__card"
+                  data-arriving={arriving.has(item.id) || undefined}
                   style={{ zIndex: i + 1 }}
                   aria-current={i === focus || undefined}
                   aria-label={`${item.title} (${i + 1} of ${count})`}

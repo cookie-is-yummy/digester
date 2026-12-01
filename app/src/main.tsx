@@ -28,9 +28,9 @@ import { FeedViewer } from './components/selffeed/FeedViewer';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
 import { useSuggestionFeedback } from './components/selffeed/useSuggestionFeedback';
 import { createHttpSuggestionFeedback, createMockSuggestionFeedback } from './selffeed/feedback';
-import { FEED_RESULTS } from './mock/feedResults';
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
 import { createMockFeedSearch } from './mock/feedSearch';
+import { createHttpFeedSearch } from './selffeed/search';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
 import { PromptOptions } from './components/ask/PromptOptions';
@@ -145,8 +145,10 @@ const SCROLL_SESSIONS: SessionCardData[] = [
   { id: 'f2', title: 'Late-night design reels', updatedAt: new Date(2026, 10, 25), flags: ['scroll'] },
 ];
 
-// Self-feed searches: a stand-in until the query API is wired up.
-const FEED_SEARCH = createMockFeedSearch();
+// Where self-feed searches go (VITE_FEED_SEARCH_URL, answering with a list of
+// links: selffeed/search.ts); without it, a mock that finds the stand-in results.
+const FEED_SEARCH_URL: string | undefined = import.meta.env.VITE_FEED_SEARCH_URL;
+const FEED_SEARCH = FEED_SEARCH_URL ? createHttpFeedSearch({ url: FEED_SEARCH_URL, enrich: true }) : createMockFeedSearch();
 
 // Where chats are answered. Set VITE_CHAT_URL (e.g. in .env.local) to a
 // backend that streams ResponseEvents (src/chat/protocol.ts); without it, a
@@ -178,6 +180,7 @@ function Playground() {
   const [tab, setTab] = useState('answer');
   const browser = useInAppBrowser();
   const feed = useFeedSearch(FEED_SEARCH);
+  const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [feedOutside, setFeedOutside] = useState(false);
   const [suggestionSender] = useState(() =>
     SUGGESTION_FEEDBACK_URL
@@ -378,11 +381,13 @@ function Playground() {
               }}
               resultsLayout="fill"
               results={
-                <FeedViewer
-                  items={FEED_RESULTS}
-                  feedback={suggestions.ratings}
-                  onFeedback={(item, value) => suggestions.rate(item, value, feed.current?.query)}
-                />
+                feedItems.length > 0 ? (
+                  <FeedViewer
+                    items={feedItems}
+                    feedback={suggestions.ratings}
+                    onFeedback={(item, value) => suggestions.rate(item, value, feed.current?.query)}
+                  />
+                ) : undefined
               }
               askComposer={composerFor({
                 placeholder: 'Ask a question about what’s going on',

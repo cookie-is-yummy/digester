@@ -31,6 +31,8 @@ import type { SessionCardData } from './components/sessions/types';
 import { Switch } from './components/switch/Switch';
 import { FEED_RESULTS } from './mock/feedResults';
 import { createMockFeedSearch } from './mock/feedSearch';
+import { enrichResults } from './selffeed/enrich';
+import { parseFeedResults } from './selffeed/results';
 
 const SHAPES: { shape: EmbedShape; note: string }[] = [
   { shape: 'landscape', note: 'Long video: YouTube, Vimeo' },
@@ -64,6 +66,60 @@ const STATES: { note: string; search: FeedSearch }[] = [
   { note: 'failed', search: { query: 'cooking videos', options: MINE, status: { state: 'failed', seconds: 6 } } },
 ];
 
+/** Bare links to start the list demo with: the stand-in results' own links, without their titles or pictures. */
+const SAMPLE_LINKS = FEED_RESULTS.slice(0, 7)
+  .map((item) => item.url)
+  .join('\n');
+
+/**
+ * The carousel and viewer from any list of links, as a backend or an agent
+ * would send one: links one to a line, or a JSON request. "Show" starts a
+ * new list; "Add" puts them at the end of the one shown, which stays on the
+ * item in focus.
+ */
+function LinksDemo() {
+  const [source, setSource] = useState(SAMPLE_LINKS);
+  const [lookUp, setLookUp] = useState(true);
+  const [list, setList] = useState<{ key: number; items: EmbedItem[] }>({ key: 0, items: [] });
+  const [note, setNote] = useState('Paste links, one to a line (or a JSON request), and show them.');
+  const [busy, setBusy] = useState(false);
+
+  const read = async (add: boolean) => {
+    let results = parseFeedResults(source);
+    setBusy(true);
+    if (lookUp) {
+      setNote('Looking up titles and pictures…');
+      results = await enrichResults(results);
+    }
+    setBusy(false);
+    const kept = new Set(add ? list.items.map((item) => item.id) : []);
+    const fresh = results.items.filter((item) => !kept.has(item.id));
+    setList((prev) => (add ? { key: prev.key, items: [...prev.items, ...fresh] } : { key: prev.key + 1, items: results.items }));
+    const left = results.skipped + (add ? results.items.length - fresh.length : 0);
+    setNote(`${add ? `Added ${fresh.length}` : `Showing ${results.items.length}`}${left ? `; left out ${left} (not a link, or already shown)` : ''}.`);
+  };
+
+  return (
+    <>
+      <textarea className="sf__links" value={source} onChange={(e) => setSource(e.target.value)} rows={6} spellCheck={false} aria-label="Links to show" />
+      <div className="sf__bar sf__bar--inline">
+        <button type="button" className="sf__button" disabled={busy} onClick={() => void read(false)}>
+          Show these
+        </button>
+        <button type="button" className="sf__button" disabled={busy || list.items.length === 0} onClick={() => void read(true)}>
+          Add to the end
+        </button>
+        <label className="sf__note sf__check">
+          <input type="checkbox" checked={lookUp} onChange={(e) => setLookUp(e.target.checked)} />
+          Look up missing titles and pictures (oEmbed)
+        </label>
+        <span className="sf__note">{note}</span>
+      </div>
+      <div className="sf__window sf__links-window">{list.items.length > 0 && <FeedViewer key={list.key} items={list.items} />}</div>
+    </>
+  );
+}
+
 /** A state's bar, editable on its own: sending an edit "finishes" at once. */
 function StateBar({ search }: { search: FeedSearch }) {
   const [shown, setShown] = useState(search);
@@ -79,6 +135,7 @@ function StateBar({ search }: { search: FeedSearch }) {
 function Preview() {
   const run = useMemo(() => createMockFeedSearch(), []);
   const feed = useFeedSearch(run);
+  const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [outside, setOutside] = useState(false);
   const [switchOn, setSwitchOn] = useState(true);
   const [lastSent, setLastSent] = useState<SuggestionFeedbackEvent | null>(null);
@@ -120,7 +177,7 @@ function Preview() {
             if (feed.current) feed.search(feed.current.query, { includeOutside: value });
           }}
           resultsLayout="fill"
-          results={<FeedViewer items={FEED_RESULTS} feedback={ratings} onFeedback={rate} />}
+          results={feedItems.length > 0 ? <FeedViewer items={feedItems} feedback={ratings} onFeedback={rate} /> : undefined}
           askComposer={<PromptBox placeholder="Ask a question about what’s going on" onSubmit={() => {}} />}
         />
       </div>
@@ -155,6 +212,11 @@ function Preview() {
             )}
           </AnimatePresence>
         </div>
+      </section>
+
+      <section className="sf__section sf__section--wide">
+        <h2 className="sf__heading">From a list of links</h2>
+        <LinksDemo />
       </section>
 
       <section className="sf__section">

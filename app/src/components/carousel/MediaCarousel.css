@@ -148,6 +148,24 @@
 }
 
 /* Hover: a faint lift in light, as a colour fade (CarouselThumb.css). */
+/* An item added to the list after it was shown fades in where it lands. */
+.sd-carousel__card[data-arriving] > * {
+  animation: sd-carousel-arrive 0.6s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+
+@keyframes sd-carousel-arrive {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-carousel__card[data-arriving] > * {
+    animation: none;
+  }
+}
+
 .sd-carousel__card:hover .sd-thumb {
   --sd-thumb-lift: 1.06;
 }

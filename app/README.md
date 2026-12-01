@@ -48,7 +48,7 @@ src/
 ├─ components/selffeed/          the self-feed (selffeed.svg): searching what you've watched and saved
 │  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it; while searching, a status in the middle of the page, which says what was found and how long it took before it fades; then the results come in; `resultsLayout="fill"` gives them the whole page under the head. An ask box (`askComposer`) waits below the bottom edge and rises when the pointer nears the bottom or the keyboard reaches it
 │  ├─ FeedLoadingStatus.tsx     the status while a search runs: "Processing your request", "Browsing your library", "Searching for good fits", swapping through a blur, in the chat's status style
-│  ├─ FeedViewer.tsx            what a search found, one at a time: the item in focus in the media carousel plays beside it; scrolling anywhere (over the player too) turns the carousel and the shown item blurs across to the next; while watching, the carousel eases aside, out of focus
+│  ├─ FeedViewer.tsx            what a search found, one at a time: the item in focus in the media carousel plays beside it; scrolling anywhere (over the player too) turns the carousel, and once it rests the shown item drifts up and blurs away as the next rises in from below (the other way going back); while watching, the carousel eases aside, out of focus. Keeps showing the same item when items are added
 │  ├─ FeedResults.tsx           the same as a list: a media embed card for each, one under another
 │  ├─ useSuggestionFeedback.ts  thumbs up/down on results: shown at once, sent through a sender, taken back if sending fails
 │  ├─ FeedQuery.tsx             the query bar over the results: greyed and read-only while searching ("Searching 2s"); then "1028 results 3s" beside the edit button, and editable in place (the button turns into search)
@@ -62,13 +62,17 @@ src/
 │  ├─ useInAppBrowser.ts        its state: open, the page, history; turns what's typed into a URL
 │  ├─ links.tsx                 LinkOpenerProvider and useInAppLink: links in answers open in the panel, not a new tab
 │  └─ glyphs.tsx                back, forward, reload icons
-├─ selffeed/feedback.ts         sending a rating on a result: to `VITE_SUGGESTION_FEEDBACK_URL`, or a mock that logs it
+├─ selffeed/                    talking to whatever finds results (no UI)
+│  ├─ results.ts                a list of links (bare, or with a title, picture, length…) checked and turned into the cards' items; `parseFeedResults` reads pasted links or JSON
+│  ├─ enrich.ts                 fills in missing titles, pictures and lengths from each site's oEmbed (YouTube, Vimeo, TikTok, Spotify); one line per site
+│  ├─ search.ts                 self-feed searches over HTTP (`VITE_FEED_SEARCH_URL`), answered with a list of links
+│  └─ feedback.ts               sending a rating on a result: to `VITE_SUGGESTION_FEEDBACK_URL`, or a mock that logs it
 ├─ chat/                        talking to whatever answers (no UI)
 │  ├─ protocol.ts               ChatRequest out, a stream of ResponseEvents back; builds the response from events
 │  ├─ transports.ts             HTTP backend (SSE or newline-delimited JSON) and a local mock
 │  └─ useChat.ts                one chat's turns, send, stop, reset, rate
 ├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
-├─ mock/feedSearch.ts           a stand-in self-feed search: 6–10 seconds, then a count
+├─ mock/feedSearch.ts           a stand-in self-feed search: 6–10 seconds, then a count and the stand-in results
 ├─ mock/feedResults.ts          stand-in results, one of each kind of card (public posts by organisations, a site's own examples)
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
 ├─ components/embed/             media embed cards (selffeedcard.svg): the site's own player in a card, with its mark, the title and thumbs up/down
@@ -77,7 +81,7 @@ src/
 │  ├─ useEmbedHeight.ts         posts that size themselves (X, Bluesky, Instagram, Threads) report their height; a Bluesky handle is looked up for its DID
 │  └─ platformMarks.tsx         each site's mark in its colour (Simple Icons paths, CC0)
 ├─ components/carousel/          the media carousel (selffeedcarousell.svg)
-│  ├─ MediaCarousel.tsx         results as a wheel of thumbnails, cut off at the right edge with the glow's centre past it: scrolls (wheel, touch, mouse drag, arrow keys) and always settles on one; click another to bring it in, the one in focus to open it. Given children, it fills its box and they sit beside it inside the same scrolling
+│  ├─ MediaCarousel.tsx         results as a wheel of thumbnails, cut off at the right edge with the glow's centre past it: scrolls (wheel, touch, mouse drag, arrow keys) and always settles on one, reported once it rests; click another to bring it in, the one in focus to open it. Given children, it fills its box and they sit beside it inside the same scrolling. When the list changes it stays on the same item, and new ones fade in
 │  ├─ layout.ts                 where each thumbnail sits, how faded and how blurred, by its distance from the focus (measured from the design), and the spacing that keeps a gap between neighbours of any shape
 │  ├─ CarouselThumb.tsx         a thumbnail labelled with its site's mark, a video's length and watched bar, or a short video's views; the title on a plain card when there's no picture
 │  └─ useDragToScroll.ts        dragging with the mouse, as touch can
@@ -153,6 +157,29 @@ The thumbs on a media embed card work the same way: the rating shows at once and
 ```
 
 `feedback` is `"good"`, `"bad"` or `null` (taken back).
+
+### Self-feed results
+
+A self-feed search is posted as JSON to `VITE_FEED_SEARCH_URL`, which answers with the results to show, in order: links, bare or with what's already known about them. Only `url` is needed.
+
+```
+POST {"query":"things that might inspire my next project","options":{"includeOutside":false}}
+200  {"total":1307,"items":[
+       "https://www.youtube.com/watch?v=…",
+       {"url":"https://www.tiktok.com/@…/video/…","title":"…","views":35200},
+       {"url":"https://vimeo.com/…","title":"…","image":"https://…","duration":444,"progress":0.2}
+     ]}
+```
+
+`duration` is seconds or `"7:24"`, `views` a count or `"35.2K"`, `progress` 0 to 1; `id`, `title`, `image`, `excerpt`, `source`, `date` and `atUri` are optional too (`selffeed/results.ts`, `FeedResultInput`). Entries that aren't web addresses are left out, the same link twice is shown once, and anything missing is filled in: an id from the link, a stand-in title ("YouTube video", an article's site and page), then the real title, picture and length from the site's oEmbed where it offers one. The list goes straight into the carousel, so whatever produces it (the query API's `search`, an agent, a pasted list) only needs links. Without the variable the playground's mock finds the stand-in results. The components page has "From a list of links", where any list (one link to a line, or this JSON) can be shown or added to the end of what's shown.
+
+This format is the app's draft, like the chat's: it should follow the query API (`docs/05-processor.md`) once that is built.
+
+### Adding a kind of media
+
+A new site is one matcher in `components/embed/platforms.ts` (its link shapes, card shape and player), its id and name in `PlatformId` and `PLATFORM_NAMES`, and optionally its mark (`platformMarks.tsx`) and oEmbed address (`selffeed/enrich.ts`). Everything after that follows from the card shape it gets: the carousel's thumbnail outline and spacing, the viewer's size for it, its stand-in title. A link no matcher knows is an article card, so nothing breaks before it's added.
+
+A new card shape is a new `EmbedShape`; the compiler then lists each place that needs a word about it (`THUMB_SHAPES` in `CarouselThumb.tsx`, `UNTITLED` in `results.ts`), and `FeedViewer.css` sizes it in the viewer.
 
 ### Links
 

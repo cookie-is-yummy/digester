@@ -101,3 +101,28 @@
   right: 0;
   bottom: 0;
 }
+/* The list demo: links to paste, one to a line. */
+.sf__links {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--sd-prompt-border);
+  border-radius: 9px;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+  font: 11px/1.6 ui-monospace, monospace;
+  resize: vertical;
+}
+.sf__links:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+.sf__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sf__links-window {
+  position: relative;
+}
