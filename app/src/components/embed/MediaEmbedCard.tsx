@@ -15,6 +15,8 @@ export type MediaEmbedCardProps = {
   feedback?: EmbedFeedback | null;
   /** Rating it again takes the rating back (null). */
   onFeedback?: (feedback: EmbedFeedback | null) => void;
+  /** Shows the poster without loading the player yet, e.g. while it only passes by. */
+  holdPlayer?: boolean;
 };
 
 /**
@@ -37,7 +39,7 @@ const OPEN_OVER: Record<EmbedShape, boolean> = { landscape: true, article: false
  * poster where there is one, and fade in once loaded. Posts (X, Bluesky, Instagram, Threads) grow to the height their
  * embed reports.
  */
-export function MediaEmbedCard({ item, feedback = null, onFeedback }: MediaEmbedCardProps) {
+export function MediaEmbedCard({ item, feedback = null, onFeedback, holdPlayer = false }: MediaEmbedCardProps) {
   const target = embedTarget(item.url, item.atUri);
   const { player, failed } = useResolvedPlayer(target);
   const shape: EmbedShape = failed ? 'article' : target.shape;
@@ -81,7 +83,7 @@ export function MediaEmbedCard({ item, feedback = null, onFeedback }: MediaEmbed
       ) : (
         <div className="sd-embed__media" style={mediaStyle}>
           {poster && <img className="sd-embed__poster" src={poster} alt="" loading="lazy" />}
-          {player && (
+          {player && !holdPlayer && (
             <iframe
               key={player.src}
               ref={frameRef}

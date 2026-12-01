@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { scaled } from '../../styles/scale';
 import { MediaCarousel } from '../carousel/MediaCarousel';
 import { MediaEmbedCard } from '../embed/MediaEmbedCard';
 import type { EmbedFeedback, EmbedItem } from '../embed/types';
@@ -15,56 +13,76 @@ export type FeedViewerProps = {
 
 /** After this long without scrolling, the person is watching: the carousel eases out of focus. */
 const REST_MS = 1800;
-
-/** The shown item blurs away, and the next blurs in a moment after, as the loading status's lines do. */
-const OUT = { duration: 0.45, ease: [0.45, 0, 0.55, 1] as const };
-const IN = { duration: 0.65, delay: 0.16, ease: [0.2, 0.6, 0.3, 1] as const };
-/** How far (design px) the items travel as they swap: the old one leaves this far, the new one comes from this far. */
-const TRAVEL = 48;
-const BLUR = 'blur(8px)';
+/** Closer than this to the focus (in items) counts as in it: no blur, no offset. */
+const AT_REST = 0.01;
 
 /**
- * The swap follows the scroll: going on to a later item, the shown one
- * drifts up and away and the next rises in from below; going back, the
- * other way. `dir` is 1 going on, -1 going back.
+ * How an item beside the carousel looks `t` items from the focus (negative:
+ * above, already passed): faded and blurred more the further it is, gone a
+ * whole item away. Its offset is `t` times --sd-viewer-travel (CSS).
  */
-const SWAP: Variants = {
-  enter: (dir: number) => ({ opacity: 0, y: scaled(TRAVEL) * dir, filter: BLUR }),
-  shown: { opacity: 1, y: 0, filter: 'blur(0px)', transition: IN },
-  leave: (dir: number) => ({ opacity: 0, y: -scaled(TRAVEL) * dir, filter: BLUR, transition: OUT }),
-};
+function look(t: number): { opacity: number; blur: number } {
+  const d = Math.min(1, Math.abs(t));
+  return { opacity: Math.pow(1 - d, 1.6), blur: d * 10 };
+}
+
+/** Indexes of the items within one step of `position`: the one it's on, or the two it's between. */
+function near(position: number, count: number): [number, number] {
+  const last = Math.max(0, count - 1);
+  const p = Math.abs(position - Math.round(position)) < AT_REST ? Math.round(position) : position;
+  return [Math.min(last, Math.max(0, Math.floor(p))), Math.min(last, Math.max(0, Math.ceil(p)))];
+}
 
 /**
  * What a search found, one at a time: the item in focus in the media
- * carousel (docked at the right edge) plays in the space beside it.
- * Scrolling anywhere, over the player too, turns the carousel and snaps to
- * the next item; once it comes to rest, the shown item drifts away, blurring
- * out, and the new one blurs in behind it, both moving the way the
- * thumbnails did (up when going on, down when going back). While the person watches (no scrolling for a moment, or
- * they've clicked into the player), the carousel eases aside, a little out
- * of focus; scrolling or pointing at it brings it back.
+ * carousel (docked at the right edge) plays in the space beside it, centred
+ * under the query bar where the carousel leaves room.
+ *
+ * The item moves with the carousel, frame by frame: scrolling a little
+ * (anywhere, over the player too) lifts it a little, fading and blurring it,
+ * and the next one rises in from below as the carousel brings it in; going
+ * back, the other way. Only the one in focus once the carousel comes to rest
+ * loads its player; one passing by shows its poster.
+ *
+ * While the person watches (no scrolling for a moment, or they've clicked
+ * into the player), the carousel eases aside, a little out of focus;
+ * scrolling or pointing at it brings it back.
  */
 export function FeedViewer({ items, feedback = {}, onFeedback }: FeedViewerProps) {
-  const indexRef = useRef(0);
-  const itemsRef = useRef(items);
-  useLayoutEffect(() => {
-    itemsRef.current = items;
-  }, [items]);
-  /** The item on show, by id (so it stays put when items are added), and which way the last swap went. */
-  const [shown, setShown] = useState<{ id: string | undefined; dir: 1 | -1 }>(() => ({ id: items[0]?.id, dir: 1 }));
+  const positionRef = useRef(0);
+  const [pair, setPair] = useState<[number, number]>([0, 0]);
+  /** The item in focus when the carousel last came to rest: the one whose player is loaded. */
+  const [playing, setPlaying] = useState<string | undefined>(() => items[0]?.id);
   const [resting, setResting] = useState(false);
   const restTimer = useRef(0);
+  const layers = useRef(new Map<number, HTMLDivElement>());
 
-  /** Shows the item at `i`, swapping in from below if it comes after the one on show, from above if before. */
-  const show = useCallback((i: number) => {
-    const next = itemsRef.current[i];
-    if (!next) return;
-    setShown((prev) => {
-      if (prev.id === next.id) return prev;
-      const from = itemsRef.current.findIndex((item) => item.id === prev.id);
-      return { id: next.id, dir: from === -1 || i > from ? 1 : -1 };
+  /** Places each item beside the carousel for where it is. */
+  const paint = useCallback((position: number) => {
+    layers.current.forEach((layer, i) => {
+      const t = Math.abs(i - position) < AT_REST ? 0 : i - position;
+      const { opacity, blur } = look(t);
+      layer.style.setProperty('--t', t.toFixed(4));
+      layer.style.opacity = opacity.toFixed(3);
+      layer.style.filter = t === 0 ? '' : `blur(${blur.toFixed(2)}px)`;
+      // The one further off lets the pointer through to the one nearer.
+      if (Math.abs(t) >= 0.5) layer.dataset.away = '';
+      else delete layer.dataset.away;
     });
   }, []);
+
+  const onPosition = useCallback(
+    (position: number) => {
+      positionRef.current = position;
+      const [lo, hi] = near(position, items.length);
+      setPair((prev) => (prev[0] === lo && prev[1] === hi ? prev : [lo, hi]));
+      paint(position);
+    },
+    [items.length, paint],
+  );
+
+  // Items that have just come within reach are placed before they're seen.
+  useLayoutEffect(() => paint(positionRef.current), [pair, items, paint]);
 
   const restLater = useCallback(() => {
     window.clearTimeout(restTimer.current);
@@ -76,14 +94,8 @@ export function FeedViewer({ items, feedback = {}, onFeedback }: FeedViewerProps
     restLater();
   }, [restLater]);
 
-  // The carousel says which item is in focus once it comes to rest: that one is shown.
-  const onIndexChange = useCallback(
-    (i: number) => {
-      indexRef.current = i;
-      show(i);
-    },
-    [show],
-  );
+  // The carousel says which item is in focus once it comes to rest: that one plays.
+  const onIndexChange = useCallback((i: number) => setPlaying(items[i]?.id), [items]);
 
   useEffect(() => {
     restLater();
@@ -101,19 +113,41 @@ export function FeedViewer({ items, feedback = {}, onFeedback }: FeedViewerProps
     };
   }, [restLater]);
 
-  // The one on show, or, if it has gone from the list, the one in focus.
-  const item = items.find((it) => it.id === shown.id) ?? items[Math.min(indexRef.current, items.length - 1)];
+  const shown = pair[0] === pair[1] ? [pair[0]] : pair;
+  const focus = Math.round(positionRef.current);
 
   return (
-    <MediaCarousel items={items} onIndexChange={onIndexChange} onActivity={onActivity} onOpen={(_, i) => show(i)} resting={resting}>
+    <MediaCarousel
+      items={items}
+      onIndexChange={onIndexChange}
+      onPosition={onPosition}
+      onActivity={onActivity}
+      onOpen={(item) => setPlaying(item.id)}
+      resting={resting}
+    >
       <div className="sd-viewer">
-        <AnimatePresence initial={false} custom={shown.dir}>
-          {item && (
-            <motion.div key={item.id} className="sd-viewer__item" custom={shown.dir} variants={SWAP} initial="enter" animate="shown" exit="leave">
-              <MediaEmbedCard item={item} feedback={feedback[item.id] ?? null} onFeedback={(value) => onFeedback?.(item, value)} />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {shown.map((i) => {
+          const item = items[i];
+          if (!item) return null;
+          return (
+            <div
+              key={item.id}
+              ref={(el) => {
+                if (el) layers.current.set(i, el);
+                else layers.current.delete(i);
+              }}
+              className="sd-viewer__item"
+              aria-hidden={i !== focus || undefined}
+            >
+              <MediaEmbedCard
+                item={item}
+                feedback={feedback[item.id] ?? null}
+                onFeedback={(value) => onFeedback?.(item, value)}
+                holdPlayer={item.id !== playing}
+              />
+            </div>
+          );
+        })}
       </div>
     </MediaCarousel>
   );

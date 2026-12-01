@@ -100,12 +100,15 @@
   margin: 0 auto;
   padding-bottom: calc(14.12px * var(--sd-chrome-scale));
 }
-/* Cards scroll away under the ask box, fading out behind it. */
+/* Cards scroll away under the ask box, fading out behind it: a backdrop of
+   the page's colour, faded in from above and out at both sides, so it has
+   no edge of its own. */
 .sd-feed__composer::before {
   content: '';
   position: absolute;
-  inset: -36px -14px 0;
+  inset: -56px -96px 0;
   z-index: -1;
-  background: linear-gradient(to bottom, rgb(252 251 249 / 0), var(--sd-bg) 42px);
+  background: linear-gradient(to bottom, rgb(252 251 249 / 0), var(--sd-bg) 64px);
+  mask-image: linear-gradient(to right, transparent, #000 96px, #000 calc(100% - 96px), transparent);
   pointer-events: none;
 }

@@ -1,12 +1,25 @@
 /* sd-scale: --sd-chrome-scale */
 
 /*
- * The item on show, in the space left of the carousel: centred, as large as
- * fits. Room is kept at the bottom for the pointer to reach the ask box
- * without crossing the player.
+ * The item on show, over the whole page under the self-feed's head, in the
+ * query bar's column: centred under the bar, as long as that keeps it clear
+ * of the carousel; otherwise moved left, as far as the bar's left edge, and
+ * then narrowed. As large as fits: a landscape video as wide as the column,
+ * a short video as tall as the room allows. Room is kept at the bottom for
+ * the pointer to reach the ask box without crossing the player.
  */
 .sd-viewer {
   --sd-viewer-foot: 46px; /* the card's footer under its media */
+  --sd-viewer-travel: 150px; /* how far an item moves for one item of scrolling */
+  --sd-viewer-top: calc(var(--sd-feed-head-height, 0px) + 24px);
+  --sd-viewer-bottom: 64px;
+  --sd-viewer-gap: 32px; /* the least room between it and the carousel */
+  /* The query bar's column (SelfFeedScreen.css), and the room from its left edge to the carousel. */
+  --sd-viewer-column: min(var(--sd-prompt-width), 100cqw - 2 * var(--sd-feed-gutter, 27px));
+  --sd-viewer-column-left: calc((100cqw - var(--sd-viewer-column)) / 2);
+  --sd-viewer-limit: calc(100cqw - var(--sd-carousel-rail-width) - var(--sd-viewer-gap)); /* its right edge, at most */
+  --sd-viewer-room-w: calc(var(--sd-viewer-limit) - var(--sd-viewer-column-left));
+  --sd-viewer-room-h: calc(100cqh - var(--sd-viewer-top) - var(--sd-viewer-bottom) - var(--sd-viewer-foot));
   position: relative;
   height: 100%;
   container-type: size;
@@ -15,29 +28,43 @@
 .sd-viewer__item {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: calc(var(--sd-feed-head-height, 0px) + 20px) 28px 64px 40px; /* clear of the self-feed's head */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--sd-viewer-top) 0 var(--sd-viewer-bottom);
   overflow: hidden auto;
   overscroll-behavior: auto;
   scrollbar-width: none;
+  translate: 0 calc(var(--t, 0) * var(--sd-viewer-travel));
 }
 
 .sd-viewer__item::-webkit-scrollbar {
   display: none;
 }
 
-/* Landscape video and articles: as wide as the height allows. */
+.sd-viewer__item[data-away] {
+  pointer-events: none;
+}
+
+/*
+ * Each card's width (--w) by its shape; it's centred on the page unless
+ * that would bring it within --sd-viewer-gap of the carousel (the width
+ * never takes it past the column's left edge). margin-block auto centres it
+ * in the height, and keeps the top reachable when it's taller than the room.
+ */
 .sd-viewer .sd-embed {
-  width: min(100%, 760px, calc((100cqh - var(--sd-feed-head-height, 0px) - 84px - var(--sd-viewer-foot)) * 16 / 9));
+  --w: min(var(--sd-viewer-room-w), var(--sd-viewer-column), var(--sd-viewer-room-h) * 16 / 9);
+  flex: none;
+  width: var(--w);
+  margin: auto 0 auto min((100cqw - var(--w)) / 2, var(--sd-viewer-limit) - var(--w));
 }
 
 /* A short video: as tall as fits. */
 .sd-viewer .sd-embed[data-shape='portrait'] {
-  width: min(100%, 330px, calc((100cqh - var(--sd-feed-head-height, 0px) - 84px - var(--sd-viewer-foot)) * 9 / 16));
+  --w: min(var(--sd-viewer-room-w), 420px, var(--sd-viewer-room-h) * 9 / 16);
 }
 
 .sd-viewer .sd-embed[data-shape='post'],
 .sd-viewer .sd-embed[data-shape='audio'] {
-  width: min(100%, 550px);
+  --w: min(var(--sd-viewer-room-w), 550px);
 }

@@ -10,8 +10,9 @@
  * MediaCarousel.tsx, which sets --x, --y (design px), --r (deg), --s and --o
  * on each, and the thumbnail's --sd-thumb-wash and --sd-thumb-blur.
  *
- * With a view (data-fill), the carousel fills its box: the view takes the
- * space left of the rail, inside the same scrolling.
+ * With a view (data-fill), the carousel fills its box: the view lies under
+ * the rail, across the whole box, inside the same scrolling; what's in it
+ * keeps clear of the rail.
  */
 .sd-carousel {
   --sd-carousel-focus-x: 150px;
@@ -52,10 +53,7 @@
 
 .sd-carousel__view {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: var(--sd-carousel-rail-width);
+  inset: 0; /* the whole box, under the rail: what's in it keeps clear of the rail itself */
 }
 
 .sd-carousel__glow {

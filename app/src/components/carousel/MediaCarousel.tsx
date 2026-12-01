@@ -21,6 +21,12 @@ export type MediaCarouselProps = {
   index?: number;
   /** Called whenever another item settles into focus: once the scrolling comes to rest, not for each item passed on the way. */
   onIndexChange?: (index: number) => void;
+  /**
+   * Called on every frame of scrolling with where it is, in items (2 is the
+   * third item in focus, 2.5 halfway to the fourth), so what's beside it can
+   * move with it.
+   */
+  onPosition?: (position: number) => void;
   /** Called on every bit of scrolling, so the parent can tell when it has come to rest. */
   onActivity?: () => void;
   /** The item in focus was clicked (or Enter pressed on it). */
@@ -72,7 +78,7 @@ function prefersReducedMotion(): boolean {
  * the finger. Clicking another item brings it into focus; clicking the one
  * in focus opens it.
  */
-export function MediaCarousel({ items, index, onIndexChange, onActivity, onOpen, children, resting = false, label = 'Results' }: MediaCarouselProps) {
+export function MediaCarousel({ items, index, onIndexChange, onPosition, onActivity, onOpen, children, resting = false, label = 'Results' }: MediaCarouselProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -96,6 +102,7 @@ export function MediaCarousel({ items, index, onIndexChange, onActivity, onOpen,
     const scroller = scrollerRef.current;
     if (!scroller) return;
     const position = scroller.scrollTop / step();
+    onPosition?.(position);
     cardRefs.current.forEach((card, i) => {
       if (!card) return;
       const t = i - position;
@@ -117,7 +124,7 @@ export function MediaCarousel({ items, index, onIndexChange, onActivity, onOpen,
       focusedId.current = items[nearest]?.id;
       setFocus(nearest);
     }
-  }, [count, items, step, totals]);
+  }, [count, items, onPosition, step, totals]);
 
   /** Tells the parent which item is in focus, once the scrolling has come to rest. */
   const restTimer = useRef(0);
