@@ -377,3 +377,31 @@
     animation: none;
   }
 }
+
+/* Making one: "Set up in a chat instead", a link under the title. */
+.sd-rule-form__chat {
+  display: block;
+  margin: -4px 0 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-icon);
+  font: inherit;
+  font-size: 11.6px;
+  line-height: 16px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--sd-icon) 40%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: color var(--sd-fade), text-decoration-color var(--sd-fade);
+}
+
+.sd-rule-form__chat:hover {
+  color: var(--sd-strong);
+  text-decoration-color: var(--sd-strong);
+}
+
+.sd-rule-form__chat:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--sd-focus);
+}

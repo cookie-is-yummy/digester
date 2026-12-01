@@ -1,6 +1,6 @@
 import { toList, toRuleRecord, toRuleRun, toRuleTemplate, toRulesEvent, toRunsPage } from './records';
 import { nextRunOf } from './schedule';
-import type { RuleChange, RuleRecord, RuleRun, RuleTemplate, RulesEvent, RulesStore, RunRequest } from './types';
+import type { NewRule, RuleChange, RuleRecord, RuleRun, RuleTemplate, RulesEvent, RulesStore, RunRequest } from './types';
 
 /*
  * Where rules and scheduled tasks are kept. Both stores answer the same
@@ -27,6 +27,35 @@ export function applyChange(rule: RuleRecord, change: RuleChange, now: Date = ne
   return next;
 }
 
+/**
+ * The record for a rule or task the person made. A scheduled task is
+ * confirmed as it's made (its form is the confirmation A-004 asks for), so
+ * it's active at once. A processor rule waits on hold until the person
+ * confirms a preview of its first run (docs/06-rules-and-actions.md: no
+ * recurring rule is active before that).
+ */
+export function newRuleRecord(input: NewRule, now: Date = new Date()): RuleRecord {
+  const at = now.toISOString();
+  const { model, templateId, ...rest } = input;
+  const status = input.kind === 'task' ? 'active' : 'on_hold';
+  const next = status === 'active' ? nextRunOf(input.when, now) : undefined;
+  return {
+    ...rest,
+    status,
+    ...(status === 'on_hold' ? { statusNote: 'Waiting for you to confirm a preview of its first run' } : {}),
+    source: 'self',
+    unseen: 0,
+    createdBy: templateId ? 'template' : 'user',
+    ...(templateId ? { templateId } : {}),
+    ...(next ? { nextRunAt: next } : {}),
+    ...(input.kind === 'task' && model ? { model } : {}),
+    allowed: [],
+    connectors: [],
+    createdAt: at,
+    updatedAt: at,
+  };
+}
+
 /** How many runs a page holds when the page doesn't ask. */
 export const RUNS_PAGE = 20;
 
@@ -37,6 +66,9 @@ export type RunOutcome =
   | { status: 'waiting'; request: Omit<RunRequest, 'id'> };
 
 const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/** An id for a rule the person makes here. */
+export const newRuleId = () => newId('rule');
 
 /** A store on this device, which the app (or a stand-in run) also adds entries to. */
 export type LocalRulesStore = RulesStore & {
@@ -177,6 +209,15 @@ export function createLocalRulesStore({
         const seen = { ...run, seen: true };
         const runs = kept.runs.map((r) => (r.id === runId ? seen : r));
         save({ runs: [seen], rules: [{ ...rule, unseen: unseenOf(ruleId, runs) }] });
+      }),
+    createRule: (input) =>
+      later(() => {
+        // Sent again (the same id): the one already kept.
+        const kept = read().rules.find((r) => r.id === input.id);
+        if (kept) return kept;
+        const rule = newRuleRecord(input);
+        save({ rules: [rule] });
+        return rule;
       }),
     updateRule: (id, change) =>
       later(() => {
@@ -344,6 +385,7 @@ export function createHttpRulesStore({
     markRunSeen: async (ruleId, runId) => {
       await send(`${run(ruleId, runId)}/seen`, { method: 'POST' });
     },
+    createRule: async (input) => one(await send('/rules', { method: 'POST', body: JSON.stringify(input) }, { key: input.id }), 'rule', toRuleRecord),
     updateRule: async (id, change) => one(await send(rule(id), { method: 'PATCH', body: JSON.stringify(change) }), 'rule', toRuleRecord),
     runNow: async (id) => one(await send(`${rule(id)}/run`, { method: 'POST' }, { key: newId('key') }), 'run', toRuleRun),
     answerRequest: async (ruleId, runId, requestId, answer) =>

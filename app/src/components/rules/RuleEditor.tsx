@@ -3,6 +3,7 @@ import type { RuleAccess, RuleNotify, RuleTrigger } from '../../rules/types';
 import { ModelPicker, PermissionPicker, type ModelChoice, type PermissionModeChoice } from '../ask/pickers';
 import { Checkbox } from '../checkbox/Checkbox';
 import { Dialog } from '../dialog/Dialog';
+import { DiscardDialog } from '../dialog/DiscardDialog';
 import { ChevronDownGlyph } from '../menu/glyphs';
 import { Switch } from '../switch/Switch';
 import { ArrowOutGlyph, DialogCloseGlyph, InfoGlyph, IntegrationGlyph } from './glyphs';
@@ -30,10 +31,14 @@ export type RuleDraft = {
 export type RuleEditorProps = {
   open: boolean;
   onClose: () => void;
+  /** Changing one that's kept ("Edit scheduled task", "Save changes"), or making one ("New scheduled task", "Create"). */
+  mode?: 'edit' | 'create';
   /** "Scheduled task" or "Rule": "Edit scheduled task". */
   kindLabel: string;
-  /** The rule as it is; the editor starts from it each time it opens. */
+  /** The rule as it is (or a new one's starting point); the editor starts from it each time it opens. */
   initial: RuleDraft;
+  /** Making one: "Set up in a chat instead", under the title. */
+  onSetUpInChat?: () => void;
   /** Where it opens: the field that gets focus. */
   focus?: RuleEditSection;
   permissions: readonly PermissionModeChoice[];
@@ -88,19 +93,28 @@ export function draftChanges(before: RuleDraft, after: RuleDraft): Partial<RuleD
   return out;
 }
 
+/** What the empty fields suggest, by kind. */
+const PLACEHOLDERS = {
+  task: { name: 'Daily briefing', text: 'Give instructions for how you want this task to go' },
+  rule: { name: 'Recipes to my cooking board', text: 'Say what should happen, and to what, in your own words' },
+};
+
 /**
- * "Edit scheduled task": its name; its instructions, with how much it may do
- * without asking and (a task's) model under them; when it runs; and, folded
- * away, Advanced settings: what of the person's media it may read (General),
- * the connections it uses (Connectors) and how they hear of it
- * (Notifications). "Save changes" waits for a change.
+ * "Edit scheduled task", or "New scheduled task" to make one: its name; its
+ * instructions, with how much it may do without asking and (a task's) model
+ * under them; when it runs; and, folded away, Advanced settings: what of the
+ * person's media it may read (General), the connections it uses
+ * (Connectors) and how they hear of it (Notifications). "Save changes" waits
+ * for a change, "Create" for a name and instructions. Closed with changes in
+ * it, it asks first whether to discard them.
  */
 export function RuleEditor({
-  open, onClose, kindLabel, initial, focus, permissions, models, moreModels, autoNote, connectors, projects, onOpenProject, onSave,
+  open, onClose, mode = 'edit', kindLabel, initial, onSetUpInChat, focus, permissions, models, moreModels, autoNote, connectors, projects, onOpenProject, onSave,
 }: RuleEditorProps) {
   const [draft, setDraft] = useState(initial);
   const [advanced, setAdvanced] = useState(false);
   const [tab, setTab] = useState<Tab>('general');
+  const [asking, setAsking] = useState(false);
   const ids = useId();
 
   // Each time it opens, from the rule as it is now.
@@ -109,16 +123,20 @@ export function RuleEditor({
     setDraft(initial);
     setAdvanced(false);
     setTab('general');
+    setAsking(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening
   }, [open]);
 
   const set = (change: Partial<RuleDraft>) => setDraft((d) => ({ ...d, ...change }));
   const noun = kindLabel === 'Scheduled task' ? 'task' : 'rule';
+  const creating = mode === 'create';
   const changed = !same(draft, initial);
   const valid = draft.title.trim() !== '' && draft.text.trim() !== '';
+  const ready = valid && (creating || changed);
+  const requestClose = () => (changed ? setAsking(true) : onClose());
 
   const save = () => {
-    if (!changed || !valid) return;
+    if (!ready) return;
     onSave({ ...draft, title: draft.title.trim(), text: draft.text.trim() });
   };
 
@@ -129,25 +147,31 @@ export function RuleEditor({
     : '[data-field="name"]';
 
   return (
+    <>
     <Dialog
       open={open}
-      onClose={onClose}
-      title={`Edit ${kindLabel.toLowerCase()}`}
+      onClose={requestClose}
+      title={`${creating ? 'New' : 'Edit'} ${kindLabel.toLowerCase()}`}
       initialFocus={initialFocus}
       dismissable={!changed}
       width={560}
       closeIcon={<DialogCloseGlyph />}
       footer={
         <>
-          <button type="button" className="sd-rule-btn sd-rule-btn--plain" onClick={onClose}>
+          <button type="button" className={`sd-rule-btn${creating ? '' : ' sd-rule-btn--plain'}`} onClick={requestClose}>
             Cancel
           </button>
-          <button type="button" className="sd-rule-btn sd-rule-btn--strong" disabled={!changed || !valid} onClick={save}>
-            Save changes
+          <button type="button" className="sd-rule-btn sd-rule-btn--strong" disabled={!ready} onClick={save}>
+            {creating ? 'Create' : 'Save changes'}
           </button>
         </>
       }
     >
+      {creating && onSetUpInChat && (
+        <button type="button" className="sd-rule-form__chat" onClick={onSetUpInChat}>
+          Set up in a chat instead
+        </button>
+      )}
       <form
         className="sd-rule-form"
         onSubmit={(e) => {
@@ -161,6 +185,8 @@ export function RuleEditor({
           className="sd-rule-field"
           data-field="name"
           value={draft.title}
+          placeholder={PLACEHOLDERS[noun].name}
+          maxLength={200}
           onChange={(e) => set({ title: e.target.value })}
           autoComplete="off"
         />
@@ -172,6 +198,7 @@ export function RuleEditor({
             className="sd-rule-prompt__text sd-scroll"
             data-field="instructions"
             value={draft.text}
+            placeholder={PLACEHOLDERS[noun].text}
             rows={5}
             onChange={(e) => set({ text: e.target.value })}
           />
@@ -246,7 +273,7 @@ export function RuleEditor({
                   <Setting label="Include posts friends sent me" description="Only the posts shared with you. Your messages are never read.">
                     <Toggle label="Include posts friends sent me" checked={draft.access.shared} onChange={(shared) => set({ access: { ...draft.access, shared } })} />
                   </Setting>
-                  <Setting label="Project" description="Where what it makes is filed. Choose another to move it.">
+                  <Setting label="Project" description={creating ? 'Where what it makes is filed.' : 'Where what it makes is filed. Choose another to move it.'}>
                     <span className="sd-rule-setting__pair">
                       <SelectField
                         label="Project"
@@ -305,5 +332,16 @@ export function RuleEditor({
         )}
       </form>
     </Dialog>
+    <DiscardDialog
+      open={open && asking}
+      title={creating ? `Discard this ${noun}?` : undefined}
+      text={creating ? `It hasn’t been made yet, and what you’ve set will be lost.` : undefined}
+      onKeep={() => setAsking(false)}
+      onDiscard={() => {
+        setAsking(false);
+        onClose();
+      }}
+    />
+    </>
   );
 }

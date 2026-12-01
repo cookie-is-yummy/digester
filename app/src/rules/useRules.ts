@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { applyChange } from './stores';
-import type { RequestAnswer, RuleChange, RuleRecord, RuleRun, RuleTemplate, RulesEvent, RulesStore } from './types';
+import { applyChange, newRuleRecord } from './stores';
+import type { NewRule, RequestAnswer, RuleChange, RuleRecord, RuleRun, RuleTemplate, RulesEvent, RulesStore } from './types';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.');
 
@@ -119,6 +119,22 @@ export function useRules(store: RulesStore) {
     [],
   );
 
+  /** Makes a rule or task: shown at once, then as kept, or taken away again if the store says no. */
+  const createRule = useCallback(
+    (input: NewRule) => {
+      setError(null);
+      setRules((list) => [...list.filter((r) => r.id !== input.id), newRuleRecord(input)]);
+      store.createRule(input).then(
+        (kept) => setRules((list) => list.map((r) => (r.id === input.id ? kept : r))),
+        (e: unknown) => {
+          setRules((list) => list.filter((r) => r.id !== input.id));
+          setError(message(e));
+        },
+      );
+    },
+    [store],
+  );
+
   const updateRule = useCallback(
     (id: string, change: RuleChange) => optimistic(id, (r) => applyChange(r, change), () => store.updateRule(id, change)),
     [store, optimistic],
@@ -131,7 +147,7 @@ export function useRules(store: RulesStore) {
     [store, optimistic],
   );
 
-  return { rules, templates, status, error, reload, refresh, markSeen, updateRule, removeAllowed };
+  return { rules, templates, status, error, reload, refresh, markSeen, createRule, updateRule, removeAllowed };
 }
 
 const byNewest = (a: RuleRun, b: RuleRun) => b.firedAt.localeCompare(a.firedAt);

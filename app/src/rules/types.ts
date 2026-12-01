@@ -144,6 +144,17 @@ export type RuleChange = Partial<
   Pick<RuleRecord, 'title' | 'text' | 'when' | 'status' | 'permission' | 'model' | 'allowed' | 'connectors' | 'access' | 'notify' | 'projectId'>
 >;
 
+/**
+ * What the person sets when they make a rule or task themselves ("New
+ * scheduled task"): the rest (status, origin, runs) is the store's. The id
+ * is made by the app, so it shows at once and can be sent again safely.
+ */
+export type NewRule = Pick<RuleRecord, 'id' | 'kind' | 'title' | 'text' | 'when' | 'permission' | 'access' | 'notify' | 'projectId'> & {
+  model?: string;
+  /** The template it was started from. */
+  templateId?: string;
+};
+
 /** 'waiting': it stopped to ask the person before an action (its `request`). */
 export type RuleRunStatus = 'running' | 'waiting' | 'succeeded' | 'failed';
 
@@ -238,6 +249,8 @@ export type RulesStore = {
   listRuns: (ruleId: string, page?: { cursor?: string; limit?: number }) => Promise<RunsPage>;
   /** The person opened one run. */
   markRunSeen: (ruleId: string, runId: string) => Promise<void>;
+  /** Makes one the person set up themselves; answers with the rule as kept. */
+  createRule: (rule: NewRule) => Promise<RuleRecord>;
   /** Changes it; answers with the rule as kept. */
   updateRule: (id: string, change: RuleChange) => Promise<RuleRecord>;
   /** Runs it now, outside its schedule; answers with the run as it starts. */

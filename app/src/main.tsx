@@ -39,11 +39,12 @@ import { RuleDetail, type RuleEditSection } from './components/rules/RuleDetail'
 import { RuleTopBar } from './components/rules/RuleTopBar';
 import { RuleEditor, draftChanges, type RuleDraft } from './components/rules/RuleEditor';
 import { RunRequestDialog } from './components/rules/RunRequestDialog';
-import { createHttpRulesStore, createLocalRulesStore } from './rules/stores';
+import { createHttpRulesStore, createLocalRulesStore, newRuleId } from './rules/stores';
 import { useRuleRuns, useRules } from './rules/useRules';
 import { toRuleCard, toRuleDetail, toRunRow, toTemplateCard } from './rules/view';
+import { describeTrigger } from './rules/describe';
 import { DEFAULT_RULES_QUERY, isFiltered, queryRules, queryTemplates, type RulesQuery } from './rules/query';
-import type { RulePermission } from './rules/types';
+import { DEFAULT_ACCESS, DEFAULT_NOTIFY, type RuleKind, type RulePermission, type RuleTemplate } from './rules/types';
 import { RULE_RUNS, RULE_TEMPLATES, RULES_SEED, mockRunOutcome } from './mock/rules';
 import { INTEGRATIONS } from './mock/integrations';
 import { PluginCard } from './components/plugins/PluginCard';
@@ -166,11 +167,11 @@ const SESSION_MODES = [
 const NAV: SidebarNavItemData[] = [
   { id: 'new', label: 'New', icon: NewIcon, shortcutKey: 'N' },
   { id: 'search', label: 'Search', icon: SearchIcon, shortcutKey: 'K' },
-  { id: 'projects', label: 'Projects', icon: ProjectsIcon, action: 'New project' },
+  { id: 'projects', label: 'Projects', icon: ProjectsIcon, action: 'Create project' },
   { id: 'boards', label: 'Boards', icon: BoardsIcon, action: 'New board' },
   { id: 'history', label: 'History', icon: HistoryIcon },
   { id: 'tracker', label: 'Tracker', icon: TrackerIcon },
-  { id: 'rules', label: 'Rules', icon: RulesIcon, action: 'New rule' },
+  { id: 'rules', label: 'Rules', icon: RulesIcon, action: 'Create task' },
   { id: 'plugins', label: 'Plugins', icon: PluginsIcon },
 ];
 
@@ -190,12 +191,12 @@ const HISTORY = HISTORY_URL
   ? createHttpHistoryStore({ url: HISTORY_URL, live: import.meta.env.VITE_HISTORY_LIVE === '1' })
   : createLocalHistoryStore({ seed: mockHistory() });
 // Where rules and scheduled tasks are kept: the backend (VITE_RULES_URL, with
-// VITE_RULES_LIVE=1 if it sends events: rules/stores.ts), or else this tab's
-// memory, starting from the design's stand-in tasks.
+// VITE_RULES_LIVE=1 if it sends events: rules/stores.ts), or else this
+// browser, starting from the design's stand-in tasks.
 const RULES_URL: string | undefined = import.meta.env.VITE_RULES_URL;
 const RULES = RULES_URL
   ? createHttpRulesStore({ url: RULES_URL, live: import.meta.env.VITE_RULES_LIVE === '1' })
-  : createLocalRulesStore({ seed: RULES_SEED, runs: RULE_RUNS, templates: RULE_TEMPLATES, outcome: mockRunOutcome });
+  : createLocalRulesStore({ key: 'sd.playground.rules.v1', seed: RULES_SEED, runs: RULE_RUNS, templates: RULE_TEMPLATES, outcome: mockRunOutcome });
 // Where plugins are kept: the backend (VITE_PLUGINS_URL, with
 // VITE_PLUGINS_LIVE=1 if it sends events: plugins/stores.ts), or else this
 // tab's memory, starting from stand-in platforms and integrations.
@@ -565,8 +566,34 @@ function Playground() {
     toasts.show(n === 1 ? `“${files[0].name}” added to context` : `${filesLabel(n)} added to context`);
     setLog(`Added ${filesLabel(n)} to the project’s context (here their names and sizes are kept, and the text of small text files).`);
   };
-  /** A rule or task for this project: its dialog comes next. */
-  const newProjectTask = (p: ProjectRecord) => setLog(`New task for “${p.name}”: the create task dialog comes next.`);
+  // Making a rule or task ("New scheduled task"): its kind and what it starts from, kept while its dialog fades out.
+  const [newRule, setNewRule] = useState<{ kind: RuleKind; draft: RuleDraft; templateId?: string } | null>(null);
+  const [newRuleOpen, setNewRuleOpen] = useState(false);
+  /**
+   * Opens "New scheduled task" (or "New rule"): empty, filed under a project
+   * if it's made from one, or filled in from a template. A task starts daily
+   * at this time, a rule on something saved; both ask before acting.
+   */
+  const startRule = (kind: RuleKind, { projectId = null, template }: { projectId?: string | null; template?: RuleTemplate } = {}) => {
+    const now = new Date();
+    setNewRule({
+      kind,
+      ...(template ? { templateId: template.id } : {}),
+      draft: {
+        title: template?.title ?? '',
+        text: template?.text ?? '',
+        when: template?.when ?? (kind === 'task' ? { type: 'schedule', cron: `${now.getMinutes()} ${now.getHours()} * * *` } : { type: 'input_event', event: 'item.saved' }),
+        permission: 'manual',
+        ...(kind === 'task' ? { model } : {}),
+        access: DEFAULT_ACCESS,
+        notify: DEFAULT_NOTIFY,
+        projectId,
+      },
+    });
+    setNewRuleOpen(true);
+  };
+  /** A task for this project, from its side column or its "Rules and tasks". */
+  const newProjectTask = (p: ProjectRecord) => startRule('task', { projectId: p.id });
   const archiveProject = (p: ProjectRecord, archived: boolean) => {
     workspace.archiveProject(p.id, archived);
     toasts.show(archived ? 'Project archived' : 'Project unarchived');
@@ -756,7 +783,10 @@ function Playground() {
                 shortcut={item.shortcutKey ? [mod, item.shortcutKey] : undefined}
                 action={
                   item.action
-                    ? { label: item.action, onClick: item.id === 'projects' ? newProject : () => setLog(`"${item.action}" clicked.`) }
+                    ? {
+                        label: item.action,
+                        onClick: item.id === 'projects' ? newProject : item.id === 'rules' ? () => startRule('task') : () => setLog(`"${item.action}" clicked.`),
+                      }
                     : undefined
                 }
               />
@@ -944,8 +974,8 @@ function Playground() {
                       : []
                   }
                   newChoices={[
-                    { id: 'task', label: 'Scheduled task', description: 'A prompt that runs on a schedule or when something happens', onSelect: () => setLog('New scheduled task (the editor comes later).') },
-                    { id: 'rule', label: 'Rule', description: 'When something happens, send or file what matches', onSelect: () => setLog('New rule (the editor comes later).') },
+                    { id: 'task', label: 'Scheduled task', description: 'A prompt that runs on a schedule or when something happens', onSelect: () => startRule('task') },
+                    { id: 'rule', label: 'Rule', description: 'When something happens, send or file what matches', onSelect: () => startRule('rule') },
                     { id: 'template', label: 'From a template', onSelect: () => setRulesTab('templates') },
                   ]}
                 />
@@ -972,7 +1002,10 @@ function Playground() {
                 <TemplateGrid
                   templates={templateCards}
                   empty={rulesQuery.search ? 'No templates match.' : undefined}
-                  onUse={(id) => setLog(`Start from the template “${templateCards.find((t) => t.id === id)?.title}” (the editor comes later).`)}
+                  onUse={(id) => {
+                    const template = rules.templates.find((t) => t.id === id);
+                    if (template) startRule(template.kind, { template });
+                  }}
                 />
               )}
             </RulesScreen>
@@ -1598,6 +1631,54 @@ function Playground() {
               if (panelProject) newProjectTask(panelProject);
             }}
           />
+          {newRule && (
+            <RuleEditor
+              open={newRuleOpen}
+              onClose={() => setNewRuleOpen(false)}
+              mode="create"
+              kindLabel={newRule.kind === 'task' ? 'Scheduled task' : 'Rule'}
+              initial={newRule.draft}
+              onSetUpInChat={() => {
+                setNewRuleOpen(false);
+                chat.reset();
+                setTab('answer');
+                setActive('new');
+                setLog(`Describe the ${newRule.kind === 'task' ? 'task' : 'rule'} you want in a chat, and it’s set up from there (comes later).`);
+              }}
+              permissions={RULE_PERMISSIONS}
+              models={newRule.kind === 'task' ? MODELS : undefined}
+              moreModels={MORE_MODELS}
+              autoNote={AUTO_NOTE}
+              connectors={[]}
+              projects={(workspace.snapshot?.projects ?? []).filter((p) => p.archivedAt === null)}
+              onOpenProject={(id) => {
+                setNewRuleOpen(false);
+                showProject(id);
+              }}
+              onSave={(draft) => {
+                rules.createRule({
+                  id: newRuleId(),
+                  kind: newRule.kind,
+                  title: draft.title,
+                  text: draft.text,
+                  when: draft.when,
+                  permission: draft.permission as RulePermission,
+                  ...(newRule.kind === 'task' && draft.model ? { model: draft.model } : {}),
+                  access: draft.access,
+                  notify: draft.notify,
+                  projectId: draft.projectId,
+                  ...(newRule.templateId ? { templateId: newRule.templateId } : {}),
+                });
+                setNewRuleOpen(false);
+                toasts.show(`“${draft.title}” created`);
+                setLog(
+                  newRule.kind === 'task'
+                    ? `Made the task “${draft.title}”: it’s active (${describeTrigger(draft.when)}).`
+                    : `Made the rule “${draft.title}”: it’s on hold until you confirm a preview of its first run.`,
+                );
+              }}
+            />
+          )}
           <ToastStack toasts={toasts.toasts} onDismiss={toasts.dismiss} />
         </LinkOpenerProvider>
         <p className="pg__log" aria-live="polite">{log}</p>
