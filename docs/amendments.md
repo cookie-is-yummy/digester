@@ -56,10 +56,77 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-027 · A small model, not a word list, decides what counts as a sensitive topic
+- **Date:** 2026-12-01
+- **Requested by:** the founder, on 1 Dec 2026. Written by the coding agent.
+- **Status:** **Proposed**. It touches the data contract and what is sent to a model provider, so it needs both founders. Built as a prototype on `experiments/search-loop` (DESIGN 37.3w), with switches to turn it off.
+- **Conflicts with:**
+  - `docs/07-privacy-and-safety.md` › Personal data: "Sensitive categories (health, relationships, money) are tagged on item cards and hidden from agents and digests unless the user opts in." Who tags, and by what rule, is not written anywhere. In the prototype a word list did it.
+  - `docs/03-data-contract.md` › ItemCard: `sensitive_category`: "health, relationships, money". The prototype also treats religion, politics and sexuality as private. The readings file is a new derived shape the contract does not define (`AGENTS.md` rule 1).
+  - `AGENTS.md` › How to work: "New processor stage or prompt = eval run before and after". Two new prompts, not yet measured.
+
+**What is requested**
+"The word groups for checking sensitivity should be determined by another AI, not through hardcoding."
+
+**Why the requester wants it**
+"The amount of words in the privacy list have blocked so many videos and channels that it might be constricting the output quality."
+
+**What is wrong with the word list**
+A word says little about what an item is about. The list hides a recipe video for the word "health", a building tour for "church" and a markets explainer for "invest". One listed word in a theme's typical words hides the whole theme. It also misses private items that use no listed word.
+
+**What is built on the branch**
+
+| Part | What it does |
+| --- | --- |
+| A written rule | Six topics, each with what is private and what is not. It is in `experiments/mvp/privacyread.py` (`RULE`). |
+| The list's new job | It only picks what the model reads. It no longer has the last word. |
+| Items | A batch job reads the channel name and caption of each picked item, once. "Not private" shows the item again. |
+| Sentences | In the last check, a sentence a listed word would stop is read once. Only "not private" lets it pass. |
+| Fail closed | No reading, a failed request, an odd reply or "unsure" leaves the item hidden and the sentence stopped. |
+| Stored | One row an item in the library's own folder: id, a hash of what was read, the verdict, model, prompt version. No text. |
+| Rebuildable | Yes. Delete the folder and run the job again. A changed caption or prompt makes a reading stale. |
+| Friends' posts | Never read: they are not in the view the job walks. |
+| Spending | Logged to the ledger, stopped at the Claude cap. The job prints an estimate first and takes `--cap`. |
+| The person's view | The Privacy panel shows counts: picked, read, shown again. |
+| Off switches | `MVP_PRIVACY_AI=0` (both), `MVP_PRIVACY_JUDGE=0` (sentences). With no readings file nothing changes. |
+
+**The rule proposed (for the founders to change)**
+
+| Topic | Private | Not private |
+| --- | --- | --- |
+| Health | A specific illness or mental health problem, pregnancy, fertility, addiction, medication, a diagnosis | General fitness, cooking, sport, science explained for anyone |
+| Relationships | Dating advice, break-ups, divorce, trouble in a relationship | Weddings and couples as entertainment, sketches, songs |
+| Money | Personal debt, money trouble, bankruptcy, own salary or loans | How investing, markets or business work; prices; careers |
+| Religion | Worship, prayer, sermons, guidance on practising, conversion | History, architecture, travel, festivals, music |
+| Politics | Arguing for a party, a candidate or one side; activism | Plain news, history, how a system works, comedy |
+| Sexuality | Orientation or gender identity as lived experience, coming out, sexual health | A passing mention, fashion, entertainment |
+
+When the model cannot tell, or a caption is too vague, the answer is private.
+
+**Why it is better than the current approach**
+The decision follows what an item is about, by a rule both founders can read and change in one place. On the made-up set of 52 lines the word list alone hides 13 of 20 harmless items and shows 9 of 22 private ones. The model's own score on that set is not measured yet.
+
+**Costs and risks**
+- A model can be wrong in the unsafe direction: it can show a private item. The word list fails that way too, but predictably.
+- Captions of the person's own picked items go to Anthropic's smallest model for a new purpose. The chat core already sends such captions.
+- The job is run by hand. Whoever runs it must check the person agreed to Anthropic. The sentence reading checks this in code.
+- A caption can try to instruct the model. The forced form, small parts and the count check limit this; they do not remove it.
+- The list still picks what is read. A private item with no listed word stays shown until every item is read.
+- A theme the list marked stays unnamed. Its items, once shown, count under no theme.
+- Each stopped sentence costs one short request and up to 4 seconds in the turn.
+- Other uses of the lists are unchanged: the message unlock, outside-search gating, the thumbs record, the older bot, digests.
+- Readings change with the model and the prompt. Both are recorded on each row.
+
+**Agent's assessment**
+Agree with changes. The direction is right: a rule about what an item is about beats a word. Accept only after the founder's run of `python3 -m mvp.eval_privacy` shows no private line shown, and after both founders have edited the rule. Then read every item, not only the picked ones, and store the verdict as `sensitive_category` on the item card.
+
+**Affected**
+Docs: 03-data-contract (ItemCard `sensitive_category`: six values and who sets it), 07-privacy-and-safety (the rule), 05-processor (a tagging stage), 08-evals (a set for it), 10-decisions · Code: `experiments/mvp/privacyread.py`, `eval_privacy.py`, `facts.py`, `brain/verify.py`, `brainwire.py`, `channels/web.py`, `channels/chat_page.html` · Contract change: yes, once accepted · Needs both founders: yes
+
 ### A-026 · Thumbs on single cards and on answers, kept as a short hidden record of what to show a person
 - **Date:** 2026-12-01
 - **Requested by:** the founder, on 1 Dec 2026. Written by the coding agent.
-- **Status:** **Proposed.** The requesting founder asked for it and for a prototype. On 1 Dec the same founder decided the record need not be rebuildable ("the user's tastes will always change"), provided each rewrite checks the old lines. The co-founder's yes is still needed: it adds a stored shape and sets rule 2 aside for it. Built as a prototype on `experiments/search-loop` (`experiments/mvp/brain/taste.py`, DESIGN 37.3u).
+- **Status:** **Accepted** on 1 Dec 2026 by the requesting founder, who reported the co-founder's yes ("agreed upon by both me and my cofounder"). The acceptance covers the thumbs record and the hint for normal answers. Built as a prototype on `experiments/search-loop` (`experiments/mvp/brain/taste.py`, DESIGN 37.3u and 37.3v). The founders also decided the record need not be rebuildable, provided each rewrite checks the old lines. The prompts stay unmeasured; the port to product code updates `03-data-contract.md` and `schema/` together.
 - **Conflicts with:**
   - `AGENTS.md` rule 2: "Derived data (cards, embeddings, themes, reports) must always be rebuildable by re-running the processor." The lines are written from thumbs that are then dropped, so they cannot be rebuilt.
   - `AGENTS.md` rule 1: "Do not invent fields ad hoc." The record is a new shape that `docs/03-data-contract.md` does not define.

@@ -17,6 +17,7 @@ Trust is the positioning: the user's data is theirs. These rules are requirement
 - **Transcripts and audio/video are never stored.** Summaries, moments and facets are kept; full transcripts are fetched on demand.
 - **API data with retention limits** (e.g. YouTube) carries `refresh_by`; a job refreshes or deletes it.
 - **Shared enrichment cache** holds public content only, keyed by content, with no user IDs; it must never reveal who saved what.
+- **Feedback record** (A-026, accepted 1 Dec 2026): thumbs are kept at most 30 days and at most 40 at a time, then only a few dated lines on what to show. The lines are a guess, shown to the person as one, and they can clear them.
 - **Full export** of a user's data in open formats (JSON, CSV, Markdown).
 
 ## Third-party text and LLMs

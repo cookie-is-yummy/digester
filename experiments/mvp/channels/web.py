@@ -283,7 +283,9 @@ class WebChannel(Channel):
         return {"topics": [{"key": t, "allowed": t in pv["topics"],
                             "words": sorted(set(O.SENSITIVE[t].split())) if t in O.SENSITIVE else []}
                            for t in BW.PRIVACY_TOPICS],
-                "names": names, "more": max(0, len(marked) - len(names)), "ready": bool(self.ready)}
+                "names": names, "more": max(0, len(marked) - len(names)), "ready": bool(self.ready),
+                # mvp60 (A-027, Proposed): counts only of what the small model's reading changed
+                "reading": BW.privacy_reading(self.bot, dict(person)) if self.ready else None}
 
     def privacy_post(self, body):
         from .. import brainwire as BW

@@ -29,6 +29,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from . import config, llm
+from . import privacyread as PR
 from .brain import results as R
 from .brain import answer as A
 from .brain import links as LK
@@ -1202,6 +1203,7 @@ def run(bot, person, text, now, st):
         turn.allowed_topics, turn.allowed_names = pv["topics"], pv["names"]
     except Exception:  # noqa: BLE001 - then nothing is allowed, as before
         turn.allowed_topics, turn.allowed_names = [], []
+    turn.sensitive_judge = privacy_judge(bot, person["handle"], text, turn)   # mvp60; None: the word list decides
     if SW.on("thread"):
         turn._thread = thread_of(bot, person["handle"], st, now)   # read before this answer becomes the last one
         conv = thread_screen(turn, turn._thread, now)
@@ -1268,6 +1270,10 @@ def run(bot, person, text, now, st):
                 rec["screen"] = plain_screen   # the record of the turn never holds the line
             rec["taste_hint"] = {k: v for k, v in hint_rec.items() if k != "cost_usd"}
             rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + hint_rec["cost_usd"], 6)
+        pj = getattr(turn, "privacy_judged", None)
+        if pj and pj.get("asked"):
+            # counts and seconds only: how many sentences a word of the list would have stopped, and what was said
+            rec["privacy_judge"] = dict(pj, seconds=round(pj["seconds"], 2), prompt=PR.SENTENCE_PROMPT)
         if dr is not None and getattr(dr, "first", None) is not None:
             rec.setdefault("marks", []).insert(0, ["draft", round(dr.first - t_run, 2)])
     finally:
@@ -1458,6 +1464,54 @@ def _drop_points(rec, bad):
 FOUND_LINE = "Here is what I found in your items."
 
 
+# ---------------------------------------------------------------- the private-topic reading (mvp60, DESIGN 37.3w)
+def privacy_provider(bot):
+    """The small model that reads a sentence a word of the list would stop: `bot.brain_privacy` when set (the
+    tests' fakes); none where a fake stands in for the chat model; else one provider of the smallest Claude model,
+    with its own prompt version on the ledger."""
+    t = getattr(bot, "brain_privacy", None)
+    if t is not None:
+        return t
+    if getattr(bot, "brain_provider", None) is not None:
+        return None
+    with _PROV_LOCK:
+        if _PROV.get("privacy") is None:
+            _PROV["privacy"] = P.AnthropicProvider(
+                model=PR.model(), effort="low", max_tokens=100, prompt_version=PR.SENTENCE_PROMPT,
+                purpose="mvp_privacy_sentence", thinking="disabled", strict=True, loose=False, cache=True,
+                stream=False)
+        return _PROV["privacy"]
+
+
+def privacy_judge(bot, h, message, turn):
+    """The function the check asks about a sentence (brain/verify.Turn.sensitive_judge), or None: the switch off,
+    no consent to Anthropic, no room under the Claude cap, no small model. It counts on the turn what it was asked
+    and what it said (`turn.privacy_judged`), for the debug lines. A request that fails is no answer."""
+    try:
+        if not PR.judge_on() or not config.brain_on(h):
+            return None
+        person = bot.store.person(h) or {}
+        if "+anthropic" not in str(person.get("consent_version") or ""):
+            return None
+        prov = privacy_provider(bot)
+        if prov is None:
+            return None
+    except Exception:  # noqa: BLE001
+        return None
+    seen = turn.privacy_judged = {"asked": 0, "not_private": 0, "private": 0, "no_answer": 0, "seconds": 0.0}
+
+    def ask(sentence):
+        if llm.spent_claude() + config.TOTAL_CAP_MARGIN_USD >= config.CLAUDE_CAP_USD:
+            return None
+        t0 = time.monotonic()
+        got = PR.sentence(prov, sentence, message)
+        seen["asked"] += 1
+        seen["seconds"] += time.monotonic() - t0
+        seen["not_private" if got is False else "private" if got is True else "no_answer"] += 1
+        return got
+    return ask
+
+
 # ---------------------------------------------------------------- thumbs (mvp58, DESIGN 37.3u)
 def taste_provider(bot):
     """The small model that writes the taste lines: `bot.brain_taste` when set (the tests' fakes); none where a
@@ -1616,6 +1670,19 @@ def private_names(bot, person):
         return sorted(n for n, hidden in N._channels(lib).items() if hidden and isinstance(n, str) and n.strip())
     except Exception:  # noqa: BLE001
         return []
+
+
+def privacy_reading(bot, person):
+    """Counts only, for their own Privacy page: how many of their items are left out, by which route, and what the
+    small model's readings changed (privacyread.counts). None when the library is not ready."""
+    try:
+        view = bot.view(person["library"])
+        c = PR.counts(view, person.get("timezone") or "UTC")
+        return {"on": PR.on(), "judge": PR.judge_on(), "hidden": c["hidden"],
+                "by_theme": c["by_route"].get("theme", 0), "by_words": c["by_route"].get("words", 0),
+                "read": c["read"], "cleared": c["cleared"], "to_read": c["to_read"]}
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def card_feedback(bot, h, src, kind, links, ask, now, hidden=False):

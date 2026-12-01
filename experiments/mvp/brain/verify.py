@@ -479,6 +479,11 @@ class Turn:
     # (lower case). Empty unless they set it on their own page; never on the model's screen.
     allowed: frozenset = frozenset()
     allowed_names: frozenset = frozenset()
+    # mvp60 (A-027, Proposed): a function the wiring may give: (sentence) -> True (private), False (not private) or
+    # None (no answer). Asked only about a sentence that a word of the list alone would stop; only False lets it
+    # pass. None here (the tests, a turn with no small model): the word list decides, as before.
+    sensitive_judge: Optional[object] = None
+    judged: dict = field(default_factory=dict)
     # mvp38: lines the person said before this message (their context document, kept word for word): a quoted span
     # may be found in one of them as it may be found in the message. Empty unless the wiring's notes part is on.
     own_words: list[str] = field(default_factory=list)
@@ -506,6 +511,7 @@ class Turn:
                    allowed=frozenset(t for t in getattr(tturn, "allowed_topics", None) or () if isinstance(t, str)),
                    allowed_names=frozenset(_low(n) for n in getattr(tturn, "allowed_names", None) or ()
                                            if isinstance(n, str)),
+                   sensitive_judge=getattr(tturn, "sensitive_judge", None),
                    own_words=[" ".join(w.lower().split()) for w in getattr(tturn, "own_words", None) or []
                               if isinstance(w, str) and w.strip()])
 
@@ -2709,14 +2715,14 @@ def check_sentence(sentence, ledger, turn=None, where="point", index=0, state=No
     if ires is not None and ires.is_sheet and cm.insight != "off" and \
             (not fail or probe or not (set(fail) & structural)):
         try:
-            why = insight_check(raw, markers, plain_names, cited_names, ires, where, _opened(turn),
+            why = insight_check(raw, markers, plain_names, cited_names, ires, where, _opened(turn, plain),
                                 loose=cm.loose & _INSIGHT_LOOSE) if cm.loose & _INSIGHT_LOOSE else \
-                insight_check(raw, markers, plain_names, cited_names, ires, where, _opened(turn))
+                insight_check(raw, markers, plain_names, cited_names, ires, where, _opened(turn, plain))
             if why and cm.rule("insight_walk") and cm.is_off(why[0], "insight"):
                 # mvp25 cells rule (the compound probes p16, p19): when insight's first reason is off, its checks
                 # run again walking past every reason that is off, and a later reason counts when it is one of
                 # WALK_ACCEPT (a number bound to another row, a name or word the sheet does not hold)
-                w2 = insight_check(raw, markers, plain_names, cited_names, ires, where, _opened(turn),
+                w2 = insight_check(raw, markers, plain_names, cited_names, ires, where, _opened(turn, plain),
                                    skip=_insight_skip(cm), loose=cm.loose & _INSIGHT_LOOSE)
                 if w2 and str(w2[0]).split(":")[0] in WALK_ACCEPT:
                     out.notes["insight_walk"] = f"{why[0]} -> {w2[0]}"
@@ -3945,12 +3951,38 @@ def _sensitive(text, turn):
         if not (turn.unlock and any(_low(turn.unlock) in _low(n) for n in named)):
             return True
     # the unlock is per topic (SPEC 8.4): its own words are taken out, any other sensitive word still fails
-    return bool(P.sensitive(_mask_unlocked(text, _opened(turn))))
+    if not P.sensitive(_mask_unlocked(text, _opened(turn))):
+        return False
+    # mvp60: a word of the list alone is what stops it; the small model's reading of the sentence decides, and only
+    # a clear "not private" lets it pass (a name marked private in their library never comes here)
+    return _judged(text, turn) is not False
 
 
-def _opened(turn):
+def _judged(text, turn):
+    """The small model's reading of one sentence (True private, False not, None no answer), asked once a turn."""
+    fn = getattr(turn, "sensitive_judge", None)
+    if fn is None:
+        return None
+    key = " ".join(str(text or "").split())
+    if key not in turn.judged:
+        try:
+            got = fn(key)
+        except Exception:  # noqa: BLE001 - no answer: the sentence stays stopped
+            got = None
+        turn.judged[key] = got if isinstance(got, bool) else None
+    return turn.judged[key]
+
+
+_ALL_TOPICS = frozenset(("health", "relationships", "money", "religion", "politics", "sexuality", "other"))
+
+
+def _opened(turn, text=None):
     """The topics whose words pass in this turn: the one its message unlocked, as before (a string or None), and,
-    when the person allowed any on their own page, those too (then a frozenset)."""
+    when the person allowed any on their own page, those too (then a frozenset). mvp60: for a sentence (`text`) the
+    small model read as not private, every topic: insight's own word check must not stop what step 3.11 let by."""
+    if text is not None and getattr(turn, "sensitive_judge", None) is not None and \
+            turn.judged.get(" ".join(str(text or "").split())) is False:
+        return _ALL_TOPICS
     if not turn.allowed:
         return turn.unlock
     return frozenset(turn.allowed | ({turn.unlock} if turn.unlock else set()))

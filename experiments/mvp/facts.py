@@ -336,11 +336,11 @@ def sensitive_items(view, idx, facts, unlock=None):
     from . import profile as P
     from . import themes as T
     memo = facts.__dict__.setdefault("_sensitive", {})
-    if "all" not in memo:
+    if "base" not in memo:
         th = facts.th
-        topics = []
+        topics, routes = [], []
         for i in idx.ids:
-            topic = None
+            topic, route = None, None
             if th is not None:
                 t = th.theme_id(i)
                 meta = th.themes.get(t) if t is not None else None
@@ -352,11 +352,30 @@ def sensitive_items(view, idx, facts, unlock=None):
                         # a sensitive theme keeps no name nor category in its build: the item's own words say its
                         # topic, else it is of no topic a message can unlock
                         topic = O.sensitive_topic([view.items[i].caption or ""]) or "sensitive"
+                    if topic is not None:
+                        route = "theme"
             cap = view.items[i].caption or ""
             if topic is None and P.sensitive(cap):
-                topic = O.sensitive_topic([cap]) or "sensitive"
+                topic, route = O.sensitive_topic([cap]) or "sensitive", "words"
             topics.append(topic)
+            routes.append(route)
+        memo["base"], memo["routes"] = topics, routes
+    # mvp60 (A-027): an item the list picked (by a word of its own caption, or through a theme the list or the theme
+    # namer marked) is shown again when a small model has read it and said it is not private (privacyread). No
+    # reading, a stale one, "private": hidden as before. Its theme stays unnamed, so such an item counts as one
+    # under no theme (`unthemed`), as any item without a theme does. The readings' file is looked at by its stamp,
+    # so a new run counts without a restart; with no file the arrays are the ones above.
+    from . import privacyread as PR
+    stamp = PR.stamp(view.lib)
+    if "all" not in memo or memo.get("stamp") != stamp:
+        topics = list(memo["base"])
+        ok = PR.cleared(view) if stamp is not None else None
+        if ok:
+            for k, i in enumerate(idx.ids):
+                if memo["routes"][k] is not None and i in ok:
+                    topics[k] = None
         memo["all"] = (np.array([t is not None for t in topics], dtype=bool), topics)
+        memo["stamp"] = stamp
     hid, topics = memo["all"]
     if unlock:
         hid = hid & np.array([t != unlock for t in topics], dtype=bool)

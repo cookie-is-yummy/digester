@@ -10890,3 +10890,45 @@ Widening the one-topic unlock to several would fix that. It feeds verified count
 The "Standard" level of A-025 is not built.
 `taste_v2` and `taste_hint_v1` are not measured. No request was made to a live provider from this branch.
 Both panels were clicked through in a headless browser on made-up data.
+
+### 37.3w A small model, not a word list, says what is private (mvp60, 1 Dec; A-027, Proposed)
+
+The founder's report: the word list hides so many videos and channels that answers suffer.
+The list fires on a word, not on what an item is about.
+Here the list only picks what is looked at. A small model then decides, by a written rule.
+
+| Part | What happens |
+| --- | --- |
+| The rule | `privacyread.RULE`: six topics, each with what is and is not private. It is the founders' policy. |
+| What the list still does | It picks the items and sentences the model reads. Nothing else is read. |
+| Items (`privacy_read_v1`) | A batch job, run by hand: `python3 -m mvp.privacyread <library>`. |
+| What is read | Every item the list picked: by a word of its caption, or through a marked theme. |
+| What is sent | The channel's name and the caption, 20 items a request. No id, date or person. |
+| A word far into a caption | The text around it is sent too, so the model reads what made the list fire. |
+| The reply | A forced form, one verdict per caption, in order. Any other shape counts for none of them. |
+| A part that fails | Asked once more, then left hidden. Three failed parts in a row stop the run. |
+| Stored | `<library>/privacy-ai-v1/rows.jsonl`: item id, a hash of what was read, private, topic, model, prompt, time. |
+| Applied | In `facts.sensitive_items` only. A fresh "not private" shows the item again. |
+| Fresh | The same channel and caption, under the prompt in use. Otherwise the item is hidden and read again. |
+| No restart | The file's stamp is checked on each call. |
+| A shown item's theme | Stays unnamed. The item counts under no theme (`unthemed`). |
+| A channel marked private | Follows by itself: it is marked while half of its items are hidden. |
+| Sentences (`privacy_sentence_v1`) | In the last check, a sentence a listed word would stop is read once. |
+| Passing | Only a clear "not private" lets it pass. Insight's own word check then reads it with all topics opened. |
+| Never asked | A name marked private in their library; a sentence with no listed word. |
+| Asked only when | Consent to Anthropic, room under the Claude cap, a small model, the switch on. |
+| The record of a turn | `privacy_judge`: counts of asked, private, not private, no answer, and seconds. No sentence. |
+| Dry run | `--dry-run` prints counts by route and topic and an estimate. No call, no caption, no id. |
+| A run's row | `runs.jsonl`: to read, read, shown again, failed, cost, wall time, items per second. |
+| Privacy panel | Counts of what the list picked, what was read and what was shown again. |
+| Switches | `MVP_PRIVACY_AI=0` turns both off. `MVP_PRIVACY_JUDGE=0` turns the sentence reading off. |
+| Fail closed | No file, a stale reading, a failed request, "unsure": hidden or stopped, as before. |
+
+Limits to know.
+The list still decides what is looked at. A private item with no listed word is shown, as before.
+Reading every item would close that gap; it is the next step if the founders accept the rule.
+A theme the list marked stays unnamed until the themes are rebuilt with the model's own judgement.
+The message unlock, outside-search gating, taste's word strip, the older bot and digests still use the lists.
+`privacy_read_v1` and `privacy_sentence_v1` are not measured. No request was made to a live provider from here.
+`mvp/eval_privacy.py` scores both on a made-up set (`mvp/evalset/privacy_read.jsonl`).
+On that set the word list alone hides 13 of 20 harmless items and shows 9 of 22 private ones.
