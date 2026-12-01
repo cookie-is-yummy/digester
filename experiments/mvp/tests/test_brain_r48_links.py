@@ -230,3 +230,11 @@ def test_the_wirings_rule_refuses_a_kept_sentence_and_names_its_reason():
     BL._sentence_rule(NS(form_error=None, outcomes=[o2], lead_ok=False, repair=False),
                       NS(sentence_check=lambda s: "not their words"))
     assert o2.reasons == ["unbacked_quote"]
+
+
+def test_the_debug_lines_split_the_time_before_the_turn_and_keep_an_engine_steps_name_whole():
+    from mvp import brainwire as BW
+    rec = {"seconds": 2.0, "spans": [["tool:search", 0.5, 1.5, {"parts": {"engine: query rewrite (model)": 1.2}}]]}
+    BW.wire_span(rec, "before", 4.5, first=True, parts={"thread and personal context": 4.1})
+    lines = " | ".join(BW.timing_detail(rec))
+    assert "thread and personal context 4.1 s" in lines and "engine: query rewrite (model) 1.2 s" in lines, lines

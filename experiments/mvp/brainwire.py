@@ -428,14 +428,14 @@ def timing_lines(rec, debug=None):
     return out
 
 
-def wire_span(rec, label, seconds, first=False):
+def wire_span(rec, label, seconds, first=False, parts=None):
     """A span of this module's own work around the turn (before it, the send decision, the reply's building), on the
     turn's clock: `before` ends where the turn starts; the others follow the turn's last second."""
     try:
         spans = rec.setdefault("spans", [])
         secs = max(0.0, float(seconds))
         if first:
-            spans.insert(0, [label, round(-secs, 2), round(secs, 3)])
+            spans.insert(0, [label, round(-secs, 2), round(secs, 3)] + ([{"parts": parts}] if parts else []))
             rec["seconds_all"] = round(float(rec.get("seconds") or 0.0) + secs, 2)
         else:
             at = float(rec.get("seconds_all") or rec.get("seconds") or 0.0)
@@ -477,10 +477,14 @@ def timing_detail(rec):
             words = "Tool " + str(label)[5:40]
             parts = more.get("parts")
             if isinstance(parts, dict) and parts:
-                words += " (" + ", ".join(f"{str(k)[:20]} {float(v):.1f} s" for k, v in parts.items()
+                words += " (" + ", ".join(f"{str(k)[:36]} {float(v):.1f} s" for k, v in parts.items()
                                            if isinstance(v, (int, float))) + ")"
         else:
             words = SPAN_WORDS.get(label, str(label)[:40])
+            parts = more.get("parts")
+            if isinstance(parts, dict) and parts:
+                words += " (" + ", ".join(f"{str(k)[:36]} {float(v):.1f} s" for k, v in parts.items()
+                                           if isinstance(v, (int, float))) + ")"
         out.append(f"{words}: {secs:.2f} s (from {start:.1f} s)")
     return out
 
@@ -916,7 +920,8 @@ def try_turn(bot, person, text, now, site, intent=None):
     try:
         st = fresh_state(bot, h, now)
         rec, turn, prov, screen, last = run(bot, person, text, now, st)
-        wire_span(rec, "before", time.monotonic() - t0 - float(rec.get("seconds") or 0.0), first=True)
+        wire_span(rec, "before", time.monotonic() - t0 - float(rec.get("seconds") or 0.0), first=True,
+                  parts=getattr(turn, "pre_parts", None))
         for line in (getattr(turn, "remembered", None) or []) if SW.on("notes") else []:
             # their own words of this message, checked by code (notes.problem): kept whoever answers the message
             if SW.on("context"):   # mvp41: one document: their own words become a line of theirs in it
@@ -978,9 +983,17 @@ def run(bot, person, text, now, st):
     carry = (st or {}).get("carry")
     who = {"handle": person["handle"], "library": person["library"], "timezone": tz}
     step = stepper(bot, person["handle"])
+    pre, t_p = {}, time.monotonic()
+
+    def lap(name):   # mvp48: what the time before the turn went to (seconds only), for the debug lines
+        nonlocal t_p
+        pre[name] = round(pre.get(name, 0.0) + time.monotonic() - t_p, 2)
+        t_p = time.monotonic()
     turn = TL.Turn(bot, who, now, message=text, screen="", last_window=last,
                    search=SB.engine_search(bot) if SW.on("search") else None, learned=None,
                    carried_unlock=carry, on_step=step)
+    lap("the turn's own setup")
+    turn.pre_parts = pre
     if SW.on("thread"):
         turn._thread = thread_of(bot, person["handle"], st, now)   # read before this answer becomes the last one
         conv = thread_screen(turn, turn._thread, now)
@@ -1002,6 +1015,7 @@ def run(bot, person, text, now, st):
         # code scores, cuts and shows the rows, and no answer is asked for
         turn.links_only, turn.links_limit = True, LK.SEARCH_LIMIT
         screen = dict(screen, mode={"links_only": True, "note": LK.NOTE})
+    lap("thread and personal context")
     rules = []
     if SW.on("notes") or SW.on("thread"):
         rules.append(said_rule(bot, person, text))   # mvp47: a wrong "you said" is rewritten in the turn
@@ -1014,7 +1028,9 @@ def run(bot, person, text, now, st):
         turn.outside = OW.engine(bot, person, now)
         web = turn.outside is not None
     turn.web = WS.engine(bot, person, now) if SW.on("web") else None   # mvp46: the open web, by its own yes
+    lap("web search setup")
     prov = StopAtSearch(provider(bot), step)
+    lap("the provider")
     dr = drafter(bot, person["handle"], step)
     was = P.set_draft(dr)
     before = getattr(llm._tl, "person", None)
