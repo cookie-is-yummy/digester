@@ -18,16 +18,17 @@ export const STATUS_LABEL: Record<RuleStatus, string> = {
 const STOPPED: ReadonlySet<RuleStatus> = new Set(['paused', 'on_hold']);
 
 /**
- * New entries come first (blue), whether or not it's running now: they are
- * still there to read. Otherwise orange if it's paused or on hold, the
- * text's colour if the app turned it off, and nothing if it's running (or
- * a one-off that's done).
+ * Its state's flag, if it isn't running: orange if it's paused or on hold,
+ * the text's colour if the app turned it off (none if it's running, or a
+ * one-off that's done). Then blue if it has new entries, whatever its state:
+ * they are still there to read.
  */
-export function ruleFlag(rule: RuleRecord): RuleFlag {
-  if (rule.unseen > 0) return 'new';
-  if (rule.status === 'turned_off') return 'off';
-  if (STOPPED.has(rule.status)) return 'inactive';
-  return null;
+export function ruleFlags(rule: RuleRecord): RuleFlag[] {
+  const flags: RuleFlag[] = [];
+  if (rule.status === 'turned_off') flags.push('off');
+  else if (STOPPED.has(rule.status)) flags.push('inactive');
+  if (rule.unseen > 0) flags.push('new');
+  return flags;
 }
 
 /** `projectName` names a project by its id (unknown ones aren't shown). */
@@ -40,7 +41,7 @@ export function toRuleCard(rule: RuleRecord, projectName: (id: string) => string
     statusNote: rule.statusNote,
     when: describeTrigger(rule.when),
     project: rule.projectId ? projectName(rule.projectId) : undefined,
-    flag: ruleFlag(rule),
+    flags: ruleFlags(rule),
     unseen: rule.unseen,
   };
 }
@@ -126,14 +127,24 @@ export function toRuleDetail(rule: RuleRecord, { projectName, integrations, perm
   };
 }
 
-export function toRunRow(run: RuleRun, now: Date = new Date()): RunRowData {
+/** `integrations` names what a waiting run asks to use. */
+export function toRunRow(run: RuleRun, integrations: readonly IntegrationInfo[], now: Date = new Date()): RunRowData {
   const at = new Date(run.firedAt);
+  const info = run.request && integrations.find((i) => i.id === run.request?.integration);
+  const request = run.request && {
+    integration: info?.name ?? run.request.integration,
+    integrationId: run.request.integration,
+    action: info?.actions.find((a) => a.id === run.request?.action)?.label ?? run.request.action,
+    detail: run.request.detail,
+  };
   return {
     id: run.id,
     when: dayAndTime(at, now),
     at: at.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }),
     status: run.status,
     isNew: !run.seen && run.status !== 'running',
-    ...(run.status === 'failed' ? { line: run.error ?? 'It failed.' } : run.summary ? { line: run.summary } : {}),
+    ...(run.status === 'failed' ? { line: run.error ?? 'It failed.' }
+      : request ? { line: request.detail, request }
+      : run.summary ? { line: run.summary } : {}),
   };
 }

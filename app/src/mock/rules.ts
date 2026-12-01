@@ -1,5 +1,6 @@
 import { parseCron } from '../rules/schedule';
-import { DEFAULT_ACCESS, DEFAULT_NOTIFY, type RuleRecord, type RuleRun, type RuleTemplate, type RuleTrigger } from '../rules/types';
+import type { RunOutcome } from '../rules/stores';
+import { DEFAULT_ACCESS, DEFAULT_NOTIFY, type RuleRecord, type RuleRun, type RuleTemplate, type RuleTrigger, type RunRequest } from '../rules/types';
 
 /*
  * Stand-in rules, scheduled tasks and templates for the playground, as in
@@ -168,7 +169,7 @@ const RULES: RuleRecord[] = [
     source: 'chat',
     chatId: 'c1',
     projectId: 'work',
-    unseen: 0,
+    unseen: 1,
     allow: ['boards board.add'],
     access: { outside: true },
     age: 18,
@@ -184,7 +185,7 @@ const RULES: RuleRecord[] = [
     source: 'chat',
     chatId: 'r6',
     projectId: 'work',
-    unseen: 0,
+    unseen: 1,
     permission: 'auto',
     model: 'opus-5.5',
     allow: ['documents document.append'],
@@ -262,8 +263,18 @@ function pastTimes(when: RuleTrigger, before: Date, count: number, seed: number)
   return out;
 }
 
-/** How many runs each rule shows. */
-const RUN_COUNT: Record<string, number> = { rul_inspiration: 6, rul_themes: 12, rul_bursts: 9, rul_email: 14, rul_calendar: 7, rul_deadlines: 4, rul_ads: 5, rul_trends: 3, rul_gifts: 1 };
+/**
+ * What runs of a rule that asks first (manual) stop to ask, until the
+ * person allows it always. The calendar task's newest run is waiting.
+ */
+const REQUESTS: Record<string, Omit<RunRequest, 'id'>> = {
+  rul_calendar: { integration: 'google_calendar', action: 'calendar.create_event', detail: 'Add “Bring the portfolio” to Friday’s studio visit' },
+  rul_bursts: { integration: 'email', action: 'email.send', detail: 'Email you a glazing video you watched in March' },
+};
+const WAITING: Record<string, number> = { rul_calendar: 0 };
+
+/** How many runs each rule shows (more than a page, for the email task). */
+const RUN_COUNT: Record<string, number> = { rul_inspiration: 6, rul_themes: 12, rul_bursts: 9, rul_email: 26, rul_calendar: 7, rul_deadlines: 4, rul_ads: 5, rul_trends: 3, rul_gifts: 1 };
 
 export const RULE_RUNS: RuleRun[] = RULES.flatMap((r, i) => {
   const lines = SUMMARIES[r.id] ?? [];
@@ -271,12 +282,15 @@ export const RULE_RUNS: RuleRun[] = RULES.flatMap((r, i) => {
   const before = r.status === 'active' ? new Date() : new Date(Date.now() - (r.status === 'completed' ? 0 : 4) * DAY);
   return pastTimes(r.when, before, RUN_COUNT[r.id] ?? 0, i).map((firedAt, k): RuleRun => {
     const failure = FAILURES[r.id]?.find((f) => f.at === k);
+    const request = WAITING[r.id] === k ? REQUESTS[r.id] : undefined;
     return {
       id: `${r.id}_run${k}`,
       ruleId: r.id,
       firedAt: firedAt.toISOString(),
       seen: k >= r.unseen,
-      ...(failure ? { status: 'failed', error: failure.error } : { status: 'succeeded', ...(lines.length ? { summary: lines[k % lines.length] } : {}) }),
+      ...(failure ? { status: 'failed', error: failure.error }
+        : request ? { status: 'waiting', request: { id: `${r.id}_req${k}`, ...request } }
+        : { status: 'succeeded', ...(lines.length ? { summary: lines[k % lines.length] } : {}) }),
     };
   });
 });
@@ -287,8 +301,15 @@ export const RULES_SEED: RuleRecord[] = RULES.map((r) => {
   return last && !r.lastRunAt ? { ...r, lastRunAt: last.firedAt } : r;
 });
 
-/** What "Run now" comes back with in the playground: the rule's usual line. */
-export function mockRunOutcome(r: RuleRecord): { status: 'succeeded'; summary?: string } {
+/**
+ * What "Run now" comes back with in the playground: the rule's usual line,
+ * or, for one that asks first and isn't allowed what it wants, its question.
+ */
+export function mockRunOutcome(r: RuleRecord): RunOutcome {
+  const ask = REQUESTS[r.id];
+  if (ask && r.permission === 'manual' && !r.allowed.some((a) => a.integration === ask.integration && a.action === ask.action)) {
+    return { status: 'waiting', request: ask };
+  }
   const lines = SUMMARIES[r.id];
   return { status: 'succeeded', ...(lines ? { summary: lines[Math.floor(Math.random() * lines.length)] } : {}) };
 }

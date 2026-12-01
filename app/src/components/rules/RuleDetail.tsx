@@ -16,6 +16,10 @@ export type RuleDetailProps = {
   /** Its runs, newest first. */
   runs: readonly RunRowData[];
   runsLoading?: boolean;
+  /** There are older runs to show. */
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   /** Why the runs, or the last thing tried, failed. */
   error?: string | null;
   /** A run is going: "Run now" waits. */
@@ -25,6 +29,7 @@ export type RuleDetailProps = {
   onToggle: (active: boolean) => void;
   onEdit: (section: RuleEditSection) => void;
   onOpenProject: (id: string) => void;
+  /** Opens a run: what it made, or, while it waits, what it asks. */
   onOpenRun: (id: string) => void;
   /** Takes an action off "Always allowed": it asks first again. */
   onRemoveAllowed: (id: string) => void;
@@ -40,6 +45,8 @@ function RunRow({ run, onOpen }: { run: RunRowData; onOpen: (id: string) => void
         </span>
         {run.status === 'failed' ? (
           <span className="sd-rule-run__failed"><WarningGlyph />Failed</span>
+        ) : run.status === 'waiting' ? (
+          <span className="sd-rule-run__waiting">Needs you</span>
         ) : run.status === 'running' ? (
           <span className="sd-rule-run__running">Running</span>
         ) : null}
@@ -83,7 +90,7 @@ function Side({ title, extra, onEdit, children }: { title: ReactNode; extra?: Re
  * open the editor; the project goes to its page.
  */
 export function RuleDetail({
-  top, rule, runs, runsLoading = false, error, running = false, onRunNow, onToggle, onEdit, onOpenProject, onOpenRun, onRemoveAllowed,
+  top, rule, runs, runsLoading = false, hasMore = false, loadingMore = false, onLoadMore, error, running = false, onRunNow, onToggle, onEdit, onOpenProject, onOpenRun, onRemoveAllowed,
 }: RuleDetailProps) {
   return (
     <div className="sd-rule-page">
@@ -121,6 +128,11 @@ export function RuleDetail({
                 </ul>
               ) : runsLoading ? null : (
                 <p className="sd-rule-history__empty">It hasn’t run yet. Each run shows here, with what it did.</p>
+              )}
+              {hasMore && (
+                <button type="button" className="sd-rule-history__more" onClick={onLoadMore} disabled={loadingMore}>
+                  {loadingMore ? 'Loading…' : 'Show older runs'}
+                </button>
               )}
             </section>
             <aside className="sd-rule-sides" aria-label="About this rule">

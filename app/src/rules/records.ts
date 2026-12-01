@@ -1,7 +1,7 @@
 import {
   DEFAULT_ACCESS, DEFAULT_NOTIFY,
   type AllowedAction, type RuleAccess, type RuleEvent, type RuleKind, type RuleNotify, type RuleOrigin, type RulePermission,
-  type RuleRecord, type RuleRun, type RuleRunStatus, type RuleSource, type RuleStatus, type RuleTemplate, type RuleTrigger, type RulesEvent,
+  type RuleRecord, type RuleRun, type RuleRunStatus, type RunRequest, type RunsPage, type RuleSource, type RuleStatus, type RuleTemplate, type RuleTrigger, type RulesEvent,
 } from './types';
 
 /*
@@ -22,7 +22,7 @@ const KINDS: readonly RuleKind[] = ['rule', 'task'];
 const ORIGINS: readonly RuleOrigin[] = ['user', 'agent', 'default', 'template'];
 const EVENTS: readonly RuleEvent[] = ['email.received', 'calendar.changed', 'item.saved', 'session.ended'];
 const PERMISSIONS: readonly RulePermission[] = ['manual', 'auto'];
-const RUN_STATUSES: readonly RuleRunStatus[] = ['running', 'succeeded', 'failed'];
+const RUN_STATUSES: readonly RuleRunStatus[] = ['running', 'waiting', 'succeeded', 'failed'];
 
 const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (list.includes(v as T) ? (v as T) : null);
 
@@ -124,6 +124,21 @@ export function toRuleRecord(v: unknown): RuleRecord | null {
   };
 }
 
+function toRequest(v: unknown): RunRequest | null {
+  if (!isObj(v)) return null;
+  const id = str(v.id);
+  const integration = str(v.integration);
+  const action = str(v.action);
+  const detail = str(v.detail);
+  return id && integration && action && detail ? { id, integration, action, detail } : null;
+}
+
+/** A page of runs from `{ "runs": [...], "next": "..." }` (or a bare array: one page). */
+export function toRunsPage(v: unknown): RunsPage {
+  const next = isObj(v) ? str(v.next) : null;
+  return { runs: toList(v, 'runs', toRuleRun), ...(next ? { next } : {}) };
+}
+
 export function toRuleRun(v: unknown): RuleRun | null {
   if (!isObj(v)) return null;
   const id = str(v.id);
@@ -133,6 +148,9 @@ export function toRuleRun(v: unknown): RuleRun | null {
   if (!id || !ruleId || !firedAt || !status) return null;
   const summary = str(v.summary);
   const error = str(v.error);
+  const request = toRequest(v.request);
+  // A run can't wait without saying what for.
+  if (status === 'waiting' && !request) return null;
   return {
     id,
     ruleId,
@@ -141,6 +159,7 @@ export function toRuleRun(v: unknown): RuleRun | null {
     seen: bool(v.seen, true),
     ...(summary ? { summary } : {}),
     ...(error ? { error } : {}),
+    ...(request && status === 'waiting' ? { request } : {}),
   };
 }
 
@@ -181,6 +200,7 @@ export function toRulesEvent(v: unknown): RulesEvent | null {
     const id = str(v.id);
     return id ? { type: 'rule.removed', id } : null;
   }
+  if (v.type === 'resync') return { type: 'resync' };
   if (v.type === 'run') {
     const run = toRuleRun(v.run);
     return run ? { type: 'run', run } : null;

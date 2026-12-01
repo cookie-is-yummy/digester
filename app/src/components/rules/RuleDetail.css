@@ -206,19 +206,48 @@
   font-weight: 500;
 }
 
+.sd-rule-run__waiting {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 5.5px;
+  background: color-mix(in srgb, var(--sd-flag-new) 13%, transparent);
+  color: color-mix(in srgb, var(--sd-flag-new) 60%, var(--sd-strong));
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.sd-rule-history__more {
+  margin: 8px 0 0 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6.5px;
+  background: transparent;
+  color: var(--sd-icon);
+  font-family: var(--sd-font);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-rule-history__more:hover {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-rule-history__more:disabled {
+  cursor: default;
+}
+
+.sd-rule-history__more:focus-visible {
+  outline: 2px solid var(--sd-focus);
+}
+
 .sd-rule-run__running {
   flex: none;
   font-size: 11px;
-  animation: sd-rule-running 1.4s ease-in-out infinite alternate;
-}
-
-@keyframes sd-rule-running {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.45;
-  }
 }
 
 .sd-rule-history__empty {
@@ -309,14 +338,18 @@
   align-items: flex-start;
 }
 
-/* The project: a plain button, its name darkening when pointed at. */
+/*
+ * The project: a plain button, its name darkening when pointed at. Its
+ * shading sits 3px round the tile on three sides, the corners following the
+ * tile's, and the tile stays in line with the heading above it.
+ */
 .sd-rule-side__item {
   align-self: flex-start;
   max-width: 100%;
-  margin: -3px -6px;
-  padding: 3px 8px 3px 6px;
+  margin: -3px;
+  padding: 3px 10px 3px 3px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 9.5px;
   background: transparent;
   color: var(--sd-ink);
   font: inherit;
@@ -433,10 +466,4 @@
 
 .sd-rule-allowed__remove:focus-visible {
   outline: 2px solid var(--sd-focus);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sd-rule-run__running {
-    animation: none;
-  }
 }

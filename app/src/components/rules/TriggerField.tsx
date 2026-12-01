@@ -1,5 +1,5 @@
 import { DAY_NAMES, EVENT_NAMES, describeCron, ordinal } from '../../rules/describe';
-import { DEFAULT_SCHEDULE, cronOf, parseCron, scheduleOf, type Frequency, type Schedule } from '../../rules/schedule';
+import { DEFAULT_SCHEDULE, cronOf, parseCron, scheduleOf, scheduleTrigger, type Frequency, type Schedule } from '../../rules/schedule';
 import type { RuleEvent, RuleTrigger } from '../../rules/types';
 import { SelectField } from './SelectField';
 
@@ -46,7 +46,7 @@ function tomorrowMorning(): string {
 export function startTrigger(type: RuleTrigger['type']): RuleTrigger {
   switch (type) {
     case 'schedule':
-      return { type, cron: cronOf(DEFAULT_SCHEDULE) };
+      return scheduleTrigger(cronOf(DEFAULT_SCHEDULE));
     case 'random':
       return { type, perWeek: 5 };
     case 'input_event':
@@ -76,7 +76,7 @@ export function TriggerField({ value, onChange, noun }: TriggerFieldProps) {
   // A custom schedule replaced by a frequency keeps its (first) time.
   const parts = value.type === 'schedule' && !schedule ? parseCron(value.cron) : null;
   const base = schedule ?? (parts ? { ...DEFAULT_SCHEDULE, hour: parts.hours[0], minute: parts.minute } : DEFAULT_SCHEDULE);
-  const setSchedule = (change: Partial<Schedule>) => onChange({ type: 'schedule', cron: cronOf({ ...base, ...change }) });
+  const setSchedule = (change: Partial<Schedule>) => onChange(scheduleTrigger(cronOf({ ...base, ...change })));
 
   return (
     <div className="sd-rule-trigger">

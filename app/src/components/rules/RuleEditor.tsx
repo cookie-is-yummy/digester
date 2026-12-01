@@ -7,7 +7,9 @@ import { ChevronDownGlyph } from '../menu/glyphs';
 import { Switch } from '../switch/Switch';
 import { ArrowOutGlyph, DialogCloseGlyph, InfoGlyph, IntegrationGlyph } from './glyphs';
 import type { RuleEditSection } from './RuleDetail';
+import { SelectField } from './SelectField';
 import { TriggerField } from './TriggerField';
+import { HintButton } from '../tooltip/HintButton';
 import type { ConnectorRowData } from './types';
 import './buttons.css';
 import './RuleEditor.css';
@@ -21,6 +23,8 @@ export type RuleDraft = {
   model?: string;
   access: RuleAccess;
   notify: RuleNotify;
+  /** The project its output is filed under, or null. */
+  projectId: string | null;
 };
 
 export type RuleEditorProps = {
@@ -39,10 +43,14 @@ export type RuleEditorProps = {
   /** Said under the instructions while auto is chosen. */
   autoNote?: ReactNode;
   connectors: readonly ConnectorRowData[];
-  project?: { id: string; name: string };
+  /** The projects it can be filed under. */
+  projects: readonly { id: string; name: string }[];
   onOpenProject: (id: string) => void;
   onSave: (draft: RuleDraft) => void;
 };
+
+/** The project menu's "No project". */
+const NO_PROJECT = '';
 
 type Tab = 'general' | 'connectors' | 'notifications';
 const TABS: { id: Tab; label: string }[] = [
@@ -71,6 +79,15 @@ const Toggle = ({ label, checked, onChange, disabled }: { label: string; checked
 
 const same = (a: RuleDraft, b: RuleDraft) => JSON.stringify(a) === JSON.stringify(b);
 
+/** Only the fields the person changed, so a save doesn't undo what changed elsewhere meanwhile. */
+export function draftChanges(before: RuleDraft, after: RuleDraft): Partial<RuleDraft> {
+  const out: Partial<RuleDraft> = {};
+  for (const key of Object.keys(after) as (keyof RuleDraft)[]) {
+    if (JSON.stringify(after[key]) !== JSON.stringify(before[key])) Object.assign(out, { [key]: after[key] });
+  }
+  return out;
+}
+
 /**
  * "Edit scheduled task": its name; its instructions, with how much it may do
  * without asking and (a task's) model under them; when it runs; and, folded
@@ -79,7 +96,7 @@ const same = (a: RuleDraft, b: RuleDraft) => JSON.stringify(a) === JSON.stringif
  * (Notifications). "Save changes" waits for a change.
  */
 export function RuleEditor({
-  open, onClose, kindLabel, initial, focus, permissions, models, moreModels, autoNote, connectors, project, onOpenProject, onSave,
+  open, onClose, kindLabel, initial, focus, permissions, models, moreModels, autoNote, connectors, projects, onOpenProject, onSave,
 }: RuleEditorProps) {
   const [draft, setDraft] = useState(initial);
   const [advanced, setAdvanced] = useState(false);
@@ -229,14 +246,22 @@ export function RuleEditor({
                   <Setting label="Include posts friends sent me" description="Only the posts shared with you. Your messages are never read.">
                     <Toggle label="Include posts friends sent me" checked={draft.access.shared} onChange={(shared) => set({ access: { ...draft.access, shared } })} />
                   </Setting>
-                  {project && (
-                    <Setting label="Project" description="Where what it makes is filed.">
-                      <button type="button" className="sd-rule-btn" onClick={() => onOpenProject(project.id)}>
-                        {project.name}
-                        <ArrowOutGlyph />
-                      </button>
-                    </Setting>
-                  )}
+                  <Setting label="Project" description="Where what it makes is filed. Choose another to move it.">
+                    <span className="sd-rule-setting__pair">
+                      <SelectField
+                        label="Project"
+                        value={draft.projectId ?? NO_PROJECT}
+                        options={[{ id: NO_PROJECT, label: 'No project' }, ...projects.map((p) => ({ id: p.id, label: p.name }))]}
+                        width={220}
+                        onChange={(id) => set({ projectId: id === NO_PROJECT ? null : id })}
+                      />
+                      {draft.projectId && (
+                        <HintButton label="Open the project" placement="above" className="sd-rule-setting__open" onClick={() => onOpenProject(draft.projectId!)}>
+                          <ArrowOutGlyph />
+                        </HintButton>
+                      )}
+                    </span>
+                  </Setting>
                   <p className="sd-rule-form__hint">More permissions come with the Plugins page.</p>
                 </>
               )}

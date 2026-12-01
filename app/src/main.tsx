@@ -37,7 +37,8 @@ import { RuleGrid, TemplateGrid } from './components/rules/RuleGrid';
 import { FilterToolGlyph, SortToolGlyph } from './components/rules/glyphs';
 import { RuleDetail, type RuleEditSection } from './components/rules/RuleDetail';
 import { RuleTopBar } from './components/rules/RuleTopBar';
-import { RuleEditor, type RuleDraft } from './components/rules/RuleEditor';
+import { RuleEditor, draftChanges, type RuleDraft } from './components/rules/RuleEditor';
+import { RunRequestDialog } from './components/rules/RunRequestDialog';
 import { createHttpRulesStore, createLocalRulesStore } from './rules/stores';
 import { useRuleRuns, useRules } from './rules/useRules';
 import { toRuleCard, toRuleDetail, toRunRow, toTemplateCard } from './rules/view';
@@ -229,7 +230,11 @@ function Playground() {
   const setQuery = (change: Partial<RulesQuery>) => setRulesQuery((q) => ({ ...q, ...change }));
   // A rule's own page, and its editor (kept open apart from where it opens at, so it can fade out).
   const [openRuleId, setOpenRuleId] = useState<string | null>(null);
-  const ruleRuns = useRuleRuns(RULES, openRuleId);
+  // When a run ends, the rule's count of new runs has changed: load the rules again.
+  const ruleRuns = useRuleRuns(RULES, openRuleId, { onSettled: rules.refresh });
+  // The waiting run whose question is open, kept while its dialog fades out.
+  const [askRunId, setAskRunId] = useState<string | null>(null);
+  const [askOpen, setAskOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editAt, setEditAt] = useState<RuleEditSection | undefined>();
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
@@ -260,15 +265,17 @@ function Playground() {
     const names = new Map((workspace.snapshot?.projects ?? []).map((p) => [p.id, p.name]));
     return toRuleDetail(openRule, { projectName: (id) => names.get(id), integrations: INTEGRATIONS, permissions: RULE_PERMISSIONS });
   }, [openRule, workspace.snapshot]);
-  const runRows = useMemo(() => ruleRuns.runs.map((r) => toRunRow(r)), [ruleRuns.runs]);
+  const runRows = useMemo(() => ruleRuns.runs.map((r) => toRunRow(r, INTEGRATIONS)), [ruleRuns.runs]);
+  const askRow = runRows.find((r) => r.id === askRunId);
   const ruleDraft: RuleDraft | null = openRule
-    ? { title: openRule.title, text: openRule.text, when: openRule.when, permission: openRule.permission, model: openRule.model, access: openRule.access, notify: openRule.notify }
+    ? { title: openRule.title, text: openRule.text, when: openRule.when, permission: openRule.permission, model: openRule.model, access: openRule.access, notify: openRule.notify, projectId: openRule.projectId }
     : null;
   // Leaving the Rules page leaves the rule open on it no longer.
   useEffect(() => {
     if (active !== 'rules') {
       setOpenRuleId(null);
       setEditorOpen(false);
+      setAskOpen(false);
     }
   }, [active]);
   const newProject = () => {
@@ -462,6 +469,9 @@ function Playground() {
                 rule={ruleDetail}
                 runs={runRows}
                 runsLoading={ruleRuns.status === 'loading'}
+                hasMore={ruleRuns.hasMore}
+                loadingMore={ruleRuns.loadingMore}
+                onLoadMore={ruleRuns.loadMore}
                 error={ruleRuns.error ?? rules.error}
                 running={ruleRuns.running}
                 onRunNow={() => {
@@ -478,13 +488,33 @@ function Playground() {
                 }}
                 onOpenProject={(id) => setLog(`Open the project “${ruleDetail.project?.name ?? id}” (project pages come later).`)}
                 onOpenRun={(id) => {
+                  const row = runRows.find((r) => r.id === id);
+                  if (row?.status === 'waiting') {
+                    setAskRunId(id);
+                    setAskOpen(true);
+                    return;
+                  }
                   ruleRuns.markSeen(id);
-                  setLog(`Open the run of ${runRows.find((r) => r.id === id)?.at} (what it made opens here later); marked as seen.`);
+                  setLog(`Open the run of ${row?.at} (what it made opens here later); marked as seen.`);
                 }}
                 onRemoveAllowed={(id) => {
                   const removed = ruleDetail.allowed.find((a) => a.id === id);
-                  rules.updateRule(openRule.id, { allowed: openRule.allowed.filter((a) => a.id !== id) });
+                  rules.removeAllowed(openRule.id, id);
                   setLog(`It will ask before “${removed?.action}” in ${removed?.integration} again.`);
+                }}
+              />
+              <RunRequestDialog
+                open={askOpen && askRow?.status === 'waiting'}
+                onClose={() => setAskOpen(false)}
+                request={askRow?.request ?? null}
+                rule={ruleDetail.title}
+                when={askRow?.when}
+                onAnswer={(answer) => {
+                  if (!askRunId) return;
+                  ruleRuns.answer(askRunId, answer);
+                  setAskOpen(false);
+                  const words = { allow_once: 'Allowed it once', always: 'Always allowed it', deny: 'Didn’t allow it' }[answer];
+                  setLog(`${words}: ${askRow?.request?.action} in ${askRow?.request?.integration}.`);
                 }}
               />
               {ruleDraft && (
@@ -499,10 +529,11 @@ function Playground() {
                   moreModels={MORE_MODELS}
                   autoNote={AUTO_NOTE}
                   connectors={ruleDetail.connectors}
-                  project={ruleDetail.project}
-                  onOpenProject={(id) => setLog(`Open the project “${ruleDetail.project?.name ?? id}” (project pages come later).`)}
+                  projects={workspace.snapshot?.projects ?? []}
+                  onOpenProject={(id) => setLog(`Open the project “${workspace.snapshot?.projects.find((p) => p.id === id)?.name ?? id}” (project pages come later).`)}
                   onSave={(draft) => {
-                    rules.updateRule(openRule.id, { ...draft, permission: draft.permission as RulePermission });
+                    const { permission, ...rest } = draftChanges(ruleDraft, draft);
+                    rules.updateRule(openRule.id, { ...rest, ...(permission ? { permission: permission as RulePermission } : {}) });
                     setEditorOpen(false);
                     setLog(`Saved the changes to “${draft.title}”.`);
                   }}

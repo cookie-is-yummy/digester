@@ -292,6 +292,35 @@
   gap: 0;
 }
 
+.sd-rule-setting__pair {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sd-rule-setting__open {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-rule-setting__open[data-engaged] {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-rule-setting__open:focus-visible {
+  outline: 2px solid var(--sd-focus);
+}
+
 .sd-rule-connectors {
   margin: 0;
   padding: 0;

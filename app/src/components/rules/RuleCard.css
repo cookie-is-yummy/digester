@@ -50,11 +50,17 @@
   text-overflow: ellipsis;
 }
 
-.sd-rule-card__flag {
+/* The flags in a row, the rightmost centred where the one flag is drawn. */
+.sd-rule-card__flags {
+  display: flex;
   flex: none;
+  gap: 3.5px;
+  margin: 0.5px -2.2px 0 0;
+}
+
+.sd-rule-card__flag {
   width: 5.25px;
   height: 5.25px;
-  margin: 0.5px -2.2px 0 0;
   border-radius: 50%;
   background: transparent;
   transition: background-color var(--sd-fade);

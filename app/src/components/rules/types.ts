@@ -4,12 +4,12 @@
  */
 
 /**
- * The dot at a card's top right: 'new' (blue) when it has entries the
- * person hasn't opened; otherwise 'inactive' (orange) when it's paused or on
- * hold, 'off' (the text's colour) when the app turned it off, and none when
- * it's running (or done).
+ * A dot at a card's top right: 'inactive' (orange) when it's paused or on
+ * hold, 'off' (the text's colour) when the app turned it off, 'new' (blue)
+ * when it has entries the person hasn't opened. A card shows its state's
+ * flag and then 'new', so a stopped rule with new entries shows both.
  */
-export type RuleFlag = 'new' | 'inactive' | 'off' | null;
+export type RuleFlag = 'new' | 'inactive' | 'off';
 
 export type RuleCardData = {
   id: string;
@@ -24,7 +24,8 @@ export type RuleCardData = {
   when: string;
   /** The project its output is filed under. */
   project?: string;
-  flag: RuleFlag;
+  /** Its flags, left to right: its state's (if it isn't running), then 'new'. */
+  flags: RuleFlag[];
   /** How many entries are new, for the flag's label. */
   unseen: number;
 };
@@ -47,11 +48,23 @@ export type RunRowData = {
   when: string;
   /** In full, for its tooltip: "Nov 29, 2026, 8:55 PM". */
   at: string;
-  status: 'running' | 'succeeded' | 'failed';
+  /** 'waiting': it stopped to ask the person something (`request`). */
+  status: 'running' | 'waiting' | 'succeeded' | 'failed';
   /** Not opened yet: a blue dot. */
   isNew: boolean;
-  /** What it did, or why it failed. */
+  /** What it did, why it failed, or what it wants to do. */
   line?: string;
+  request?: RunRequestData;
+};
+
+/** What a waiting run asks to do, named for the person. */
+export type RunRequestData = {
+  integration: string;
+  /** Picks its glyph. */
+  integrationId: string;
+  action: string;
+  /** "Add “Bring the portfolio” to Friday’s studio visit". */
+  detail: string;
 };
 
 /** An action the rule may take without asking, with whose it is. */

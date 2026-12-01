@@ -1,6 +1,6 @@
-import { toList, toRuleRecord, toRuleRun, toRuleTemplate, toRulesEvent } from './records';
+import { toList, toRuleRecord, toRuleRun, toRuleTemplate, toRulesEvent, toRunsPage } from './records';
 import { nextRunOf } from './schedule';
-import type { RuleChange, RuleRecord, RuleRun, RuleTemplate, RulesEvent, RulesStore } from './types';
+import type { RuleChange, RuleRecord, RuleRun, RuleTemplate, RulesEvent, RulesStore, RunRequest } from './types';
 
 /*
  * Where rules and scheduled tasks are kept. Both stores answer the same
@@ -27,8 +27,16 @@ export function applyChange(rule: RuleRecord, change: RuleChange, now: Date = ne
   return next;
 }
 
-/** How a stand-in run ends: what it did, or why it failed. */
-export type RunOutcome = { status: 'succeeded'; summary?: string } | { status: 'failed'; error: string };
+/** How many runs a page holds when the page doesn't ask. */
+export const RUNS_PAGE = 20;
+
+/** How a stand-in run ends: what it did, why it failed, or what it stops to ask. */
+export type RunOutcome =
+  | { status: 'succeeded'; summary?: string }
+  | { status: 'failed'; error: string }
+  | { status: 'waiting'; request: Omit<RunRequest, 'id'> };
+
+const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 /** A store on this device, which the app (or a stand-in run) also adds entries to. */
 export type LocalRulesStore = RulesStore & {
@@ -134,7 +142,10 @@ export function createLocalRulesStore({
     const run = kept.runs.find((r) => r.id === runId);
     if (!rule || !run || run.status !== 'running') return;
     const end = outcome(rule);
-    const done: RuleRun = end.status === 'failed' ? { ...run, status: 'failed', error: end.error } : { ...run, status: 'succeeded', ...(end.summary ? { summary: end.summary } : {}) };
+    const done: RuleRun =
+      end.status === 'failed' ? { ...run, status: 'failed', error: end.error }
+      : end.status === 'waiting' ? { ...run, status: 'waiting', request: { id: newId('req'), ...end.request } }
+      : { ...run, status: 'succeeded', ...(end.summary ? { summary: end.summary } : {}) };
     const runs = kept.runs.map((r) => (r.id === runId ? done : r));
     save({ runs: [done], rules: [{ ...rule, unseen: unseenOf(ruleId, runs) }] });
   };
@@ -150,7 +161,13 @@ export function createLocalRulesStore({
         const runs = kept.runs.filter((r) => r.ruleId === id && !r.seen && r.status !== 'running').map((r) => ({ ...r, seen: true }));
         if (rule.unseen > 0 || runs.length > 0) save({ rules: [{ ...rule, unseen: 0 }], runs });
       }),
-    listRuns: (ruleId) => later(() => read().runs.filter((r) => r.ruleId === ruleId).sort(byNewest)),
+    listRuns: (ruleId, { cursor, limit = RUNS_PAGE } = {}) =>
+      later(() => {
+        const all = read().runs.filter((r) => r.ruleId === ruleId).sort(byNewest);
+        const from = cursor ? Math.max(0, parseInt(cursor, 10) || 0) : 0;
+        const runs = all.slice(from, from + limit);
+        return { runs, ...(from + limit < all.length ? { next: String(from + limit) } : {}) };
+      }),
     markRunSeen: (ruleId, runId) =>
       later(() => {
         const kept = read();
@@ -172,10 +189,37 @@ export function createLocalRulesStore({
         const rule = find(id);
         if (read().runs.some((r) => r.ruleId === id && r.status === 'running')) throw new Error('It’s already running.');
         const now = new Date().toISOString();
-        const run: RuleRun = { id: `run_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, ruleId: id, firedAt: now, status: 'running', seen: false };
+        const run: RuleRun = { id: newId('run'), ruleId: id, firedAt: now, status: 'running', seen: false };
         save({ runs: [run], rules: [{ ...rule, lastRunAt: now }] });
         window.setTimeout(() => finish(id, run.id), runMs);
         return run;
+      }),
+    answerRequest: (ruleId, runId, requestId, answer) =>
+      later(() => {
+        const kept = read();
+        const rule = kept.rules.find((r) => r.id === ruleId);
+        const run = kept.runs.find((r) => r.id === runId && r.ruleId === ruleId);
+        if (!rule || !run) throw new Error('That run is no longer there.');
+        // An answer to an older question isn't taken for this one.
+        if (run.status !== 'waiting' || !run.request || run.request.id !== requestId) throw new Error('It isn’t waiting for that answer any more.');
+        const { request } = run;
+        // It goes on, with or without the action, and is done here at once.
+        const { request: _asked, ...rest } = run;
+        const done: RuleRun = { ...rest, status: 'succeeded', seen: true, summary: answer === 'deny' ? `Went on without: ${request.detail}` : request.detail };
+        const runs = kept.runs.map((r) => (r.id === runId ? done : r));
+        const allowed =
+          answer === 'always' && !rule.allowed.some((a) => a.integration === request.integration && a.action === request.action)
+            ? [...rule.allowed, { id: newId('allow'), integration: request.integration, action: request.action }]
+            : rule.allowed;
+        save({ runs: [done], rules: [{ ...rule, allowed, unseen: unseenOf(ruleId, runs) }] });
+        return done;
+      }),
+    removeAllowed: (ruleId, allowedId) =>
+      later(() => {
+        const rule = find(ruleId);
+        const kept = { ...rule, allowed: rule.allowed.filter((a) => a.id !== allowedId), updatedAt: new Date().toISOString() };
+        save({ rules: [kept] });
+        return kept;
       }),
     saveRule: (rule) => later(() => save({ rules: [rule] })),
     removeRule: (id) =>
@@ -200,22 +244,48 @@ export function createLocalRulesStore({
 }
 
 /**
- * Keeps rules on the backend:
+ * Keeps rules on the backend, which runs them (on their schedules and
+ * events, and when asked to now) and tells the app as they change:
  *
  * - `GET {url}/rules` answers with `{ "rules": [...] }`.
  * - `GET {url}/rule-templates` answers with `{ "templates": [...] }`.
- * - `POST {url}/rules/{id}/seen` marks a rule's entries as opened.
- * - `GET {url}/rules/{id}/runs` answers with `{ "runs": [...] }`, newest first.
+ * - `POST {url}/rules/{id}/seen` marks all of a rule's runs as opened.
+ * - `GET {url}/rules/{id}/runs?limit=20&cursor=...` answers with
+ *   `{ "runs": [...], "next": "..." }`, newest first; `next` (left out on the
+ *   last page) is the cursor for the page after.
  * - `POST {url}/rules/{id}/runs/{runId}/seen` marks one run as opened.
+ * - `POST {url}/rules/{id}/runs/{runId}/answer` with
+ *   `{ "requestId": "...", "answer": "allow_once" | "always" | "deny" }`
+ *   answers a waiting run and answers with `{ "run": {...} }`.
  * - `PATCH {url}/rules/{id}` with a RuleChange answers with `{ "rule": {...} }`.
+ * - `DELETE {url}/rules/{id}/allowed/{allowedId}` answers with `{ "rule": {...} }`.
  * - `POST {url}/rules/{id}/run` starts a run now and answers with `{ "run": {...} }`.
- * - A 4xx or 5xx with `{ "error": "..." }` is shown with its reason.
+ * - A 4xx or 5xx with `{ "error": "..." }` is shown with its reason (409
+ *   for a rule that's already running, or a run no longer waiting).
+ *
+ * The POSTs that start or answer something carry an `Idempotency-Key`, and
+ * are sent once more with the same key if the connection drops: the same
+ * key twice should be done once.
  *
  * Optionally, `{url}/rules/events` (server-sent events) sends a RulesEvent
  * as `data: {...}` whenever a rule is made, changed (a run wrote new
- * entries) or removed, or a run starts or ends, when `live` is on.
+ * entries, an answer added to its allowed actions) or removed, or a run
+ * starts, ends or stops to ask, when `live` is on. If the connection drops
+ * and comes back, the page loads again, in case it missed some.
  */
-export function createHttpRulesStore({ url, headers, live = false }: { url: string; headers?: Record<string, string>; live?: boolean }): RulesStore {
+export function createHttpRulesStore({
+  url,
+  headers,
+  credentials,
+  live = false,
+}: {
+  url: string;
+  /** Sent with every request (a bearer token). */
+  headers?: Record<string, string>;
+  /** "include" to send cookies to another origin (and to the events). */
+  credentials?: RequestCredentials;
+  live?: boolean;
+}): RulesStore {
   const base = url.replace(/\/+$/, '');
 
   const reason = async (res: Response): Promise<string> => {
@@ -228,11 +298,26 @@ export function createHttpRulesStore({ url, headers, live = false }: { url: stri
     return `The server answered ${res.status}.`;
   };
 
-  const send = async (path: string, init: RequestInit = {}): Promise<unknown> => {
-    const res = await fetch(`${base}${path}`, {
-      ...init,
-      headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...headers },
-    });
+  const send = async (path: string, init: RequestInit = {}, { key }: { key?: string } = {}): Promise<unknown> => {
+    const request = () =>
+      fetch(`${base}${path}`, {
+        ...init,
+        ...(credentials ? { credentials } : {}),
+        headers: {
+          Accept: 'application/json',
+          ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(key ? { 'Idempotency-Key': key } : {}),
+          ...headers,
+        },
+      });
+    let res: Response;
+    try {
+      res = await request();
+    } catch (error) {
+      // The connection dropped: once more, if the same request can't be done twice.
+      if (!key) throw error;
+      res = await request();
+    }
     if (!res.ok) throw new Error(await reason(res));
     return res.status === 204 ? null : res.json().catch(() => null);
   };
@@ -243,6 +328,7 @@ export function createHttpRulesStore({ url, headers, live = false }: { url: stri
     return record;
   };
   const rule = (id: string) => `/rules/${encodeURIComponent(id)}`;
+  const run = (ruleId: string, runId: string) => `${rule(ruleId)}/runs/${encodeURIComponent(runId)}`;
 
   return {
     listRules: async () => readRules(await get('/rules')),
@@ -250,15 +336,35 @@ export function createHttpRulesStore({ url, headers, live = false }: { url: stri
     markSeen: async (id) => {
       await send(`${rule(id)}/seen`, { method: 'POST' });
     },
-    listRuns: async (ruleId) => toList(await get(`${rule(ruleId)}/runs`), 'runs', toRuleRun).sort(byNewest),
+    listRuns: async (ruleId, { cursor, limit = RUNS_PAGE } = {}) => {
+      const query = new URLSearchParams({ limit: String(limit), ...(cursor ? { cursor } : {}) });
+      const page = toRunsPage(await get(`${rule(ruleId)}/runs?${query}`));
+      return { ...page, runs: page.runs.sort(byNewest) };
+    },
     markRunSeen: async (ruleId, runId) => {
-      await send(`${rule(ruleId)}/runs/${encodeURIComponent(runId)}/seen`, { method: 'POST' });
+      await send(`${run(ruleId, runId)}/seen`, { method: 'POST' });
     },
     updateRule: async (id, change) => one(await send(rule(id), { method: 'PATCH', body: JSON.stringify(change) }), 'rule', toRuleRecord),
-    runNow: async (id) => one(await send(`${rule(id)}/run`, { method: 'POST' }), 'run', toRuleRun),
+    runNow: async (id) => one(await send(`${rule(id)}/run`, { method: 'POST' }, { key: newId('key') }), 'run', toRuleRun),
+    answerRequest: async (ruleId, runId, requestId, answer) =>
+      one(
+        await send(`${run(ruleId, runId)}/answer`, { method: 'POST', body: JSON.stringify({ requestId, answer }) }, { key: newId('key') }),
+        'run',
+        toRuleRun,
+      ),
+    removeAllowed: async (ruleId, allowedId) =>
+      one(await send(`${rule(ruleId)}/allowed/${encodeURIComponent(allowedId)}`, { method: 'DELETE' }), 'rule', toRuleRecord),
     subscribe: live
       ? (onEvent) => {
-          const source = new EventSource(`${base}/rules/events`);
+          const source = new EventSource(`${base}/rules/events`, { withCredentials: credentials === 'include' });
+          let dropped = false;
+          source.onerror = () => {
+            dropped = true;
+          };
+          source.onopen = () => {
+            if (dropped) onEvent({ type: 'resync' });
+            dropped = false;
+          };
           source.onmessage = (e: MessageEvent<string>) => {
             try {
               const event = toRulesEvent(JSON.parse(e.data));

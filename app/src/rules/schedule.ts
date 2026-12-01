@@ -93,6 +93,24 @@ export function cronOf(s: Schedule): string {
   }
 }
 
+/**
+ * The person's time zone ("Europe/London"), sent with each schedule the
+ * editor writes, so the backend runs it at their 9:00, not the server's.
+ */
+export function localTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A schedule trigger for `cron` in the person's time zone. */
+export function scheduleTrigger(cron: string): RuleTrigger {
+  const timezone = localTimeZone();
+  return { type: 'schedule', cron, ...(timezone ? { timezone } : {}) };
+}
+
 /** A schedule to start from when the person switches a rule to one. */
 export const DEFAULT_SCHEDULE: Schedule = { frequency: 'daily', day: 1, date: 1, hour: 9, minute: 0 };
 

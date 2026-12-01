@@ -144,7 +144,21 @@ export type RuleChange = Partial<
   Pick<RuleRecord, 'title' | 'text' | 'when' | 'status' | 'permission' | 'model' | 'allowed' | 'connectors' | 'access' | 'notify' | 'projectId'>
 >;
 
-export type RuleRunStatus = 'running' | 'succeeded' | 'failed';
+/** 'waiting': it stopped to ask the person before an action (its `request`). */
+export type RuleRunStatus = 'running' | 'waiting' | 'succeeded' | 'failed';
+
+/** An action a run wants to take that isn't allowed without asking: it waits for the person's answer. */
+export type RunRequest = {
+  id: string;
+  /** As in AllowedAction. */
+  integration: string;
+  action: string;
+  /** What it would do, in a line: "Add “Bring the portfolio” to Friday’s studio visit". */
+  detail: string;
+};
+
+/** The person's answer: this once, from now on (it joins `allowed`), or no (the run goes on without it). */
+export type RequestAnswer = 'allow_once' | 'always' | 'deny';
 
 /**
  * One time it ran: the contract's `rule_runs` row, as the rule's page lists
@@ -161,7 +175,12 @@ export type RuleRun = {
   summary?: string;
   /** Why it failed. */
   error?: string;
+  /** What it's waiting for the person to answer. */
+  request?: RunRequest;
 };
+
+/** A page of runs, newest first; `next` asks for the page after it. */
+export type RunsPage = { runs: RuleRun[]; next?: string };
 
 /** The glyph a template is shown with (components/rules/glyphs.tsx); an unknown one is shown with a plain one. */
 export type TemplateIcon =
@@ -204,8 +223,10 @@ export type IntegrationInfo = {
 export type RulesEvent =
   | { type: 'rule'; rule: RuleRecord }
   | { type: 'rule.removed'; id: string }
-  /** A run started, finished or was opened. */
-  | { type: 'run'; run: RuleRun };
+  /** A run started, finished, asked something or was opened. */
+  | { type: 'run'; run: RuleRun }
+  /** The store may have missed events (its connection dropped and came back): load again. */
+  | { type: 'resync' };
 
 /** Where rules are kept: this device, or the backend (rules/stores.ts). */
 export type RulesStore = {
@@ -213,14 +234,18 @@ export type RulesStore = {
   listTemplates: () => Promise<RuleTemplate[]>;
   /** The person opened its entries: none are new now. */
   markSeen: (id: string) => Promise<void>;
-  /** Its runs, newest first. */
-  listRuns: (ruleId: string) => Promise<RuleRun[]>;
+  /** Its runs, newest first, a page at a time (`cursor`: a page's `next`). */
+  listRuns: (ruleId: string, page?: { cursor?: string; limit?: number }) => Promise<RunsPage>;
   /** The person opened one run. */
   markRunSeen: (ruleId: string, runId: string) => Promise<void>;
   /** Changes it; answers with the rule as kept. */
   updateRule: (id: string, change: RuleChange) => Promise<RuleRecord>;
   /** Runs it now, outside its schedule; answers with the run as it starts. */
   runNow: (id: string) => Promise<RuleRun>;
+  /** Answers what a waiting run asked (its request's id); answers with the run as it goes on. */
+  answerRequest: (ruleId: string, runId: string, requestId: string, answer: RequestAnswer) => Promise<RuleRun>;
+  /** Takes an action off its "Always allowed": it asks first again. Answers with the rule as kept. */
+  removeAllowed: (ruleId: string, allowedId: string) => Promise<RuleRecord>;
   /** Rules changed elsewhere (another device, a run that wrote new entries). Returns a function that stops listening. */
   subscribe?: (onEvent: (event: RulesEvent) => void) => () => void;
 };
