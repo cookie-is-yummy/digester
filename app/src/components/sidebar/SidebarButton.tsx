@@ -53,6 +53,7 @@ export function SidebarButton({ icon: Icon, label, active = false, onSelect, act
       data-engaged={engaged || undefined}
       data-has-trail={action || shortcut ? true : undefined}
       {...rowHandlers}
+      {...focusHandlers}
     >
       <motion.button
         type="button"
@@ -60,7 +61,6 @@ export function SidebarButton({ icon: Icon, label, active = false, onSelect, act
         aria-current={active ? 'page' : undefined}
         aria-keyshortcuts={shortcut ? shortcut.join('+').replace('⌘', 'Meta').replace('Ctrl', 'Control') : undefined}
         onClick={onSelect}
-        {...focusHandlers}
         initial={false}
         animate={engaged ? 'hover' : 'rest'}
       >
@@ -86,7 +86,7 @@ export function SidebarButton({ icon: Icon, label, active = false, onSelect, act
               aria-label={action.label}
               title={action.label}
               onClick={action.onClick}
-              tabIndex={engaged || active ? 0 : -1}
+              tabIndex={engaged ? 0 : -1}
             >
               <PlusGlyph />
             </button>

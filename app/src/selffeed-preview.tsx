@@ -25,6 +25,7 @@ import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
 import { useSuggestionFeedback, type SuggestionFeedbackEvent } from './components/selffeed/useSuggestionFeedback';
 import { createMockSuggestionFeedback } from './selffeed/feedback';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
+import { useStoredSetting } from './settings/useStoredSetting';
 import type { FeedSearch } from './components/selffeed/types';
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
 import { RecentSessions } from './components/sessions/RecentSessions';
@@ -139,6 +140,7 @@ function Preview() {
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [outside, setOutside] = useState(false);
   const outsideOffer = useOutsideOffer(feed, outside, setOutside);
+  const [autoplay, setAutoplay] = useStoredSetting('autoplay');
   const [switchOn, setSwitchOn] = useState(true);
   const [lastSent, setLastSent] = useState<SuggestionFeedbackEvent | null>(null);
   const [sender] = useState(() => createMockSuggestionFeedback({ onSend: setLastSent }));
@@ -175,13 +177,14 @@ function Preview() {
           onSearch={feed.search}
           includeOutside={outside}
           tuckScope={outsideOffer.tuckScope}
+          options={<Switch checked={autoplay} onChange={setAutoplay} label="Autoplay videos and audio" />}
           onIncludeOutsideChange={(value) => {
             outsideOffer.untuck();
             setOutside(value);
             if (feed.current) feed.search(feed.current.query, { includeOutside: value });
           }}
           resultsLayout="fill"
-          results={feedItems.length > 0 ? <FeedViewer items={feedItems} feedback={ratings} onFeedback={rate} end={outsideOffer.end} /> : undefined}
+          results={feedItems.length > 0 ? <FeedViewer items={feedItems} feedback={ratings} onFeedback={rate} end={outsideOffer.end} autoplay={autoplay} /> : undefined}
           askComposer={<PromptBox placeholder="Ask a question about what’s going on" onSubmit={() => {}} />}
         />
       </div>

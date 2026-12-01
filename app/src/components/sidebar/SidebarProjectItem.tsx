@@ -46,13 +46,13 @@ export function SidebarProjectItem({
       data-pinned-trail={menuOpen || undefined}
       data-has-trail={onMore ? true : undefined}
       {...rowHandlers}
+      {...focusHandlers}
     >
       <motion.button
         type="button"
         className="sd-row__main"
         aria-current={active ? 'page' : undefined}
         onClick={onSelect}
-        {...focusHandlers}
         initial={false}
         animate={iconState}
       >
@@ -68,7 +68,6 @@ export function SidebarProjectItem({
           aria-expanded={expanded}
           aria-controls={controlsId}
           onClick={onToggle}
-          {...focusHandlers}
           initial={false}
           animate={iconState}
         >
@@ -97,7 +96,7 @@ export function SidebarProjectItem({
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={(e) => onMore(e.currentTarget)}
-            tabIndex={engaged || active || menuOpen ? 0 : -1}
+            tabIndex={engaged || menuOpen ? 0 : -1}
           >
             <MoreGlyph />
           </button>

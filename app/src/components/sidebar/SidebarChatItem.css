@@ -28,7 +28,6 @@
   height: var(--sd-flag-size);
 }
 .sd-chat-item[data-engaged] .sd-chat-item__flags,
-.sd-chat-item[data-active] .sd-chat-item__flags,
 .sd-chat-item[data-pinned-trail] .sd-chat-item__flags {
   opacity: 0;
 }

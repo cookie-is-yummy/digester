@@ -46,10 +46,10 @@ src/
 │  ├─ site-icons/               logos from chat1.svg and chat2.svg (Instagram, YouTube, NYT, Gmail, Google Calendar)
 │  └─ types.ts                  response paragraphs, status lines, media cards, citations and their sources
 ├─ components/selffeed/          the self-feed (selffeed.svg): searching what you've watched and saved
-│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it; while searching, a status in the middle of the page, which says what was found and how long it took before it fades; then the results come in; `resultsLayout="fill"` gives them the whole page under the head. An ask box (`askComposer`) waits below the bottom edge and rises when the pointer nears the bottom or the keyboard reaches it. `tuckScope` fades the switch away until the pointer comes over it
+│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it; while searching, a status in the middle of the page, which says what was found and how long it took before it fades; then the results come in; `resultsLayout="fill"` gives them the whole page under the head. An ask box (`askComposer`) waits below the bottom edge and rises when the pointer nears the bottom or the keyboard reaches it. `tuckScope` fades the switch away until the pointer comes over it; `options` puts more switches on its row (autoplay), which stay
 │  ├─ FeedLoadingStatus.tsx     the status while a search runs: "Processing your request", "Browsing your library", "Searching for good fits", swapping through a blur, in the chat's status style
-│  ├─ FeedViewer.tsx            what a search found, one at a time: the item in focus in the media carousel plays beside it, centred under the query bar where the carousel leaves room (else as far left as the bar's edge). It moves with the carousel frame by frame: scrolling a little (anywhere, over the player too) lifts it a little, fading and blurring it, as the next rises in from below; only the item the carousel comes to rest on loads its player. While watching, the carousel eases aside, out of focus. Keeps showing the same item when items are added, which fade in. `end` adds one more stop past the last item, for a prompt; `back()` springs back from it with a bounce
-│  ├─ FeedEndPrompt.tsx         past the last result: a still status line asking about suggestions from outside the person's watches and saves, with yes and no; yes turns it into a status under way
+│  ├─ FeedViewer.tsx            what a search found, one at a time: the item in focus in the media carousel plays beside it, centred under the query bar where the carousel leaves room (else as far left as the bar's edge). It moves with the carousel frame by frame: scrolling a little (anywhere, over the player too) lifts it a little, fading and blurring it, as the next rises in from below; only the item the carousel comes to rest on loads its player. While watching, the carousel eases aside, out of focus. Keeps showing the same item when items are added, which fade in. `autoplay` starts each player as it comes to rest, where the site allows it. `end` adds one more stop past the last item, for a prompt; `back()` springs back from it with a bounce, and `active` says the carousel is resting on it
+│  ├─ FeedEndPrompt.tsx         past the last result: a still status line asking about suggestions from outside the person's watches and saves, as rounded buttons with their keys on keycaps, "No thanks [Esc]" and "Yes, show me more [↵]": Enter and Esc answer it while it's `active`, unless someone is typing; yes turns it into a status under way
 │  ├─ useOutsideOffer.tsx       wires that up: yes turns the switch on without searching again, tucks the switch away (until the pointer finds it) and adds what's found to the end; no springs back to the last result
 │  ├─ FeedResults.tsx           the same as a list: a media embed card for each, one under another
 │  ├─ useSuggestionFeedback.ts  thumbs up/down on results: shown at once, sent through a sender, taken back if sending fails
@@ -75,17 +75,26 @@ src/
 │  └─ useChat.ts                one chat's turns, send, stop, reset, rate
 ├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
 ├─ mock/feedSearch.ts           a stand-in self-feed search: 6–10 seconds, then a count and the stand-in results
+├─ settings/useStoredSetting.ts  the person's own settings (autoplay), each with its key and default in one list; kept in this browser, in step across tabs
+├─ workspace/                   the person's projects and chats, and where they're kept (no UI); see "Projects and chats" below
+│  ├─ types.ts                  the records (projects, sub-projects, chats), the changes that can be made to them, and the store they're kept in
+│  ├─ changes.ts                what each change does (one function, used by the local store and to show changes before they're kept), and reading a snapshot from outside
+│  ├─ stores.ts                 kept in this browser (localStorage; the desktop app's database later), or on the backend over HTTP
+│  ├─ useWorkspace.ts           the hook: the snapshot, and create, rename, pin, move and delete for projects and chats; each shows at once and is taken back if the store refuses it
+│  └─ sidebar.ts                the sidebar's and the project picker's data from the records (Pinned, Recents)
+├─ mock/workspace.ts           the design's sample projects and chats, a new device's starting point in the playground
 ├─ mock/feedResults.ts          stand-in results, one of each kind of card (public posts by organisations, a site's own examples), and stand-ins from outside the person's saves (the Blender Foundation's open films)
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
 ├─ components/embed/             media embed cards (selffeedcard.svg): the site's own player in a card, with its mark, the title and thumbs up/down
-│  ├─ platforms.ts              the one place links to media are read: site, card shape (landscape, portrait, post, audio, article) and player URL for YouTube (and Shorts), Vimeo, TikTok, Instagram, X, Bluesky, Threads, Spotify, Apple Podcasts, SoundCloud
-│  ├─ MediaEmbedCard.tsx        the card: player (lazy, over its poster; `holdPlayer` shows the poster alone), "open" in the in-app browser, rating; articles show their picture and opening lines instead
+│  ├─ platforms.ts              the one place links to media are read: site, card shape (landscape, portrait, post, audio, article) and player URL (and its autoplaying one, where the site has it) for YouTube (and Shorts), Vimeo, TikTok, Instagram, X, Bluesky, Threads, Spotify, Apple Podcasts, SoundCloud
+│  ├─ MediaEmbedCard.tsx        the card: player (lazy, over its poster; `holdPlayer` shows the poster alone; `autoplay` starts it as it loads), "open" in the in-app browser, rating; articles show their picture and opening lines instead
 │  ├─ useEmbedHeight.ts         posts that size themselves (X, Bluesky, Instagram, Threads) report their height; a Bluesky handle is looked up for its DID
 │  └─ platformMarks.tsx         each site's mark in its colour (Simple Icons paths, CC0)
 ├─ components/carousel/          the media carousel (selffeedcarousell.svg)
-│  ├─ MediaCarousel.tsx         results as a wheel of thumbnails, cut off at the right edge with the glow's centre past it: scrolls (wheel, touch, mouse drag, arrow keys) and always settles on one, reported once it rests (and its position on every frame, `onPosition`, for what moves with it); click another to bring it in, the one in focus to open it. Given children, it fills its box and they sit beside it inside the same scrolling. `end` adds an empty stop past the last item; `handleRef.bounceTo(i)` glides back to an item with an overshoot. When the list changes it stays on the same item, and new ones fade in
+│  ├─ MediaCarousel.tsx         results as a wheel of thumbnails, cut off at the right edge with the glow's centre past it: scrolls (wheel, touch, mouse drag, arrow keys) and always settles on one (a wheel or trackpad swipe over the view goes on one item, over the thumbnails a few; a flick of the mouse at most one), reported once it rests (and its position on every frame, `onPosition`, for what moves with it); click another to bring it in, the one in focus to open it. Given children, it fills its box and they sit beside it inside the same scrolling. `end` adds an empty stop past the last item; `handleRef.bounceTo(i)` glides back to an item with an overshoot. When the list changes it stays on the same item, and new ones fade in
 │  ├─ layout.ts                 where each thumbnail sits, how faded and how blurred, by its distance from the focus (measured from the design), and the spacing that keeps a gap between neighbours of any shape
 │  ├─ CarouselThumb.tsx         a thumbnail labelled with its site's mark, a video's length and watched bar, or a short video's views; the title on a plain card when there's no picture
+│  ├─ useWheelStep.ts           the wheel and trackpad: one item per swipe, however strong, or skimming along over the thumbnails; a small nudge springs back
 │  └─ useDragToScroll.ts        dragging with the mouse, as touch can
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
@@ -108,7 +117,7 @@ src/
    ├─ types.ts                  the data the sidebar is drawn from: nav items, projects, chats, chat flags
    ├─ chatFlags.ts              icon and wording for each chat flag (rule, board)
    ├─ row.css                   shared row styling: hover/selected fades, label fade, trailing slot
-   ├─ useRowEngagement.ts       hover + keyboard-focus state for a row
+   ├─ useRowEngagement.ts       hover + keyboard-focus state for a row: "+" and "…" show while it's hovered or reached from the keyboard, not just because it's selected
    ├─ SidebarButton.tsx         top-section row: icon, label, optional "+" or shortcut hint
    ├─ SidebarSection.tsx        small heading ("Pinned", "Recents") with a chevron; collapses what's under it; optional hover button (filter)
    ├─ SidebarCollapse.tsx       the smooth open/close box shared by sections and projects
@@ -188,6 +197,26 @@ This format is the app's draft, like the chat's: it should follow the query API 
 A new site is one matcher in `components/embed/platforms.ts` (its link shapes, card shape and player), its id and name in `PlatformId` and `PLATFORM_NAMES`, and optionally its mark (`platformMarks.tsx`) and oEmbed address (`selffeed/enrich.ts`). Everything after that follows from the card shape it gets: the carousel's thumbnail outline and spacing, the viewer's size for it, its stand-in title. A link no matcher knows is an article card, so nothing breaks before it's added.
 
 A new card shape is a new `EmbedShape`; the compiler then lists each place that needs a word about it (`THUMB_SHAPES` in `CarouselThumb.tsx`, `UNTITLED` in `results.ts`), and `FeedViewer.css` sizes it in the viewer.
+
+### Autoplay
+
+The switch beside "Include results…" (kept in this browser) starts videos, songs and episodes as they come to rest in focus. Sites that have an autoplay option get it (YouTube, Vimeo, TikTok, SoundCloud: `autoplay` on the player in `platforms.ts`); Spotify, Apple Podcasts and the social posts have none and wait for a click. Browsers may hold back sound until the person has clicked or typed on the page (searching counts); the desktop app can lift that. Turning it on or off doesn't reload a player already showing.
+
+### Projects and chats
+
+The sidebar's projects and chats come from a `WorkspaceStore` (`workspace/`). Without `VITE_WORKSPACE_URL` they're kept in this browser (the playground starts from the design's sample ones); with it, on the backend:
+
+```
+GET  {url}           200 {"projects":[{"id":"…","name":"Work","parentId":null,"pinned":true,"createdAt":"…","updatedAt":"…"}],
+                          "chats":[{"id":"…","title":"…","projectId":"…","createdAt":"…","updatedAt":"…","flags":["rule"]}]}
+POST {url}/changes   {"type":"chat.move","id":"…","projectId":"…","changeId":"change_…","at":"2026-12-01T…Z"}
+                     2xx, with the snapshot after it or nothing; 4xx {"error":"…"} if it can't be made
+GET  {url}/events    optional (live: true): the snapshot again, as server-sent events, when it changes elsewhere
+```
+
+The changes are `project.create`, `project.rename`, `project.pin`, `project.move` (into another project, as a sub-project), `project.delete` (its chats move up, or go with it), `chat.create`, `chat.rename`, `chat.move` and `chat.delete`; `changes.ts` says what each does, and a backend should do the same. Ids are made by the app, so a change shows at once and can be sent again safely (`changeId`). Chat flags (rule, board) come from the store and no change sets them. The desktop app's own database can answer the same interface (`load`, `apply`, `subscribe`) when it comes.
+
+This format is a draft too: projects and sessions are among the contract changes still to be made (`docs/11-app-mvp.md`), and these shapes should follow `docs/03-data-contract.md` once they're in it.
 
 ### Links
 

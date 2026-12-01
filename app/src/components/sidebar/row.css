@@ -74,12 +74,15 @@
   mask-image: linear-gradient(to right, #000 calc(100% - var(--sd-label-fade)), transparent);
 }
 .sd-row[data-has-trail][data-engaged] .sd-row__label,
-.sd-row[data-has-trail][data-active] .sd-row__label,
 .sd-row[data-has-trail][data-pinned-trail] .sd-row__label {
   margin-right: var(--sd-trail-space);
 }
 
-/* Things on the right that only appear on hover or while selected. */
+/*
+ * Things on the right ("+", "…") that only appear on hover (or reached from
+ * the keyboard), or while their menu is open: not just because the row is
+ * selected.
+ */
 .sd-row__trail {
   position: absolute;
   top: 50%;
@@ -92,7 +95,6 @@
   transition: opacity var(--sd-fade);
 }
 .sd-row[data-engaged] .sd-row__trail,
-.sd-row[data-active] .sd-row__trail,
 .sd-row[data-pinned-trail] .sd-row__trail {
   opacity: 1;
   pointer-events: auto;

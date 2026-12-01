@@ -1,0 +1,53 @@
+import type { ProjectGroup } from '../components/ask/pickers';
+import type { SidebarChatData, SidebarProjectData } from '../components/sidebar/types';
+import type { ChatRecord, ProjectRecord, WorkspaceSnapshot } from './types';
+
+/*
+ * The sidebar's and the project picker's data, from the person's projects
+ * and chats. The components only ever see their own plain data
+ * (components/sidebar/types.ts); this is where the records become it.
+ */
+
+const newestFirst = (a: { updatedAt: string }, b: { updatedAt: string }) => b.updatedAt.localeCompare(a.updatedAt);
+/** Top-level projects before sub-projects; otherwise in the order they were made (the store's order). */
+const topFirst = (a: ProjectRecord, b: ProjectRecord) => Number(a.parentId !== null) - Number(b.parentId !== null);
+
+function toChatData(chat: ChatRecord): SidebarChatData {
+  return { id: chat.id, title: chat.title, updatedAt: new Date(chat.updatedAt), ...(chat.flags?.length ? { flags: chat.flags } : {}) };
+}
+
+export type SidebarDataOptions = {
+  /** Which chats Recents lists: every chat, or only those not in a project. Default 'all'. */
+  recents?: 'all' | 'unfiled';
+  /** How many chats Recents lists. Default 6. */
+  recentLimit?: number;
+  /** Projects whose chats start hidden in the sidebar. */
+  collapsed?: ReadonlySet<string>;
+};
+
+export type SidebarData = {
+  /** Pinned projects (top-level ones first, then sub-projects), each with its chats, newest first. */
+  pinned: SidebarProjectData[];
+  recents: SidebarChatData[];
+  /** For the project picker under the prompt box: pinned, then the rest. */
+  projectGroups: ProjectGroup[];
+};
+
+export function sidebarData(snapshot: WorkspaceSnapshot | null, { recents = 'all', recentLimit = 6, collapsed }: SidebarDataOptions = {}): SidebarData {
+  if (!snapshot) return { pinned: [], recents: [], projectGroups: [] };
+  const chatsIn = (projectId: string) => snapshot.chats.filter((c) => c.projectId === projectId).sort(newestFirst).map(toChatData);
+  const pinnedProjects = snapshot.projects.filter((p) => p.pinned).sort(topFirst);
+  const others = snapshot.projects.filter((p) => !p.pinned).sort(topFirst);
+  return {
+    pinned: pinnedProjects.map((p) => ({ id: p.id, name: p.name, chats: chatsIn(p.id), ...(collapsed?.has(p.id) ? { expanded: false } : {}) })),
+    recents: snapshot.chats
+      .filter((c) => recents === 'all' || c.projectId === null)
+      .sort(newestFirst)
+      .slice(0, recentLimit)
+      .map(toChatData),
+    projectGroups: [
+      { title: 'Pinned', projects: pinnedProjects.map(({ id, name }) => ({ id, name })) },
+      ...(others.length ? [{ title: 'Projects', projects: others.map(({ id, name }) => ({ id, name })) }] : []),
+    ],
+  };
+}

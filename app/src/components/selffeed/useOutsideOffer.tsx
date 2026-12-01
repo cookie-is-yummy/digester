@@ -9,7 +9,8 @@ type FeedSearchState = ReturnType<typeof useFeedSearch>;
  * outside the person's watches and saves, while the switch for them is off.
  * Yes turns the switch on (without searching again), tucks it away
  * (SelfFeedScreen's `tuckScope`) and adds what's found to the end of the
- * results; no springs back to the last one.
+ * results; no springs back to the last one. Enter and Esc answer it while
+ * the carousel is at rest on it.
  */
 export function useOutsideOffer(feed: FeedSearchState, includeOutside: boolean, setIncludeOutside: (value: boolean) => void) {
   const [tuckScope, setTuckScope] = useState(false);
@@ -18,8 +19,9 @@ export function useOutsideOffer(feed: FeedSearchState, includeOutside: boolean, 
 
   const end =
     !includeOutside || extending
-      ? ({ back }: { back: () => void }): ReactNode => (
+      ? ({ back, active }: { back: () => void; active: boolean }): ReactNode => (
           <FeedEndPrompt
+            active={active}
             busy={extending ? { label: 'Looking beyond your watches and saves', startedAt } : null}
             onAccept={() => {
               const options = { ...(feed.current?.options ?? { includeOutside: false }), includeOutside: true };

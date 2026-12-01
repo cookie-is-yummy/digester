@@ -13,7 +13,7 @@ export type DragState = { suppressClick: boolean };
  * Lets the mouse drag a snapping scroller, as touch already can. While
  * dragging, the scroller follows the pointer with snapping off (the
  * scroller's `data-dragging`, for CSS); on release it carries on in the
- * direction of the flick and settles on the nearest item (`settle`). A drag
+ * direction of the flick, at most to the next item, and settles there (`settle`). A drag
  * swallows the click that ends it. Touch and pens are left to the browser.
  * With `handle` (a selector), only presses inside it start a drag.
  */
@@ -77,7 +77,10 @@ export function useDragToScroll(
       const last = samples[samples.length - 1];
       const velocity = last.at > first.at ? (last.y - first.y) / (last.at - first.at) : 0; // px per ms, pointer
       const landing = scroller.scrollTop - velocity * THROW;
-      settleRef.current(Math.round(landing / stepRef.current()));
+      // A flick goes on to the next item in its direction, never further.
+      const here = scroller.scrollTop / stepRef.current();
+      const thrown = Math.round(landing / stepRef.current());
+      settleRef.current(Math.min(Math.floor(here) + 1, Math.max(Math.ceil(here) - 1, thrown)));
       // Snapping back on once the scroll has come to rest (scrollend, or a fallback).
       const onEnd = () => {
         scroller.removeEventListener('scrollend', onEnd);

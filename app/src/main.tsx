@@ -27,6 +27,8 @@ import { SearchGlyph } from './components/ask/glyphs';
 import { FeedViewer } from './components/selffeed/FeedViewer';
 import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
+import { Switch } from './components/switch/Switch';
+import { useStoredSetting } from './settings/useStoredSetting';
 import { useSuggestionFeedback } from './components/selffeed/useSuggestionFeedback';
 import { createHttpSuggestionFeedback, createMockSuggestionFeedback } from './selffeed/feedback';
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
@@ -48,7 +50,11 @@ import { SidebarChatList } from './components/sidebar/SidebarChatList';
 import { SidebarProject } from './components/sidebar/SidebarProject';
 import { SidebarSection } from './components/sidebar/SidebarSection';
 import { FilterGlyph } from './components/sidebar/icons';
-import type { SidebarChatData, SidebarNavItemData, SidebarProjectData } from './components/sidebar/types';
+import type { SidebarNavItemData } from './components/sidebar/types';
+import { WORKSPACE_SEED } from './mock/workspace';
+import { sidebarData, type SidebarDataOptions } from './workspace/sidebar';
+import { createHttpWorkspaceStore, createLocalWorkspaceStore } from './workspace/stores';
+import { useWorkspace } from './workspace/useWorkspace';
 import {
   BoardsIcon, HistoryIcon, NewIcon, PluginsIcon, ProjectsIcon, RulesIcon, SearchIcon, TrackerIcon,
 } from './components/icons';
@@ -64,47 +70,16 @@ const NAV: SidebarNavItemData[] = [
   { id: 'plugins', label: 'Plugins', icon: PluginsIcon },
 ];
 
-// Sample data for the playground only, as in the design. Adding a project or
-// a chat is a new entry here.
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
-const PROJECTS: SidebarProjectData[] = [
-  {
-    id: 'life',
-    name: 'Life + Productivity',
-    expanded: false,
-    chats: [{ id: 'c0', title: 'Morning routine ideas', updatedAt: daysAgo(1) }],
-  },
-  {
-    id: 'work',
-    name: 'Work',
-    chats: [
-      { id: 'c1', title: 'Advertisement project inspiration', updatedAt: daysAgo(2) },
-      { id: 'c2', title: 'Instagram trends search', updatedAt: daysAgo(9) },
-    ],
-  },
-  {
-    id: 'art',
-    name: 'Art + Creativity',
-    chats: [
-      { id: 'c3', title: 'Learning projects', updatedAt: daysAgo(4) },
-      { id: 'c4', title: 'Finding inspiration for art', updatedAt: daysAgo(41) },
-    ],
-  },
-];
-
-// Recent chats, as in the design. Flags put a rule or board icon on the row.
-const RECENTS: SidebarChatData[] = [
-  { id: 'r1', title: 'Opportunities on LinkedIn', updatedAt: daysAgo(0), flags: ['rule'] },
-  { id: 'r2', title: 'Videos to prepare for Linear Algebra midterm', updatedAt: daysAgo(1), flags: ['board'] },
-  { id: 'r3', title: 'Easy Blender tutorials', updatedAt: daysAgo(3), flags: ['board'] },
-  { id: 'r4', title: 'Physics problems', updatedAt: daysAgo(5) },
-  { id: 'r5', title: 'Plugins for Digestr', updatedAt: daysAgo(8) },
-  { id: 'r6', title: 'Identifying the best trends', updatedAt: daysAgo(12), flags: ['rule', 'board'] },
-];
-
-// Choices under the prompt box. The project picker lists the sidebar's own
-// projects, grouped the same way ("Pinned").
-const PROJECT_GROUPS = [{ title: 'Pinned', projects: PROJECTS }];
+// Where projects and chats are kept: the backend (VITE_WORKSPACE_URL:
+// workspace/stores.ts), or else this browser, starting from the design's
+// sample ones. The sidebar and the project picker are drawn from them
+// (workspace/sidebar.ts).
+const WORKSPACE_URL: string | undefined = import.meta.env.VITE_WORKSPACE_URL;
+const WORKSPACE = WORKSPACE_URL
+  ? createHttpWorkspaceStore({ url: WORKSPACE_URL })
+  : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v1', seed: WORKSPACE_SEED });
+// As in the design: Recents lists chats outside the projects, and the first project starts folded.
+const SIDEBAR_OPTIONS: SidebarDataOptions = { recents: 'unfiled', collapsed: new Set(['life']) };
 
 const MODELS: ModelChoice[] = [
   { id: 'fable-5.2', name: 'Fable 5.2', description: 'For your toughest challenges' },
@@ -184,6 +159,7 @@ function Playground() {
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [feedOutside, setFeedOutside] = useState(false);
   const outsideOffer = useOutsideOffer(feed, feedOutside, setFeedOutside);
+  const [autoplay, setAutoplay] = useStoredSetting('autoplay');
   const [suggestionSender] = useState(() =>
     SUGGESTION_FEEDBACK_URL
       ? createHttpSuggestionFeedback({ url: SUGGESTION_FEEDBACK_URL })
@@ -191,6 +167,16 @@ function Playground() {
   );
   const suggestions = useSuggestionFeedback(suggestionSender);
   const [sidebarHidden, setSidebarHidden] = useState(false);
+  const workspace = useWorkspace(WORKSPACE);
+  const side = useMemo(() => sidebarData(workspace.snapshot, SIDEBAR_OPTIONS), [workspace.snapshot]);
+  const newProject = () => {
+    const id = workspace.createProject('New project', { pinned: true });
+    setActive(id);
+    setLog('New project (kept in this browser, or sent to VITE_WORKSPACE_URL).');
+  };
+  useEffect(() => {
+    if (workspace.error) setLog(`Couldn’t save that: ${workspace.error}`);
+  }, [workspace.error]);
   const sourceGroups = useMemo(
     () => chat.turns.map((t) => ({ id: t.id, title: t.prompt, sources: collectSources(t.blocks) })),
     [chat.turns],
@@ -227,10 +213,10 @@ function Playground() {
       <PromptOptions
         start={
           <ProjectPicker
-            groups={PROJECT_GROUPS}
+            groups={side.projectGroups}
             value={project}
             onChange={setProject}
-            onNewProject={() => setLog('New project')}
+            onNewProject={newProject}
             onAddFolder={() => setLog('Add folder')}
             onFilter={() => setLog('Filter projects (the menu comes later).')}
           />
@@ -299,7 +285,7 @@ function Playground() {
                 shortcut={item.shortcutKey ? [mod, item.shortcutKey] : undefined}
                 action={
                   item.action
-                    ? { label: item.action, onClick: () => setLog(`"${item.action}" clicked.`) }
+                    ? { label: item.action, onClick: item.id === 'projects' ? newProject : () => setLog(`"${item.action}" clicked.`) }
                     : undefined
                 }
               />
@@ -307,7 +293,7 @@ function Playground() {
           </nav>
 
           <SidebarSection title="Pinned">
-            {PROJECTS.map((project) => (
+            {side.pinned.map((project) => (
               <SidebarProject
                 key={project.id}
                 project={project}
@@ -337,7 +323,7 @@ function Playground() {
           >
             <SidebarChatList
               aria-label="Recent chats"
-              chats={RECENTS}
+              chats={side.recents}
               activeId={active}
               onSelect={setActive}
               menuOpenId={menuFor}
@@ -378,6 +364,7 @@ function Playground() {
               onSearch={(query, options) => feed.search(query, options)}
               includeOutside={feedOutside}
               tuckScope={outsideOffer.tuckScope}
+              options={<Switch checked={autoplay} onChange={setAutoplay} label="Autoplay videos and audio" />}
               onIncludeOutsideChange={(value) => {
                 outsideOffer.untuck();
                 setFeedOutside(value);
@@ -391,6 +378,7 @@ function Playground() {
                     feedback={suggestions.ratings}
                     onFeedback={(item, value) => suggestions.rate(item, value, feed.current?.query)}
                     end={outsideOffer.end}
+                    autoplay={autoplay}
                   />
                 ) : undefined
               }

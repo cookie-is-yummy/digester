@@ -25,6 +25,14 @@ export type ResizeProtocol = 'x' | 'bluesky' | 'meta';
 
 export type EmbedPlayer = {
   src: string;
+  /**
+   * The same player set to start playing as soon as it loads, for sites
+   * that offer it (YouTube, Vimeo, TikTok, SoundCloud). Spotify, Apple
+   * Podcasts and the social posts have no such option: they wait for a click.
+   * The browser may still hold back sound until the person has clicked or
+   * typed on the page (its autoplay policy); the desktop app can lift that.
+   */
+  autoplay?: string;
   /** Width over height, for players with a fixed shape. */
   aspect?: number;
   /** A fixed height (audio), or the height to start at until the embed reports its own. */
@@ -114,31 +122,26 @@ const MATCHERS: Matcher[] = [
     const yt = youTubeVideo(url);
     if (!yt) return null;
     const src = `https://www.youtube-nocookie.com/embed/${enc(yt.id)}?rel=0&playsinline=1`;
+    const autoplay = `${src}&autoplay=1`;
     return yt.short
-      ? { platform: 'youtube', shape: 'portrait', player: { src, aspect: 9 / 16 } }
-      : { platform: 'youtube', shape: 'landscape', player: { src, aspect: 16 / 9 } };
+      ? { platform: 'youtube', shape: 'portrait', player: { src, autoplay, aspect: 9 / 16 } }
+      : { platform: 'youtube', shape: 'landscape', player: { src, autoplay, aspect: 16 / 9 } };
   },
   // Vimeo: the player without its title, byline and portrait over the video; dnt turns off its tracking.
   (url) => {
     if (hostOf(url) !== 'vimeo.com') return null;
     const id = url.pathname.match(/^\/(?:video\/)?(\d+)/)?.[1];
     if (!id) return null;
-    return {
-      platform: 'vimeo',
-      shape: 'landscape',
-      player: { src: `https://player.vimeo.com/video/${id}?dnt=1&title=0&byline=0&portrait=0`, aspect: 16 / 9 },
-    };
+    const src = `https://player.vimeo.com/video/${id}?dnt=1&title=0&byline=0&portrait=0`;
+    return { platform: 'vimeo', shape: 'landscape', player: { src, autoplay: `${src}&autoplay=1`, aspect: 16 / 9 } };
   },
   // TikTok: the embed player (developers.tiktok.com/doc/embed-player), with the caption and sound name.
   (url) => {
     if (hostOf(url) !== 'tiktok.com') return null;
     const id = url.pathname.match(/\/video\/(\d+)/)?.[1];
     if (!id) return null;
-    return {
-      platform: 'tiktok',
-      shape: 'portrait',
-      player: { src: `https://www.tiktok.com/player/v1/${id}?music_info=1&description=1&rel=0&native_context_menu=0`, aspect: 9 / 16 },
-    };
+    const src = `https://www.tiktok.com/player/v1/${id}?music_info=1&description=1&rel=0&native_context_menu=0`;
+    return { platform: 'tiktok', shape: 'portrait', player: { src, autoplay: `${src}&autoplay=1`, aspect: 9 / 16 } };
   },
   // Instagram: the post's own embed page (header, media, likes); it reports its height.
   (url) => {
@@ -201,12 +204,9 @@ const MATCHERS: Matcher[] = [
   // SoundCloud: the classic player, in the app's ink colour, without the waveform comments.
   (url) => {
     if (hostOf(url) !== 'soundcloud.com' || url.pathname.split('/').filter(Boolean).length < 2) return null;
-    const params = 'color=%236a4f3f&auto_play=false&visual=false&show_comments=false&show_reposts=false&hide_related=true';
-    return {
-      platform: 'soundcloud',
-      shape: 'audio',
-      player: { src: `https://w.soundcloud.com/player/?url=${enc(url.href)}&${params}`, height: 166 },
-    };
+    const params = 'color=%236a4f3f&visual=false&show_comments=false&show_reposts=false&hide_related=true';
+    const src = `https://w.soundcloud.com/player/?url=${enc(url.href)}&${params}`;
+    return { platform: 'soundcloud', shape: 'audio', player: { src: `${src}&auto_play=false`, autoplay: `${src}&auto_play=true`, height: 166 } };
   },
 ];
 

@@ -12,9 +12,13 @@ export type FeedViewerProps = {
   /**
    * What waits past the last item: scrolling on from it comes to an empty
    * stop showing this (e.g. FeedEndPrompt). `back()` springs back to the
-   * last item, with a bounce. Without it the last item is the end.
+   * last item, with a bounce. `active` is true while the carousel is at
+   * rest on the end (so its keys, Enter and Esc, apply). Without it the
+   * last item is the end.
    */
-  end?: (controls: { back: () => void }) => ReactNode;
+  end?: (controls: { back: () => void; active: boolean }) => ReactNode;
+  /** Videos, songs and episodes start playing as they come to rest in focus, where the site allows it. */
+  autoplay?: boolean;
 };
 
 /** After this long without scrolling, the person is watching: the carousel eases out of focus. */
@@ -54,7 +58,7 @@ function near(position: number, count: number): [number, number] {
  * into the player), the carousel eases aside, a little out of focus;
  * scrolling or pointing at it brings it back.
  */
-export function FeedViewer({ items, feedback = {}, onFeedback, end }: FeedViewerProps) {
+export function FeedViewer({ items, feedback = {}, onFeedback, end, autoplay = false }: FeedViewerProps) {
   const positionRef = useRef(0);
   const [pair, setPair] = useState<[number, number]>([0, 0]);
   /** Where the carousel last came to rest: the item there is the one whose player is loaded (none at the end). */
@@ -171,9 +175,10 @@ export function FeedViewer({ items, feedback = {}, onFeedback, end }: FeedViewer
                   feedback={feedback[item.id] ?? null}
                   onFeedback={(value) => onFeedback?.(item, value)}
                   holdPlayer={item.id !== playing}
+                  autoplay={autoplay}
                 />
               ) : (
-                end?.({ back })
+                end?.({ back, active: rest === items.length })
               )}
             </div>
           );

@@ -52,6 +52,7 @@ export function SidebarSection({ title, children, defaultExpanded = true, onExpa
         data-pinned-trail={action?.open || undefined}
         data-has-trail={action ? true : undefined}
         {...rowHandlers}
+        {...focusHandlers}
       >
         <button
           type="button"
@@ -59,7 +60,6 @@ export function SidebarSection({ title, children, defaultExpanded = true, onExpa
           aria-expanded={expanded}
           aria-controls={bodyId}
           onClick={toggle}
-          {...focusHandlers}
         >
           <span className="sd-section__title">{title}</span>
           <motion.span

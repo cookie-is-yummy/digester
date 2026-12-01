@@ -39,8 +39,17 @@
 .sd-feed__bar {
   align-self: stretch; /* the bar is the column's width; the switch keeps to the left */
 }
-.sd-feed__scope {
+.sd-feed__options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px calc(22px * var(--sd-chrome-scale));
   margin: calc(11.73px * var(--sd-chrome-scale)) 0 0 calc(17.6px * var(--sd-chrome-scale));
+}
+
+.sd-feed__more-options {
+  display: flex;
+  gap: calc(22px * var(--sd-chrome-scale));
 }
 
 .sd-feed__body {

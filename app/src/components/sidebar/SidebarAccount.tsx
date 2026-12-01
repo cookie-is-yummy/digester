@@ -24,7 +24,13 @@ export function SidebarAccount({ name, plan, initial, onOpen, open = false }: Si
   const { engaged, rowHandlers, focusHandlers } = useRowEngagement();
   return (
     <div className="sd-account">
-      <div className="sd-row sd-account__row" data-engaged={engaged || undefined} data-pinned-trail={open || undefined} {...rowHandlers}>
+      <div
+        className="sd-row sd-account__row"
+        data-engaged={engaged || undefined}
+        data-pinned-trail={open || undefined}
+        {...rowHandlers}
+        {...focusHandlers}
+      >
         <button
           type="button"
           className="sd-row__main"
@@ -32,7 +38,6 @@ export function SidebarAccount({ name, plan, initial, onOpen, open = false }: Si
           aria-expanded={open}
           aria-label={`Account settings: ${name}${plan ? `, ${plan} plan` : ''}`}
           onClick={(e) => onOpen?.(e.currentTarget)}
-          {...focusHandlers}
         >
           <span className="sd-account__avatar" aria-hidden="true">
             {(initial ?? name.charAt(0)).toUpperCase()}

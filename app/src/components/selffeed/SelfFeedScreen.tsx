@@ -28,6 +28,11 @@ export type SelfFeedScreenProps = {
    * results, to leave them the page.
    */
   tuckScope?: boolean;
+  /**
+   * More settings beside the switch, on the same row (e.g. autoplay). They
+   * stay in view when the switch tucks away.
+   */
+  options?: ReactNode;
   /** What the search found, under the bar. */
   results?: ReactNode;
   /**
@@ -100,6 +105,7 @@ export function SelfFeedScreen({
   askComposer,
   summaryHold = 1400,
   tuckScope = false,
+  options,
 }: SelfFeedScreenProps) {
   const searched = search !== null;
   const startRef = useRef<HTMLDivElement>(null);
@@ -242,16 +248,23 @@ export function SelfFeedScreen({
               <div ref={barRef} className="sd-feed__bar">
                 <FeedQuery query={search.query} status={search.status} arriving={arriving} onSubmit={(query) => onSearch(query, { includeOutside })} />
               </div>
-              <motion.div
-                className="sd-feed__scope"
-                data-tucked={scopeTucked || undefined}
-                initial={{ opacity: 0 }}
-                animate={scopeTucked ? { opacity: 0, transition: SCOPE_FADE } : { opacity: 1, transition: { ...FADE, delay: scopeFound ? 0 : HOME_MOVE.duration * 0.7 } }}
-                onPointerEnter={() => setScopeFound(true)}
-                onFocus={() => setScopeFound(true)}
-              >
-                <Switch checked={includeOutside} onChange={onIncludeOutsideChange} label="Include results outside of my watches and saves" />
-              </motion.div>
+              <div className="sd-feed__options">
+                <motion.div
+                  className="sd-feed__scope"
+                  data-tucked={scopeTucked || undefined}
+                  initial={{ opacity: 0 }}
+                  animate={scopeTucked ? { opacity: 0, transition: SCOPE_FADE } : { opacity: 1, transition: { ...FADE, delay: scopeFound ? 0 : HOME_MOVE.duration * 0.7 } }}
+                  onPointerEnter={() => setScopeFound(true)}
+                  onFocus={() => setScopeFound(true)}
+                >
+                  <Switch checked={includeOutside} onChange={onIncludeOutsideChange} label="Include results outside of my watches and saves" />
+                </motion.div>
+                {options && (
+                  <motion.div className="sd-feed__more-options" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { ...FADE, delay: HOME_MOVE.duration * 0.7 } }}>
+                    {options}
+                  </motion.div>
+                )}
+              </div>
             </div>
           </div>
 

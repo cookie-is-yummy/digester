@@ -7,8 +7,8 @@ import './SidebarViewAll.css';
 export function SidebarViewAll({ onClick }: { onClick: () => void }) {
   const { engaged, rowHandlers, focusHandlers } = useRowEngagement();
   return (
-    <div className="sd-row sd-view-all" data-engaged={engaged || undefined} {...rowHandlers}>
-      <button type="button" className="sd-row__main" onClick={onClick} {...focusHandlers}>
+    <div className="sd-row sd-view-all" data-engaged={engaged || undefined} {...rowHandlers} {...focusHandlers}>
+      <button type="button" className="sd-row__main" onClick={onClick}>
         <SidebarLabel>View all</SidebarLabel>
       </button>
     </div>

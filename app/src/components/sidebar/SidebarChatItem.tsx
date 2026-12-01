@@ -57,13 +57,13 @@ export function SidebarChatItem({
       data-flags={shown.length || undefined}
       style={shown.length ? ({ '--sd-flag-count': shown.length } as CSSProperties) : undefined}
       {...rowHandlers}
+      {...focusHandlers}
     >
       <button
         type="button"
         className="sd-row__main"
         aria-current={active ? 'page' : undefined}
         onClick={onSelect}
-        {...focusHandlers}
       >
         <SidebarLabel>{title}</SidebarLabel>
         {shown.map((flag) => (
@@ -93,7 +93,7 @@ export function SidebarChatItem({
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={(e) => onMore(e.currentTarget)}
-            tabIndex={engaged || active || menuOpen ? 0 : -1}
+            tabIndex={engaged || menuOpen ? 0 : -1}
           >
             <MoreGlyph />
           </button>

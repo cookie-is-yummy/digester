@@ -17,6 +17,12 @@ export type MediaEmbedCardProps = {
   onFeedback?: (feedback: EmbedFeedback | null) => void;
   /** Shows the poster without loading the player yet, e.g. while it only passes by. */
   holdPlayer?: boolean;
+  /**
+   * Starts the player as soon as it loads, where the site allows it
+   * (EmbedPlayer.autoplay). Read when the player loads: changing it later
+   * doesn't reload a player that is already showing.
+   */
+  autoplay?: boolean;
 };
 
 /**
@@ -39,13 +45,18 @@ const OPEN_OVER: Record<EmbedShape, boolean> = { landscape: true, article: false
  * poster where there is one, and fade in once loaded. Posts (X, Bluesky, Instagram, Threads) grow to the height their
  * embed reports.
  */
-export function MediaEmbedCard({ item, feedback = null, onFeedback, holdPlayer = false }: MediaEmbedCardProps) {
+export function MediaEmbedCard({ item, feedback = null, onFeedback, holdPlayer = false, autoplay = false }: MediaEmbedCardProps) {
   const target = embedTarget(item.url, item.atUri);
   const { player, failed } = useResolvedPlayer(target);
   const shape: EmbedShape = failed ? 'article' : target.shape;
   const frameRef = useRef<HTMLIFrameElement>(null);
   const height = useEmbedHeight(frameRef, player);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  // Whether to autoplay is settled each time the player loads (it's let go while held), not on every change.
+  const [startPlaying, setStartPlaying] = useState<boolean | null>(holdPlayer ? null : autoplay);
+  if (holdPlayer && startPlaying !== null) setStartPlaying(null);
+  if (!holdPlayer && startPlaying === null) setStartPlaying(autoplay);
+  const src = player && (startPlaying && player.autoplay ? player.autoplay : player.src);
   const link = useInAppLink(item.url);
 
   const site = siteFor(item.url);
@@ -83,20 +94,20 @@ export function MediaEmbedCard({ item, feedback = null, onFeedback, holdPlayer =
       ) : (
         <div className="sd-embed__media" style={mediaStyle}>
           {poster && <img className="sd-embed__poster" src={poster} alt="" loading="lazy" />}
-          {player && !holdPlayer && (
+          {player && src && !holdPlayer && (
             <iframe
-              key={player.src}
+              key={src}
               ref={frameRef}
               className="sd-embed__player"
-              data-loaded={loadedSrc === player.src || undefined}
-              src={player.src}
+              data-loaded={loadedSrc === src || undefined}
+              src={src}
               title={`${item.title} (${name})`}
               loading="lazy"
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
               scrolling={player.resize ? 'no' : undefined}
-              onLoad={() => setLoadedSrc(player.src)}
+              onLoad={() => setLoadedSrc(src)}
             />
           )}
         </div>

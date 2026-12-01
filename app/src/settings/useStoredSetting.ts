@@ -1,0 +1,54 @@
+import { useCallback, useEffect, useState } from 'react';
+
+/*
+ * The person's own settings for the app, kept in this browser (localStorage)
+ * until there is an account to keep them with. Each setting has a key and a
+ * default here, so they're all in one place. Storage can be missing or
+ * refuse (a private window, blocked site data): the setting then works for
+ * the session and starts from its default next time.
+ */
+
+export const SETTINGS = {
+  /** Videos, songs and episodes in the self-feed start playing as they come into focus. */
+  autoplay: { key: 'sd.settings.autoplay', fallback: false },
+} as const satisfies Record<string, { key: string; fallback: boolean }>;
+
+export type SettingName = keyof typeof SETTINGS;
+
+function read(name: SettingName): boolean {
+  const { key, fallback } = SETTINGS[name];
+  try {
+    const stored = window.localStorage.getItem(key);
+    return stored === null ? fallback : stored === 'true';
+  } catch {
+    return fallback;
+  }
+}
+
+function write(name: SettingName, value: boolean): void {
+  try {
+    window.localStorage.setItem(SETTINGS[name].key, String(value));
+  } catch {
+    // Not kept past this session.
+  }
+}
+
+/** A setting and its setter, kept across visits, and in step with other tabs. */
+export function useStoredSetting(name: SettingName): [boolean, (value: boolean) => void] {
+  const [value, setValue] = useState(() => read(name));
+  const set = useCallback(
+    (next: boolean) => {
+      setValue(next);
+      write(name, next);
+    },
+    [name],
+  );
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === SETTINGS[name].key) setValue(read(name));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [name]);
+  return [value, set];
+}

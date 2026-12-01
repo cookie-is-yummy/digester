@@ -15,6 +15,7 @@ import type { EmbedItem } from '../embed/types';
 import { CarouselThumb, thumbShapeOf } from './CarouselThumb';
 import { extraOffset, placeAt, REACH, spacingTotals } from './layout';
 import { useDragToScroll } from './useDragToScroll';
+import { useWheelStep } from './useWheelStep';
 import './MediaCarousel.css';
 
 /** Steering the carousel from outside, beyond the `index` prop. */
@@ -79,6 +80,14 @@ function easeOutBack(u: number): number {
   return 1 + (OVERSHOOT + 1) * v * v * v + OVERSHOOT * v * v;
 }
 
+/** How long the wheel's move to the next item takes (ms). */
+const WHEEL_MS = 460;
+
+/** Eases out: quick at first, settling gently. */
+function easeOutCubic(u: number): number {
+  return 1 - Math.pow(1 - u, 3);
+}
+
 /** Keys that move the focus, and by how far. */
 const KEY_STEPS: Record<string, number> = {
   ArrowDown: 1,
@@ -102,6 +111,9 @@ function prefersReducedMotion(): boolean {
  *
  * It scrolls (wheel, trackpad, touch, dragging the thumbnails with the
  * mouse, the arrow keys) and always comes to rest with one item in focus.
+ * A swipe of the wheel or trackpad over the view goes on one item, however
+ * strong; over the thumbnails it skims on as far as it carries
+ * (useWheelStep). A small one springs back.
  * Scrolling is the browser's own, snapped to each item; the thumbnails are
  * placed from the scroll position on every frame (layout.ts), so they follow
  * the finger. Clicking another item brings it into focus; clicking the one
@@ -193,16 +205,20 @@ export function MediaCarousel({ items, end = false, handleRef, index, onIndexCha
     [stops, step],
   );
 
-  // The bounce: a glide on its own clock, with snapping off so the overshoot shows. Scrolling or pressing stops it.
+  // A glide on its own clock, with snapping off (data-gliding) so its easing
+  // shows: the wheel's move to the next item, and the bounce back. Pressing
+  // or touching stops it; the wheel stops it itself (useWheelStep).
   const glide = useRef(0);
-  const bounceTo = useCallback(
-    (i: number) => {
+  const stopGlide = useRef(() => {});
+  const glideTo = useCallback(
+    (i: number, ms: number, ease: (u: number) => number) => {
       const scroller = scrollerRef.current;
       if (!scroller) return;
       const target = Math.min(stops - 1, Math.max(0, i)) * step();
-      cancelAnimationFrame(glide.current);
+      stopGlide.current();
       if (prefersReducedMotion()) {
         scroller.scrollTop = target;
+        delete scroller.dataset.gliding;
         return;
       }
       const from = scroller.scrollTop;
@@ -210,17 +226,17 @@ export function MediaCarousel({ items, end = false, handleRef, index, onIndexCha
       const stop = () => {
         cancelAnimationFrame(glide.current);
         delete scroller.dataset.gliding;
-        scroller.removeEventListener('wheel', stop);
         scroller.removeEventListener('pointerdown', stop);
         scroller.removeEventListener('touchstart', stop);
+        stopGlide.current = () => {};
       };
+      stopGlide.current = stop;
       scroller.dataset.gliding = '';
-      scroller.addEventListener('wheel', stop, { passive: true });
       scroller.addEventListener('pointerdown', stop);
       scroller.addEventListener('touchstart', stop, { passive: true });
       const frame = (now: number) => {
-        const u = Math.min(1, (now - start) / BOUNCE_MS);
-        scroller.scrollTop = from + (target - from) * easeOutBack(u);
+        const u = Math.min(1, (now - start) / ms);
+        scroller.scrollTop = from + (target - from) * ease(u);
         if (u < 1) glide.current = requestAnimationFrame(frame);
         else stop();
       };
@@ -228,7 +244,19 @@ export function MediaCarousel({ items, end = false, handleRef, index, onIndexCha
     },
     [stops, step],
   );
+  const bounceTo = useCallback((i: number) => glideTo(i, BOUNCE_MS, easeOutBack), [glideTo]);
   useImperativeHandle(handleRef, () => ({ bounceTo }), [bounceTo]);
+
+  // The wheel and trackpad: one item per swipe over the view, more over the thumbnails.
+  useWheelStep(scrollerRef, {
+    step,
+    stops: () => stops,
+    position: () => (scrollerRef.current?.scrollTop ?? 0) / step(),
+    glideTo: (i) => glideTo(i, WHEEL_MS, easeOutCubic),
+    interrupt: () => stopGlide.current(),
+    // Over the thumbnails a swipe skims along; over what's in focus, one item at a time.
+    skims: (target) => target instanceof Element && target.closest('.sd-carousel__rail') !== null,
+  });
 
   // Only the thumbnails can be dragged: the space beside them holds players to click and drag in.
   const dragging = useDragToScroll(scrollerRef, step, scrollToIndex, '.sd-carousel__rail');
