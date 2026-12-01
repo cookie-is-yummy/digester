@@ -452,9 +452,18 @@ def timing_lines(rec, debug=None):
         except Exception:  # noqa: BLE001 - a debug line never fails an answer
             pass
         g = (rec.get("links") or {}).get("graded") if isinstance(rec.get("links"), dict) else None
+        lkd = rec.get("links") if isinstance(rec.get("links"), dict) else None
         if g:   # mvp50: counts and code's own words only
-            out.append(f"Links: {g.get('sent')} graded, the ask judged as \"{g.get('expect') or 'not said'}\" "
-                       f"(up to {g.get('most')}), {len(rec['links'].get('shown') or [])} shown")
+            n = g.get("grades") or {}
+            out.append(f"Links: {lkd.get('rows_read')} items found by the searches, {g.get('sent')} graded "
+                       f"({n.get('3', 0)} strong, {n.get('2', 0)} good, {n.get('1', 0)} fair, {n.get('0', 0)} no match)"
+                       f", the ask judged as \"{g.get('expect') or 'not said'}\" (up to {g.get('most')}), "
+                       f"{len(lkd.get('shown') or [])} shown")
+        elif lkd and lkd.get("grade_failed"):
+            f = lkd["grade_failed"]
+            out.append(f"Links: the model's grading did not stand ({f.get('why')}; {f.get('sent')} items sent), so "
+                       f"code's own score picked: {lkd.get('rows_read')} items found, "
+                       f"{len(lkd.get('shown') or [])} shown")
     return out
 
 
@@ -1347,7 +1356,7 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         ledger = V.Ledger(turn.results)
         found = LK.rows_of(rec, ledger)
     picks, read = LK.pick(found, most=most or LK.LINKS_MAX)
-    graded = None
+    graded = grade_failed = None
     if grader is not None and found:
         # mvp49: one request grades every candidate (weak rows too); a failed or malformed reply leaves code's picks
         t_g = time.monotonic()
@@ -1359,13 +1368,16 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         before = getattr(llm._tl, "person", None)
         llm._tl.person = person["handle"]   # the request's ledger row names the person, as the turn's own do
         try:
-            grades, reply = LK.grade(grader, text, queries, cands)
+            why = []
+            grades, reply = LK.grade(grader, text, queries, cands, why=why)
         finally:
             llm._tl.person = before
         if reply is not None:
             rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + float(getattr(reply, "cost_usd", 0) or 0), 6)
         rec["links_grade_s"] = round(time.monotonic() - t_g, 2)
-        if grades is not None:
+        if grades is None:
+            grade_failed = {"sent": len(cands), "why": (why or ["no reply"])[0]}
+        else:
             expect = LK.expected(reply)
             picks = LK.pick_graded(cands, grades, most=most, expect=expect)
             graded = {"prompt": LK.GRADE_PROMPT, "sent": len(cands), "expect": expect,
@@ -1376,7 +1388,8 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
     cards = [c for c in (A.card(ledger, p["ref"], lk) for p in order) if c]
     match = {p["ref"]: p["match"] for p in picks}
     rec["links"] = {"ranked": picks, "rows_read": read, "floor": LK.FLOOR, "shown": [c["ref"] for c in cards],
-                    "by_platform": LK.by_platform(found, picks), "graded": graded}
+                    "by_platform": LK.by_platform(found, picks), "graded": graded,
+                    "grade_failed": grade_failed}
     rec["answer"] = dict(rec["answer"], lead=lead or "", points=[], limits=[], cards=cards, offers=[], ask=None,
                          scope_line=None, private_line=False, carried_line=None)
     rec["cited"], rec["lead_source"] = [], "links"

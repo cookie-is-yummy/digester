@@ -159,6 +159,10 @@ class WebChannel(Channel):
         with self.lock:
             self.busy[msg.handle] = max(0, self.busy.get(msg.handle, 0) - 1)
             self.steps.pop(msg.handle, None)
+            # the next turn's count starts now: a message that waited behind this one, or nothing until one comes
+            self.__dict__.setdefault("since", {}).pop(msg.handle, None)
+            if self.busy[msg.handle] > 0:
+                self.since[msg.handle] = time.monotonic()
             getattr(self, "drafts", {}).pop(msg.handle, None)
 
     def wants_tick(self):
@@ -325,6 +329,8 @@ class WebChannel(Channel):
                     break
             else:
                 return
+            if not self.busy.get(handle, 0):
+                self.__dict__.setdefault("since", {})[handle] = time.monotonic()
             self.busy[handle] = self.busy.get(handle, 0) + 1
         self.inbox.put(("msg", Inbound(handle=handle, tapback=kind, tapback_ref=ref)))
 

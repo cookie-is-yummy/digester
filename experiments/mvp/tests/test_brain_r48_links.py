@@ -434,3 +434,43 @@ def test_the_first_step_line_counts_from_when_the_message_came_in():
         {"text": "Thinking", "seconds": 7}, {"text": "Searching", "seconds": 1}]      # 6 s shown, not lost
     assert lead_step([{"text": "Searching", "seconds": 3}], 0.0, 3.4) == [{"text": "Searching", "seconds": 3}]
     assert lead_step([{"text": "Searching", "seconds": 3}], None, 3.4) == [{"text": "Searching", "seconds": 3}]
+
+
+def test_the_pages_clock_starts_with_each_turn_and_never_runs_on_from_the_last_one(smart, monkeypatch):
+    from types import SimpleNamespace as NS
+    from mvp.channels import web as W
+    ch = W.WebChannel(serve=False)
+    ch.attach(smart["bot"])
+    t = [100.0]
+    monkeypatch.setattr(W.time, "monotonic", lambda: t[0])
+    ch.post_message(H, "which watercolor lessons are in my saves")
+    t[0] = 106.0
+    ch.post_message(H, "and the ones about skies")          # sent while the first is in hand
+    assert ch.since[H] == 100.0
+    ch.step(H, "Searching")
+    t[0] = 107.0
+    steps = ch.state(H)["steps"]
+    assert steps[0] == {"text": "Thinking", "seconds": 7} and steps[1]["text"] == "Searching", steps
+    ch.done(NS(handle=H))                                   # the second message's turn starts now, not at 100
+    assert ch.since[H] == 107.0
+    ch.done(NS(handle=H))
+    assert H not in ch.since and ch.state(H)["steps"] == []
+
+
+def test_a_grading_that_did_not_stand_says_why_in_codes_words(smart):
+    from mvp import brainwire as BW
+    from mvp.brain import links as LK
+    backend(smart)
+    BW.set_links(smart["bot"], H, True)
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6})]
+    _o, _c, d = send(smart, SAVES_Q, [r1, [tu("grade_links", {"grades": [3]})]], ASK)
+    lk = d["rec"]["links"]
+    assert lk["graded"] is None and "1 grades came back for" in lk["grade_failed"]["why"], lk
+    assert any("did not stand" in x for x in BW.timing_lines(d["rec"], debug=True))
+    why = []
+
+    class Down:
+        def send(self, *a, **k):
+            raise TimeoutError("secret words never shown")
+    assert LK.grade(Down(), "x", ["q"], [({"title": "a"}, {"ref": "r1.items[0]"})], why=why) == (None, None)
+    assert why == ["the request failed (TimeoutError)"]

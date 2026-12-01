@@ -173,21 +173,27 @@ def _light(provider):
     return c
 
 
-def grade(provider, message, queries, cands, timeout=GRADE_SECONDS):
+def grade(provider, message, queries, cands, timeout=GRADE_SECONDS, why=None):
     """The model's grade of each candidate, in order, or None (no provider, a failed request, a reply that is not
-    one grade an item): then code's own score decides, as before. -> (grades or None, the reply or None)."""
+    one grade an item): then code's own score decides, as before. -> (grades or None, the reply or None).
+    `why`: a list that gets code's own word for a grading that did not stand (never the model's or an item's text)."""
+    why = why if why is not None else []
     if provider is None or not cands:
         return None, None
     try:
         r = _light(provider).send(GRADE_SYSTEM, [GRADE_TOOL],
                                   [{"role": "user", "content": grade_text(message, queries, cands)}],
                                   max_tokens=1500, timeout=timeout)
-    except Exception:  # noqa: BLE001 - the links still go out, by code's score
+    except Exception as e:  # noqa: BLE001 - the links still go out, by code's score
+        why.append("the request failed (" + type(e).__name__ + ")")
         return None, None
     use = next((u for u in r.tool_uses() if u.get("name") == "grade_links"), None)
     g = (use or {}).get("input", {}).get("grades") if isinstance((use or {}).get("input"), dict) else None
     if not isinstance(g, list) or len(g) < len(cands) or \
             not all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 3 for x in g[:len(cands)]):
+        why.append("no grade_links call came back" if use is None else
+                   f"{len(g) if isinstance(g, list) else 0} grades came back for {len(cands)} items"
+                   if not isinstance(g, list) or len(g) < len(cands) else "a grade was not 0 to 3")
         return None, r
     return g[:len(cands)], r
 
