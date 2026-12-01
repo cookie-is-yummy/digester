@@ -39,4 +39,6 @@ export type FeedSearch = {
   query: string;
   options: FeedSearchOptions;
   status: FeedSearchStatus;
+  /** Looking for more to add to what a done search found (useFeedSearch's extend), with `options`. */
+  extending?: boolean;
 };

@@ -68,3 +68,28 @@
 .sd-viewer .sd-embed[data-shape='audio'] {
   --w: min(var(--sd-viewer-room-w), 550px);
 }
+
+/* The stop past the last item: what it shows sits in the middle, as the loading status does. */
+.sd-viewer__end {
+  align-items: center;
+  justify-content: center;
+}
+
+/* An item added to the list comes out of a blur. */
+.sd-viewer__item[data-arriving] > .sd-embed {
+  animation: sd-viewer-arrive 0.7s 0.1s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+
+@keyframes sd-viewer-arrive {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    translate: 0 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-viewer__item[data-arriving] > .sd-embed {
+    animation: none;
+  }
+}

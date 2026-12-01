@@ -1,0 +1,55 @@
+/* sd-scale: --sd-chrome-scale */
+
+/*
+ * Past the last result: the question in the middle of the page, as the
+ * loading status sits while searching, with two small buttons under it.
+ */
+.sd-feed-end {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.sd-feed-end__actions {
+  display: flex;
+  gap: 8px;
+  transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+.sd-feed-end__actions[data-gone] {
+  opacity: 0;
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+.sd-feed-end__button {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--sd-prompt-border);
+  border-radius: 999px;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+  font: 12px / 1 var(--sd-font);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), border-color var(--sd-fade);
+}
+
+.sd-feed-end__button:hover {
+  background: var(--sd-hover);
+}
+
+.sd-feed-end__button--yes {
+  border-color: var(--sd-voice);
+  background: var(--sd-voice);
+  color: var(--sd-surface);
+}
+
+.sd-feed-end__button--yes:hover {
+  border-color: var(--sd-voice-hover);
+  background: var(--sd-voice-hover);
+}
+
+.sd-feed-end__button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}

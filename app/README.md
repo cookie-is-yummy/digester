@@ -46,13 +46,15 @@ src/
 │  ├─ site-icons/               logos from chat1.svg and chat2.svg (Instagram, YouTube, NYT, Gmail, Google Calendar)
 │  └─ types.ts                  response paragraphs, status lines, media cards, citations and their sources
 ├─ components/selffeed/          the self-feed (selffeed.svg): searching what you've watched and saved
-│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it; while searching, a status in the middle of the page, which says what was found and how long it took before it fades; then the results come in; `resultsLayout="fill"` gives them the whole page under the head. An ask box (`askComposer`) waits below the bottom edge and rises when the pointer nears the bottom or the keyboard reaches it
+│  ├─ SelfFeedScreen.tsx        the screen Search opens: a start screen like the ask screen (scroll sessions under it); sending rises the prompt box to the top, where it becomes the query bar, with the switch under it; while searching, a status in the middle of the page, which says what was found and how long it took before it fades; then the results come in; `resultsLayout="fill"` gives them the whole page under the head. An ask box (`askComposer`) waits below the bottom edge and rises when the pointer nears the bottom or the keyboard reaches it. `tuckScope` fades the switch away until the pointer comes over it
 │  ├─ FeedLoadingStatus.tsx     the status while a search runs: "Processing your request", "Browsing your library", "Searching for good fits", swapping through a blur, in the chat's status style
-│  ├─ FeedViewer.tsx            what a search found, one at a time: the item in focus in the media carousel plays beside it, centred under the query bar where the carousel leaves room (else as far left as the bar's edge). It moves with the carousel frame by frame: scrolling a little (anywhere, over the player too) lifts it a little, fading and blurring it, as the next rises in from below; only the item the carousel comes to rest on loads its player. While watching, the carousel eases aside, out of focus. Keeps showing the same item when items are added
+│  ├─ FeedViewer.tsx            what a search found, one at a time: the item in focus in the media carousel plays beside it, centred under the query bar where the carousel leaves room (else as far left as the bar's edge). It moves with the carousel frame by frame: scrolling a little (anywhere, over the player too) lifts it a little, fading and blurring it, as the next rises in from below; only the item the carousel comes to rest on loads its player. While watching, the carousel eases aside, out of focus. Keeps showing the same item when items are added, which fade in. `end` adds one more stop past the last item, for a prompt; `back()` springs back from it with a bounce
+│  ├─ FeedEndPrompt.tsx         past the last result: a still status line asking about suggestions from outside the person's watches and saves, with yes and no; yes turns it into a status under way
+│  ├─ useOutsideOffer.tsx       wires that up: yes turns the switch on without searching again, tucks the switch away (until the pointer finds it) and adds what's found to the end; no springs back to the last result
 │  ├─ FeedResults.tsx           the same as a list: a media embed card for each, one under another
 │  ├─ useSuggestionFeedback.ts  thumbs up/down on results: shown at once, sent through a sender, taken back if sending fails
 │  ├─ FeedQuery.tsx             the query bar over the results: greyed and read-only while searching ("Searching 2s"); then "1028 results 3s" beside the edit button, and editable in place (the button turns into search)
-│  ├─ useFeedSearch.ts          the current search: search(query, options) runs one (a newer one replaces it), status goes searching → done or failed
+│  ├─ useFeedSearch.ts          the current search: search(query, options) runs one (a newer one replaces it), status goes searching → done or failed; extend(options) adds more to a done search without starting it over
 │  ├─ glyphs.tsx                the edit button's pen from selffeed.svg
 │  └─ types.ts                  a search's query and status
 ├─ components/home/HomeScreen.tsx  the ask screen turning into a chat: heading and recent sessions fade, the prompt box glides to the bottom; a panel slides out at the right
@@ -73,7 +75,7 @@ src/
 │  └─ useChat.ts                one chat's turns, send, stop, reset, rate
 ├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
 ├─ mock/feedSearch.ts           a stand-in self-feed search: 6–10 seconds, then a count and the stand-in results
-├─ mock/feedResults.ts          stand-in results, one of each kind of card (public posts by organisations, a site's own examples)
+├─ mock/feedResults.ts          stand-in results, one of each kind of card (public posts by organisations, a site's own examples), and stand-ins from outside the person's saves (the Blender Foundation's open films)
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
 ├─ components/embed/             media embed cards (selffeedcard.svg): the site's own player in a card, with its mark, the title and thumbs up/down
 │  ├─ platforms.ts              the one place links to media are read: site, card shape (landscape, portrait, post, audio, article) and player URL for YouTube (and Shorts), Vimeo, TikTok, Instagram, X, Bluesky, Threads, Spotify, Apple Podcasts, SoundCloud
@@ -81,7 +83,7 @@ src/
 │  ├─ useEmbedHeight.ts         posts that size themselves (X, Bluesky, Instagram, Threads) report their height; a Bluesky handle is looked up for its DID
 │  └─ platformMarks.tsx         each site's mark in its colour (Simple Icons paths, CC0)
 ├─ components/carousel/          the media carousel (selffeedcarousell.svg)
-│  ├─ MediaCarousel.tsx         results as a wheel of thumbnails, cut off at the right edge with the glow's centre past it: scrolls (wheel, touch, mouse drag, arrow keys) and always settles on one, reported once it rests (and its position on every frame, `onPosition`, for what moves with it); click another to bring it in, the one in focus to open it. Given children, it fills its box and they sit beside it inside the same scrolling. When the list changes it stays on the same item, and new ones fade in
+│  ├─ MediaCarousel.tsx         results as a wheel of thumbnails, cut off at the right edge with the glow's centre past it: scrolls (wheel, touch, mouse drag, arrow keys) and always settles on one, reported once it rests (and its position on every frame, `onPosition`, for what moves with it); click another to bring it in, the one in focus to open it. Given children, it fills its box and they sit beside it inside the same scrolling. `end` adds an empty stop past the last item; `handleRef.bounceTo(i)` glides back to an item with an overshoot. When the list changes it stays on the same item, and new ones fade in
 │  ├─ layout.ts                 where each thumbnail sits, how faded and how blurred, by its distance from the focus (measured from the design), and the spacing that keeps a gap between neighbours of any shape
 │  ├─ CarouselThumb.tsx         a thumbnail labelled with its site's mark, a video's length and watched bar, or a short video's views; the title on a plain card when there's no picture
 │  └─ useDragToScroll.ts        dragging with the mouse, as touch can
@@ -172,6 +174,12 @@ POST {"query":"things that might inspire my next project","options":{"includeOut
 ```
 
 `duration` is seconds or `"7:24"`, `views` a count or `"35.2K"`, `progress` 0 to 1; `id`, `title`, `image`, `excerpt`, `source`, `date` and `atUri` are optional too (`selffeed/results.ts`, `FeedResultInput`). Entries that aren't web addresses are left out, the same link twice is shown once, and anything missing is filled in: an id from the link, a stand-in title ("YouTube video", an article's site and page), then the real title, picture and length from the site's oEmbed where it offers one. The list goes straight into the carousel, so whatever produces it (the query API's `search`, an agent, a pasted list) only needs links. Without the variable the playground's mock finds the stand-in results. The components page has "From a list of links", where any list (one link to a line, or this JSON) can be shown or added to the end of what's shown.
+
+Past the last result the viewer offers suggestions from outside the person's watches and saves. Saying yes asks the same endpoint for more, with `includeOutside` on and the links already shown, so the answer need only hold what's new; it's added to the end:
+
+```
+POST {"query":"…","options":{"includeOutside":true},"exclude":["https://www.youtube.com/watch?v=…", …]}
+```
 
 This format is the app's draft, like the chat's: it should follow the query API (`docs/05-processor.md`) once that is built.
 

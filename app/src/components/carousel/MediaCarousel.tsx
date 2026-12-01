@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -8,6 +9,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
+  type Ref,
 } from 'react';
 import type { EmbedItem } from '../embed/types';
 import { CarouselThumb, thumbShapeOf } from './CarouselThumb';
@@ -15,8 +17,25 @@ import { extraOffset, placeAt, REACH, spacingTotals } from './layout';
 import { useDragToScroll } from './useDragToScroll';
 import './MediaCarousel.css';
 
+/** Steering the carousel from outside, beyond the `index` prop. */
+export type MediaCarouselHandle = {
+  /**
+   * Glides to an item and settles on it with a little bounce: past it, then
+   * back, as when something scrolled too far springs back. For sending the
+   * person back from the stop past the end.
+   */
+  bounceTo: (index: number) => void;
+};
+
 export type MediaCarouselProps = {
   items: readonly EmbedItem[];
+  /**
+   * One more stop past the last item, with no thumbnail of its own: the
+   * thumbnails carry on up and the focus is left empty, for something the
+   * view shows there (FeedViewer's end prompt). Its index is items.length.
+   */
+  end?: boolean;
+  handleRef?: Ref<MediaCarouselHandle>;
   /** The item in focus, if the parent steers it; the carousel starts on the first. */
   index?: number;
   /** Called whenever another item settles into focus: once the scrolling comes to rest, not for each item passed on the way. */
@@ -50,6 +69,16 @@ const LOAD_AHEAD = REACH + 2;
 /** Without a scrollend event, the scrolling has come to rest after this long (ms) without moving. */
 const REST_MS = 150;
 
+/** How long the bounce back takes (ms), and how far past it goes (easeOutBack's overshoot: 2.2 goes about 14% of the way past). */
+const BOUNCE_MS = 760;
+const OVERSHOOT = 2.2;
+
+/** Eases out past the end and back: 0 to 1, going a little over 1 on the way. */
+function easeOutBack(u: number): number {
+  const v = u - 1;
+  return 1 + (OVERSHOOT + 1) * v * v * v + OVERSHOOT * v * v;
+}
+
 /** Keys that move the focus, and by how far. */
 const KEY_STEPS: Record<string, number> = {
   ArrowDown: 1,
@@ -78,7 +107,7 @@ function prefersReducedMotion(): boolean {
  * the finger. Clicking another item brings it into focus; clicking the one
  * in focus opens it.
  */
-export function MediaCarousel({ items, index, onIndexChange, onPosition, onActivity, onOpen, children, resting = false, label = 'Results' }: MediaCarouselProps) {
+export function MediaCarousel({ items, end = false, handleRef, index, onIndexChange, onPosition, onActivity, onOpen, children, resting = false, label = 'Results' }: MediaCarouselProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -91,6 +120,8 @@ export function MediaCarousel({ items, index, onIndexChange, onPosition, onActiv
   /** The ids already shown, to tell which items are new when the list changes. */
   const shownIds = useRef<ReadonlySet<string> | null>(null);
   const count = items.length;
+  /** Places to stop at: each item, and the end if there is one. */
+  const stops = count + (end ? 1 : 0);
   const totals = useMemo(() => spacingTotals(items.map(thumbShapeOf)), [items]);
   const fill = children !== undefined;
 
@@ -118,13 +149,13 @@ export function MediaCarousel({ items, index, onIndexChange, onPosition, onActiv
       card.style.setProperty('--sd-thumb-wash', p.wash.toFixed(3));
       card.style.setProperty('--sd-thumb-blur', p.blur.toFixed(2));
     });
-    const nearest = Math.min(count - 1, Math.max(0, Math.round(position)));
+    const nearest = Math.min(stops - 1, Math.max(0, Math.round(position)));
     if (nearest !== focusRef.current) {
       focusRef.current = nearest;
       focusedId.current = items[nearest]?.id;
       setFocus(nearest);
     }
-  }, [count, items, onPosition, step, totals]);
+  }, [items, onPosition, step, stops, totals]);
 
   /** Tells the parent which item is in focus, once the scrolling has come to rest. */
   const restTimer = useRef(0);
@@ -156,11 +187,48 @@ export function MediaCarousel({ items, index, onIndexChange, onPosition, onActiv
     (i: number, smooth = true) => {
       const scroller = scrollerRef.current;
       if (!scroller) return;
-      const target = Math.min(count - 1, Math.max(0, i));
+      const target = Math.min(stops - 1, Math.max(0, i));
       scroller.scrollTo({ top: target * step(), behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
     },
-    [count, step],
+    [stops, step],
   );
+
+  // The bounce: a glide on its own clock, with snapping off so the overshoot shows. Scrolling or pressing stops it.
+  const glide = useRef(0);
+  const bounceTo = useCallback(
+    (i: number) => {
+      const scroller = scrollerRef.current;
+      if (!scroller) return;
+      const target = Math.min(stops - 1, Math.max(0, i)) * step();
+      cancelAnimationFrame(glide.current);
+      if (prefersReducedMotion()) {
+        scroller.scrollTop = target;
+        return;
+      }
+      const from = scroller.scrollTop;
+      const start = performance.now();
+      const stop = () => {
+        cancelAnimationFrame(glide.current);
+        delete scroller.dataset.gliding;
+        scroller.removeEventListener('wheel', stop);
+        scroller.removeEventListener('pointerdown', stop);
+        scroller.removeEventListener('touchstart', stop);
+      };
+      scroller.dataset.gliding = '';
+      scroller.addEventListener('wheel', stop, { passive: true });
+      scroller.addEventListener('pointerdown', stop);
+      scroller.addEventListener('touchstart', stop, { passive: true });
+      const frame = (now: number) => {
+        const u = Math.min(1, (now - start) / BOUNCE_MS);
+        scroller.scrollTop = from + (target - from) * easeOutBack(u);
+        if (u < 1) glide.current = requestAnimationFrame(frame);
+        else stop();
+      };
+      glide.current = requestAnimationFrame(frame);
+    },
+    [stops, step],
+  );
+  useImperativeHandle(handleRef, () => ({ bounceTo }), [bounceTo]);
 
   // Only the thumbnails can be dragged: the space beside them holds players to click and drag in.
   const dragging = useDragToScroll(scrollerRef, step, scrollToIndex, '.sd-carousel__rail');
@@ -197,7 +265,7 @@ export function MediaCarousel({ items, index, onIndexChange, onPosition, onActiv
     shownIds.current = new Set(items.map((item) => item.id));
     const scroller = scrollerRef.current;
     const kept = items.findIndex((item) => item.id === focusedId.current);
-    const target = kept !== -1 ? kept : Math.min(focusRef.current, Math.max(0, items.length - 1));
+    const target = kept !== -1 ? kept : Math.min(focusRef.current, Math.max(0, stops - 1));
     focusedId.current = items[target]?.id;
     if (!scroller || target === focusRef.current) return;
     focusRef.current = target;
@@ -206,20 +274,20 @@ export function MediaCarousel({ items, index, onIndexChange, onPosition, onActiv
     scroller.scrollTop = target * step();
     place();
     onIndexChange?.(target);
-  }, [items, onIndexChange, place, step]);
+  }, [items, onIndexChange, place, step, stops]);
 
   const moveBy = useCallback(
     (delta: number, focusCard: boolean) => {
-      const next = Math.min(count - 1, Math.max(0, focusRef.current + delta));
+      const next = Math.min(stops - 1, Math.max(0, focusRef.current + delta));
       scrollToIndex(next);
-      if (focusCard) cardRefs.current[next]?.focus({ preventScroll: true });
+      if (focusCard) cardRefs.current[Math.min(next, count - 1)]?.focus({ preventScroll: true });
     },
-    [count, scrollToIndex],
+    [count, stops, scrollToIndex],
   );
 
   const stepFor = (key: string): number | null => {
     if (key === 'Home') return -count;
-    if (key === 'End') return count;
+    if (key === 'End') return count - 1 - focusRef.current; // the last item, not the stop past it
     return KEY_STEPS[key] ?? null;
   };
 
@@ -235,7 +303,7 @@ export function MediaCarousel({ items, index, onIndexChange, onPosition, onActiv
     if (!fill) return;
     const onWindowKey = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || document.activeElement !== document.body) return;
-      const delta = e.key === 'Home' ? -count : e.key === 'End' ? count : KEY_STEPS[e.key];
+      const delta = e.key === 'Home' ? -count : e.key === 'End' ? count - 1 - focusRef.current : KEY_STEPS[e.key];
       if (delta === undefined) return;
       moveBy(delta, false);
       e.preventDefault();
@@ -258,7 +326,7 @@ export function MediaCarousel({ items, index, onIndexChange, onPosition, onActiv
       role="region"
       aria-roledescription="carousel"
       aria-label={label}
-      style={{ '--sd-carousel-count': count } as CSSProperties}
+      style={{ '--sd-carousel-count': stops } as CSSProperties}
     >
       <div ref={stepRef} className="sd-carousel__step" aria-hidden="true" />
       <div ref={scrollerRef} className="sd-carousel__scroller" onScroll={onScroll} onKeyDown={onKeyDown}>
@@ -291,6 +359,7 @@ export function MediaCarousel({ items, index, onIndexChange, onPosition, onActiv
         {items.map((item, i) => (
           <div key={item.id} className="sd-carousel__snap" style={{ '--i': i } as CSSProperties} />
         ))}
+        {end && <div key="end" className="sd-carousel__snap" style={{ '--i': count } as CSSProperties} />}
         <div className="sd-carousel__track" />
       </div>
     </div>

@@ -93,3 +93,15 @@ export const FEED_RESULTS: EmbedItem[] = [
     image: 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e029c284a6855f4945dc5a3cd73',
   },
 ];
+
+/*
+ * Stand-ins for suggestions from outside the person's watches and saves:
+ * the Blender Foundation's open films, as they publish them on YouTube.
+ */
+export const OUTSIDE_RESULTS: EmbedItem[] = [
+  { id: 'o1', url: 'https://www.youtube.com/watch?v=mN0zPOpADL4', title: 'Agent 327: Operation Barbershop' },
+  { id: 'o2', url: 'https://www.youtube.com/watch?v=SkVqJ1SGeL0', title: 'Caminandes 3: Llamigos' },
+  { id: 'o3', url: 'https://www.youtube.com/watch?v=Y-rmzh0PI3c', title: 'Cosmos Laundromat - First Cycle' },
+  { id: 'o4', url: 'https://www.youtube.com/watch?v=eRsGyueVLvQ', title: 'Sintel - Open Movie by Blender Foundation' },
+  { id: 'o5', url: 'https://www.youtube.com/watch?v=R6MlUcmOul8', title: 'Tears of Steel - Blender VFX Open Movie' },
+];

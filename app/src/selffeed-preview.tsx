@@ -21,6 +21,7 @@ import { HOME_MOVE } from './components/home/HomeScreen';
 import { embedTarget, type EmbedShape } from './components/embed/platforms';
 import { FeedQuery } from './components/selffeed/FeedQuery';
 import { FeedViewer } from './components/selffeed/FeedViewer';
+import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
 import { useSuggestionFeedback, type SuggestionFeedbackEvent } from './components/selffeed/useSuggestionFeedback';
 import { createMockSuggestionFeedback } from './selffeed/feedback';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
@@ -137,6 +138,7 @@ function Preview() {
   const feed = useFeedSearch(run);
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [outside, setOutside] = useState(false);
+  const outsideOffer = useOutsideOffer(feed, outside, setOutside);
   const [switchOn, setSwitchOn] = useState(true);
   const [lastSent, setLastSent] = useState<SuggestionFeedbackEvent | null>(null);
   const [sender] = useState(() => createMockSuggestionFeedback({ onSend: setLastSent }));
@@ -172,12 +174,14 @@ function Preview() {
           below={<RecentSessions title="Scroll sessions" sessions={SCROLL_SESSIONS} onViewAll={() => {}} />}
           onSearch={feed.search}
           includeOutside={outside}
+          tuckScope={outsideOffer.tuckScope}
           onIncludeOutsideChange={(value) => {
+            outsideOffer.untuck();
             setOutside(value);
             if (feed.current) feed.search(feed.current.query, { includeOutside: value });
           }}
           resultsLayout="fill"
-          results={feedItems.length > 0 ? <FeedViewer items={feedItems} feedback={ratings} onFeedback={rate} /> : undefined}
+          results={feedItems.length > 0 ? <FeedViewer items={feedItems} feedback={ratings} onFeedback={rate} end={outsideOffer.end} /> : undefined}
           askComposer={<PromptBox placeholder="Ask a question about what’s going on" onSubmit={() => {}} />}
         />
       </div>

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { MediaCarousel } from '../carousel/MediaCarousel';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { MediaCarousel, type MediaCarouselHandle } from '../carousel/MediaCarousel';
 import { MediaEmbedCard } from '../embed/MediaEmbedCard';
 import type { EmbedFeedback, EmbedItem } from '../embed/types';
 import './FeedViewer.css';
@@ -9,6 +9,12 @@ export type FeedViewerProps = {
   /** How the person rated each suggestion, by item id. */
   feedback?: Readonly<Record<string, EmbedFeedback | undefined>>;
   onFeedback?: (item: EmbedItem, feedback: EmbedFeedback | null) => void;
+  /**
+   * What waits past the last item: scrolling on from it comes to an empty
+   * stop showing this (e.g. FeedEndPrompt). `back()` springs back to the
+   * last item, with a bounce. Without it the last item is the end.
+   */
+  end?: (controls: { back: () => void }) => ReactNode;
 };
 
 /** After this long without scrolling, the person is watching: the carousel eases out of focus. */
@@ -48,14 +54,30 @@ function near(position: number, count: number): [number, number] {
  * into the player), the carousel eases aside, a little out of focus;
  * scrolling or pointing at it brings it back.
  */
-export function FeedViewer({ items, feedback = {}, onFeedback }: FeedViewerProps) {
+export function FeedViewer({ items, feedback = {}, onFeedback, end }: FeedViewerProps) {
   const positionRef = useRef(0);
   const [pair, setPair] = useState<[number, number]>([0, 0]);
-  /** The item in focus when the carousel last came to rest: the one whose player is loaded. */
-  const [playing, setPlaying] = useState<string | undefined>(() => items[0]?.id);
+  /** Where the carousel last came to rest: the item there is the one whose player is loaded (none at the end). */
+  const [rest, setRest] = useState(0);
+  const playing = items[rest]?.id;
   const [resting, setResting] = useState(false);
   const restTimer = useRef(0);
   const layers = useRef(new Map<number, HTMLDivElement>());
+  const carousel = useRef<MediaCarouselHandle>(null);
+  /** Places to stop at: each item, and the end if there is one. */
+  const stops = items.length + (end ? 1 : 0);
+
+  // Items added after the first list came in fade in where they land (data-arriving).
+  const seen = useRef<ReadonlySet<string> | null>(null);
+  const arriving = useMemo(() => {
+    const before = seen.current;
+    return before ? new Set(items.filter((item) => !before.has(item.id)).map((item) => item.id)) : new Set<string>();
+  }, [items]);
+  useEffect(() => {
+    seen.current = new Set(items.map((item) => item.id));
+  }, [items]);
+
+  const back = useCallback(() => carousel.current?.bounceTo(items.length - 1), [items.length]);
 
   /** Places each item beside the carousel for where it is. */
   const paint = useCallback((position: number) => {
@@ -74,11 +96,11 @@ export function FeedViewer({ items, feedback = {}, onFeedback }: FeedViewerProps
   const onPosition = useCallback(
     (position: number) => {
       positionRef.current = position;
-      const [lo, hi] = near(position, items.length);
+      const [lo, hi] = near(position, stops);
       setPair((prev) => (prev[0] === lo && prev[1] === hi ? prev : [lo, hi]));
       paint(position);
     },
-    [items.length, paint],
+    [stops, paint],
   );
 
   // Items that have just come within reach are placed before they're seen.
@@ -95,7 +117,7 @@ export function FeedViewer({ items, feedback = {}, onFeedback }: FeedViewerProps
   }, [restLater]);
 
   // The carousel says which item is in focus once it comes to rest: that one plays.
-  const onIndexChange = useCallback((i: number) => setPlaying(items[i]?.id), [items]);
+  const onIndexChange = useCallback((i: number) => setRest(i), []);
 
   useEffect(() => {
     restLater();
@@ -119,32 +141,40 @@ export function FeedViewer({ items, feedback = {}, onFeedback }: FeedViewerProps
   return (
     <MediaCarousel
       items={items}
+      end={end !== undefined}
+      handleRef={carousel}
       onIndexChange={onIndexChange}
       onPosition={onPosition}
       onActivity={onActivity}
-      onOpen={(item) => setPlaying(item.id)}
+      onOpen={(_, i) => setRest(i)}
       resting={resting}
     >
       <div className="sd-viewer">
         {shown.map((i) => {
           const item = items[i];
-          if (!item) return null;
+          const atEnd = i === items.length && end;
+          if (!item && !atEnd) return null;
           return (
             <div
-              key={item.id}
+              key={item ? item.id : 'end'}
               ref={(el) => {
                 if (el) layers.current.set(i, el);
                 else layers.current.delete(i);
               }}
-              className="sd-viewer__item"
+              className={item ? 'sd-viewer__item' : 'sd-viewer__item sd-viewer__end'}
+              data-arriving={(item && arriving.has(item.id)) || undefined}
               aria-hidden={i !== focus || undefined}
             >
-              <MediaEmbedCard
-                item={item}
-                feedback={feedback[item.id] ?? null}
-                onFeedback={(value) => onFeedback?.(item, value)}
-                holdPlayer={item.id !== playing}
-              />
+              {item ? (
+                <MediaEmbedCard
+                  item={item}
+                  feedback={feedback[item.id] ?? null}
+                  onFeedback={(value) => onFeedback?.(item, value)}
+                  holdPlayer={item.id !== playing}
+                />
+              ) : (
+                end?.({ back })
+              )}
             </div>
           );
         })}

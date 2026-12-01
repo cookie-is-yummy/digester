@@ -108,6 +108,10 @@
   cursor: grabbing;
 }
 
+.sd-carousel__scroller[data-gliding] {
+  scroll-snap-type: none;
+}
+
 /* Stays in view while the track below it scrolls. */
 .sd-carousel__stage {
   position: sticky;

@@ -25,6 +25,7 @@ import { RECIPE_ANSWER } from './mock/recipeAnswer';
 import { PromptBox } from './components/ask/PromptBox';
 import { SearchGlyph } from './components/ask/glyphs';
 import { FeedViewer } from './components/selffeed/FeedViewer';
+import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
 import { useSuggestionFeedback } from './components/selffeed/useSuggestionFeedback';
 import { createHttpSuggestionFeedback, createMockSuggestionFeedback } from './selffeed/feedback';
@@ -182,6 +183,7 @@ function Playground() {
   const feed = useFeedSearch(FEED_SEARCH);
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [feedOutside, setFeedOutside] = useState(false);
+  const outsideOffer = useOutsideOffer(feed, feedOutside, setFeedOutside);
   const [suggestionSender] = useState(() =>
     SUGGESTION_FEEDBACK_URL
       ? createHttpSuggestionFeedback({ url: SUGGESTION_FEEDBACK_URL })
@@ -375,7 +377,9 @@ function Playground() {
               }
               onSearch={(query, options) => feed.search(query, options)}
               includeOutside={feedOutside}
+              tuckScope={outsideOffer.tuckScope}
               onIncludeOutsideChange={(value) => {
+                outsideOffer.untuck();
                 setFeedOutside(value);
                 if (feed.current) feed.search(feed.current.query, { includeOutside: value });
               }}
@@ -386,6 +390,7 @@ function Playground() {
                     items={feedItems}
                     feedback={suggestions.ratings}
                     onFeedback={(item, value) => suggestions.rate(item, value, feed.current?.query)}
+                    end={outsideOffer.end}
                   />
                 ) : undefined
               }

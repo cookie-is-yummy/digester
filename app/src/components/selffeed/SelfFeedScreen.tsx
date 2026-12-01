@@ -22,6 +22,12 @@ export type SelfFeedScreenProps = {
   /** The switch under the bar. Changing it searches again. */
   includeOutside: boolean;
   onIncludeOutsideChange: (includeOutside: boolean) => void;
+  /**
+   * Tucks the switch away (faded out) until the pointer comes over where it
+   * is, or the keyboard reaches it: e.g. once it was turned on from the
+   * results, to leave them the page.
+   */
+  tuckScope?: boolean;
   /** What the search found, under the bar. */
   results?: ReactNode;
   /**
@@ -45,6 +51,8 @@ export type SelfFeedScreenProps = {
 };
 
 const FADE = { duration: 0.22, ease: 'easeOut' } as const;
+/** The switch fading away once tucked: slowly, after a moment, so it's seen going. */
+const SCOPE_FADE = { duration: 0.6, delay: 0.4, ease: 'easeOut' } as const;
 /** The pointer this close to the bottom edge (design px) brings the ask box up. */
 const ASK_REVEAL_ZONE = 56;
 /** Once up, it stays while the pointer is over it or this close above it. */
@@ -91,6 +99,7 @@ export function SelfFeedScreen({
   loadingMessages,
   askComposer,
   summaryHold = 1400,
+  tuckScope = false,
 }: SelfFeedScreenProps) {
   const searched = search !== null;
   const startRef = useRef<HTMLDivElement>(null);
@@ -98,6 +107,14 @@ export function SelfFeedScreen({
   const moves = useRef<AnimationPlaybackControls[]>([]);
   const wasSearched = useRef(searched);
   const [arriving, setArriving] = useState(false);
+  // Tucked until the pointer finds it; tucking again (a new reason to) hides it again.
+  const [scopeFound, setScopeFound] = useState(false);
+  const [lastTuck, setLastTuck] = useState(tuckScope);
+  if (tuckScope !== lastTuck) {
+    setLastTuck(tuckScope);
+    if (tuckScope) setScopeFound(false);
+  }
+  const scopeTucked = tuckScope && !scopeFound;
 
   // The prompt box becoming the bar. Measured before the first paint of the
   // bar, so the bar is drawn where the prompt box was and moves from there.
@@ -227,8 +244,11 @@ export function SelfFeedScreen({
               </div>
               <motion.div
                 className="sd-feed__scope"
+                data-tucked={scopeTucked || undefined}
                 initial={{ opacity: 0 }}
-                animate={{ opacity: 1, transition: { ...FADE, delay: HOME_MOVE.duration * 0.7 } }}
+                animate={scopeTucked ? { opacity: 0, transition: SCOPE_FADE } : { opacity: 1, transition: { ...FADE, delay: scopeFound ? 0 : HOME_MOVE.duration * 0.7 } }}
+                onPointerEnter={() => setScopeFound(true)}
+                onFocus={() => setScopeFound(true)}
               >
                 <Switch checked={includeOutside} onChange={onIncludeOutsideChange} label="Include results outside of my watches and saves" />
               </motion.div>
