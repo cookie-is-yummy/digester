@@ -110,7 +110,14 @@ import { CreateProjectDialog } from './components/projects/CreateProjectDialog';
 import { EditProjectDialog } from './components/projects/EditProjectDialog';
 import { ToastStack, useToasts } from './components/toast/Toast';
 import { ProjectSetupMaterials, ProjectSetupName } from './components/projects/ProjectSetup';
-import type { PickedFile } from './components/projects/ContextFiles';
+import { InstructionsDialog } from './components/projects/InstructionsDialog';
+import { ContextAddMenu } from './components/projects/ContextAddMenu';
+import { AddTextDialog } from './components/projects/AddTextDialog';
+import { ContextDialog } from './components/projects/ContextDialog';
+import { MemoryDialog } from './components/projects/MemoryDialog';
+import { ScheduledDialog } from './components/projects/ScheduledDialog';
+import { CONTEXT_CAPACITY, contextEntries, contextItemsFrom, contextOf, fileCount, filesLabel, memoryEntries, textItem, totalSize } from './workspace/context';
+import { rulesCountLabel, scheduledItem } from './rules/view';
 import { ChatModeGlyph, PinGlyph, ScrollModeGlyph } from './components/projects/glyphs';
 import type { ProjectSideItemData } from './components/projects/types';
 import { ExpandingSearch } from './components/rules/ExpandingSearch';
@@ -174,7 +181,7 @@ const NAV: SidebarNavItemData[] = [
 const WORKSPACE_URL: string | undefined = import.meta.env.VITE_WORKSPACE_URL;
 const WORKSPACE = WORKSPACE_URL
   ? createHttpWorkspaceStore({ url: WORKSPACE_URL })
-  : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v3', seed: WORKSPACE_SEED });
+  : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v4', seed: WORKSPACE_SEED });
 // Where the session history is kept: the backend (VITE_HISTORY_URL, with
 // VITE_HISTORY_LIVE=1 if it sends events: history/stores.ts), or else this
 // tab's memory, with stand-in sessions dated from now.
@@ -320,6 +327,8 @@ function Playground() {
   const [askRunId, setAskRunId] = useState<string | null>(null);
   const [askOpen, setAskOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
+  // Notes at the bottom right: "Project deleted", "“Learning” created".
+  const toasts = useToasts();
   const plugins = usePlugins(PLUGINS);
   // The plugin being uninstalled, kept while its dialog fades out.
   const [uninstallId, setUninstallId] = useState<string | null>(null);
@@ -332,6 +341,7 @@ function Playground() {
   const installPlugin = (id: string) => {
     plugins.install(id);
     setJustAdded((ids) => new Set(ids).add(id));
+    toasts.show(`${plugins.plugins.find((p) => p.id === id)?.name ?? 'Plugin'} added`);
     setLog(`Added ${plugins.plugins.find((p) => p.id === id)?.name} (here a stand-in: nothing is signed in to).`);
   };
   // The page and the pages it opens, newest last: "←" goes back one.
@@ -490,8 +500,16 @@ function Playground() {
       setAskOpen(false);
     }
   }, [active]);
-  // The Projects page's search and sort; a project's page, its Recents search, and what its prompt box starts.
+  // The Projects page's tab, search and sort, fresh each time it's opened; a project's page, its Recents search, and what its prompt box starts.
   const [projectsQuery, setProjectsQuery] = useState<ProjectsQuery>(DEFAULT_PROJECTS_QUERY);
+  useEffect(() => {
+    if (active !== 'projects') setProjectsQuery(DEFAULT_PROJECTS_QUERY);
+  }, [active]);
+  // "Archived" is a tab only while something is archived; the last one unarchived, back to "Your projects".
+  const hasArchived = workspace.snapshot?.projects.some((p) => p.archivedAt !== null) ?? false;
+  useEffect(() => {
+    if (!hasArchived) setProjectsQuery((q) => (q.archived ? { ...q, archived: false } : q));
+  }, [hasArchived]);
   const [projectSearch, setProjectSearch] = useState('');
   const [projectMode, setProjectMode] = useState<'chat' | 'scroll'>('chat');
   // A project whose name to put the cursor in when its page opens (just made, or "Rename").
@@ -504,8 +522,6 @@ function Playground() {
   // The project whose details are being edited, kept while its dialog fades out.
   const [editProjectId, setEditProjectId] = useState<string | null>(null);
   const [editProjectOpen, setEditProjectOpen] = useState(false);
-  // Notes at the bottom right: "Project deleted".
-  const toasts = useToasts();
   const [setup, setSetup] = useState<{ templateId: string; step: 1 | 2; projectId?: string } | null>(null);
   const openProject = workspace.snapshot?.projects.find((p) => p.id === active);
   const activeSession = workspace.snapshot?.chats.find((c) => c.id === active);
@@ -519,9 +535,38 @@ function Playground() {
     if (focusName) setNameFocusFor(id);
   };
   const newProject = () => setCreateProjectOpen(true);
-  /** Files picked for a new project's context: listed for now; attaching them comes with the Context editor. */
-  const fileNote = (files: readonly PickedFile[]) =>
-    files.length ? ` ${files.length === 1 ? '1 file' : `${files.length} files`} picked for its context (${files.map((f) => f.name).join(', ')}): attaching ${files.length === 1 ? 'it' : 'them'} comes with the Context editor.` : '';
+  // A project's dialogs, from its side column: instructions, context, memory, rules and tasks.
+  // The project is kept while one fades out.
+  const [panel, setPanel] = useState<'instructions' | 'context' | 'memory' | 'rules' | null>(null);
+  const [panelProjectId, setPanelProjectId] = useState<string | null>(null);
+  const panelProject = workspace.snapshot?.projects.find((p) => p.id === panelProjectId);
+  const openPanel = (projectId: string, which: NonNullable<typeof panel>) => {
+    setPanelProjectId(projectId);
+    setPanel(which);
+  };
+  // The ways to add context, from a side row's "Add" or the Context dialog's; what's added goes in `contextFolder`.
+  const contextAnchor = useRef<HTMLElement | null>(null);
+  const [contextMenuOpen, setContextMenuOpen] = useState(false);
+  const [contextFolder, setContextFolder] = useState<string | null>(null);
+  const [addTextOpen, setAddTextOpen] = useState(false);
+  const openContextMenu = (projectId: string, anchor: HTMLElement, folderId: string | null) => {
+    const again = contextMenuOpen && contextAnchor.current === anchor;
+    setPanelProjectId(projectId);
+    contextAnchor.current = anchor;
+    setContextFolder(folderId);
+    setContextMenuOpen(!again);
+  };
+  /** Files picked on this device, into a project's context (a folder picked whole keeps its folders). */
+  const addFilesTo = async (projectId: string, files: readonly File[], folderId: string | null = null) => {
+    if (files.length === 0) return;
+    const items = await contextItemsFrom(files, folderId);
+    workspace.addContext(projectId, items);
+    const n = fileCount(items);
+    toasts.show(n === 1 ? `“${files[0].name}” added to context` : `${filesLabel(n)} added to context`);
+    setLog(`Added ${filesLabel(n)} to the project’s context (here their names and sizes are kept, and the text of small text files).`);
+  };
+  /** A rule or task for this project: its dialog comes next. */
+  const newProjectTask = (p: ProjectRecord) => setLog(`New task for “${p.name}”: the create task dialog comes next.`);
   const archiveProject = (p: ProjectRecord, archived: boolean) => {
     workspace.archiveProject(p.id, archived);
     toasts.show(archived ? 'Project archived' : 'Project unarchived');
@@ -559,12 +604,32 @@ function Playground() {
     } else setLog(`Opened “${s.title}” (its messages load here later).`);
   };
   const projectRules = (id: string) => rules.rules.filter((r) => r.projectId === id);
-  const projectSide = (p: ProjectRecord): ProjectSideItemData[] => [
-    { id: 'instructions', label: 'Instructions', icon: 'instructions', action: p.instructions ? 'Edit' : 'Add', ...(p.instructions ? { summary: p.instructions } : {}) },
-    { id: 'context', label: 'Context', icon: 'context', action: 'Add', summary: 'Your personal context is always attached.' },
-    { id: 'memory', label: 'Memory', icon: 'memory', action: 'View' },
-    { id: 'rules', label: 'Rules and tasks', icon: 'rules', action: 'Add', links: projectRules(p.id).map((r) => ({ id: r.id, label: r.title })) },
-  ];
+  const projectSide = (p: ProjectRecord): ProjectSideItemData[] => {
+    const files = fileCount(contextOf(workspace.snapshot, p.id));
+    const count = rulesCountLabel(projectRules(p.id));
+    return [
+      { id: 'instructions', label: 'Instructions', icon: 'instructions', action: p.instructions ? 'Edit' : 'Add' },
+      { id: 'context', label: 'Context', icon: 'context', action: 'Add', expanded: contextMenuOpen && panel !== 'context' && panelProjectId === p.id, ...(files ? { meta: filesLabel(files) } : {}) },
+      { id: 'memory', label: 'Memory', icon: 'memory', action: 'View' },
+      { id: 'rules', label: 'Rules and tasks', icon: 'rules', action: 'Add', ...(count ? { meta: count } : {}) },
+    ];
+  };
+  /** A side row clicked: its dialog; Context's ways to add while it's empty; a new task while there are none. */
+  const openSide = (p: ProjectRecord, id: string, anchor: HTMLElement) => {
+    if (id === 'context') {
+      if (contextOf(workspace.snapshot, p.id).length) openPanel(p.id, 'context');
+      else openContextMenu(p.id, anchor, null);
+    } else if (id === 'rules') {
+      if (projectRules(p.id).length) openPanel(p.id, 'rules');
+      else newProjectTask(p);
+    } else if (id === 'instructions' || id === 'memory') openPanel(p.id, id);
+  };
+  /** A side row's own button: "Add" to context opens its ways to add; "Add" to rules, a new task. */
+  const sideAction = (p: ProjectRecord, id: string, anchor: HTMLElement) => {
+    if (id === 'context') openContextMenu(p.id, anchor, null);
+    else if (id === 'rules') newProjectTask(p);
+    else openSide(p, id, anchor);
+  };
   const deletingProject = workspace.snapshot?.projects.find((p) => p.id === deleteProjectId);
   const editingProject = workspace.snapshot?.projects.find((p) => p.id === editProjectId);
   useEffect(() => {
@@ -1117,16 +1182,18 @@ function Playground() {
                 onCreate={(name) => {
                   const projectId = workspace.createProject(name, { description: t.projectDescription, instructions: t.instructions, pinned: true });
                   setSetup({ ...setup, step: 2, projectId });
+                  toasts.show(`“${name}” created`);
                   setLog(`Made “${name}” from “${t.title}”, with its instructions (kept in this browser, or sent to VITE_WORKSPACE_URL).`);
                 }}
               />
             ) : (
               <ProjectSetupMaterials
                 key="materials"
-                onViewMemory={() => setLog('View memory: the Memory panel comes next.')}
+                onViewMemory={() => openPanel(setup.projectId!, 'memory')}
                 onContinue={(files) => {
                   showProject(setup.projectId!);
-                  setLog(`Set up.${fileNote(files)}`);
+                  if (files.length) void addFilesTo(setup.projectId!, files.map((f) => f.file));
+                  else setLog('Set up.');
                 }}
               />
             );
@@ -1151,11 +1218,15 @@ function Playground() {
                     onNew={newProject}
                   />
                 }
-                tabs={{
-                  list: PROJECT_TABS,
-                  value: projectsQuery.archived ? 'archived' : 'yours',
-                  onChange: (tab) => setProjectsQuery((q) => ({ ...q, archived: tab === 'archived' })),
-                }}
+                tabs={
+                  hasArchived
+                    ? {
+                        list: PROJECT_TABS,
+                        value: projectsQuery.archived ? 'archived' : 'yours',
+                        onChange: (tab) => setProjectsQuery((q) => ({ ...q, archived: tab === 'archived' })),
+                      }
+                    : undefined
+                }
                 templates={
                   projectsQuery.search || projectsQuery.archived
                     ? undefined
@@ -1281,11 +1352,8 @@ function Playground() {
                 onOpenSession={openSession}
                 empty={projectSearch ? 'Nothing in it matches.' : 'Chats and scroll sessions you start here show up here.'}
                 side={projectSide(p)}
-                onSideAction={(id) => setLog(`${projectSide(p).find((x) => x.id === id)?.action} ${id} for “${p.name}” (comes next).`)}
-                onSideLink={(_item, ruleId) => {
-                  setActive('rules');
-                  setOpenRuleId(ruleId);
-                }}
+                onSideOpen={(id, anchor) => openSide(p, id, anchor)}
+                onSideAction={(id, anchor) => sideAction(p, id, anchor)}
               />
             );
           })() : active === 'history' ? (
@@ -1416,7 +1484,9 @@ function Playground() {
               const id = workspace.createProject(name, { description, pinned: true });
               setCreateProjectOpen(false);
               showProject(id);
-              setLog(`Made “${name}” (kept in this browser, or sent to VITE_WORKSPACE_URL).${fileNote(files)}`);
+              toasts.show(`“${name}” created`);
+              setLog(`Made “${name}” (kept in this browser, or sent to VITE_WORKSPACE_URL).`);
+              if (files.length) void addFilesTo(id, files.map((f) => f.file));
             }}
           />
           <DeleteProjectDialog
@@ -1443,9 +1513,89 @@ function Playground() {
               if (editingProject) {
                 if (name !== undefined) workspace.renameProject(editingProject.id, name);
                 if (description !== undefined) workspace.describeProject(editingProject.id, description);
+                if (name !== undefined || description !== undefined) toasts.show('Details saved');
                 setLog(name || description !== undefined ? `Saved “${name ?? editingProject.name}”’s details.` : 'Nothing changed.');
               }
               setEditProjectOpen(false);
+            }}
+          />
+          <InstructionsDialog
+            open={panel === 'instructions' && !!panelProject}
+            onClose={() => setPanel(null)}
+            projectName={panelProject?.name ?? ''}
+            instructions={panelProject?.instructions ?? ''}
+            onSave={(instructions) => {
+              if (panelProject) {
+                workspace.instructProject(panelProject.id, instructions);
+                toasts.show(instructions ? 'Instructions saved' : 'Instructions removed');
+                setLog(`Saved “${panelProject.name}”’s instructions: every chat in it starts with them.`);
+              }
+              setPanel(null);
+            }}
+            onOpenPersonal={() => setLog('Your personal context: what every chat is given (its page comes later).')}
+          />
+          <ContextDialog
+            open={panel === 'context' && !!panelProject}
+            onClose={() => {
+              setPanel(null);
+              setContextMenuOpen(false);
+            }}
+            entries={contextEntries(contextOf(workspace.snapshot, panelProjectId ?? ''))}
+            filesLabel={filesLabel(fileCount(contextOf(workspace.snapshot, panelProjectId ?? '')))}
+            used={totalSize(contextOf(workspace.snapshot, panelProjectId ?? '')) / CONTEXT_CAPACITY}
+            adding={contextMenuOpen && panel === 'context'}
+            onAdd={(anchor, folderId) => panelProjectId && openContextMenu(panelProjectId, anchor, folderId)}
+            onRemove={(ids) => {
+              if (!panelProjectId) return;
+              workspace.removeContext(panelProjectId, ids);
+              toasts.show(ids.length === 1 ? 'Removed from context' : `${ids.length} items removed from context`);
+              setLog(`Removed ${ids.length === 1 ? 'an item' : `${ids.length} items`} from the project’s context.`);
+            }}
+          />
+          <ContextAddMenu
+            open={contextMenuOpen}
+            onClose={() => setContextMenuOpen(false)}
+            anchorRef={contextAnchor}
+            onFiles={(files) => panelProjectId && void addFilesTo(panelProjectId, files, contextFolder)}
+            onAddText={() => setAddTextOpen(true)}
+            onLinkFolder={() => setLog('Link local folder: a folder on this computer, kept in step. That comes with the desktop app.')}
+          />
+          <AddTextDialog
+            open={addTextOpen}
+            onClose={() => setAddTextOpen(false)}
+            onAdd={(title, text) => {
+              if (panelProjectId) {
+                workspace.addContext(panelProjectId, [textItem(title, text, contextFolder)]);
+                toasts.show(`“${title}” added to context`);
+                setLog(`Added “${title}” to the project’s context.`);
+              }
+              setAddTextOpen(false);
+            }}
+          />
+          <MemoryDialog
+            open={panel === 'memory' && !!panelProject}
+            onClose={() => setPanel(null)}
+            notes={memoryEntries(workspace.snapshot, panelProjectId ?? '')}
+            useAccountMemory={panelProject?.useAccountMemory ?? true}
+            onAccountMemory={(on) => {
+              if (!panelProject) return;
+              workspace.setAccountMemory(panelProject.id, on);
+              setLog(on ? `“${panelProject.name}” shares memory with your chats outside projects.` : `“${panelProject.name}” keeps its memory to itself.`);
+            }}
+            onViewAccountMemory={() => setLog('Account memory: what your chats outside projects remember (its page comes later).')}
+          />
+          <ScheduledDialog
+            open={panel === 'rules' && !!panelProject}
+            onClose={() => setPanel(null)}
+            items={panelProject ? projectRules(panelProject.id).map(scheduledItem) : []}
+            onOpen={(ruleId) => {
+              setPanel(null);
+              setActive('rules');
+              setOpenRuleId(ruleId);
+            }}
+            onAdd={() => {
+              setPanel(null);
+              if (panelProject) newProjectTask(panelProject);
             }}
           />
           <ToastStack toasts={toasts.toasts} onDismiss={toasts.dismiss} />

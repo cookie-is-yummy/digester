@@ -23,8 +23,10 @@ export type ProjectPageProps = {
   /** Said under "Recents" when there's nothing to list. */
   empty: ReactNode;
   side: readonly ProjectSideItemData[];
-  onSideAction: (id: string) => void;
-  onSideLink?: (itemId: string, linkId: string) => void;
+  /** A row clicked anywhere but its button. `anchor` is its button, for a menu to open from. */
+  onSideOpen: (id: string, anchor: HTMLButtonElement) => void;
+  /** A row's own button ("Edit", "Add", "View"). */
+  onSideAction: (id: string, anchor: HTMLButtonElement) => void;
 };
 
 /** The heading or description, edited where it stands: Enter (or leaving it) keeps the change, Escape puts it back. */
@@ -54,13 +56,16 @@ function useInlineField(value: string, onCommit: (next: string) => void, allowEm
  * about it (both edited where they stand), the prompt box for a new chat or
  * scroll session in it, and its Recents; at the right, what every chat in
  * it starts with: instructions, context, memory, and its rules and tasks.
+ * A side row opens wherever it's clicked; its button can do something else
+ * (Context's "Add" opens the ways to add, while the row opens the files).
  */
 export function ProjectPage({
-  top, projectId, name, description, onRename, onDescribe, focusName = false, composer, sessions, onOpenSession, empty, side, onSideAction, onSideLink,
+  top, projectId, name, description, onRename, onDescribe, focusName = false, composer, sessions, onOpenSession, empty, side, onSideOpen, onSideAction,
 }: ProjectPageProps) {
   const nameField = useInlineField(name, onRename, false);
   const descriptionField = useInlineField(description, onDescribe, true);
   const nameRef = useRef<HTMLInputElement>(null);
+  const actionRefs = useRef(new Map<string, HTMLButtonElement>());
 
   useEffect(() => {
     if (!focusName) return;
@@ -126,25 +131,36 @@ export function ProjectPage({
               <ul className="sd-project-side__list">
                 {side.map((item) => (
                   <li key={item.id} className="sd-project-side__item">
-                    <button type="button" className="sd-project-side__row" onClick={() => onSideAction(item.id)}>
+                    <div className="sd-project-side__row">
+                      <button
+                        type="button"
+                        className="sd-project-side__open"
+                        aria-label={item.meta ? `${item.label}, ${item.meta}` : item.label}
+                        onClick={() => {
+                          const anchor = actionRefs.current.get(item.id);
+                          if (anchor) onSideOpen(item.id, anchor);
+                        }}
+                      />
                       <span className="sd-project-side__icon">
                         <SideGlyph icon={item.icon} />
                       </span>
                       <span className="sd-project-side__label">{item.label}</span>
-                      <span className="sd-project-side__action">{item.action}</span>
-                    </button>
-                    {item.summary && <p className="sd-project-side__summary">{item.summary}</p>}
-                    {item.links && item.links.length > 0 && (
-                      <ul className="sd-project-side__links">
-                        {item.links.map((link) => (
-                          <li key={link.id}>
-                            <button type="button" className="sd-project-side__link" onClick={() => onSideLink?.(item.id, link.id)}>
-                              {link.label}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                      {item.meta && <span className="sd-project-side__meta">{item.meta}</span>}
+                      <button
+                        ref={(el) => {
+                          if (el) actionRefs.current.set(item.id, el);
+                          else actionRefs.current.delete(item.id);
+                        }}
+                        type="button"
+                        className="sd-project-side__action"
+                        aria-label={`${item.action} ${item.label.toLowerCase()}`}
+                        aria-haspopup={item.expanded !== undefined ? 'menu' : undefined}
+                        aria-expanded={item.expanded}
+                        onClick={(e) => onSideAction(item.id, e.currentTarget)}
+                      >
+                        {item.action}
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>

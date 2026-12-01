@@ -218,7 +218,11 @@
   font-size: 11.6px;
 }
 
-/* The side column: a row each, a hairline between; pointed at, a row fills and its button darkens (Image 5). */
+/*
+ * The side column: a row each, a hairline between; nothing under a row,
+ * only a small count beside its label. Pointed at, a row fills; its button
+ * fills a shade deeper only when it's pointed at itself.
+ */
 .sd-project-side {
   min-width: 0;
   padding-top: 18px;
@@ -251,21 +255,16 @@
 }
 
 .sd-project-side__row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
   min-height: 43px;
   padding: 0 7px 0 10px;
-  border: 0;
   border-radius: 9px;
-  background: transparent;
   color: var(--sd-strong);
-  font: inherit;
   font-size: 12.2px;
   line-height: 17px;
-  text-align: left;
-  cursor: pointer;
   transition: background-color var(--sd-fade);
 }
 
@@ -273,9 +272,25 @@
   background: var(--sd-chip);
 }
 
-.sd-project-side__row:focus-visible {
+/* The whole row opens it; its button sits above. */
+.sd-project-side__open {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sd-project-side__open:focus-visible {
   outline: 2px solid var(--sd-focus);
   outline-offset: -1px;
+}
+
+.sd-project-side__row > :not(.sd-project-side__open) {
+  position: relative;
+  pointer-events: none;
 }
 
 .sd-project-side__icon {
@@ -293,71 +308,41 @@
 }
 
 .sd-project-side__label {
-  flex: 1;
-  min-width: 0;
+  flex: none;
 }
 
-.sd-project-side__action {
+/* "17 files", "2 rules": smaller and lighter, beside the label. */
+.sd-project-side__meta {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--sd-ink-muted);
+  font-size: 11.2px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-project-side__row > .sd-project-side__action {
   flex: none;
+  margin-left: auto;
   padding: 4px 8px;
+  border: 0;
   border-radius: 7px;
+  background: transparent;
   color: var(--sd-strong);
+  font: inherit;
   font-size: 11.6px;
   line-height: 15px;
+  cursor: pointer;
+  pointer-events: auto;
   transition: background-color var(--sd-fade);
 }
 
-.sd-project-side__row:hover .sd-project-side__action,
-.sd-project-side__row:focus-visible .sd-project-side__action {
+.sd-project-side__action:hover,
+.sd-project-side__action[aria-expanded='true'] {
   background: var(--sd-chip-hover);
 }
 
-/* What a row holds, under it, lined up with its label. */
-.sd-project-side__summary {
-  display: -webkit-box;
-  overflow: hidden;
-  margin: -6px 10px 11px 36px;
-  color: var(--sd-ink-muted);
-  font-size: 11.2px;
-  line-height: 16px;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.sd-project-side__links {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  margin: -6px 0 9px 30px;
-  padding: 0;
-  list-style: none;
-}
-
-.sd-project-side__link {
-  max-width: 100%;
-  overflow: hidden;
-  padding: 3px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--sd-icon);
-  font: inherit;
-  font-size: 11.2px;
-  line-height: 15px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  transition: background-color var(--sd-fade), color var(--sd-fade);
-}
-
-.sd-project-side__link:hover {
-  background: var(--sd-chip);
-  color: var(--sd-strong);
-}
-
-.sd-project-side__link:focus-visible {
+.sd-project-side__action:focus-visible {
   outline: 2px solid var(--sd-focus);
 }
 

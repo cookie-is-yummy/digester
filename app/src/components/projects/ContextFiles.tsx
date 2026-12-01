@@ -5,8 +5,7 @@ import './ContextFiles.css';
 
 /**
  * Files picked to give a project as context: what the person chose, as the
- * page shows it. Kept in the page only; attaching them to the project comes
- * with the Context editor.
+ * page shows it, until the project is made and they're added to its context.
  */
 export type PickedFile = { id: string; name: string; size: number; file: File };
 

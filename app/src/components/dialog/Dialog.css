@@ -58,6 +58,18 @@
   line-height: 22px;
 }
 
+.sd-dialog__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.sd-dialog__actions + .sd-dialog__close {
+  margin-left: 2px;
+}
+
 .sd-dialog__close {
   display: grid;
   flex: none;

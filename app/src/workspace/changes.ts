@@ -1,4 +1,4 @@
-import type { ChatRecord, ProjectRecord, WorkspaceChange, WorkspaceSnapshot } from './types';
+import type { ChatRecord, ContextItem, MemoryNote, ProjectRecord, WorkspaceChange, WorkspaceSnapshot } from './types';
 
 /*
  * What each change does, in one place: the local store keeps its data with
@@ -18,7 +18,10 @@ export class WorkspaceChangeError extends Error {
   override name = 'WorkspaceChangeError';
 }
 
-export const EMPTY_WORKSPACE: WorkspaceSnapshot = { projects: [], chats: [] };
+export const EMPTY_WORKSPACE: WorkspaceSnapshot = { projects: [], chats: [], context: [], memory: [] };
+
+/** The most text kept for one context item (about 200 kB). */
+export const MAX_CONTEXT_TEXT = 200_000;
 
 /** A new id for a project, a chat or a change. */
 export function newId(prefix: string): string {
@@ -92,6 +95,7 @@ export function applyChange(snapshot: WorkspaceSnapshot, change: WorkspaceChange
         parentId: parent(snapshot, change.project.parentId),
         pinned: change.project.pinned ?? false,
         archivedAt: null,
+        useAccountMemory: true,
         createdAt: at,
         updatedAt: at,
       };
@@ -111,6 +115,55 @@ export function applyChange(snapshot: WorkspaceSnapshot, change: WorkspaceChange
       if (change.archived === (p.archivedAt !== null)) return snapshot;
       return updateProject(snapshot, change.id, { archivedAt: change.archived ? at : null, updatedAt: at });
     }
+    case 'project.instruct':
+      project(snapshot, change.id);
+      return updateProject(snapshot, change.id, { instructions: cleanInstructions(change.instructions), updatedAt: at });
+    case 'project.accountMemory':
+      project(snapshot, change.id);
+      return updateProject(snapshot, change.id, { useAccountMemory: change.on, updatedAt: at });
+    case 'context.add': {
+      project(snapshot, change.projectId);
+      const ids = new Set(snapshot.context.map((c) => c.id));
+      const folders = new Set(snapshot.context.filter((c) => c.projectId === change.projectId && c.kind === 'folder').map((c) => c.id));
+      const added: ContextItem[] = [];
+      for (const item of change.items) {
+        if (ids.has(item.id)) throw new WorkspaceChangeError('That’s already in the context.');
+        if (item.parentId && !folders.has(item.parentId)) throw new WorkspaceChangeError('That folder is no longer there.');
+        const name = cleanName(item.name, item.kind === 'folder' ? 'folder' : item.kind === 'text' ? 'text' : 'file');
+        added.push({
+          id: item.id,
+          projectId: change.projectId,
+          parentId: item.parentId,
+          kind: item.kind,
+          name,
+          size: item.kind === 'folder' ? 0 : Math.max(0, Math.round(item.size)),
+          ...(item.mime ? { mime: item.mime } : {}),
+          ...(item.text !== undefined && item.kind !== 'folder' ? { text: item.text.slice(0, MAX_CONTEXT_TEXT) } : {}),
+          createdAt: at,
+        });
+        ids.add(item.id);
+        if (item.kind === 'folder') folders.add(item.id);
+      }
+      return { ...updateProject(snapshot, change.projectId, { updatedAt: at }), context: [...snapshot.context, ...added] };
+    }
+    case 'context.remove': {
+      project(snapshot, change.projectId);
+      // A folder goes with everything in it.
+      const gone = new Set(change.ids);
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const c of snapshot.context) {
+          if (!gone.has(c.id) && c.parentId && gone.has(c.parentId)) {
+            gone.add(c.id);
+            grew = true;
+          }
+        }
+      }
+      return {
+        ...updateProject(snapshot, change.projectId, { updatedAt: at }),
+        context: snapshot.context.filter((c) => !(c.projectId === change.projectId && gone.has(c.id))),
+      };
+    }
     case 'project.move': {
       project(snapshot, change.id);
       const parentId = parent(snapshot, change.parentId);
@@ -121,6 +174,8 @@ export function applyChange(snapshot: WorkspaceSnapshot, change: WorkspaceChange
       const gone = project(snapshot, change.id);
       const up = gone.parentId;
       return {
+        context: snapshot.context.filter((c) => c.projectId !== gone.id),
+        memory: snapshot.memory.filter((m) => m.projectId !== gone.id),
         projects: snapshot.projects.filter((p) => p.id !== gone.id).map((p) => (p.parentId === gone.id ? { ...p, parentId: up, updatedAt: at } : p)),
         chats:
           change.chats === 'delete'
@@ -172,6 +227,7 @@ function toProject(row: unknown): ProjectRecord | null {
     parentId: str(row.parentId) ? row.parentId : null,
     pinned: row.pinned === true,
     archivedAt: str(row.archivedAt) ? row.archivedAt : null,
+    useAccountMemory: row.useAccountMemory !== false,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -192,6 +248,36 @@ function toChat(row: unknown): ChatRecord | null {
   return record;
 }
 
+const KINDS = new Set(['file', 'text', 'folder']);
+
+function toContextItem(row: unknown): ContextItem | null {
+  if (!isRecord(row) || !str(row.id) || !str(row.projectId) || !str(row.name) || !str(row.createdAt) || typeof row.kind !== 'string' || !KINDS.has(row.kind)) return null;
+  const item: ContextItem = {
+    id: row.id,
+    projectId: row.projectId,
+    parentId: str(row.parentId) ? row.parentId : null,
+    kind: row.kind as ContextItem['kind'],
+    name: row.name,
+    size: typeof row.size === 'number' && row.size >= 0 ? row.size : 0,
+    createdAt: row.createdAt,
+  };
+  if (typeof row.mime === 'string' && row.mime) item.mime = row.mime;
+  if (typeof row.text === 'string') item.text = row.text;
+  return item;
+}
+
+function toMemoryNote(row: unknown): MemoryNote | null {
+  if (!isRecord(row) || !str(row.id) || !str(row.projectId) || !str(row.title) || !str(row.updatedAt)) return null;
+  return {
+    id: row.id,
+    projectId: row.projectId,
+    title: row.title,
+    summary: typeof row.summary === 'string' ? row.summary : '',
+    body: typeof row.body === 'string' ? row.body : '',
+    updatedAt: row.updatedAt,
+  };
+}
+
 /** A snapshot from untrusted JSON: whole rows only, and no links to projects that aren't there. */
 export function toSnapshot(value: unknown): WorkspaceSnapshot {
   const rows = (key: string): unknown[] => (isRecord(value) && Array.isArray(value[key]) ? value[key] : []);
@@ -203,5 +289,11 @@ export function toSnapshot(value: unknown): WorkspaceSnapshot {
       .map(toChat)
       .filter((c): c is ChatRecord => c !== null)
       .map((c) => (c.projectId && !ids.has(c.projectId) ? { ...c, projectId: null } : c)),
+    context: rows('context')
+      .map(toContextItem)
+      .filter((c): c is ContextItem => c !== null && ids.has(c.projectId)),
+    memory: rows('memory')
+      .map(toMemoryNote)
+      .filter((m): m is MemoryNote => m !== null && ids.has(m.projectId)),
   };
 }

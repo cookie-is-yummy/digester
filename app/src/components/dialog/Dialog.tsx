@@ -21,6 +21,10 @@ export type DialogProps = {
   footer?: ReactNode;
   /** The close button's glyph. Without it, there's no close button (a question that its buttons answer). */
   closeIcon?: ReactNode;
+  /** Buttons in its head, before the close button ("Select", "Add"). */
+  actions?: ReactNode;
+  /** A class for its card, for a dialog that sets its own size or layout. */
+  className?: string;
   /** Over another dialog: what's behind it is blurred as well as dimmed ("Discard unsaved changes?"). */
   blurBehind?: boolean;
   children: ReactNode;
@@ -42,7 +46,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), texta
  * it, and only the newest of several), and focus goes back to what opened it.
  */
 export function Dialog({
-  open, onClose, title, 'aria-label': label, initialFocus, dismissable = true, width = 560, footer, closeIcon, blurBehind = false, children,
+  open, onClose, title, 'aria-label': label, initialFocus, dismissable = true, width = 560, footer, closeIcon, actions, className, blurBehind = false, children,
 }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -103,7 +107,7 @@ export function Dialog({
         >
           <motion.div
             ref={ref}
-            className="sd-dialog__card"
+            className={className ? `sd-dialog__card ${className}` : 'sd-dialog__card'}
             role="dialog"
             aria-modal="true"
             aria-label={label ?? (typeof title === 'string' ? title : undefined)}
@@ -117,6 +121,7 @@ export function Dialog({
           >
             <header className="sd-dialog__head">
               <h2 className="sd-dialog__title">{title}</h2>
+              {actions && <div className="sd-dialog__actions">{actions}</div>}
               {closeIcon && (
                 <button type="button" className="sd-dialog__close" aria-label="Close" onClick={onClose}>
                   {closeIcon}

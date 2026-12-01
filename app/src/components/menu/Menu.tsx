@@ -190,11 +190,12 @@ export type MenuSubmenuProps = {
   /** The current setting, shown muted before the chevron (e.g. "Medium"). */
   value?: ReactNode;
   width?: number;
+  icon?: ReactNode;
   children: ReactNode;
 };
 
 /** A row with a chevron that opens another menu to the side, on hover, click or →. */
-export function MenuSubmenu({ id, label, value, width, children }: MenuSubmenuProps) {
+export function MenuSubmenu({ id, label, value, width, icon, children }: MenuSubmenuProps) {
   const menu = useMenu();
   const ref = useRef<HTMLButtonElement>(null);
   const open = menu.openSub === id;
@@ -220,6 +221,7 @@ export function MenuSubmenu({ id, label, value, width, children }: MenuSubmenuPr
           }
         }}
       >
+        {icon && <span className="sd-menu__icon">{icon}</span>}
         <span className="sd-menu__text">
           <span className="sd-menu__title">{label}</span>
         </span>

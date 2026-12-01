@@ -1,4 +1,5 @@
 import type { RuleCardData, RuleDetailData, RuleFlag, RunRowData, TemplateCardData } from '../components/rules/types';
+import type { ScheduledItemData } from '../components/projects/types';
 import { describeNextEvent, describeTrigger, isTimed } from './describe';
 import type { IntegrationInfo, RuleRecord, RuleRun, RuleStatus, RuleTemplate } from './types';
 
@@ -147,4 +148,25 @@ export function toRunRow(run: RuleRun, integrations: readonly IntegrationInfo[],
       : request ? { line: request.detail, request }
       : run.summary ? { line: run.summary } : {}),
   };
+}
+
+/** A project's rule or task, as its "Rules and tasks" dialog lists it. */
+export function scheduledItem(rule: RuleRecord): ScheduledItemData {
+  return {
+    id: rule.id,
+    title: rule.title,
+    when: describeTrigger(rule.when),
+    timed: isTimed(rule.when),
+    status: STATUS_LABEL[rule.status],
+    tone: rule.status === 'active' ? 'ok' : STOPPED.has(rule.status) ? 'inactive' : 'muted',
+  };
+}
+
+/** "2 rules", "1 task", "1 rule, 2 tasks": beside "Rules and tasks" on a project's page. */
+export function rulesCountLabel(rules: readonly RuleRecord[]): string | undefined {
+  const count = (kind: RuleRecord['kind'], word: string) => {
+    const n = rules.filter((r) => r.kind === kind).length;
+    return n ? `${n} ${word}${n === 1 ? '' : 's'}` : '';
+  };
+  return [count('rule', 'rule'), count('task', 'task')].filter(Boolean).join(', ') || undefined;
 }

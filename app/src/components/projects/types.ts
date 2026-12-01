@@ -42,14 +42,60 @@ export type ProjectSessionData = {
 /** Which icon a row of the project's side column shows. */
 export type ProjectSideIcon = 'instructions' | 'context' | 'memory' | 'rules';
 
-/** A row of the side column: what it is, its button ("Edit", "Add", "View") and, under it, what it holds. */
+/**
+ * A row of the side column: what it is, a small count beside it ("17
+ * files", "2 rules"), and its button ("Edit", "Add", "View"). Nothing goes
+ * under a row.
+ */
 export type ProjectSideItemData = {
   id: string;
   label: string;
   icon: ProjectSideIcon;
   action: string;
-  /** A line or two under the row: the instructions' start, what's attached. */
-  summary?: string;
-  /** Things under it that open on their own (the project's rules and tasks). */
-  links?: readonly { id: string; label: string }[];
+  /** Smaller, lighter words beside the label: how many files, rules or tasks. */
+  meta?: string;
+  /** Its button opens a menu; whether that's open now. */
+  expanded?: boolean;
+};
+
+/** A file, pasted text or folder in a project's context, as the Context dialog lists it. */
+export type ContextEntryData = {
+  id: string;
+  /** The folder it's in; null at the top. */
+  parentId: string | null;
+  kind: 'file' | 'text' | 'folder';
+  /** Without a file's extension: that's its tag. */
+  name: string;
+  /** "MD", "PDF", "Text"; '' for a folder. */
+  tag: string;
+  /** "10 kB". */
+  size: string;
+  /** "Oct 20"; for a folder, "9 items". */
+  detail: string;
+  /** Its text, when it's kept (pasted text, small text files): shown when it's opened. */
+  text?: string;
+};
+
+/** Something the project's memory holds: a title, a line about it, all of it. */
+export type MemoryNoteData = {
+  id: string;
+  title: string;
+  summary: string;
+  body: string;
+  /** "Nov 7". */
+  updated: string;
+};
+
+/** A rule or task in a project, as the "Rules and tasks" dialog lists it. */
+export type ScheduledItemData = {
+  id: string;
+  title: string;
+  /** "Weekdays at 2:16 PM", "When you save a reel". */
+  when: string;
+  /** Runs at set times (a clock), rather than on something happening (a bolt). */
+  timed: boolean;
+  /** "Active", "Paused". */
+  status: string;
+  /** Green while it runs, orange paused or on hold, muted otherwise. */
+  tone: 'ok' | 'inactive' | 'muted';
 };

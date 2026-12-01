@@ -166,6 +166,7 @@
   --sd-flag-inactive: rgb(255 164 54);  /* a rule that's paused or on hold */
   --sd-flag-off: var(--sd-ink-muted);   /* a rule the app turned off: the cards' text colour */
   --sd-flag-ok: rgb(77 160 104);        /* a plugin's connection that's working */
+  --sd-field-focus: color-mix(in srgb, var(--sd-strong) 55%, transparent); /* the line round a field being typed in */
   --sd-danger: rgb(196 58 42);          /* what can't be undone: "Discard" */
   --sd-danger-fill: color-mix(in srgb, var(--sd-danger) 9%, var(--sd-surface));
   --sd-danger-fill-hover: color-mix(in srgb, var(--sd-danger) 15%, var(--sd-surface));

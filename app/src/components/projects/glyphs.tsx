@@ -196,3 +196,82 @@ export function DocumentsArt() {
     </svg>
   );
 }
+
+/* ---------- Context, memory and scheduled ---------- */
+
+/** A paperclip: upload from this device. */
+export function ClipGlyph() {
+  return (
+    <svg {...svg}>
+      <path d="M12.4 7.6 7.7 12.3a3 3 0 0 1-4.2-4.2l5-5a2 2 0 0 1 2.8 2.8l-5 5a1 1 0 0 1-1.4-1.4l4.6-4.6" />
+    </svg>
+  );
+}
+
+/** A text cursor in a box: paste text. */
+export function TextGlyph() {
+  return (
+    <svg {...svg}>
+      <path d="M6.6 4.6H4.4a1.4 1.4 0 0 0-1.4 1.4v4a1.4 1.4 0 0 0 1.4 1.4h2.2M10.8 4.6h.8a1.4 1.4 0 0 1 1.4 1.4v4a1.4 1.4 0 0 1-1.4 1.4h-.8" />
+      <path d="M7.6 2.8h2.2M7.6 13.2h2.2M8.7 2.8v10.4" />
+    </svg>
+  );
+}
+
+/** A folder. */
+export function FolderGlyph() {
+  return (
+    <svg {...svg}>
+      <path d="M2.6 5A1.4 1.4 0 0 1 4 3.6h2.4l1.4 1.6H12a1.4 1.4 0 0 1 1.4 1.4v5A1.4 1.4 0 0 1 12 13H4a1.4 1.4 0 0 1-1.4-1.4Z" />
+    </svg>
+  );
+}
+
+/** A folder with a link: one on this computer, kept in step. */
+export function LinkFolderGlyph() {
+  return (
+    <svg {...svg}>
+      <path d="M8 13H4a1.4 1.4 0 0 1-1.4-1.4V5A1.4 1.4 0 0 1 4 3.6h2.4l1.4 1.6H12a1.4 1.4 0 0 1 1.4 1.4v1.2" />
+      <circle cx="11.4" cy="11.4" r="2.6" />
+      <path d="M11.4 10.2v2.4M10.2 11.4h2.4" />
+    </svg>
+  );
+}
+
+/** A magnifier. */
+export function SearchGlyph() {
+  return (
+    <svg {...svg}>
+      <circle cx="7.2" cy="7.2" r="4.2" />
+      <path d="m10.3 10.3 3 3" />
+    </svg>
+  );
+}
+
+/** ›: opens a folder. */
+export function ChevronGlyph() {
+  return (
+    <svg {...svg}>
+      <path d="m6.4 4 4 4-4 4" />
+    </svg>
+  );
+}
+
+/** ‹: back up a level. */
+export function BackGlyph() {
+  return (
+    <svg {...svg}>
+      <path d="m9.6 4-4 4 4 4" />
+    </svg>
+  );
+}
+
+/** A clock: a rule or task that runs at set times. */
+export function ClockGlyph() {
+  return SIDE.rules();
+}
+
+/** A note with its corner folded: a document in the context. */
+export function DocumentGlyph() {
+  return SIDE.instructions();
+}

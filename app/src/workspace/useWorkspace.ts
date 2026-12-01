@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { applyChange, newId } from './changes';
-import type { SessionKind, WorkspaceChange, WorkspaceChangeBody, WorkspaceSnapshot, WorkspaceStore } from './types';
+import type { ContextItem, SessionKind, WorkspaceChange, WorkspaceChangeBody, WorkspaceSnapshot, WorkspaceStore } from './types';
 
 export type WorkspaceState = {
   /** Projects and chats as the person sees them: what the store has, with their changes on top. Null until loaded. */
@@ -94,6 +94,11 @@ export function useWorkspace(store: WorkspaceStore) {
       describeProject: (id: string, description: string) => change({ type: 'project.describe', id, description }),
       pinProject: (id: string, pinned: boolean) => change({ type: 'project.pin', id, pinned }),
       archiveProject: (id: string, archived: boolean) => change({ type: 'project.archive', id, archived }),
+      instructProject: (id: string, instructions: string) => change({ type: 'project.instruct', id, instructions }),
+      setAccountMemory: (id: string, on: boolean) => change({ type: 'project.accountMemory', id, on }),
+      /** Adds to a project's context (ids made by the caller: see contextItemsFrom). */
+      addContext: (projectId: string, items: Omit<ContextItem, 'projectId' | 'createdAt'>[]) => change({ type: 'context.add', projectId, items }),
+      removeContext: (projectId: string, ids: string[]) => change({ type: 'context.remove', projectId, ids }),
       moveProject: (id: string, parentId: string | null) => change({ type: 'project.move', id, parentId }),
       deleteProject: (id: string, chats: 'keep' | 'delete' = 'keep') => change({ type: 'project.delete', id, chats }),
       createChat: (title: string, projectId: string | null = null, kind: SessionKind = 'chat') => {

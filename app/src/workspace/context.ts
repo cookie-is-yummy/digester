@@ -1,0 +1,126 @@
+import { MAX_CONTEXT_TEXT, newId } from './changes';
+import type { ContextEntryData, MemoryNoteData } from '../components/projects/types';
+import type { ContextItem, WorkspaceSnapshot } from './types';
+
+/*
+ * A project's context, as its pages show it: what's in it (a folder at a
+ * time), how much room it takes, and the items to add for files the person
+ * picked or text they pasted.
+ */
+
+/** How much a project's context can hold, in bytes. Stand-in for the backend's own limit. */
+export const CONTEXT_CAPACITY = 10 * 1024 * 1024;
+
+type NewItem = Omit<ContextItem, 'projectId' | 'createdAt'>;
+
+/** Text files the device reads, so a chat can too (others are read by the backend when it has them). */
+const TEXT_TYPES = /^(text\/|application\/(json|xml|x-yaml|yaml|csv))/;
+const TEXT_EXTENSIONS = /\.(md|markdown|txt|csv|json|ya?ml|xml|html?|rtf|tex)$/i;
+const isText = (file: File) => TEXT_TYPES.test(file.type) || TEXT_EXTENSIONS.test(file.name);
+
+/**
+ * The items to add for picked files: each file, and a folder for each
+ * folder in their paths (a folder picked whole), folders first. Text files
+ * small enough are read, so their text is kept with them.
+ */
+export async function contextItemsFrom(files: readonly File[], parentId: string | null = null): Promise<NewItem[]> {
+  const folders = new Map<string, NewItem>();
+  const items: NewItem[] = [];
+  const folderFor = (path: string[]): string | null => {
+    let parent = parentId;
+    for (let depth = 1; depth <= path.length; depth++) {
+      const key = path.slice(0, depth).join('/');
+      let folder = folders.get(key);
+      if (!folder) {
+        folder = { id: newId('ctx'), parentId: parent, kind: 'folder', name: path[depth - 1], size: 0 };
+        folders.set(key, folder);
+      }
+      parent = folder.id;
+    }
+    return parent;
+  };
+  for (const file of files) {
+    // A folder picked whole gives each file its path inside it: "docs/notes/plan.md".
+    const path = (file.webkitRelativePath || file.name).split('/').filter(Boolean);
+    const name = path.pop() ?? file.name;
+    const text = isText(file) && file.size <= MAX_CONTEXT_TEXT ? await file.text().catch(() => undefined) : undefined;
+    items.push({ id: newId('ctx'), parentId: folderFor(path), kind: 'file', name, size: file.size, mime: file.type, ...(text !== undefined ? { text } : {}) });
+  }
+  return [...folders.values(), ...items];
+}
+
+/** The item to add for pasted text. */
+export function textItem(title: string, text: string, parentId: string | null = null): NewItem {
+  return { id: newId('ctx'), parentId, kind: 'text', name: title, size: new Blob([text]).size, text };
+}
+
+export function contextOf(snapshot: WorkspaceSnapshot | null, projectId: string): ContextItem[] {
+  return snapshot ? snapshot.context.filter((c) => c.projectId === projectId) : [];
+}
+
+/** Files and texts (not folders), anywhere in it. */
+export const fileCount = (items: readonly Pick<ContextItem, 'kind'>[]) => items.filter((c) => c.kind !== 'folder').length;
+
+/** A folder's size: everything in it, however deep. */
+export function sizeOf(item: ContextItem, items: readonly ContextItem[]): number {
+  if (item.kind !== 'folder') return item.size;
+  return items.filter((c) => c.parentId === item.id).reduce((sum, c) => sum + sizeOf(c, items), 0);
+}
+
+export const totalSize = (items: readonly ContextItem[]) => items.reduce((sum, c) => sum + (c.kind === 'folder' ? 0 : c.size), 0);
+
+/** "10 kB", "1.2 MB", as file lists say it. */
+export function formatSize(bytes: number): string {
+  if (bytes < 1000) return `${bytes} B`;
+  if (bytes < 1_000_000) return `${(bytes / 1000).toFixed(bytes < 10_000 ? 1 : 0).replace(/\.0$/, '')} kB`;
+  return `${(bytes / 1_000_000).toFixed(1).replace(/\.0$/, '')} MB`;
+}
+
+/** What kind of file, for the small tag after its name: "MD", "PDF"; "Text" for pasted text. */
+export function kindTag(item: ContextItem): string {
+  if (item.kind === 'text') return 'Text';
+  const dot = item.name.lastIndexOf('.');
+  return dot > 0 ? item.name.slice(dot + 1).toUpperCase().slice(0, 5) : '';
+}
+
+/** A file's name without its extension: "build plan.md" is shown as "build plan" with an "MD" tag. */
+export function displayName(item: ContextItem): string {
+  if (item.kind !== 'file') return item.name;
+  const dot = item.name.lastIndexOf('.');
+  return dot > 0 ? item.name.slice(0, dot) : item.name;
+}
+
+/** "17 files", "1 file". */
+export const filesLabel = (n: number) => `${n} ${n === 1 ? 'file' : 'files'}`;
+
+/** "Oct 20", as the lists say a day. */
+export const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+/** A project's context as the Context dialog lists it: folders first, then by name. */
+export function contextEntries(items: readonly ContextItem[]): ContextEntryData[] {
+  const order = (c: ContextItem) => (c.kind === 'folder' ? 0 : 1);
+  return [...items]
+    .sort((a, b) => order(a) - order(b) || a.name.localeCompare(b.name))
+    .map((c) => {
+      const inside = c.kind === 'folder' ? items.filter((i) => i.parentId === c.id).length : 0;
+      return {
+        id: c.id,
+        parentId: c.parentId,
+        kind: c.kind,
+        name: displayName(c),
+        tag: c.kind === 'folder' ? '' : kindTag(c),
+        size: formatSize(sizeOf(c, items)),
+        detail: c.kind === 'folder' ? `${inside} ${inside === 1 ? 'item' : 'items'}` : shortDate(c.createdAt),
+        ...(c.text !== undefined ? { text: c.text } : {}),
+      };
+    });
+}
+
+/** A project's memory, newest first, as the Memory dialog lists it. */
+export function memoryEntries(snapshot: WorkspaceSnapshot | null, projectId: string): MemoryNoteData[] {
+  if (!snapshot) return [];
+  return snapshot.memory
+    .filter((m) => m.projectId === projectId)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map((m) => ({ id: m.id, title: m.title, summary: m.summary, body: m.body, updated: shortDate(m.updatedAt) }));
+}

@@ -35,6 +35,11 @@ export type ProjectRecord = {
    * project picker; nothing in it is deleted, and its rules keep running.
    */
   archivedAt: string | null;
+  /**
+   * Whether its chats may use the person's account memory, and add to it
+   * (memory shared with chats outside projects). On unless they turn it off.
+   */
+  useAccountMemory: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -60,10 +65,57 @@ export type ChatRecord = {
   flags?: SidebarChatFlag[];
 };
 
+/**
+ * Something in a project's context, which every chat in it can read: a file
+ * the person uploaded, text they pasted, or a folder of either.
+ */
+export type ContextItemKind = 'file' | 'text' | 'folder';
+
+export type ContextItem = {
+  id: string;
+  projectId: string;
+  /** The folder it's in, or null at the top. */
+  parentId: string | null;
+  kind: ContextItemKind;
+  /** A file's name with its extension ("build plan.md"); a text's title; a folder's name. */
+  name: string;
+  /** In bytes; 0 for a folder (its size is what's in it). */
+  size: number;
+  /** A file's media type, as the browser gave it ('' if none). */
+  mime?: string;
+  /**
+   * The text, where it's kept: pasted text, and text files the device read.
+   * Other files are kept by the store (the backend reads them); on this
+   * device only their name and size are.
+   */
+  text?: string;
+  createdAt: string;
+};
+
+/**
+ * What a project's chats have learned and kept, by topic. Written by the
+ * agent as the person works in the project, never by a change here; the
+ * person can read it, and (later) correct or remove it.
+ */
+export type MemoryNote = {
+  id: string;
+  projectId: string;
+  title: string;
+  /** A line about it, for the list. */
+  summary: string;
+  /** All of it. */
+  body: string;
+  updatedAt: string;
+};
+
 /** Everything at once, as loaded. */
 export type WorkspaceSnapshot = {
   projects: ProjectRecord[];
   chats: ChatRecord[];
+  /** Every project's context. */
+  context: ContextItem[];
+  /** Every project's memory (from the store; see MemoryNote). */
+  memory: MemoryNote[];
 };
 
 /** What the person can do to their projects and chats. */
@@ -75,11 +127,19 @@ export type WorkspaceChangeBody =
   | { type: 'project.pin'; id: string; pinned: boolean }
   /** Archives it, or brings it back (false). */
   | { type: 'project.archive'; id: string; archived: boolean }
+  /** Its instructions; '' takes them away. */
+  | { type: 'project.instruct'; id: string; instructions: string }
+  /** Whether its chats use the account's memory. */
+  | { type: 'project.accountMemory'; id: string; on: boolean }
+  /** Adds to a project's context: files, pasted text, folders (a folder before what's in it). Ids are made by the app. */
+  | { type: 'context.add'; projectId: string; items: Omit<ContextItem, 'projectId' | 'createdAt'>[] }
+  /** Takes things out of a project's context; a folder goes with everything in it. */
+  | { type: 'context.remove'; projectId: string; ids: string[] }
   /** Moves it into another project (a sub-project), or to the top (null). */
   | { type: 'project.move'; id: string; parentId: string | null }
   /**
    * Its sub-projects move up a level. Its chats move up too ('keep'), or go
-   * with it ('delete').
+   * with it ('delete'). Its context and memory go with it.
    */
   | { type: 'project.delete'; id: string; chats: 'keep' | 'delete' }
   | { type: 'chat.create'; chat: { id: string; title: string; projectId?: string | null; kind?: SessionKind } }
