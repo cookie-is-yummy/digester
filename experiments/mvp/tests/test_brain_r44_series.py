@@ -132,7 +132,7 @@ def test_the_older_bots_outside_picks_are_chosen_as_the_chat_core_chooses_them_i
     assert set(ids) <= {"vidGOOD0001", "vidGOOD0002", "vidGOOD0003"} and "vidGOOD0003" in ids, ids
     assert len({v["channel"] for v in out["picks"]}) == len(out["picks"])           # one per channel
     assert all(set(v) <= {"video_id", "title", "channel", "duration_s", "category"} for v in out["picks"])   # A-009
-    assert asked[0]["maxResults"] == 25 and "statistics" in asked[1]["part"]
+    assert asked[0]["maxResults"] == 50 and "statistics" in asked[1]["part"]
 
 
 def test_the_page_is_told_which_older_path_took_a_message_the_chat_core_was_not_asked_about(smart):
