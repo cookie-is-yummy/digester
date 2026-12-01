@@ -466,13 +466,14 @@ def wire_span(rec, label, seconds, first=False, parts=None):
         else:
             at = float(rec.get("seconds_all") or rec.get("seconds") or 0.0)
             spans.append([label, round(at - (spans[0][2] if spans and spans[0][0] == "before" else 0.0), 2),
-                          round(secs, 3)])
+                          round(secs, 3)] + ([{"parts": parts}] if parts else []))
             rec["seconds_all"] = round(at + secs, 2)
     except Exception:  # noqa: BLE001 - a timing line never fails an answer
         pass
 
 
-SPAN_WORDS = {"before": "Before the turn (state, notes, engines)", "setup": "Setup before the first request",
+SPAN_WORDS = {"first_try": "A first try that gave no answer (tried once more)", "waited": "Before the chat core was asked (the older bot's own reading of the message)",
+              "before": "Before the turn (state, notes, engines)", "setup": "Setup before the first request",
               "check": "Check of the answer", "finish": "After the last check (lead, sources)",
               "decide": "Deciding to send", "render": "Building the reply", "save": "Saving the answer and sending it"}
 
@@ -529,7 +530,7 @@ def asked_stop_tool(messages):
 
 
 # ---------------------------------------------------------------- code's step lines (mvp38, DESIGN 36.4)
-STEP_WORDS = {"thinking": "Thinking", "search": "Searching your items", "items": "Listing from your history",
+STEP_WORDS = {"grade": "Grading how well each link fits", "again": "That gave no answer; trying once more", "thinking": "Thinking", "search": "Searching your items", "items": "Listing from your history",
               "breakdown": "Counting your history", "changes": "Looking at what changed",
               "compare": "Comparing two periods", "timeline": "Reading your history over time",
               "first_last": "Finding the first and last", "find": "Looking up a name", "learned": "Reading your saves",
@@ -769,6 +770,46 @@ def at_h0(bot, person, text, now):
 
 
 
+# mvp49: words that may ask for something to be done, set up, changed or stopped, or that answer an earlier message
+# of the bot. A message with any of them is read by the interpreter first, as before. Wide on purpose: a miss here
+# costs a few seconds of waiting; a wrong pass would have the chat core answer what the older bot should do.
+DOING = re.compile(
+    r"\b(?:remind\w*|schedul\w*|every|each|daily|weekly|monthly|nightly|e-?mail\w*|mail|send\w*|sent|text me|notify\w*|"
+    r"alert\w*|rules?|to-?dos?|to do|tasks?|add|create|make|set|setup|stop\w*|paus\w*|resum\w*|cancel\w*|delet\w*|"
+    r"remov\w*|undo|draft\w*|calendar|events?|book|buy|order|subscri\w*|unsubscri\w*|settings?|time ?zone|connect\w*|"
+    r"import\w*|export\w*|upload\w*|forget|remember|note|from now on|always|never|don'?t|do not|allow|start over|"
+    r"change|update|edit|rename|turn (?:on|off)|switch|more|less|fewer|shorter|longer|again|another|next|wrong|"
+    r"yes|yeah|yep|no|nope|ok(?:ay)?|sure|that one|this one|first|second|third|last one|agree|consent|help|"
+    r"thanks?|thank you|sorry|please|digest|recap|summar\w*|share\w*|my agent|mcp|ask the video)\b|^\W*\d+\W*$", re.I)
+NEW_FINDS = re.compile(r"\b(?:new|recommend\w*|suggest\w*|find me|discover\w*|similar|others? like|like this)\b", re.I)
+EARLY_MIN_WORDS = 4
+
+
+def early_ok(text, web=False):
+    """Whether code alone can tell this message is a plain question about their history (no doing word, long enough
+    to be a question; an ask for new finds only when the web part is on, since the older bot finds those otherwise)."""
+    t = " ".join(str(text or "").split())
+    if len(t.split()) < EARLY_MIN_WORDS or len(t) > 600 or DOING.search(t) or courtesy(t):
+        return False
+    return web or not NEW_FINDS.search(t)
+
+
+def at_early(bot, person, text, now):
+    """mvp49 (before the interpreter): a plain question, told by code, is the chat core's at once. Only under the
+    one switch with nothing handed over afterwards, with the thread and the context document on (so a follow-up and a
+    lasting fact are the chat core's own), and never while anything of the older bot is open (not_eligible).
+    MVP_EARLY=0 turns it off."""
+    if not no_hand_over() or not (SW.on("thread") and SW.on("context")) or \
+            os.environ.get("MVP_EARLY", "1").strip().lower() in ("0", "off", "false", "no"):
+        return None
+    try:
+        if not early_ok(text, SW.on("web")):
+            return None
+    except Exception:  # noqa: BLE001 - the interpreter reads it, as before
+        return None
+    return try_turn(bot, person, text, now, "H2", "ask")
+
+
 def at_h1(bot, person, text, now):
     """H1 (history.history_reads, after today's own follow-up read): today's parse took the message."""
     return try_turn(bot, person, text, now, "H1")
@@ -943,11 +984,34 @@ def try_turn(bot, person, text, now, site, intent=None):
     h = person["handle"]
     rec = turn = prov = last = None
     reply = ids = None
+    first_s = 0.0
     try:
         st = fresh_state(bot, h, now)
         rec, turn, prov, screen, last = run(bot, person, text, now, st)
-        wire_span(rec, "before", time.monotonic() - t0 - float(rec.get("seconds") or 0.0), first=True,
+        if no_hand_over() and again(rec, turn):
+            # mvp49: a turn that ended with no answer of its own (a failed request, or neither the model's lead nor
+            # code's stood) is tried once more before any "ask me again" line: the person never has to ask twice
+            first = rec
+            t_again = time.monotonic()
+            step = stepper(bot, h)
+            if step is not None:
+                step("again")
+            rec, turn, prov, screen, last = run(bot, person, text, now, st)
+            rec["tried_again_after"] = (first or {}).get("error") or (first or {}).get("lead_source") or "no answer"
+            rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + float((first or {}).get("cost_usd") or 0.0), 6)
+            first_s = t_again - t0
+        wire_span(rec, "before", time.monotonic() - t0 - float(rec.get("seconds") or 0.0) - first_s, first=True,
                   parts=getattr(turn, "pre_parts", None))
+        if first_s:
+            rec["spans"].insert(0, ["first_try", round(-first_s - rec["spans"][0][2], 2), round(first_s, 3)])
+            rec["seconds_all"] = round(float(rec.get("seconds_all") or 0.0) + first_s, 2)
+        try:   # mvp49: what the message waited before the chat core was asked (the older bot's own reads)
+            waited = t0 - float(getattr(bot._tl, "msg_t0", None) or t0)
+            if waited >= 0.05:
+                rec["spans"].insert(0, ["waited", round(-waited - rec["spans"][0][2], 2), round(waited, 3)])
+                rec["seconds_all"] = round(float(rec.get("seconds_all") or 0.0) + waited, 2)
+        except Exception:  # noqa: BLE001
+            pass
         for line in (getattr(turn, "remembered", None) or []) if SW.on("notes") else []:
             # their own words of this message, checked by code (notes.problem): kept whoever answers the message
             if SW.on("context"):   # mvp41: one document: their own words become a line of theirs in it
@@ -958,8 +1022,9 @@ def try_turn(bot, person, text, now, site, intent=None):
         links = bool(getattr(turn, "links_only", False)) and isinstance(rec, dict) and isinstance(rec.get("answer"), dict)
         if links:
             reason = None
-            reply, ids = links_render(bot, person, rec, turn, text, now)
-            wire_span(rec, "render", time.monotonic() - t_d)
+            reply, ids = links_render(bot, person, rec, turn, text, now, grader=provider(bot) if grade_on() else None)
+            wire_span(rec, "render", time.monotonic() - t_d,
+                      parts={"the model grading the links": rec["links_grade_s"]} if rec.get("links_grade_s") else None)
         else:
             reason = decide(rec, turn, site, intent)
             if reason is None and (SW.on("notes") or SW.on("thread")) and not said_backed(bot, person, rec, text):
@@ -1255,7 +1320,16 @@ def _drop_points(rec, bad):
 
 
 # ---------------------------------------------------------------- the links alone (mvp48, DESIGN 37.3i)
-def links_render(bot, person, rec, turn, text, now):
+FOUND_LINE = "Here is what I found in your items."
+
+
+def grade_on():
+    """mvp49: in the links-only mode the model grades each link before it is shown (MVP_LINKS_GRADE=0: code's score
+    alone, as in mvp48)."""
+    return os.environ.get("MVP_LINKS_GRADE", "1").strip().lower() not in ("0", "off", "false", "no")
+
+
+def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader=None):
     """(Reply, [item ids]) of the links-only mode: every row of the turn's searches scored by code (brain/links),
     those over the floor ranked and cut, then shuffled for showing. When the model called no search, code searches
     their words itself. The ranked list and its scores stay on the record; the answer holds no sentence."""
@@ -1268,14 +1342,36 @@ def links_render(bot, person, rec, turn, text, now):
                                             "rid": env.get("rid"), "result": env})
         ledger = V.Ledger(turn.results)
         found = LK.rows_of(rec, ledger)
-    picks, read = LK.pick(found)
+    picks, read = LK.pick(found, most=most or LK.LINKS_MAX)
+    graded = None
+    if grader is not None and found:
+        # mvp49: one request grades every candidate (weak rows too); a failed or malformed reply leaves code's picks
+        t_g = time.monotonic()
+        cands = LK.candidates(found)
+        queries = [(c.get("args") or {}).get("query") for c in rec.get("calls") or [] if c.get("name") == "search"]
+        step = stepper(bot, person["handle"])
+        if step is not None:
+            step("grade")
+        before = getattr(llm._tl, "person", None)
+        llm._tl.person = person["handle"]   # the request's ledger row names the person, as the turn's own do
+        try:
+            grades, reply = LK.grade(grader, text, queries, cands)
+        finally:
+            llm._tl.person = before
+        if reply is not None:
+            rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + float(getattr(reply, "cost_usd", 0) or 0), 6)
+        rec["links_grade_s"] = round(time.monotonic() - t_g, 2)
+        if grades is not None:
+            picks = LK.pick_graded(cands, grades, most=most or LK.LINKS_MAX)
+            graded = {"prompt": LK.GRADE_PROMPT, "sent": len(cands),
+                      "grades": {str(g): grades.count(g) for g in (3, 2, 1, 0)}}
     order = LK.shown_order(picks, f"{person['handle']}|{now.isoformat()}|{text}")
     lk = BL._links(turn)
     cards = [c for c in (A.card(ledger, p["ref"], lk) for p in order) if c]
     match = {p["ref"]: p["match"] for p in picks}
     rec["links"] = {"ranked": picks, "rows_read": read, "floor": LK.FLOOR, "shown": [c["ref"] for c in cards],
-                    "by_platform": LK.by_platform(found, picks)}
-    rec["answer"] = dict(rec["answer"], lead="", points=[], limits=[], cards=cards, offers=[], ask=None,
+                    "by_platform": LK.by_platform(found, picks), "graded": graded}
+    rec["answer"] = dict(rec["answer"], lead=lead or "", points=[], limits=[], cards=cards, offers=[], ask=None,
                          scope_line=None, private_line=False, carried_line=None)
     rec["cited"], rec["lead_source"] = [], "links"
     src = S.build(ledger, [], lk, cards, most=LK.LINKS_MAX)
@@ -1296,6 +1392,8 @@ def links_render(bot, person, rec, turn, text, now):
             ids.append(row["item_id"])
     if not parts:
         parts = [{"type": "text", "text": LK.NONE_LINE}]
+    elif lead:
+        parts.insert(0, {"type": "text", "text": lead})
     return Reply(parts), ids
 
 
@@ -1311,12 +1409,27 @@ def no_hand_over():
     return SW.smart() and os.environ.get("MVP_HAND_OVER", "").strip().lower() not in ("1", "on", "true", "yes")
 
 
+def again(rec, turn):
+    """Whether a finished turn has no answer of its own worth sending: no record, a failed model request, or the plain
+    line (neither the model's lead nor a code lead stood). The links-only mode builds its own answer."""
+    if getattr(turn, "links_only", False):
+        return False
+    if not isinstance(rec, dict) or not isinstance(rec.get("answer"), dict):
+        return True
+    return bool(rec.get("error")) or "provider_error" in (rec.get("events") or ()) or rec.get("lead_source") == "plain"
+
+
 def settle(bot, person, rec, turn, reason):
     """What goes out for a turn the send decision refused: (reply, ids) of the record's own answer where one stands
     (every sentence of it passed the checks; a code line where the model's did not), else None (code's plain line).
     A lead that claims an action or quotes words they did not say is never sent; such a point is taken out."""
     if not isinstance(rec, dict) or not isinstance(rec.get("answer"), dict) or reason == "unbacked_quote":
         return None
+    if rec.get("lead_source") == "plain" and LK.rows_of(rec, V.Ledger(turn.results)):
+        # mvp49: no sentence stood, but a search of this turn found items: they go out under code's own line
+        reply, ids = links_render(bot, person, rec, turn, "", datetime.now(), lead=FOUND_LINE, most=A.CARDS_MAX)
+        if ids:
+            return reply, ids
     ans = rec["answer"]
     lead = claim_sentences({"lead": ans.get("lead") or ""})
     if claims({"lead": ans.get("lead") or ""}, turn):

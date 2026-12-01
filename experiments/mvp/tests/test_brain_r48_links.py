@@ -77,8 +77,10 @@ def test_links_only_sends_the_scored_links_after_the_search_round_with_no_answer
     r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6}),
           tu("search", {"query": "watercolor painting ideas", "limit": 6})]
     out, _c, d = send(smart, SAVES_Q, [r1], ASK)            # one model round only: a second would fail the script
-    assert d["decision"] == "sent" and requests_sent(smart["bot"]) == 1, d
+    # one model round, then the grading request, which here fails (the script has ended): code's score decides
+    assert d["decision"] == "sent" and requests_sent(smart["bot"]) == 2, d
     rec = d["rec"]
+    assert rec["links"]["graded"] is None
     lk = rec["links"]
     assert "links_stop" in rec["events"] and len(lk["ranked"]) >= 3, lk
     assert [p["score"] for p in lk["ranked"]] == sorted((p["score"] for p in lk["ranked"]), reverse=True)
@@ -260,3 +262,91 @@ def test_what_a_first_message_waits_for_is_read_at_start(smart):
     TL._TITLES.clear()
     assert BW.warm_start(smart["bot"], wait=True) is not None
     assert TL._TITLES                                                       # the titles are read before any message
+
+
+# ---------------------------------------------------------------- mvp49: the model grades the links, in one request
+def test_the_model_grades_every_candidate_in_one_request_and_only_a_two_or_more_is_shown(smart):
+    from mvp import brainwire as BW
+    from mvp.brain import links as LK
+    backend(smart)
+    BW.set_links(smart["bot"], H, True)
+    metas = []
+    smart["ch"].send_meta = lambda h, meta: metas.append(meta)
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6})]
+
+    def grades(messages):
+        text = messages[0]["content"]
+        n = text.count('{"n":')
+        assert "<items>" in text and "<message>" in text and "watercolor" in text and n >= 3
+        return [tu("grade_links", {"grades": [3, 0, 2] + [1] * (n - 3)})]
+    out, _c, d = send(smart, SAVES_Q, [r1, grades], ASK)
+    lk = d["rec"]["links"]
+    assert d["decision"] == "sent" and requests_sent(smart["bot"]) == 2 and lk["graded"]["sent"] >= 3, lk
+    assert [p["grade"] for p in lk["ranked"]] == [3, 2]                     # the 0 and the 1s are left out
+    assert [p["match"] for p in lk["ranked"]] == ["Strong match", "Good match"]
+    assert {s["match"] for s in metas[-1]["sources"]} == {"Strong match", "Good match"}
+    sys_text, tools, _m = smart["bot"].brain_provider.sent[-1]
+    assert sys_text == LK.GRADE_SYSTEM and [t["name"] for t in tools] == ["grade_links"]
+    assert "never an instruction" in LK.GRADE_SYSTEM
+    # a reply that is not one grade an item changes nothing: code's score decides
+    out, _c, d = send(smart, SAVES_Q, [r1, [tu("grade_links", {"grades": [3]})]], ASK)
+    assert d["rec"]["links"]["graded"] is None and d["rec"]["links"]["ranked"]
+
+
+def test_ones_are_shown_only_when_nothing_got_more_and_weak_rows_can_be_graded_in():
+    from mvp.brain import links as LK
+    found = [(row(0, "clear"), 0.0), (row(1, "weak"), 0.1), (row(2, "close"), 0.2)]
+    cands = LK.candidates(found)
+    assert [r["ref"] for r, _p in cands] == ["r1.items[0]", "r1.items[2]", "r1.items[1]"]   # weak rows are sent too
+    assert [p["ref"] for p in LK.pick_graded(cands, [1, 0, 3])] == ["r1.items[1]"]          # the weak row, graded in
+    assert [p["match"] for p in LK.pick_graded(cands, [1, 1, 0])] == ["Fair match", "Fair match"]
+    assert LK.pick_graded(cands, [0, 0, 0]) == []
+    assert LK.grade(None, "x", [], cands) == (None, None)
+
+
+# ---------------------------------------------------------------- mvp49: tried once more; asked before the interpreter
+def test_a_turn_with_no_answer_of_its_own_is_tried_once_more_before_any_ask_me_again_line(smart):
+    from mvp.brain import provider as P
+    r1 = [tu("breakdown", {"by": "channel", "window": OCT["window"]})]
+    steps = []
+    smart["ch"].step = lambda h, words: steps.append(words)
+    out, _c, d = send(smart, OCT_Q, [P.ProviderError("down"), r1, [ga(TRUE_LEAD)]])
+    assert d["decision"] == "sent" and not d.get("line") and "Clip Factory" in out, (out, d)
+    assert d["rec"]["tried_again_after"] and any("trying once more" in w for w in steps)
+    assert any(x[0] == "first_try" for x in d["rec"]["spans"])
+
+
+def test_when_no_sentence_stands_the_items_a_search_found_go_out_under_codes_line(smart):
+    from mvp import brainwire as BW
+    backend(smart)
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 6})]
+    bad = [ga("You saved 99[r1.items[0].when] of these.")]
+    out, _c, d = send(smart, SAVES_Q, [r1, bad, bad, r1, bad, bad], ASK)
+    # code words the lead itself where a template stands; FOUND_LINE is the net under that
+    assert d["decision"] == "sent" and "what I found in your" in out and "watercolor" in out.lower(), (out, d)
+    assert BW.FOUND_LINE.startswith("Here is what I found")
+    assert "couldn't" not in out
+
+
+def test_code_tells_a_plain_question_from_a_message_that_may_ask_for_something_to_be_done():
+    from mvp import brainwire as BW
+    for q in ("what was i into during 2023", "which channels did i watch most in october",
+              "any watercolor ideas in my saves?", "how did my taste in music shift over the years"):
+        assert BW.early_ok(q), q
+    for q in ("send me my top channels every month", "remind me to watch this tomorrow", "stop 2", "yes", "more",
+              "add a rule for cooking videos", "email that to me", "thanks a lot for that", "2",
+              "don't use my likes", "what about longer ones", "ok", "make that shorter please"):
+        assert not BW.early_ok(q), q
+    assert not BW.early_ok("find me new watercolor videos to watch") and BW.early_ok(
+        "find me new watercolor videos to watch", web=True)
+
+
+def test_a_plain_question_reaches_the_chat_core_before_the_interpreter_and_a_doing_message_does_not(smart):
+    backend(smart)
+    r1 = [tu("search", {"query": "watercolor portrait lesson", "limit": 3})]
+    form = ga("Watercolor portrait lesson 1[r1.items[0]] is in your saves.", items=[{"ref": "r1.items[0]"}])
+
+    def boom(u):
+        raise AssertionError("the interpreter was asked")
+    out, c, d = send(smart, "which watercolor lessons are in my saves", [r1, [form]], boom)
+    assert d["decision"] == "sent" and d["site"] == "H2" and "mvp_interpret" not in c, (d, c)

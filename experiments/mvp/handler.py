@@ -134,6 +134,7 @@ class HandlerMixin:
         self._tl.received = received
         self._tl.sens_said = False   # the "left out one personal detail" line, at most once per message (finding 38)
         self._tl.norm_of = None      # round 10, slice W: the message a normalised form was read from (phrasing.py)
+        self._tl.msg_t0 = time.monotonic()   # mvp49: when this message's handling began (the debug timing lines)
         self._tl.brain_tried = False   # mvp36 (DESIGN 35): the chat core is tried at most once per inbound message
         self._tl.brain_last = None
         with self.lock_for(handle):
@@ -384,6 +385,13 @@ class HandlerMixin:
         if ref is not None:
             return ref
         # ---------- end round 11, slice M ----------
+        bw = self._brainwire() if config.brain_on(handle) else None
+        if bw is not None:
+            # mvp49: a plain question goes to the chat core before the interpreter's model call, which made the
+            # person wait 2 to 6 s before the chat core was even asked (brainwire.at_early; code's own reading)
+            ref = bw.at_early(self, person, text, now)
+            if ref is not None:
+                return ref
         if last and not last.get("rule_id"):
             last = dict(last, request=(self.store.get_state(f"lastspec:{handle}") or {}).get("text"))
         try:

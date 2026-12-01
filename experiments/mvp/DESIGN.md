@@ -10633,3 +10633,36 @@ One normal answer took 27.3 s: provider 10.9 s, tools 12.5 s, our own code 4.0 s
 - The search's debug line now also shows "fit of each row" and "rows and notes".
 - The second and third fixes are not confirmed on a real library. The next debug lines will show them.
 - In links-only mode the screen note now asks the model for a descriptive search text.
+
+### 37.3l Asked before the interpreter, tried once more, and links graded by the model (mvp49, 1 Dec)
+
+**The wait before the timer.** The founder saw 6 s, then 2 s, pass before the steps began at 0 s.
+The chat core was only asked after the older bot's interpreter, which is a model call of its own.
+
+- `brainwire.at_early` runs before the interpreter. Code decides: at least four words, no word that may ask for something to be done, changed, stopped or confirmed (`DOING`).
+- Such a message goes to the chat core at once. Any other message is read by the interpreter first, as before.
+- It needs the one switch, the thread and the context document. `MVP_EARLY=0` turns it off.
+- Risk: a doing message the word list misses is answered from history, with code's line that nothing was set up.
+- The debug lines now show "Before the chat core was asked", so the wait is counted when it happens.
+
+**No "ask me again" on a first failure.** With nothing handed over, a turn with no answer sent code's plain line.
+
+- A turn that ends with a failed request, or with neither the model's lead nor a code lead, is run once more.
+- The page shows "That gave no answer; trying once more". The first try's time is in the debug lines.
+- If the second try also has no sentence, and a search found items, they go out under "Here is what I found in your items."
+- Only then does the plain line go out.
+
+**The model grades the links.** One request grades every candidate of a links-only answer. It is not one request a link.
+
+| Step | What happens |
+| --- | --- |
+| Candidates | Each item once, the best 60 by code's score. Weak rows are sent too. |
+| Request | Its own short prompt (`links_grade_v1`) and one tool, `grade_links`. The items are marked as data. |
+| Grades | 3 what they asked for, 2 clearly about it, 1 loosely related, 0 not. |
+| Shown | Grade 2 and up. Grade 1 only when nothing got more. Ranked by grade, then code's score, cut to 30, shuffled. |
+| Labels | "Strong match" (3), "Good match" (2), "Fair match" (1). |
+| Failure | A failed request or a reply that is not one grade an item leaves code's own picks. |
+
+- The prompt tells the model that a caption stuffed with unrelated tags says little, and to grade such an item 1 at most.
+- `MVP_LINKS_GRADE=0` turns the grading off.
+- This is a new prompt with no eval set yet. It must be measured before it is trusted (docs/08).
