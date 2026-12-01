@@ -4,7 +4,7 @@
  * its states: the query bar, the switch, a scroll session card. Searches are
  * a stand-in (src/mock/feedSearch.ts).
  */
-import { StrictMode, useMemo, useState } from 'react';
+import { StrictMode, useCallback, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
@@ -25,6 +25,7 @@ import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
 import { useSuggestionFeedback, type SuggestionFeedbackEvent } from './components/selffeed/useSuggestionFeedback';
 import { createMockSuggestionFeedback } from './selffeed/feedback';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
+import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { useStoredSetting } from './settings/useStoredSetting';
 import type { FeedSearch } from './components/selffeed/types';
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
@@ -141,6 +142,9 @@ function Preview() {
   const [outside, setOutside] = useState(false);
   const outsideOffer = useOutsideOffer(feed, outside, setOutside);
   const [autoplay, setAutoplay] = useStoredSetting('autoplay');
+  // The line over the query bar, filled as the results are scrolled through.
+  const feedProgress = useRef<FeedProgressHandle>(null);
+  const onFeedProgress = useCallback((fraction: number) => feedProgress.current?.set(fraction), []);
   const [switchOn, setSwitchOn] = useState(true);
   const [lastSent, setLastSent] = useState<SuggestionFeedbackEvent | null>(null);
   const [sender] = useState(() => createMockSuggestionFeedback({ onSend: setLastSent }));
@@ -176,15 +180,14 @@ function Preview() {
           below={<RecentSessions title="Scroll sessions" sessions={SCROLL_SESSIONS} onViewAll={() => {}} />}
           onSearch={feed.search}
           includeOutside={outside}
-          tuckScope={outsideOffer.tuckScope}
+          progressRef={feedProgress}
           options={<Switch checked={autoplay} onChange={setAutoplay} label="Autoplay videos and audio" />}
           onIncludeOutsideChange={(value) => {
-            outsideOffer.untuck();
             setOutside(value);
             if (feed.current) feed.search(feed.current.query, { includeOutside: value });
           }}
           resultsLayout="fill"
-          results={feedItems.length > 0 ? <FeedViewer items={feedItems} feedback={ratings} onFeedback={rate} end={outsideOffer.end} autoplay={autoplay} /> : undefined}
+          results={feedItems.length > 0 ? <FeedViewer items={feedItems} feedback={ratings} onFeedback={rate} end={outsideOffer.end} autoplay={autoplay} onProgress={onFeedProgress} /> : undefined}
           askComposer={<PromptBox placeholder="Ask a question about what’s going on" onSubmit={() => {}} />}
         />
       </div>

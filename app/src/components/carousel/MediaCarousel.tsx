@@ -15,6 +15,7 @@ import type { EmbedItem } from '../embed/types';
 import { CarouselThumb, thumbShapeOf } from './CarouselThumb';
 import { extraOffset, placeAt, REACH, spacingTotals } from './layout';
 import { useDragToScroll } from './useDragToScroll';
+import { createScrollMotion, type ScrollMotion } from './scrollMotion';
 import { useWheelStep } from './useWheelStep';
 import './MediaCarousel.css';
 
@@ -80,13 +81,6 @@ function easeOutBack(u: number): number {
   return 1 + (OVERSHOOT + 1) * v * v * v + OVERSHOOT * v * v;
 }
 
-/** How long the wheel's move to the next item takes (ms). */
-const WHEEL_MS = 460;
-
-/** Eases out: quick at first, settling gently. */
-function easeOutCubic(u: number): number {
-  return 1 - Math.pow(1 - u, 3);
-}
 
 /** Keys that move the focus, and by how far. */
 const KEY_STEPS: Record<string, number> = {
@@ -195,65 +189,44 @@ export function MediaCarousel({ items, end = false, handleRef, index, onIndexCha
     };
   }, [report]);
 
+  /** The scroller's own motion (the wheel's spring, the bounce), once mounted. */
+  const motion = useRef<ScrollMotion | null>(null);
   const scrollToIndex = useCallback(
     (i: number, smooth = true) => {
       const scroller = scrollerRef.current;
       if (!scroller) return;
       const target = Math.min(stops - 1, Math.max(0, i));
+      motion.current?.stop();
       scroller.scrollTo({ top: target * step(), behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
     },
     [stops, step],
   );
 
-  // A glide on its own clock, with snapping off (data-gliding) so its easing
-  // shows: the wheel's move to the next item, and the bounce back. Pressing
-  // or touching stops it; the wheel stops it itself (useWheelStep).
-  const glide = useRef(0);
-  const stopGlide = useRef(() => {});
-  const glideTo = useCallback(
-    (i: number, ms: number, ease: (u: number) => number) => {
-      const scroller = scrollerRef.current;
-      if (!scroller) return;
-      const target = Math.min(stops - 1, Math.max(0, i)) * step();
-      stopGlide.current();
-      if (prefersReducedMotion()) {
-        scroller.scrollTop = target;
-        delete scroller.dataset.gliding;
-        return;
-      }
-      const from = scroller.scrollTop;
-      const start = performance.now();
-      const stop = () => {
-        cancelAnimationFrame(glide.current);
-        delete scroller.dataset.gliding;
-        scroller.removeEventListener('pointerdown', stop);
-        scroller.removeEventListener('touchstart', stop);
-        stopGlide.current = () => {};
-      };
-      stopGlide.current = stop;
-      scroller.dataset.gliding = '';
-      scroller.addEventListener('pointerdown', stop);
-      scroller.addEventListener('touchstart', stop, { passive: true });
-      const frame = (now: number) => {
-        const u = Math.min(1, (now - start) / ms);
-        scroller.scrollTop = from + (target - from) * ease(u);
-        if (u < 1) glide.current = requestAnimationFrame(frame);
-        else stop();
-      };
-      glide.current = requestAnimationFrame(frame);
-    },
-    [stops, step],
-  );
-  const bounceTo = useCallback((i: number) => glideTo(i, BOUNCE_MS, easeOutBack), [glideTo]);
+  // Moving on its own clock (scrollMotion.ts): the wheel's spring, and the bounce.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const m = createScrollMotion(scroller);
+    motion.current = m;
+    return () => {
+      m.stop();
+      motion.current = null;
+    };
+  }, []);
+  const topOf = useCallback((i: number) => Math.min(stops - 1, Math.max(0, i)) * step(), [stops, step]);
+  const bounceTo = useCallback((i: number) => motion.current?.glideTo(topOf(i), BOUNCE_MS, easeOutBack), [topOf]);
   useImperativeHandle(handleRef, () => ({ bounceTo }), [bounceTo]);
 
   // The wheel and trackpad: one item per swipe over the view, more over the thumbnails.
   useWheelStep(scrollerRef, {
     step,
     stops: () => stops,
-    position: () => (scrollerRef.current?.scrollTop ?? 0) / step(),
-    glideTo: (i) => glideTo(i, WHEEL_MS, easeOutCubic),
-    interrupt: () => stopGlide.current(),
+    // Where it's heading, if it's moving: a swipe that follows on counts from there.
+    position: () => {
+      const heading = motion.current?.target();
+      return (heading ?? scrollerRef.current?.scrollTop ?? 0) / step();
+    },
+    moveTo: (top) => motion.current?.springTo(top),
     // Over the thumbnails a swipe skims along; over what's in focus, one item at a time.
     skims: (target) => target instanceof Element && target.closest('.sd-carousel__rail') !== null,
   });

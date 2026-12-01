@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { StrictMode, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
@@ -27,6 +27,7 @@ import { SearchGlyph } from './components/ask/glyphs';
 import { FeedViewer } from './components/selffeed/FeedViewer';
 import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
+import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
 import { useStoredSetting } from './settings/useStoredSetting';
 import { useSuggestionFeedback } from './components/selffeed/useSuggestionFeedback';
@@ -160,6 +161,9 @@ function Playground() {
   const [feedOutside, setFeedOutside] = useState(false);
   const outsideOffer = useOutsideOffer(feed, feedOutside, setFeedOutside);
   const [autoplay, setAutoplay] = useStoredSetting('autoplay');
+  // The line over the query bar, filled as the results are scrolled through.
+  const feedProgress = useRef<FeedProgressHandle>(null);
+  const onFeedProgress = useCallback((fraction: number) => feedProgress.current?.set(fraction), []);
   const [suggestionSender] = useState(() =>
     SUGGESTION_FEEDBACK_URL
       ? createHttpSuggestionFeedback({ url: SUGGESTION_FEEDBACK_URL })
@@ -363,10 +367,9 @@ function Playground() {
               }
               onSearch={(query, options) => feed.search(query, options)}
               includeOutside={feedOutside}
-              tuckScope={outsideOffer.tuckScope}
+              progressRef={feedProgress}
               options={<Switch checked={autoplay} onChange={setAutoplay} label="Autoplay videos and audio" />}
               onIncludeOutsideChange={(value) => {
-                outsideOffer.untuck();
                 setFeedOutside(value);
                 if (feed.current) feed.search(feed.current.query, { includeOutside: value });
               }}
@@ -379,6 +382,7 @@ function Playground() {
                     onFeedback={(item, value) => suggestions.rate(item, value, feed.current?.query)}
                     end={outsideOffer.end}
                     autoplay={autoplay}
+                    onProgress={onFeedProgress}
                   />
                 ) : undefined
               }

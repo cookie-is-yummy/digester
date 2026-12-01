@@ -18,10 +18,12 @@ export type WheelStepOptions = {
   stops: () => number;
   /** Where the carousel is, in items (from the scroll position). */
   position: () => number;
-  /** Glides to an item (eased, with snapping off). */
-  glideTo: (index: number) => void;
-  /** Called when the wheel takes over, so a glide or bounce under way can stop. */
-  interrupt: () => void;
+  /**
+   * Moves the scroller towards a scroll position (px), smoothly, with
+   * snapping off; called again with a new one, it turns towards that
+   * without losing speed (scrollMotion.ts, springTo).
+   */
+  moveTo: (top: number) => void;
   /**
    * Whether a wheel over this element skims: moves on as many items as the
    * swipe carries, quicker than scrolling, rather than one. Over the
@@ -63,12 +65,12 @@ export function useWheelStep(scrollerRef: RefObject<HTMLElement | null>, options
     const settle = () => {
       const g = gesture;
       gesture = null;
-      if (g && g.moved === 0) opts.current.glideTo(g.origin);
+      if (g && g.moved === 0) opts.current.moveTo(g.origin * opts.current.step());
     };
 
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey) return; // pinch to zoom
-      const { step, stops, position, glideTo, interrupt, skims } = opts.current;
+      const { step, stops, position, moveTo, skims } = opts.current;
       const size = step();
       const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
       const dy = e.deltaY * scale;
@@ -87,7 +89,6 @@ export function useWheelStep(scrollerRef: RefObject<HTMLElement | null>, options
         gesture = null;
       }
       if (!gesture) {
-        interrupt();
         gesture = { origin: Math.round(position()), offset: 0, moved: 0, skims: skims?.(e.target) ?? false, lastSize: 0 };
       }
       gesture.offset += dy;
@@ -99,15 +100,14 @@ export function useWheelStep(scrollerRef: RefObject<HTMLElement | null>, options
       const target = Math.min(stops() - 1, Math.max(0, gesture.origin + dir * wanted));
       const moved = target - gesture.origin;
       if (moved !== 0) {
-        if (moved !== gesture.moved) glideTo(target);
+        if (moved !== gesture.moved) moveTo(target * size);
         gesture.moved = moved;
         return;
       }
       // Not far enough yet (or nowhere further to go): a little give, never as far as the next item.
       gesture.moved = 0;
       const give = Math.max(-COMMIT * size, Math.min(COMMIT * size, gesture.offset)) * GIVE;
-      scroller.dataset.gliding = '';
-      scroller.scrollTop = gesture.origin * size + give;
+      moveTo(gesture.origin * size + give);
     };
 
     scroller.addEventListener('wheel', onWheel, { passive: false });

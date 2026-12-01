@@ -37,6 +37,7 @@
   align-items: flex-start;
 }
 .sd-feed__bar {
+  position: relative; /* for the progress line over it */
   align-self: stretch; /* the bar is the column's width; the switch keeps to the left */
 }
 .sd-feed__options {
@@ -45,11 +46,13 @@
   align-items: center;
   gap: 6px calc(22px * var(--sd-chrome-scale));
   margin: calc(11.73px * var(--sd-chrome-scale)) 0 0 calc(17.6px * var(--sd-chrome-scale));
+  transition: opacity 0.35s ease;
 }
 
-.sd-feed__more-options {
-  display: flex;
-  gap: calc(22px * var(--sd-chrome-scale));
+/* Out of sight until the mouse moves (SelfFeedScreen.tsx); still there for the pointer and the keyboard to find. */
+.sd-feed__options[data-hidden] {
+  opacity: 0;
+  transition-duration: 0.6s;
 }
 
 .sd-feed__body {

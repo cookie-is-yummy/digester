@@ -19,6 +19,11 @@ export type FeedViewerProps = {
   end?: (controls: { back: () => void; active: boolean }) => ReactNode;
   /** Videos, songs and episodes start playing as they come to rest in focus, where the site allows it. */
   autoplay?: boolean;
+  /**
+   * Called on every frame of scrolling with how far through the items the
+   * person is, 0 to 1 (1 on the last), e.g. for FeedProgress.
+   */
+  onProgress?: (fraction: number) => void;
 };
 
 /** After this long without scrolling, the person is watching: the carousel eases out of focus. */
@@ -34,6 +39,11 @@ const AT_REST = 0.01;
 function look(t: number): { opacity: number; blur: number } {
   const d = Math.min(1, Math.abs(t));
   return { opacity: Math.pow(1 - d, 1.6), blur: d * 10 };
+}
+
+/** How far through `count` items `position` is: the first one shows a start, the last a full line. */
+function progressAt(position: number, count: number): number {
+  return count > 0 ? Math.min(1, (position + 1) / count) : 0;
 }
 
 /** Indexes of the items within one step of `position`: the one it's on, or the two it's between. */
@@ -58,7 +68,7 @@ function near(position: number, count: number): [number, number] {
  * into the player), the carousel eases aside, a little out of focus;
  * scrolling or pointing at it brings it back.
  */
-export function FeedViewer({ items, feedback = {}, onFeedback, end, autoplay = false }: FeedViewerProps) {
+export function FeedViewer({ items, feedback = {}, onFeedback, end, autoplay = false, onProgress }: FeedViewerProps) {
   const positionRef = useRef(0);
   const [pair, setPair] = useState<[number, number]>([0, 0]);
   /** Where the carousel last came to rest: the item there is the one whose player is loaded (none at the end). */
@@ -103,9 +113,13 @@ export function FeedViewer({ items, feedback = {}, onFeedback, end, autoplay = f
       const [lo, hi] = near(position, stops);
       setPair((prev) => (prev[0] === lo && prev[1] === hi ? prev : [lo, hi]));
       paint(position);
+      onProgress?.(progressAt(position, items.length));
     },
-    [stops, paint],
+    [stops, paint, onProgress, items.length],
   );
+
+  // A new list (more added) moves the line to where the person now is in it.
+  useEffect(() => onProgress?.(progressAt(positionRef.current, items.length)), [items.length, onProgress]);
 
   // Items that have just come within reach are placed before they're seen.
   useLayoutEffect(() => paint(positionRef.current), [pair, items, paint]);

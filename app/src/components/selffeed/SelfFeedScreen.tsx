@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent, type ReactNode, type Ref } from 'react';
 import { AnimatePresence, animate, motion, type AnimationPlaybackControls } from 'motion/react';
 import { scaled } from '../../styles/scale';
 import { HomeScreen, HOME_MOVE } from '../home/HomeScreen';
 import { Switch } from '../switch/Switch';
 import { FeedLoadingStatus } from './FeedLoadingStatus';
+import { FeedProgress, type FeedProgressHandle } from './FeedProgress';
 import { FeedQuery } from './FeedQuery';
 import type { FeedSearch, FeedSearchOptions } from './types';
 import './SelfFeedScreen.css';
@@ -19,20 +20,23 @@ export type SelfFeedScreenProps = {
   below?: ReactNode;
   /** Sends a query again from the bar (edited), with the current options. */
   onSearch: (query: string, options: FeedSearchOptions) => void;
-  /** The switch under the bar. Changing it searches again. */
+  /**
+   * The switch under the bar. Changing it searches again. While a search is
+   * on screen, the switches stay out of sight, leaving the page to the
+   * results, and show while the mouse moves about (not while scrolling or
+   * watching); they stay while the pointer is over them or the keyboard is
+   * in them.
+   */
   includeOutside: boolean;
   onIncludeOutsideChange: (includeOutside: boolean) => void;
-  /**
-   * Tucks the switch away (faded out) until the pointer comes over where it
-   * is, or the keyboard reaches it: e.g. once it was turned on from the
-   * results, to leave them the page.
-   */
-  tuckScope?: boolean;
-  /**
-   * More settings beside the switch, on the same row (e.g. autoplay). They
-   * stay in view when the switch tucks away.
-   */
+  /** More settings beside the switch, on the same row (e.g. autoplay). */
   options?: ReactNode;
+  /**
+   * With results in, a thin line over the bar fills as the person scrolls
+   * through them (FeedProgress); set it through this handle, e.g. from
+   * FeedViewer's `onProgress`.
+   */
+  progressRef?: Ref<FeedProgressHandle>;
   /** What the search found, under the bar. */
   results?: ReactNode;
   /**
@@ -56,8 +60,66 @@ export type SelfFeedScreenProps = {
 };
 
 const FADE = { duration: 0.22, ease: 'easeOut' } as const;
-/** The switch fading away once tucked: slowly, after a moment, so it's seen going. */
-const SCOPE_FADE = { duration: 0.6, delay: 0.4, ease: 'easeOut' } as const;
+/** The switches go again after the mouse has been still this long (ms). */
+const OPTIONS_IDLE_MS = 1800;
+
+/**
+ * Whether the switches under the bar are showing: hidden at first, shown
+ * while the mouse moves (a real move, not the browser's own after
+ * scrolling), hidden again on scrolling, on going into a player, or once
+ * the mouse has been still a moment. Over them, or with the keyboard in
+ * them, they stay.
+ */
+function useOptionsReveal() {
+  const [shown, setShown] = useState(false);
+  const held = useRef({ pointer: false, focus: false });
+  const idle = useRef(0);
+  const hide = () => {
+    window.clearTimeout(idle.current);
+    if (!held.current.pointer && !held.current.focus) setShown(false);
+  };
+  useEffect(() => {
+    // Clicking into a player takes the keyboard into its frame.
+    const onBlur = () => {
+      if (document.activeElement instanceof HTMLIFrameElement) hide();
+    };
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('blur', onBlur);
+      window.clearTimeout(idle.current);
+    };
+  }, []);
+  return {
+    shown,
+    hide,
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      if (e.pointerType !== 'mouse' || (e.movementX === 0 && e.movementY === 0)) return;
+      setShown(true);
+      window.clearTimeout(idle.current);
+      idle.current = window.setTimeout(hide, OPTIONS_IDLE_MS);
+    },
+    rowHandlers: {
+      onPointerEnter: () => {
+        held.current.pointer = true;
+        setShown(true);
+      },
+      onPointerLeave: () => {
+        held.current.pointer = false;
+        window.clearTimeout(idle.current);
+        idle.current = window.setTimeout(hide, OPTIONS_IDLE_MS);
+      },
+      onFocus: () => {
+        held.current.focus = true;
+        setShown(true);
+      },
+      onBlur: (e: FocusEvent<HTMLElement>) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        held.current.focus = false;
+        hide();
+      },
+    },
+  };
+}
 /** The pointer this close to the bottom edge (design px) brings the ask box up. */
 const ASK_REVEAL_ZONE = 56;
 /** Once up, it stays while the pointer is over it or this close above it. */
@@ -104,8 +166,8 @@ export function SelfFeedScreen({
   loadingMessages,
   askComposer,
   summaryHold = 1400,
-  tuckScope = false,
   options,
+  progressRef,
 }: SelfFeedScreenProps) {
   const searched = search !== null;
   const startRef = useRef<HTMLDivElement>(null);
@@ -113,14 +175,7 @@ export function SelfFeedScreen({
   const moves = useRef<AnimationPlaybackControls[]>([]);
   const wasSearched = useRef(searched);
   const [arriving, setArriving] = useState(false);
-  // Tucked until the pointer finds it; tucking again (a new reason to) hides it again.
-  const [scopeFound, setScopeFound] = useState(false);
-  const [lastTuck, setLastTuck] = useState(tuckScope);
-  if (tuckScope !== lastTuck) {
-    setLastTuck(tuckScope);
-    if (tuckScope) setScopeFound(false);
-  }
-  const scopeTucked = tuckScope && !scopeFound;
+  const options$ = useOptionsReveal();
 
   // The prompt box becoming the bar. Measured before the first paint of the
   // bar, so the bar is drawn where the prompt box was and moves from there.
@@ -193,6 +248,7 @@ export function SelfFeedScreen({
   const [askFocused, setAskFocused] = useState(false);
   const askUp = askNear || askFocused;
   const onFeedPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    options$.onPointerMove(e);
     if (!askComposer || !shown) return;
     const bottom = e.currentTarget.getBoundingClientRect().bottom;
     const keep = askUp ? (askRef.current?.offsetHeight ?? 0) + scaled(ASK_KEEP_MARGIN) : scaled(ASK_REVEAL_ZONE);
@@ -224,11 +280,18 @@ export function SelfFeedScreen({
           className="sd-feed"
           data-asking={(askComposer && shown && resultsLayout === 'column') || undefined}
           onPointerMove={onFeedPointerMove}
-          onPointerLeave={() => setAskNear(false)}
+          onPointerLeave={() => {
+            setAskNear(false);
+            options$.hide();
+          }}
           onPointerOut={(e) => {
             // Into a site's player, whose frame keeps the pointer's moves to itself.
-            if (e.relatedTarget === null || e.relatedTarget instanceof HTMLIFrameElement) setAskNear(false);
+            if (e.relatedTarget === null || e.relatedTarget instanceof HTMLIFrameElement) {
+              setAskNear(false);
+              options$.hide();
+            }
           }}
+          onWheelCapture={options$.hide}
         >
           <AnimatePresence>
             {results && shown && resultsLayout === 'fill' && (
@@ -246,24 +309,12 @@ export function SelfFeedScreen({
           <div ref={headRef} className="sd-feed__top">
             <div className="sd-feed__column sd-feed__head">
               <div ref={barRef} className="sd-feed__bar">
+                {progressRef && results && shown && <FeedProgress key={searchKey} handleRef={progressRef} />}
                 <FeedQuery query={search.query} status={search.status} arriving={arriving} onSubmit={(query) => onSearch(query, { includeOutside })} />
               </div>
-              <div className="sd-feed__options">
-                <motion.div
-                  className="sd-feed__scope"
-                  data-tucked={scopeTucked || undefined}
-                  initial={{ opacity: 0 }}
-                  animate={scopeTucked ? { opacity: 0, transition: SCOPE_FADE } : { opacity: 1, transition: { ...FADE, delay: scopeFound ? 0 : HOME_MOVE.duration * 0.7 } }}
-                  onPointerEnter={() => setScopeFound(true)}
-                  onFocus={() => setScopeFound(true)}
-                >
-                  <Switch checked={includeOutside} onChange={onIncludeOutsideChange} label="Include results outside of my watches and saves" />
-                </motion.div>
-                {options && (
-                  <motion.div className="sd-feed__more-options" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { ...FADE, delay: HOME_MOVE.duration * 0.7 } }}>
-                    {options}
-                  </motion.div>
-                )}
+              <div className="sd-feed__options" data-hidden={!options$.shown || undefined} {...options$.rowHandlers}>
+                <Switch checked={includeOutside} onChange={onIncludeOutsideChange} label="Include results outside of my watches and saves" />
+                {options}
               </div>
             </div>
           </div>
