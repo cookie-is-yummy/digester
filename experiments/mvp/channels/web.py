@@ -338,6 +338,28 @@ class WebChannel(Channel):
             self.busy[handle] = self.busy.get(handle, 0) + 1
         self.inbox.put(("msg", Inbound(handle=handle, tapback=kind, tapback_ref=ref)))
 
+    def post_feedback(self, handle, ref, n, kind):
+        """mvp58: a thumb on one card of a chat core answer. The card is found in this server's own copy of the
+        answer's footer (`ref`: the footer's message, `n`: the source's number); nothing else the page sends is
+        used. It is not a message: no turn starts and no timer runs. -> True when the card was found."""
+        kind = kind if kind in ("up", "down") else None
+        with self.lock:
+            rows = self.threads.get(handle, [])
+            at = next((i for i, m in enumerate(rows) if m.get("ref") == ref and m.get("meta")), None)
+            if at is None:
+                return False
+            meta = rows[at]["meta"]
+            src = next((s for s in meta.get("sources") or [] if s.get("n") == n and s.get("kind") in ("item", "web")),
+                       None)
+            if src is None:
+                return False
+            src["fb"] = kind
+            ask = next((m.get("text") or "" for m in reversed(rows[:at]) if m.get("dir") == "in"), "")
+            payload = {"op": "feedback", "handle": handle, "kind": kind, "source": dict(src),
+                       "links": bool(meta.get("links")), "ask": ask}
+        self.inbox.put(("control", payload))
+        return True
+
     def post_control(self, payload):
         self.inbox.put(("control", payload))
 
@@ -354,6 +376,11 @@ class WebChannel(Channel):
             nxt = [t for t in nxt if t > now]
             if nxt:
                 self.offset += (min(nxt) - now) + timedelta(seconds=1)
+        elif op == "feedback" and bot:
+            from .. import brainwire as BW
+            with bot.lock_for(c.get("handle")):
+                BW.card_feedback(bot, c.get("handle"), c.get("source"), c.get("kind"), c.get("links"), c.get("ask"),
+                                 self.clock())
         elif op == "start_over" and bot:
             handle = c.get("handle")
             with bot.lock_for(handle):  # not in the middle of an answer to this person
@@ -645,6 +672,9 @@ class WebChannel(Channel):
                     from .. import brainwire as BW
                     if ch.bot is None or not BW.set_draft(ch.bot, body.get("on")):
                         return self._json(400, {"error": "draft"})
+                elif self.path == "/api/feedback":   # mvp58: a thumb on one card (up, down, or taken back)
+                    if not ch.post_feedback(body.get("handle"), body.get("ref"), body.get("n"), body.get("kind")):
+                        return self._json(400, {"error": "feedback"})
                 elif self.path == "/api/links":   # mvp48: the page's links-only switch (true or false only)
                     from .. import brainwire as BW
                     if ch.bot is None or not BW.set_links(ch.bot, body.get("handle"), body.get("on")):

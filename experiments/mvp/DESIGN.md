@@ -10814,3 +10814,33 @@ The founder: outside searches "should be able to search more when necessary".
 The quality checks are unchanged (views, Shorts, capitals, a word of the query). They, not the row limit, were what kept a live search to about three rows.
 The daily count of outside searches is unchanged.
 The debug line for a part refused as `sensitive` now names the private topic its words fall under, never the word.
+
+### 37.3u Thumbs that the next search reads (mvp58, 1 Dec)
+
+The founder asked for a like or dislike on each link, and on normal answers, that later searches take into account.
+The record is hidden (not the context document) and small: "the user's intention and taboos", not every reel.
+This is amendment A-026, Proposed. The module is `brain/taste.py`.
+
+| Step | What happens |
+| --- | --- |
+| A thumb on a card | The page posts `/api/feedback` with the footer's reference and the card's number. |
+| The server's read | The card is looked up in the server's own copy of the footer. Nothing else from the page is used. |
+| No turn | It runs as a control on the bot's thread. No timer starts and no message is queued. |
+| A thumb on an answer | One event for the answer (their ask, its first line). The handler stops there for chat core runs. |
+| Before this | Such a thumb marked every item of the answer as turned down and could ask the older bot's question. |
+| The record | State row `taste:<handle>`: events, `toward`, `away`. One event a card; the last click stands. |
+| Limits | 40 events, 30 days. After the lines are written, 12 events stay. |
+| The lines | After 6 new thumbs the judge's small model fills `taste_profile` (prompt `taste_v1`). Six lines a side. |
+| When it runs | In a thread, started by a thumb or the end of a turn. The next thumb or turn stores the result. |
+| Code's cleaning | 90 characters, no links, no markup. A private-topic line or a line that repeats a title is dropped. |
+| Private topics | A thumb whose title or ask names one keeps its key only. Its words are never stored or sent. |
+| The grader | With thumbs, the request gets a `<taste>` block and one more paragraph (`links_grade_v7`). |
+| Without thumbs | The request is `links_grade_v6` word for word. |
+| Code's own rule | A card they turned down counts one grade lower while its event is held. |
+| The record of a turn | Counts only: events, lines, cards lowered. |
+
+Limits to know.
+Normal answers take thumbs but their model does not read the record yet. That needs an eval of the chat prompt first.
+`taste_v1` and `links_grade_v7` are not measured. No request was made to a live provider from this branch.
+The older test page (`web_page.html`) has no card thumbs.
+The person cannot read the record yet. "Delete my data" and "start over" remove it.

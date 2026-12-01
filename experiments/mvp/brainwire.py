@@ -40,6 +40,7 @@ from .brain import provider as P
 from .brain import searchback as SB
 from .brain import sources as S
 from .brain import switches as SW
+from .brain import taste as TS
 from .brain import tools as TL
 from .brain import verify as V
 
@@ -1169,6 +1170,7 @@ def run(bot, person, text, now, st):
     """The turn, built as the eval builds it (eval_brain.live_conversation): the person, the bot's clock, no search
     and no learned backend, the threaded screen, window and carried topic. Every request is logged with the person."""
     tz = person.get("timezone") or "UTC"
+    taste_tick(bot, person["handle"], now)   # mvp58: lines written from their thumbs since the last turn, if any
     screen = screen_for(st, now, tz)
     last = window_of(st)
     carry = (st or {}).get("carry")
@@ -1428,6 +1430,90 @@ def _drop_points(rec, bad):
 FOUND_LINE = "Here is what I found in your items."
 
 
+# ---------------------------------------------------------------- thumbs (mvp58, DESIGN 37.3u)
+def taste_provider(bot):
+    """The small model that writes the taste lines: `bot.brain_taste` when set (the tests' fakes); none where a
+    fake stands in for the chat model; else the judge's own provider (the smallest Claude model)."""
+    t = getattr(bot, "brain_taste", None)
+    if t is not None:
+        return t
+    if getattr(bot, "brain_provider", None) is not None:
+        return None
+    return judge_provider(bot)
+
+
+def taste_tick(bot, h, now, wait=0.0):
+    """Stores the lines of a finished request, and starts one when enough new thumbs are in. Called on the bot's
+    own thread (a thumb, the start and the end of a turn); the request itself runs in a thread and nothing waits
+    for it (`wait` is for tests). Never raises: a thumb or an answer is not lost over this."""
+    try:
+        boxes = bot.__dict__.setdefault("_taste_boxes", {})
+        box = boxes.get(h)
+        if box is not None:
+            if wait:
+                box["thread"].join(wait)
+            if box["thread"].is_alive():
+                return
+            boxes.pop(h, None)
+            if box.get("out"):
+                TS.apply(bot.store, h, box["out"], now)
+        st = TS.load(bot.store, h)
+        if not TS.due(st):
+            return
+        prov = taste_provider(bot)
+        if prov is None:
+            return
+        box = {"out": None}
+
+        def work():
+            llm._tl.person = h   # the request's ledger row names the person
+            box["out"] = TS.distil(prov, st)
+        box["thread"] = threading.Thread(target=work, daemon=True, name="taste")
+        boxes[h] = box
+        box["thread"].start()
+        if wait:
+            taste_tick(bot, h, now, wait)
+    except Exception:  # noqa: BLE001
+        return
+
+
+def card_feedback(bot, h, src, kind, links, ask, now):
+    """A thumb on one card of an answer. `src` is the source as this server stored it under the answer (never the
+    page's copy): an item of theirs, or a find from outside. -> True when it was kept."""
+    if not isinstance(src, dict) or src.get("kind") not in ("item", "web") or kind not in ("up", "down", None):
+        return False
+    out = src.get("kind") == "web"
+    key = src.get("item_id") if not out else ("out:" + str(src.get("video_id") or src.get("url") or ""))
+    if not key or key == "out:":
+        return False
+    TS.add(bot.store, h, now, kind, "card", "links" if links else "answer", key, title=src.get("title"),
+           channel=src.get("channel"), platform=src.get("platform"), outside=out, ask=ask)
+    taste_tick(bot, h, now)
+    return True
+
+
+def answer_feedback(bot, person, run_id, kind, now):
+    """A thumb on a whole answer of the chat core: one event for the answer (what they asked, how it began), never
+    one for each of its items. -> True when the run is the chat core's (the handler then does nothing more)."""
+    h = person["handle"]
+    row = bot.store.one("SELECT kind FROM runs WHERE id=? AND handle=?", (run_id, h))
+    if not row or row.get("kind") != "brain":
+        return False
+    st = bot.store.get_state(STATE.format(h=h)) or {}
+    ask, links = "", False
+    if st.get("run_id") == run_id and isinstance(st.get("thread"), list) and st["thread"]:
+        ask = st["thread"][-1].get("text") or ""
+    ans = bot.store.answer(run_id) or {}
+    texts = [p.get("text") or "" for p in ans.get("parts") or [] if p.get("type") == "text" and not p.get("card_alt")]
+    lead = next((t for t in texts if t.strip()), "")
+    if not lead.strip() or lead in (LK.OUTSIDE_LEAD, LK.OUTSIDE_MIXED_LEAD, LK.NONE_LINE):
+        links, lead = True, ""   # the links alone: the answer has no sentence of its own
+    TS.add(bot.store, h, now, kind, "answer", "links" if links else "answer", f"run:{run_id}", ask=ask,
+           answer=lead.split("\n")[0])
+    taste_tick(bot, h, now)
+    return True
+
+
 def grade_on():
     """mvp49: in the links-only mode the model grades each link before it is shown (MVP_LINKS_GRADE=0: code's score
     alone, as in mvp48)."""
@@ -1475,6 +1561,11 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         # mvp49: one request grades every candidate (weak rows too); a failed or malformed reply leaves code's picks
         t_g = time.monotonic()
         cands = LK.candidates(found)
+        try:   # mvp58: what their thumbs say, for the grader; and the cards they turned down, for code
+            tst = TS.load(bot.store, person["handle"])
+            taste, turned_down = TS.block(tst), TS.down_keys(tst)
+        except Exception:  # noqa: BLE001 - the links go out without it
+            tst, taste, turned_down = None, None, set()
         queries = [(c.get("args") or {}).get("query") for c in rec.get("calls") or [] if c.get("name") == "search"]
         step = stepper(bot, person["handle"])
         if step is not None:
@@ -1490,7 +1581,7 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         try:
             why = []
             grades, reply = LK.grade(grader, text, queries, cands, why=why, setup=named, one=LK.single(verdict),
-                                     earlier=earlier)
+                                     earlier=earlier, taste=taste)
         finally:
             llm._tl.person = before
         if reply is not None:
@@ -1499,10 +1590,14 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         if grades is None:
             grade_failed = {"sent": len(cands), "why": (why or ["no reply"])[0]}
         else:
+            # mvp58: a card they turned down, while its thumb is still held, counts one grade lower
+            lowered = [n for n, (row, _p) in enumerate(cands) if LK.key(row) in turned_down and grades[n] > 0]
+            grades = [g - 1 if n in set(lowered) else g for n, g in enumerate(grades)]
             expect = LK.expected(verdict)
             size = LK.size_of(expect, grades, one=LK.single(verdict))
             picks = LK.pick_graded(cands, grades, most=most, expect=size)
-            graded = {"prompt": LK.GRADE_PROMPT, "sent": len(cands), "expect": expect, "size": size, "single": LK.single(verdict),
+            graded = {"prompt": LK.GRADE_TASTE_PROMPT if taste else LK.GRADE_PROMPT, "sent": len(cands),
+                      "taste": dict(TS.counts(tst), lowered=len(lowered)) if tst and (taste or lowered) else None, "expect": expect, "size": size, "single": LK.single(verdict),
                       "outside": want,
                       "judge": {"prompt": LK.JUDGE_PROMPT, "model": LK.judge_model(), "answered": verdict is not None,
                                 "seconds": rec.get("links_judge_s")} if box else None,
@@ -1859,6 +1954,7 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
                                  covers=(ch.count(h) - mark) if mark is not None else None))
         except Exception:  # noqa: BLE001 - the answer is out; its footer is a convenience
             pass
+    taste_tick(bot, h, now)
     # mvp56: the message is the chat core's whether or not the channel gave a reference back: never None, which the
     # handler reads as "not taken" and passes the message on to the older bot
     return ref if ref is not None else True

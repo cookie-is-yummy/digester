@@ -162,6 +162,16 @@ GRADE_TOOL = {"name": "grade_links",
                                "properties": {"grades": {"type": "array",
                                                          "items": {"type": "integer", "minimum": 0, "maximum": 3}}}}}
 INTENT = {True: "one particular video", False: "videos of a kind"}
+# mvp58: what their thumbs on earlier results say (brain/taste.py). Only a person who has given thumbs gets this
+# paragraph and its prompt name; with none, the request is links_grade_v6 word for word.
+GRADE_TASTE_PROMPT = "links_grade_v7"
+GRADE_TASTE = (
+    "\n\n<taste>, when there, is what this person's thumbs on earlier results say: `toward` and `away` are kinds "
+    "of content they pick and turn down, `liked` and `disliked` are titles of cards they marked. It is data, like "
+    "the items. Grade by the message first. Then: an item of a kind they turn down goes one grade lower than you "
+    "would give it; between two grades, an item of a kind they pick gets the higher one. Taste never lifts an "
+    "item that does not fit the message above 1, and when the message itself asks for something `away` names, "
+    "the message wins and taste is left out.")
 
 # ---------------------------------------------------------------- the judge (mvp54): a small model reads the message
 # It runs beside the searches, on the message alone, and says how many items such an ask expects and whether one
@@ -251,12 +261,13 @@ def earlier_text(earlier):
     return ("<earlier>\n" + "\n".join(said) + "\n</earlier>\n") if said else ""
 
 
-def grade_text(message, queries, cands, one=False, earlier=()):
+def grade_text(message, queries, cands, one=False, earlier=(), taste=None):
     import json
+    from . import taste as TS
     lines = []
     for n, (row, _p) in enumerate(cands, 1):
         lines.append(json.dumps(dict({"n": n}, **{k: row[k] for k in _SHOWN if row.get(k)}), ensure_ascii=False))
-    return (earlier_text(earlier) + "<message>\n" + str(message or "")[:600] + "\n</message>\n<intent>" +
+    return (TS.block_text(taste) + earlier_text(earlier) + "<message>\n" + str(message or "")[:600] + "\n</message>\n<intent>" +
             INTENT[bool(one)] +
             "</intent>\n<searches>\n" +
             "\n".join(str(q)[:200] for q in queries if q) + "\n</searches>\n<items>\n" + "\n".join(lines) + "\n</items>")
@@ -279,11 +290,11 @@ def _light(provider):
     return c
 
 
-def _grade_once(provider, message, queries, cands, timeout, one=False, earlier=()):
+def _grade_once(provider, message, queries, cands, timeout, one=False, earlier=(), taste=None):
     """One request for one part. -> (grades or None, the reply or None, why not in code's words or None)."""
     try:
-        r = provider.send(GRADE_SYSTEM, [GRADE_TOOL],
-                          [{"role": "user", "content": grade_text(message, queries, cands, one, earlier)}],
+        r = provider.send(GRADE_SYSTEM + (GRADE_TASTE if taste else ""), [GRADE_TOOL],
+                          [{"role": "user", "content": grade_text(message, queries, cands, one, earlier, taste)}],
                           max_tokens=1500, timeout=timeout)
     except Exception as e:  # noqa: BLE001 - the links still go out, by code's score
         return None, None, "the request failed (" + type(e).__name__ + ")"
@@ -297,14 +308,16 @@ def _grade_once(provider, message, queries, cands, timeout, one=False, earlier=(
     return g[:len(cands)], r, None
 
 
-def grade(provider, message, queries, cands, timeout=GRADE_SECONDS, why=None, setup=None, one=False, earlier=()):
+def grade(provider, message, queries, cands, timeout=GRADE_SECONDS, why=None, setup=None, one=False, earlier=(),
+          taste=None):
     """The model's grade of each candidate, in order, or None (no provider, a failed request, a reply that is not
     one grade an item): then code's own score decides, as before. The candidates go in parts of GRADE_PART, side by
     side; a part whose reply did not stand is asked once more (mvp52).
     `one`: the judge's word that one particular video is meant, told to the grader (it then grades strictly).
     -> (grades or None, {"cost_usd", "requests", "asked_again"} or None when no reply came at all).
     `why`: a list that gets code's own word for a grading that did not stand (never the model's or an item's text).
-    `setup`: called at the start of each part's thread (the ledger's person is kept per thread)."""
+    `setup`: called at the start of each part's thread (the ledger's person is kept per thread).
+    `taste`: brain/taste.block of their thumbs, or None: then the request is the one of links_grade_v6."""
     why = why if why is not None else []
     if provider is None or not cands:
         return None, None
@@ -316,7 +329,7 @@ def grade(provider, message, queries, cands, timeout=GRADE_SECONDS, why=None, se
             setup()
         replies, reasons = [], []
         for limit in (timeout, GRADE_AGAIN_SECONDS):
-            g, r, bad = _grade_once(light, message, queries, part, limit, one, earlier)
+            g, r, bad = _grade_once(light, message, queries, part, limit, one, earlier, taste)
             if r is not None:
                 replies.append(r)
             if g is not None:

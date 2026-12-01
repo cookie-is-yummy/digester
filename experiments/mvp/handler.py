@@ -189,6 +189,16 @@ class HandlerMixin:
             if (pending and pending["kind"] == "confirm_rule" and tapback == "up"
                     and run_id is not None and run_id == pending["payload"].get("run_id")):
                 return self._confirm(person, pending)  # 👍 on the preview means yes
+            if run_id:
+                # mvp58: a thumb on an answer of the chat core is one event about the answer (brain/taste.py). It
+                # does not mark each of its items as turned down, and no question of the older bot follows it
+                try:
+                    from . import brainwire as BW
+                    if BW.answer_feedback(self, person, run_id, tapback, now):
+                        self._wrote_final(handle, "a reaction")
+                        return None
+                except Exception as e:  # noqa: BLE001 - the thumb is then kept the older way
+                    self.note(taste_error=type(e).__name__)
             rows = self.store.items_of_run(run_id) if run_id else []
             for d in rows:
                 self.store.add_feedback(handle, d["item_id"], d["rule_id"], tapback)

@@ -102,6 +102,10 @@
   .card .out { position: absolute; right: 0; bottom: 0; padding: 7px 14px; border-top-left-radius: 12px; background: var(--panel);
                color: var(--soft); font-size: 12px; text-decoration: none; }
   .card .out:hover { color: var(--ink); }
+  .card .fb { display: flex; gap: 10px; }
+  .card .fbt { background: none; border: 0; padding: 2px; cursor: pointer; color: var(--quiet); display: inline-flex; }
+  .card .fbt svg { width: 15px; height: 15px; }
+  .card .fbt:hover, .card .fbt.on { color: var(--strong); }
   .morebtn { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--soft); cursor: pointer; font-size: 13px; }
 
   .foot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; color: var(--soft); font-size: 13px; }
@@ -237,6 +241,7 @@ const I = {
 let me = null, first = true, sentAt = 0;
 const drawn = new Map();   // entry key -> its node (drawn once, so a playing video is never redrawn)
 const SRC = new Map();     // "<group key>-<n>" -> the source, for the panel and the Sources tab
+const GREF = new Map();    // group key -> the reference of the answer's footer, for a thumb on one of its cards
 let groups = [];           // [{key, question, sources}] in thread order, for the Sources tab
 
 async function api(path, body) {
@@ -279,7 +284,10 @@ function card(src, id, hidden) {
   else if (src.platform === "instagram")
     media = `<button class="media ig" data-open="${esc(id)}" aria-label="Show the post">${pico("instagram")}<span>Show the post</span></button>`;
   const exp = (src.video_id || src.permalink) ? `<button class="exp" data-open="${esc(id)}" aria-label="Open beside the answer">${I.exp}</button>` : "";
-  return `<div class="card${media.includes("igf") ? " igc" : ""}" id="${esc(id)}"${hidden ? " hidden" : ""}><div class="txt">${ttl}<div class="by">${esc(bySrc(src))}</div></div>${media}${exp}${out}</div>`;
+  // a thumb on this one card (an answer's own cards only): kept by the server against its own copy of the source
+  const fbt = k => `<button class="fbt${src.fb === k ? " on" : ""}" data-fb="${esc(id)}" data-kind="${k}" aria-label="${k === "up" ? "More like this" : "Less like this"}" title="${k === "up" ? "More like this" : "Less like this"}">${I[k]}</button>`;
+  const fb = (src.n != null && GREF.has(String(id).split("-")[0])) ? `<div class="fb">${fbt("up")}${fbt("down")}</div>` : "";
+  return `<div class="card${media.includes("igf") ? " igc" : ""}" id="${esc(id)}"${hidden ? " hidden" : ""}><div class="txt">${ttl}<div class="by">${esc(bySrc(src))}</div>${fb}</div>${media}${exp}${out}</div>`;
 }
 
 const CARDS_SHOWN = 3;
@@ -287,6 +295,7 @@ const cardLine = l => /^[•▶]/.test(l.trim()) || /^https:\/\/\S+$/.test(l.tri
 function group(e, old) {
   const x = e.meta, src = x.sources || [], byN = new Map(src.map(s => [s.n, s])), gid = e.key;
   src.forEach(s => SRC.set(`${gid}-${s.n}`, s));
+  if (e.m.ref) GREF.set(gid, e.m.ref);
   const texts = e.msgs.filter(m => !m.link).map(m => m.text || "");
   const lines = texts.join("\n").split("\n");
   const blocks = (x.blocks || []).filter(b => b && typeof b.text === "string" && b.text.trim());
@@ -575,6 +584,15 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-tab]")) { tab("s"); return; }
   const cp = e.target.closest(".copy");
   if (cp) { const a = cp.closest(".ans"); if (a && navigator.clipboard) navigator.clipboard.writeText(a.dataset.text || "").catch(() => {}); return; }
+  const f = e.target.closest(".fbt");
+  if (f) {   // a thumb on one card: a second press on the same thumb takes it back
+    const id = f.dataset.fb, [g, n] = id.split("-"), src = SRC.get(id), kind = f.classList.contains("on") ? null : f.dataset.kind;
+    const show = k => document.querySelectorAll(".fbt").forEach(x => { if (x.dataset.fb === id) x.classList.toggle("on", x.dataset.kind === k); });
+    const was = src ? src.fb : null;
+    show(kind); if (src) src.fb = kind;
+    api("/api/feedback", {handle: me, ref: GREF.get(g), n: Number(n), kind}).catch(() => { show(was); if (src) src.fb = was; });
+    return;
+  }
   const b = e.target.closest(".tap");
   if (b) {
     b.parentElement.querySelectorAll(".tap").forEach(x => x.classList.toggle("on", x === b));

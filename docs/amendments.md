@@ -56,6 +56,94 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-026 · Thumbs on single cards and on answers, kept as a short hidden record of what to show a person
+- **Date:** 2026-12-01
+- **Requested by:** the founder, on 1 Dec 2026. Written by the coding agent.
+- **Status:** **Proposed.** The requesting founder asked for it and for a prototype. The co-founder's yes is still needed: it adds a stored shape and drops data a derived record was built from. Built as a prototype on `experiments/search-loop` (`experiments/mvp/brain/taste.py`, DESIGN 37.3u).
+- **Conflicts with:**
+  - `AGENTS.md` rule 2: "Derived data (cards, embeddings, themes, reports) must always be rebuildable by re-running the processor." The lines are written from thumbs that are then dropped, so they cannot be rebuilt.
+  - `AGENTS.md` rule 1: "Do not invent fields ad hoc." The record is a new shape that `docs/03-data-contract.md` does not define.
+  - `docs/07-privacy-and-safety.md` › Honesty in outputs: "Inferred statements are labelled as inferred, with evidence; no personality labels or psychological claims." The record is inferred and, as requested, not shown to the person.
+  - `docs/07-privacy-and-safety.md` › Personal data: "Sensitive categories (health, relationships, money) are tagged on item cards and hidden from agents and digests unless the user opts in."
+
+**What is requested**
+A like or dislike on each card in the links-only mode, and the same for normal answers. Later searches take it into account. The feedback is "stored somewhere invisible (i.e. not the context document)" and "stored efficiently such that not every reel's feedback is stored". What is kept is "the user's intention and taboos": "what they stray away from and what they might be attracted to, such as higher quality videos". Feedback on links and on answers is stored apart but "interpreted together".
+
+**Why the requester wants it**
+"So that we can improve the searching." A thumb today says nothing to the next search. A thumb on an answer of the chat core marked every item of that answer as never to be sent again.
+
+**What is built on the branch**
+
+| Part | What it does |
+| --- | --- |
+| A thumb on a card | The page sends the footer's reference and the card's number. The server reads the item from its own copy. |
+| A thumb on an answer | One event for the answer: what they asked and how it began. No item of it is marked. |
+| The record | One state row a person (`taste:<handle>`). At most 40 events, none older than 30 days. |
+| The lines | After 6 new thumbs the smallest Claude model writes at most 6 short lines a side. Then all but 12 events are dropped. |
+| Code's cleaning | Lines are cut to 90 characters, with no links or markup. A line on a private topic, or one that repeats a title, is dropped. |
+| Private topics | A thumb whose title or message names one keeps no words at all. It never reaches the small model. |
+| Use | The links grader reads the lines and the last titles. Code lowers a card they turned down by one grade. |
+| Deletion | "Delete my data" and "start over" remove the row with the rest of the person's state. |
+
+**Why it is better than the current approach**
+A thumb now changes what the next links answer shows. A thumb down on an answer no longer hides up to 30 items for good. Events are few and short lived, so the store does not grow with use. No measurement yet: see costs.
+
+**Costs and risks**
+- The lines cannot be rebuilt once their events are gone. A bad line stays until newer thumbs replace it.
+- A hidden inferred record sits badly with "labelled as inferred, with evidence". The person cannot see or correct it today.
+- Titles are third-party text that re-enters later prompts through the lines. The form, the cleaning and the length cap limit this; they do not remove it.
+- Titles of rated items and the person's message go to Anthropic's smallest model. The grader already sends the same kind of text.
+- The lines describe content. A model can still write a line that reads as a statement about the person.
+- Two new prompts (`taste_v1`, `links_grade_v7`) have no eval set. A person with no thumbs still gets `links_grade_v6` unchanged.
+- The chat model's own answers do not read the record yet. That is a prompt change and needs an eval first.
+
+**Agent's assessment**
+Agree with changes. Keep it hidden from the chat, as asked, but give the person one place to read and clear it before any test with other people. Treat the events as core data and the lines as a summary of them, and say so in the contract. Do not let the chat model read the lines until an eval shows it never states them as facts about the person.
+
+**Affected**
+Docs: 03-data-contract (a feedback record), 07-privacy-and-safety (inferred records, retention), 05-processor (search reads feedback), 10-decisions · Code: `experiments/mvp/brain/taste.py`, `brainwire.py`, `handler.py`, `channels/web.py`, `channels/chat_page.html`, `brain/links.py` · Contract change: yes · Needs both founders: yes
+
+### A-025 · Let each person choose how strict the filter on sensitive topics is
+- **Date:** 2026-12-01
+- **Requested by:** the founder, on 1 Dec 2026. Written by the coding agent.
+- **Status:** **Proposed.** The requesting founder confirmed the request on 1 Dec ("write that amendment up and confirm it"). The co-founder's yes is still needed: it changes a privacy default and adds a stored setting. Nothing is built; the filter is unchanged.
+- **Conflicts with:**
+  - `docs/07-privacy-and-safety.md` › Personal data: "Sensitive categories (health, relationships, money) are tagged on item cards and hidden from agents and digests unless the user opts in."
+  - `docs/03-data-contract.md` › Item card: `sensitive_category`: "health, relationships, money; hidden from agents unless opted in". There is no field for a level.
+  - `AGENTS.md` rule 1: "Do not invent fields ad hoc." A per-person level is a new field.
+  - The prototype goes further than the docs: its word list also covers religion, politics and sexuality (`experiments/mvp/outside.py`).
+
+**What is requested**
+"I do think that the current filter is too strict but perhaps that will be a setting that the user can choose (i.e, how strict filtering on sensitive topics are)."
+
+**Why the requester wants it**
+A normal answer about videos from outside the feed was refused by the last check. The reason code was `sensitive`. The words that tripped it came from descriptions of public videos, not from anything about the person.
+
+**What is proposed**
+
+| Level | What the check does |
+| --- | --- |
+| Strict (today, and the default) | Any sentence with a word of the list fails, unless the person asked about that topic in this turn. |
+| Standard | Words inside the title or channel of a public find from outside the feed do not count. Sentences about the person still fail. |
+| Topics I allow | The person names topics they are fine with. Those topics pass in every turn, until they take it back. |
+
+Three things do not change at any level. Items of a sensitive topic stay out of digests and rules unless opted in. The person's agent (MCP) sees them only with the opt-in the docs already require. No level lets an answer state something sensitive about the person as a fact.
+
+**Why it is better than the current approach**
+The docs already allow an opt-in; the prototype has none that lasts beyond one turn. The check is a word list, so it cannot tell a public video's title from a claim about the person. One failing case is on record (above). There is no measurement of how often the check refuses a harmless answer.
+
+**Costs and risks**
+- A looser level can let a sentence about the person's health, money or relationships through when it is phrased as a video's subject.
+- The setting is itself a small sensitive fact: the list of topics a person allowed.
+- The last check has an eval gate. Each level needs its own run before and after.
+- A setting needs a place to change it. Chat words are the only place today.
+
+**Agent's assessment**
+Agree with changes. Build "Standard" first: it fixes the reported case and leaves statements about the person as strict as today. Keep "Strict" as the default until a held-out run shows how many harmless answers it refuses and how many harmful ones "Standard" lets through. Add "Topics I allow" second, as the lasting form of the opt-in the docs already describe.
+
+**Affected**
+Docs: 07-privacy-and-safety (Sensitive categories), 03-data-contract (a per-person setting), 10-decisions · Code: none yet (`experiments/mvp/brain/verify.py` step 3.11, `experiments/mvp/outside.py`) · Contract change: yes · Needs both founders: yes
+
 ### A-024 · Know what each YouTube video contains: its description and tags from the official API, then one AI text pass
 - **Date:** 2026-11-30
 - **Requested by:** the founder, on 30 Nov 2026, after an ask for "others like this channel" returned only title matches. Written by the coding agent.
