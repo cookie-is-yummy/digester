@@ -457,7 +457,10 @@ def timing_lines(rec, debug=None):
             n = g.get("grades") or {}
             out.append(f"Links: {lkd.get('rows_read')} items found by the searches, {g.get('sent')} graded "
                        f"({n.get('3', 0)} strong, {n.get('2', 0)} good, {n.get('1', 0)} fair, {n.get('0', 0)} no match)"
-                       f", the ask judged as \"{g.get('expect') or 'not said'}\" (up to {g.get('most')}), "
+                       f", the ask judged as \"{g.get('expect') or 'not said'}\""
+                       + (f", taken as \"{g.get('size')}\"" if g.get("size") and g.get("size") != g.get("expect")
+                          else "") + f" (up to {g.get('most')}), "
+                       + (f"{g.get('asked_again')} part asked again, " if g.get("asked_again") else "") +
                        f"{len(lkd.get('shown') or [])} shown")
         elif lkd and lkd.get("grade_failed"):
             f = lkd["grade_failed"]
@@ -1366,22 +1369,27 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         if step is not None:
             step("grade")
         before = getattr(llm._tl, "person", None)
-        llm._tl.person = person["handle"]   # the request's ledger row names the person, as the turn's own do
+
+        def named():   # the request's ledger row names the person, as the turn's own do (kept per thread)
+            llm._tl.person = person["handle"]
+        named()
         try:
             why = []
-            grades, reply = LK.grade(grader, text, queries, cands, why=why)
+            grades, reply = LK.grade(grader, text, queries, cands, why=why, setup=named)
         finally:
             llm._tl.person = before
         if reply is not None:
-            rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + float(getattr(reply, "cost_usd", 0) or 0), 6)
+            rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + float(reply.get("cost_usd") or 0), 6)
         rec["links_grade_s"] = round(time.monotonic() - t_g, 2)
         if grades is None:
             grade_failed = {"sent": len(cands), "why": (why or ["no reply"])[0]}
         else:
             expect = LK.expected(reply)
-            picks = LK.pick_graded(cands, grades, most=most, expect=expect)
-            graded = {"prompt": LK.GRADE_PROMPT, "sent": len(cands), "expect": expect,
-                      "most": LK.EXPECT[expect or LK.EXPECT_DEFAULT][0],
+            size = LK.size_of(text, expect, grades)
+            picks = LK.pick_graded(cands, grades, most=most, expect=size)
+            graded = {"prompt": LK.GRADE_PROMPT, "sent": len(cands), "expect": expect, "size": size,
+                      "requests": reply.get("requests"), "asked_again": reply.get("asked_again"),
+                      "most": LK.EXPECT[size][0],
                       "grades": {str(g): grades.count(g) for g in (3, 2, 1, 0)}}
     order = LK.shown_order(picks, f"{person['handle']}|{now.isoformat()}|{text}")
     lk = BL._links(turn)

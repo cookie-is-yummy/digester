@@ -165,7 +165,9 @@ def grade_text(message, queries, cands):
             "\n".join(str(q)[:200] for q in queries if q) + "\n</searches>\n<items>\n" + "\n".join(lines) + "\n</items>")
 
 
-GRADE_SECONDS = 12.0    # the grading request's own deadline: past it the links go out by code's score
+GRADE_SECONDS = 10.0    # a grading request's own deadline: past it that part is asked once more, then code picks
+GRADE_AGAIN_SECONDS = 8.0
+GRADE_PART = 50         # items in one grading request: 100 in one came back four grades short; parts run side by side
 GRADE_EFFORT = "low"    # one grade an item needs no long thought; the turn's own effort is left as it is
 
 
@@ -180,39 +182,99 @@ def _light(provider):
     return c
 
 
-def grade(provider, message, queries, cands, timeout=GRADE_SECONDS, why=None):
-    """The model's grade of each candidate, in order, or None (no provider, a failed request, a reply that is not
-    one grade an item): then code's own score decides, as before. -> (grades or None, the reply or None).
-    `why`: a list that gets code's own word for a grading that did not stand (never the model's or an item's text)."""
-    why = why if why is not None else []
-    if provider is None or not cands:
-        return None, None
+def _grade_once(provider, message, queries, cands, timeout):
+    """One request for one part. -> (grades or None, the reply or None, why not in code's words or None)."""
     try:
-        r = _light(provider).send(GRADE_SYSTEM, [GRADE_TOOL],
-                                  [{"role": "user", "content": grade_text(message, queries, cands)}],
-                                  max_tokens=1500, timeout=timeout)
+        r = provider.send(GRADE_SYSTEM, [GRADE_TOOL],
+                          [{"role": "user", "content": grade_text(message, queries, cands)}],
+                          max_tokens=1500, timeout=timeout)
     except Exception as e:  # noqa: BLE001 - the links still go out, by code's score
-        why.append("the request failed (" + type(e).__name__ + ")")
-        return None, None
+        return None, None, "the request failed (" + type(e).__name__ + ")"
     use = next((u for u in r.tool_uses() if u.get("name") == "grade_links"), None)
     g = (use or {}).get("input", {}).get("grades") if isinstance((use or {}).get("input"), dict) else None
     if not isinstance(g, list) or len(g) < len(cands) or \
             not all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 3 for x in g[:len(cands)]):
-        why.append("no grade_links call came back" if use is None else
-                   f"{len(g) if isinstance(g, list) else 0} grades came back for {len(cands)} items"
-                   if not isinstance(g, list) or len(g) < len(cands) else "a grade was not 0 to 3")
-        return None, r
-    return g[:len(cands)], r
+        return None, r, ("no grade_links call came back" if use is None else
+                         f"{len(g) if isinstance(g, list) else 0} grades came back for {len(cands)} items"
+                         if not isinstance(g, list) or len(g) < len(cands) else "a grade was not 0 to 3")
+    return g[:len(cands)], r, None
+
+
+def grade(provider, message, queries, cands, timeout=GRADE_SECONDS, why=None, setup=None):
+    """The model's grade of each candidate, in order, or None (no provider, a failed request, a reply that is not
+    one grade an item): then code's own score decides, as before. The candidates go in parts of GRADE_PART, side by
+    side; a part whose reply did not stand is asked once more (mvp52).
+    -> (grades or None, {"cost_usd", "expect", "requests", "asked_again"} or None when no reply came at all).
+    `why`: a list that gets code's own word for a grading that did not stand (never the model's or an item's text).
+    `setup`: called at the start of each part's thread (the ledger's person is kept per thread)."""
+    why = why if why is not None else []
+    if provider is None or not cands:
+        return None, None
+    light = _light(provider)
+    parts = [cands[k:k + GRADE_PART] for k in range(0, len(cands), GRADE_PART)]
+
+    def one(part):
+        if setup is not None and len(parts) > 1:
+            setup()
+        replies, reasons = [], []
+        for limit in (timeout, GRADE_AGAIN_SECONDS):
+            g, r, bad = _grade_once(light, message, queries, part, limit)
+            if r is not None:
+                replies.append(r)
+            if g is not None:
+                return g, replies, reasons
+            reasons.append(bad)
+        return None, replies, reasons
+
+    if len(parts) == 1:
+        done = [one(parts[0])]
+    else:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=len(parts)) as pool:
+            done = list(pool.map(one, parts))
+    replies = [r for _g, rs, _w in done for r in rs]
+    for _g, _rs, reasons in done:
+        why.extend(reasons)
+    info = None
+    if replies:
+        info = {"cost_usd": round(sum(float(getattr(r, "cost_usd", 0) or 0) for r in replies), 6),
+                "expect": next((e for e in (expected(r) for r in replies) if e), None),
+                "requests": len(replies), "asked_again": sum(1 for _g, _rs, w in done if w)}
+    if any(g is None for g, _rs, _w in done):
+        return None, info
+    return [x for g, _rs, _w in done for x in g], info
 
 
 def expected(reply):
     """The size the model gave the ask ("one", "few", "some", "many"), or None when it gave none we know."""
+    if isinstance(reply, dict):
+        return reply.get("expect") if reply.get("expect") in EXPECT else None
     try:
         use = next((u for u in reply.tool_uses() if u.get("name") == "grade_links"), None)
         e = (use or {}).get("input", {}).get("expect")
     except Exception:  # noqa: BLE001
         return None
     return e if e in EXPECT else None
+
+
+# "that one video", "the reel where ...": they want a single item found again, whatever the model sized the ask as
+_THE_ONE = re.compile(r"\b(?:that|this)\s+(?:one\s+)?(?:specific\s+|particular\s+)?(?:video|reel|clip|short|post|tiktok)\b"
+                      r"|\bthe\s+(?:one\s+)?(?:video|reel|clip|short|post)\s+(?:where|with|about|of|that|i\s)", re.I)
+_SIZES = list(EXPECT)   # smallest first
+
+
+def size_of(message, expect, grades):
+    """The size that sets the list's length. Code's word first: a message that asks for "that one video" is "one"
+    whatever the model said, and stays 3 at most. Else the model's size, moved up one step when more items got a
+    grade of 2 or 3 than that size shows: a person with much on a subject gets more of it. Never moved down."""
+    if _THE_ONE.search(str(message or "")):
+        return "one"
+    size = expect if expect in EXPECT else EXPECT_DEFAULT
+    good = sum(1 for g in grades if g >= GRADE_KEEP)
+    k = _SIZES.index(size)
+    if size != "one" and good > EXPECT[size][0] and k + 1 < len(_SIZES):
+        size = _SIZES[k + 1]
+    return size
 
 
 def pick_graded(cands, grades, most=None, expect=None):

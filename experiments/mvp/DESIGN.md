@@ -10726,3 +10726,17 @@ When unsure, the model takes the larger size. The founder noted this may be pers
 **The wait has its own line.** "Thinking" is the chat core's step and starts when its request is sent.
 The time from the message coming in until then shows as "Reading your message".
 It stays in the list only where it took a second or more. This replaces the merged count of 37.3m.
+
+### 37.3o The size follows what was found; grading in parts, asked again (mvp52, 1 Dec)
+
+Live runs after 37.3n found 96 to 127 items for an ask, so supply is no longer the limit.
+
+| Change | Rule |
+| --- | --- |
+| The size moves up with what was found | When more items got a grade of 2 or 3 than the size shows, the size moves up one step. It never moves down. Fair matches move nothing. |
+| "That one video" | A message that asks for one item ("that one video", "the reel where") is size "one": 3 at most, whatever the model said. Code reads this (`links.size_of`). |
+| Grading in parts | 100 items in one request came back 4 grades short once, and code's score picked 30. Items now go in parts of 50, side by side. |
+| Asked again | A part whose reply did not stand is asked once more (10 s, then 8 s). Only then does code's score pick. |
+
+The debug line says the model's size, the size taken where it differs, and any part asked again.
+Not measured: the step-up rule and the phrases code reads are judgments, with no eval set.

@@ -78,7 +78,7 @@ def test_links_only_sends_the_scored_links_after_the_search_round_with_no_answer
           tu("search", {"query": "watercolor painting ideas", "limit": 6})]
     out, _c, d = send(smart, SAVES_Q, [r1], ASK)            # one model round only: a second would fail the script
     # one model round, then the grading request, which here fails (the script has ended): code's score decides
-    assert d["decision"] == "sent" and requests_sent(smart["bot"]) == 2, d
+    assert d["decision"] == "sent" and requests_sent(smart["bot"]) == 3, d   # the search round; grading, asked twice
     rec = d["rec"]
     assert rec["links"]["graded"] is None
     lk = rec["links"]
@@ -391,7 +391,8 @@ def test_the_grading_request_is_sent_at_low_effort_on_a_copy_with_its_own_short_
             raise RuntimeError("slow")
     seen, p = [], Prov()
     assert LK.grade(p, "x", ["q"], [({"title": "a"}, {"ref": "r1.items[0]", "score": 1.0})]) == (None, None)
-    assert seen == [("low", LK.GRADE_SECONDS)] and p.effort == "medium" and LK.GRADE_SECONDS <= 15
+    assert seen == [("low", LK.GRADE_SECONDS), ("low", LK.GRADE_AGAIN_SECONDS)] and p.effort == "medium"
+    assert LK.GRADE_SECONDS + LK.GRADE_AGAIN_SECONDS <= 20
 
 
 # ---------------------------------------------------------------- mvp50: the size of the ask; the page's count
@@ -473,7 +474,7 @@ def test_a_grading_that_did_not_stand_says_why_in_codes_words(smart):
         def send(self, *a, **k):
             raise TimeoutError("secret words never shown")
     assert LK.grade(Down(), "x", ["q"], [({"title": "a"}, {"ref": "r1.items[0]"})], why=why) == (None, None)
-    assert why == ["the request failed (TimeoutError)"]
+    assert why == ["the request failed (TimeoutError)"] * 2
 
 
 def test_a_links_only_search_keeps_every_row_it_asked_for_past_the_size_cut():
@@ -486,3 +487,47 @@ def test_a_links_only_search_keeps_every_row_it_asked_for_past_the_size_cut():
     whole = {"kind": "search", "items": [dict(r) for r in rows]}
     env = R.envelope("r1", "search", {}, whole, keep="items", chars=T.LINKS_CHARS)
     assert len(env["sheet"]["items"]) == 50 and not env["meta"]["truncated"]
+
+
+# ---------------------------------------------------------------- mvp52: parts, asked again, the size by what was found
+class _Grader:
+    """Grades by the part's length; the first reply for a part of `short` items is one grade short."""
+    def __init__(self, short=None, expect="few"):
+        self.short, self.expect, self.sent = short, expect, []
+
+    def send(self, system, tools, messages, max_tokens=None, timeout=None):
+        from types import SimpleNamespace as NS
+        n = messages[0]["content"].count('{"n":')
+        self.sent.append(n)
+        k = n - 1 if n == self.short and self.sent.count(n) == 1 else n
+        return NS(cost_usd=0.001, tool_uses=lambda: [{"name": "grade_links",
+                                                      "input": {"grades": [2] * k, "expect": self.expect}}])
+
+
+def _cands(n):
+    return [({"title": f"t{i}"}, {"ref": f"r1.items[{i}]", "item_id": f"i{i}", "score": 1 - i / 1000}) for i in range(n)]
+
+
+def test_a_hundred_items_are_graded_in_two_parts_and_a_part_that_came_back_short_is_asked_again():
+    from mvp.brain import links as LK
+    g = _Grader(short=30)
+    why, named = [], []
+    grades, info = LK.grade(g, "x", ["q"], _cands(80), why=why, setup=lambda: named.append(1))
+    assert grades == [2] * 80 and sorted(g.sent) == [30, 30, 50] and len(named) == 2
+    assert info == {"cost_usd": 0.003, "expect": "few", "requests": 3, "asked_again": 1}
+    assert why == ["29 grades came back for 30 items"]
+
+
+def test_the_size_moves_up_with_what_was_found_and_that_one_video_stays_at_three():
+    from mvp.brain import links as LK
+    assert LK.size_of("videos on a narrow thing", "few", [2] * 10) == "few"
+    assert LK.size_of("videos on a narrow thing", "few", [3] * 11 + [0] * 50) == "some"      # more good ones than shown
+    assert LK.size_of("videos on a narrow thing", "some", [2] * 31) == "many"
+    assert LK.size_of("videos on a narrow thing", "many", [2] * 99) == "many"
+    assert LK.size_of("videos on a narrow thing", "some", [1] * 99) == "some"                # fair ones move nothing
+    assert LK.size_of("videos on a narrow thing", None, [2]) == "some"                       # never moved down
+    for m in ("that one video with the red kite", "find that video about the kite", "the reel where a kite lands",
+              "That one specific clip of the kite"):
+        assert LK.size_of(m, "many", [3] * 40) == "one", m
+    assert LK.size_of("one video a day keeps me sane, show me cooking", "some", [2]) == "some"
+    assert LK.size_of("a kite video", "one", [3] * 9) == "one"                               # the model's "one" holds
