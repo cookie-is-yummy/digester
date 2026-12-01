@@ -1,0 +1,162 @@
+/* sd-scale: --sd-chrome-scale */
+
+/*
+ * The session wheel, as in session.svg (1 unit = 1.0557px). The line is part
+ * of a circle 531 units across in radius, its centre off the box's left edge
+ * so its rightmost point (the apex) is 60.7 units in, at mid-height; it is
+ * darker in the middle, rgb(190,166,156), lightening to rgb(224,210,204) at
+ * the top and bottom. Each session hangs on a spoke of that circle, turned
+ * by --t steps (SessionWheel.tsx): its dot on the line (5.5 units across), its
+ * date 14.8 units further out (Inter at 10px), and its pile beyond, its
+ * left edge 74 units out, 10 above the spoke. --f is how
+ * much a session is the one in focus (its date and dot darken), --o fades
+ * the ones turning out of the box.
+ */
+.sd-wheel {
+  --sd-wheel-radius: 560.6px;
+  --sd-wheel-apex-x: 64px;
+  --sd-wheel-step: 190px; /* one session's worth of scrolling, as the media carousel */
+  --sd-wheel-turn: 18deg; /* WHEEL_STEP_DEG */
+  --sd-wheel-label-x: 15.6px;
+  --sd-wheel-pile-x: 78px; /* the pile's left edge */
+  --sd-wheel-pile-y: -10.5px;
+  --sd-wheel-line: rgb(190 166 156);
+  --sd-wheel-dot: rgb(224 210 204);
+  --sd-wheel-dot-focus: rgb(192 169 159);
+  position: relative;
+  width: 340px;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sd-wheel__step {
+  position: absolute;
+  visibility: hidden;
+  width: 0;
+  height: var(--sd-wheel-step);
+}
+
+.sd-wheel__scroller {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  cursor: default;
+}
+.sd-wheel__scroller::-webkit-scrollbar {
+  display: none;
+}
+.sd-wheel__scroller[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+
+.sd-wheel__stage {
+  position: sticky;
+  top: 0;
+  height: 100%;
+}
+
+.sd-wheel__snap {
+  position: absolute;
+  top: calc(var(--i) * var(--sd-wheel-step));
+  left: 0;
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+}
+
+.sd-wheel__track {
+  height: calc((var(--sd-wheel-count) - 1) * var(--sd-wheel-step));
+}
+
+/* The line: lighter towards the top and bottom (a mask over the whole box). */
+.sd-wheel__arc {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.45), #000 50%, rgb(0 0 0 / 0.45));
+  pointer-events: none;
+}
+.sd-wheel__circle {
+  position: absolute;
+  left: calc(var(--sd-wheel-apex-x) - 2 * var(--sd-wheel-radius));
+  top: 50%;
+  width: calc(2 * var(--sd-wheel-radius));
+  height: calc(2 * var(--sd-wheel-radius));
+  translate: 0 -50%;
+  border: 1.5px solid var(--sd-wheel-line);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+/* A session: a spoke from the wheel's centre, turned into place. */
+.sd-wheel__item {
+  position: absolute;
+  left: calc(var(--sd-wheel-apex-x) - var(--sd-wheel-radius));
+  top: 50%;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  opacity: var(--o, 1);
+  transform: rotate(calc(var(--t, 0) * var(--sd-wheel-turn)));
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sd-wheel__item:focus-visible {
+  outline: none;
+}
+
+.sd-wheel__spoke {
+  position: absolute;
+  left: calc(var(--sd-wheel-radius) - 0.75px); /* on the middle of the line */
+  top: 0;
+}
+
+.sd-wheel__dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 5.8px;
+  height: 5.8px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sd-wheel-dot-focus) calc(var(--f, 0) * 100%), var(--sd-wheel-dot));
+}
+
+.sd-wheel__label {
+  position: absolute;
+  left: var(--sd-wheel-label-x);
+  top: 0;
+  translate: 0 -50%;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: 5px;
+  color: var(--sd-icon);
+  opacity: calc(0.67 + 0.33 * var(--f, 0));
+  font-family: var(--sd-font);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.sd-wheel__item:focus-visible .sd-wheel__label {
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+.sd-wheel__pile {
+  position: absolute;
+  left: var(--sd-wheel-pile-x);
+  top: var(--sd-wheel-pile-y);
+}
+
+/* Hover: the pile's cards deepen a little, a colour fade. */
+.sd-wheel__item:hover .sd-stack {
+  --sd-stack-fill: rgb(154 116 102 / 0.56);
+}

@@ -1,0 +1,57 @@
+/* sd-scale: --sd-chrome-scale */
+
+/*
+ * A session's pile (SessionStack.tsx). Each card is placed by --x and --y
+ * (design px, from the pile's anchor) and turned by --r (deg). The cards are
+ * the design's translucent brown, rgb(154,116,102) at 47%, so they darken
+ * where they overlap. The pictures layer fades in over the cards.
+ */
+.sd-stack {
+  --sd-stack-px: calc(100px / 100); /* one design px, scaled */
+  --sd-stack-fill: rgb(154 116 102 / 0.47);
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.sd-stack__layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transition: opacity 0.45s ease;
+}
+
+.sd-stack__card,
+.sd-stack__picture {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%) translate(calc(var(--x) * var(--sd-stack-px)), calc(var(--y) * var(--sd-stack-px))) rotate(calc(var(--r) * 1deg));
+}
+
+.sd-stack__card {
+  background: var(--sd-stack-fill);
+  transition: background-color var(--sd-fade);
+}
+
+/* The thumbnails, drawn at the carousel's size and shrunk to the pile's. */
+.sd-stack__picture {
+  box-shadow: 0 3px 9px rgb(106 79 63 / 0.22);
+}
+.sd-stack__thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: scale(0.44); /* PICTURE_SCALE */
+  transform-origin: 0 0;
+}
+
+.sd-stack__pictures {
+  opacity: 0;
+}
+.sd-stack[data-pictures] .sd-stack__pictures {
+  opacity: 1;
+}
+.sd-stack[data-pictures] .sd-stack__cards {
+  opacity: 0;
+}

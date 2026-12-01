@@ -41,11 +41,12 @@ export default defineConfig({
   base: './',
   build: {
     rollupOptions: {
-      // Preview pages: the home screen, the chat components, the self-feed components.
+      // Preview pages: the home screen, the chat components, the self-feed components, the session history components.
       input: {
         main: new URL('./index.html', import.meta.url).pathname,
         chat: new URL('./chat.html', import.meta.url).pathname,
         selffeed: new URL('./selffeed.html', import.meta.url).pathname,
+        history: new URL('./history.html', import.meta.url).pathname,
       },
     },
   },

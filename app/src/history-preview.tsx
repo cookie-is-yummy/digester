@@ -1,0 +1,107 @@
+/*
+ * Preview of the session history's pieces on their own: the wheel of past
+ * scroll sessions in a window-sized frame, and each session's pile as plain
+ * cards and as thumbnails. Sessions are stand-ins (src/mock/scrollSessions.ts).
+ */
+import { StrictMode, useMemo, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/figtree';
+import './styles/tokens.css';
+import './history-preview.css';
+import { SessionStack } from './components/history/SessionStack';
+import { SessionWheel, type WheelPictures } from './components/history/SessionWheel';
+import { sessionLabels } from './components/history/sessionDates';
+import type { ScrollSession } from './components/history/types';
+import { mockScrollSessions } from './mock/scrollSessions';
+
+const PICTURE_MODES: { mode: WheelPictures; label: string }[] = [
+  { mode: 'focused', label: 'Thumbnails in focus' },
+  { mode: 'never', label: 'Plain cards only' },
+  { mode: 'always', label: 'Thumbnails everywhere' },
+];
+
+function Preview() {
+  const [now] = useState(() => new Date());
+  const [sessions, setSessions] = useState<ScrollSession[]>(() => mockScrollSessions(now));
+  const [pictures, setPictures] = useState<WheelPictures>('focused');
+  const [index, setIndex] = useState(0);
+  const [log, setLog] = useState('Click the session in focus to reopen it.');
+  const labels = useMemo(() => sessionLabels(sessions, now), [sessions, now]);
+  const all = useMemo(() => mockScrollSessions(now), [now]);
+
+  const addNewest = () => {
+    const template = all[sessions.length % all.length];
+    const id = `added-${Date.now()}`;
+    setSessions([{ id, startedAt: new Date(), items: template.items.map((item, k) => ({ ...item, id: `${id}-${k}` })) }, ...sessions]);
+    setLog('Added a session just now, at the top. The wheel stays on the session it was on.');
+  };
+
+  const current = sessions[index];
+
+  return (
+    <main className="hp">
+      <div className="hp__bar">
+        <span className="hp__group" role="group" aria-label="Pictures">
+          {PICTURE_MODES.map(({ mode, label }) => (
+            <button key={mode} type="button" className="hp__button" aria-pressed={pictures === mode} onClick={() => setPictures(mode)}>
+              {label}
+            </button>
+          ))}
+        </span>
+        <button type="button" className="hp__button" onClick={addNewest}>
+          Add a session now
+        </button>
+        <button type="button" className="hp__button" onClick={() => setSessions(sessions.slice(1))} disabled={sessions.length < 2}>
+          Remove the newest
+        </button>
+        <span className="hp__note">Scroll, drag or use the arrow keys on the wheel.</span>
+      </div>
+
+      <div className="hp__window">
+        <SessionWheel
+          sessions={sessions}
+          index={index}
+          onIndexChange={setIndex}
+          onOpen={(session, i) => setLog(`Reopen the scroll session of ${labels[i]} (${session.items.length} items).`)}
+          pictures={pictures}
+          now={now}
+        />
+        <p className="hp__status">
+          Resting on <strong>{current ? labels[index] : 'nothing'}</strong>
+          {current && ` · ${current.items.length} ${current.items.length === 1 ? 'item' : 'items'}`}
+          <br />
+          {log}
+        </p>
+      </div>
+
+      <section className="hp__section">
+        <h2 className="hp__heading">Session piles: plain cards and thumbnails</h2>
+        <p className="hp__note">
+          One card per item, up to five of each kind: wide for videos and articles, tall for short videos, near square for posts and audio.
+        </p>
+        <div className="hp__piles">
+          {sessions.map((session, i) => (
+            <div key={session.id} className="hp__pile">
+              <span className="hp__pile-name">
+                {labels[i]} · {session.items.length} {session.items.length === 1 ? 'item' : 'items'}
+              </span>
+              <div className="hp__pile-box">
+                <SessionStack session={session} />
+              </div>
+              <div className="hp__pile-box">
+                <SessionStack session={session} pictures />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Preview />
+  </StrictMode>,
+);

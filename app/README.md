@@ -4,11 +4,11 @@ Frontend components for MVP 2, the app (`../docs/11-app-mvp.md`). React + TypeSc
 
 ```bash
 npm install
-npm run dev        # playground at http://localhost:5173 (chat components at /chat.html, self-feed at /selffeed.html)
+npm run dev        # playground at http://localhost:5173 (chat components at /chat.html, self-feed at /selffeed.html, session history at /history.html)
 npm run build      # type-check + production build into dist/
 ```
 
-`src/main.tsx` (the home screen), `src/chat-preview.tsx` (the chat components on their own, with a fake stream) and `src/selffeed-preview.tsx` (the self-feed components, with a fake search) are component playgrounds, not the app shell.
+`src/main.tsx` (the home screen), `src/chat-preview.tsx` (the chat components on their own, with a fake stream) `src/selffeed-preview.tsx` (the self-feed components, with a fake search) and `src/history-preview.tsx` (the session history's pieces, with stand-in sessions) are component playgrounds, not the app shell.
 
 ## Layout
 
@@ -83,6 +83,7 @@ src/
 │  ├─ stores.ts                 kept in this browser (localStorage; the desktop app's database later), or on the backend over HTTP
 │  ├─ useWorkspace.ts           the hook: the snapshot, and create, rename, pin, move and delete for projects and chats; each shows at once and is taken back if the store refuses it
 │  └─ sidebar.ts                the sidebar's and the project picker's data from the records (Pinned, Recents)
+├─ mock/scrollSessions.ts       stand-in scroll sessions for the history, mixed from the stand-in results and dated back from now
 ├─ mock/workspace.ts           the design's sample projects and chats, a new device's starting point in the playground
 ├─ mock/feedResults.ts          stand-in results, one of each kind of card (public posts by organisations, a site's own examples), and stand-ins from outside the person's saves (the Blender Foundation's open films)
 ├─ components/brand/Logo.tsx    the logo, copied from ask.svg (paths and gradients unchanged)
@@ -95,7 +96,14 @@ src/
 │  ├─ MediaCarousel.tsx         results as a wheel of thumbnails, cut off at the right edge with the glow's centre past it: scrolls (wheel, touch, mouse drag, arrow keys: the browser's own scrolling, snapped to each item, `--sd-carousel-step` of scrolling per item) and always settles on one, reported once it rests (not while dragging past) (and its position on every frame, `onPosition`, for what moves with it); click another to bring it in, the one in focus to open it. Given children, it fills its box and they sit beside it inside the same scrolling. `end` adds an empty stop past the last item; `handleRef.bounceTo(i)` glides back to an item with an overshoot. When the list changes it stays on the same item, and new ones fade in
 │  ├─ layout.ts                 where each thumbnail sits, how faded and how blurred, by its distance from the focus (measured from the design), and the spacing that keeps a gap between neighbours of any shape
 │  ├─ CarouselThumb.tsx         a thumbnail labelled with its site's mark, a video's length and watched bar, or a short video's views; the title on a plain card when there's no picture
-│  └─ useDragToScroll.ts        dragging with the mouse, as touch can
+│  ├─ useSnapScroll.ts          the same scrolling for any list drawn from the scroll position: snapped one step per item, the item in focus as it passes and the one it rests on, steering, dragging, the keys, staying on the same item when the list changes (the session wheel uses it)
+│  └─ useDragToScroll.ts        dragging with the mouse, as touch can; says while a drag is under way, so nothing it passes counts as at rest
+├─ components/history/           the session history (session.svg): past scroll sessions
+│  ├─ SessionWheel.tsx          the sessions on a wheel: a line curving round a centre off to the left, a dot and the date ("Today", "Yesterday", "Nov 23") for each, along its spoke, and its pile beyond; the one in focus at the middle, its date and dot darker. Scrolls like the media carousel and reports the session it rests on; click another to turn to it, the one in focus to reopen it. `pictures`: the session in focus shows its thumbnails ('focused', as drawn), or none do ('never'), or all ('always')
+│  ├─ SessionStack.tsx          a session drawn as a pile of what was watched: a translucent card per item, shaped by its kind (wide videos, tall short videos, near-square posts), so how much and what kind show at a glance; or the items' own thumbnails, a fade between the two
+│  ├─ stackLayout.ts            the pile's layout: grouped by kind, each kind fanned out, up to five of each; the turns come from the session's id, so a session always looks the same
+│  ├─ sessionDates.ts           "Today", "Yesterday", "Nov 23" ("Nov 23, 2025" another year), with the time where two sessions share a day
+│  └─ types.ts                  a scroll session: when it began and what was watched (an app-side draft; it grows with the page)
 ├─ components/sessions/          "Recent sessions" on the ask screen
 │  ├─ SessionCard.tsx           reusable card: any picture with an inner shadow, white label with title and date
 │  ├─ RecentSessions.tsx        heading, "View all", a card per session from data

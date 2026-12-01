@@ -1,0 +1,105 @@
+/* Session history preview: the wheel in a window-sized frame, then each session's pile both ways. */
+.hp {
+  width: min(1100px, 100% - 32px);
+  margin: 0 auto;
+  padding: 24px 0 64px;
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+}
+.hp__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 12px;
+}
+.hp__group {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.hp__button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--sd-prompt-border);
+  border-radius: 7px;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+.hp__button:hover:not(:disabled),
+.hp__button[aria-pressed='true'] {
+  background: var(--sd-active);
+}
+.hp__button:disabled {
+  color: var(--sd-ink-muted);
+  cursor: default;
+}
+.hp__button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+.hp__note {
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+}
+/* A stand-in for the page beside the sidebar: 721px tall, as home.svg is. */
+.hp__window {
+  position: relative;
+  display: flex;
+  height: 721px;
+  overflow: hidden;
+  border: 1px solid var(--sd-guide);
+  border-radius: 12px;
+  background: var(--sd-bg);
+}
+.hp__status {
+  align-self: center;
+  margin-left: 24px;
+  color: var(--sd-ink-muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.hp__status strong {
+  color: var(--sd-ink);
+  font-weight: 500;
+}
+.hp__section {
+  margin-top: 44px;
+  padding-top: 20px;
+  border-top: 1px solid var(--sd-guide);
+}
+.hp__heading {
+  margin: 0 0 6px;
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.hp__piles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 8px 20px;
+  margin-top: 14px;
+}
+.hp__pile {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.hp__pile-name {
+  grid-column: 1 / -1;
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+}
+/* Room for a pile: its first card's left end 20px in, at mid-height. */
+.hp__pile-box {
+  position: relative;
+  height: 130px;
+}
+.hp__pile-box > .sd-stack {
+  left: 20px;
+  top: 62px;
+}
