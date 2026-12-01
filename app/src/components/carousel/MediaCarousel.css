@@ -19,7 +19,7 @@
   --sd-carousel-cut-x: 177px; /* focus to the rail's right edge, as in the reference */
   --sd-carousel-glow-x: 280px; /* focus to the glow's centre, past the edge */
   --sd-carousel-rail-width: calc(var(--sd-carousel-focus-x) + var(--sd-carousel-cut-x));
-  --sd-carousel-step: 220px; /* one item's height of scrolling: long enough that a small scroll doesn't tip it over */
+  --sd-carousel-step: 190px; /* one item's height of scrolling: longer is slower; past about 195px one notch of a mouse wheel (100px) no longer reaches halfway, and snaps back */
   --sd-carousel-px: calc(100px / 100); /* one design px, scaled */
   position: relative;
   width: var(--sd-carousel-rail-width);
@@ -127,7 +127,6 @@
   width: 1px;
   height: 1px;
   scroll-snap-align: start;
-  scroll-snap-stop: always; /* one swipe or flick goes on to the next item, never past it */
 }
 
 .sd-carousel__track {

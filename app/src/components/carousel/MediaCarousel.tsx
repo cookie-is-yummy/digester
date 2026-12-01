@@ -15,8 +15,6 @@ import type { EmbedItem } from '../embed/types';
 import { CarouselThumb, thumbShapeOf } from './CarouselThumb';
 import { extraOffset, placeAt, REACH, spacingTotals } from './layout';
 import { useDragToScroll } from './useDragToScroll';
-import { createScrollMotion, type ScrollMotion } from './scrollMotion';
-import { useWheelStep } from './useWheelStep';
 import './MediaCarousel.css';
 
 /** Steering the carousel from outside, beyond the `index` prop. */
@@ -81,7 +79,6 @@ function easeOutBack(u: number): number {
   return 1 + (OVERSHOOT + 1) * v * v * v + OVERSHOOT * v * v;
 }
 
-
 /** Keys that move the focus, and by how far. */
 const KEY_STEPS: Record<string, number> = {
   ArrowDown: 1,
@@ -105,9 +102,6 @@ function prefersReducedMotion(): boolean {
  *
  * It scrolls (wheel, trackpad, touch, dragging the thumbnails with the
  * mouse, the arrow keys) and always comes to rest with one item in focus.
- * A swipe of the wheel or trackpad over the view goes on one item, however
- * strong; over the thumbnails it skims on as far as it carries
- * (useWheelStep). A small one springs back.
  * Scrolling is the browser's own, snapped to each item; the thumbnails are
  * placed from the scroll position on every frame (layout.ts), so they follow
  * the finger. Clicking another item brings it into focus; clicking the one
@@ -167,11 +161,9 @@ export function MediaCarousel({ items, end = false, handleRef, index, onIndexCha
   const restTimer = useRef(0);
   const report = useCallback(() => {
     window.clearTimeout(restTimer.current);
-    // Still moving on our own clock, or being dragged: the browser's scrollend
-    // comes after every frame of those, not only at the end. The motion says
-    // when it's done (onRest); a drag ends in a smooth scroll of the browser's own.
-    const scroller = scrollerRef.current;
-    if (scroller && (scroller.dataset.gliding !== undefined || scroller.dataset.dragging !== undefined)) return;
+    // Mid-drag: the browser's scrollend comes after each move of a drag, so
+    // the items passed aren't at rest. The drag ends in a scroll that reports.
+    if (scrollerRef.current?.dataset.dragging !== undefined) return;
     if (focusRef.current === reportedRef.current) return;
     reportedRef.current = focusRef.current;
     onIndexChange?.(focusRef.current);
@@ -194,55 +186,52 @@ export function MediaCarousel({ items, end = false, handleRef, index, onIndexCha
     };
   }, [report]);
 
-  /** The scroller's own motion (the wheel's spring, the bounce), once mounted. */
-  const motion = useRef<ScrollMotion | null>(null);
   const scrollToIndex = useCallback(
     (i: number, smooth = true) => {
       const scroller = scrollerRef.current;
       if (!scroller) return;
       const target = Math.min(stops - 1, Math.max(0, i));
-      motion.current?.stop();
       scroller.scrollTo({ top: target * step(), behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
     },
     [stops, step],
   );
 
-  // Moving on its own clock (scrollMotion.ts): the wheel's spring, and the bounce.
-  // At its end, the thumbnails are placed for where it stopped and the item there reported.
-  const restRef = useRef(() => {});
-  useEffect(() => {
-    restRef.current = () => {
-      place();
-      report();
-    };
-  });
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scroller) return;
-    const m = createScrollMotion(scroller, () => restRef.current());
-    motion.current = m;
-    return () => {
-      m.stop();
-      motion.current = null;
-    };
-  }, []);
-  const topOf = useCallback((i: number) => Math.min(stops - 1, Math.max(0, i)) * step(), [stops, step]);
-  const bounceTo = useCallback((i: number) => motion.current?.glideTo(topOf(i), BOUNCE_MS, easeOutBack), [topOf]);
-  useImperativeHandle(handleRef, () => ({ bounceTo }), [bounceTo]);
-
-  // The wheel and trackpad: one item per swipe over the view, more over the thumbnails.
-  useWheelStep(scrollerRef, {
-    step,
-    stops: () => stops,
-    // Where it's heading, if it's moving: a swipe that follows on counts from there.
-    position: () => {
-      const heading = motion.current?.target();
-      return (heading ?? scrollerRef.current?.scrollTop ?? 0) / step();
+  // The bounce: a glide on its own clock, with snapping off so the overshoot shows. Scrolling or pressing stops it.
+  const glide = useRef(0);
+  const bounceTo = useCallback(
+    (i: number) => {
+      const scroller = scrollerRef.current;
+      if (!scroller) return;
+      const target = Math.min(stops - 1, Math.max(0, i)) * step();
+      cancelAnimationFrame(glide.current);
+      if (prefersReducedMotion()) {
+        scroller.scrollTop = target;
+        return;
+      }
+      const from = scroller.scrollTop;
+      const start = performance.now();
+      const stop = () => {
+        cancelAnimationFrame(glide.current);
+        delete scroller.dataset.gliding;
+        scroller.removeEventListener('wheel', stop);
+        scroller.removeEventListener('pointerdown', stop);
+        scroller.removeEventListener('touchstart', stop);
+      };
+      scroller.dataset.gliding = '';
+      scroller.addEventListener('wheel', stop, { passive: true });
+      scroller.addEventListener('pointerdown', stop);
+      scroller.addEventListener('touchstart', stop, { passive: true });
+      const frame = (now: number) => {
+        const u = Math.min(1, (now - start) / BOUNCE_MS);
+        scroller.scrollTop = from + (target - from) * easeOutBack(u);
+        if (u < 1) glide.current = requestAnimationFrame(frame);
+        else stop();
+      };
+      glide.current = requestAnimationFrame(frame);
     },
-    moveTo: (top) => motion.current?.springTo(top),
-    // Over the thumbnails a swipe skims along; over what's in focus, one item at a time.
-    skims: (target) => target instanceof Element && target.closest('.sd-carousel__rail') !== null,
-  });
+    [stops, step],
+  );
+  useImperativeHandle(handleRef, () => ({ bounceTo }), [bounceTo]);
 
   // Only the thumbnails can be dragged: the space beside them holds players to click and drag in.
   const dragging = useDragToScroll(scrollerRef, step, scrollToIndex, '.sd-carousel__rail');

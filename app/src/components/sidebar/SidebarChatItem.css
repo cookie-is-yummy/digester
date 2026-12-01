@@ -28,8 +28,18 @@
   height: var(--sd-flag-size);
 }
 .sd-chat-item[data-engaged] .sd-chat-item__flags,
+.sd-chat-item[data-active] .sd-chat-item__flags,
 .sd-chat-item[data-pinned-trail] .sd-chat-item__flags {
   opacity: 0;
+}
+
+/* The selected chat keeps its "…" (other rows show theirs only on hover: row.css). */
+.sd-chat-item[data-active] .sd-row__trail {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sd-chat-item[data-has-trail][data-active] .sd-row__label {
+  margin-right: var(--sd-trail-space);
 }
 
 /* At rest the label ends before the flags, so its fade finishes beside them. */

@@ -93,7 +93,7 @@ export function SidebarChatItem({
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={(e) => onMore(e.currentTarget)}
-            tabIndex={engaged || menuOpen ? 0 : -1}
+            tabIndex={engaged || active || menuOpen ? 0 : -1}
           >
             <MoreGlyph />
           </button>
