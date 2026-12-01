@@ -1,4 +1,4 @@
-import type { PluginCatalog, PluginCategory, PluginCategoryGroup, PluginKind, PluginRecord, PluginSection, PluginState, PluginsEvent } from './types';
+import type { ActionPermission, ConnectionActionKind, ConnectionStep, PluginAboutBlock, PluginAction, PluginActionGroup, PluginConnection, PluginDetail, PluginCatalog, PluginCategory, PluginCategoryGroup, PluginKind, PluginRecord, PluginSection, PluginState, PluginsEvent } from './types';
 
 /*
  * Plugins as they come from a store, checked: a record that can't be read is
@@ -14,7 +14,7 @@ const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (l
 const KINDS: readonly PluginKind[] = ['social', 'integration'];
 const STATES: readonly PluginState[] = ['available', 'installed', 'disabled'];
 
-/** Only http(s) logos are shown; anything else falls back to the app's own mark. */
+/** Only http(s) links are kept: logos (anything else falls back to the app's own mark) and a page's links. */
 function iconUrl(v: unknown): string | undefined {
   const s = str(v);
   if (!s) return undefined;
@@ -62,6 +62,10 @@ export function toPlugins(v: unknown): PluginRecord[] {
 export function toPluginsEvent(v: unknown): PluginsEvent | null {
   if (!isObj(v)) return null;
   if (v.type === 'resync') return { type: 'resync' };
+  if (v.type === 'connection') {
+    const id = str(v.id);
+    return id && isObj(v.connection) ? { type: 'connection', id, connection: toConnection(v.connection) } : null;
+  }
   if (v.type === 'plugin') {
     const plugin = toPluginRecord(v.plugin);
     return plugin ? { type: 'plugin', plugin } : null;
@@ -106,5 +110,117 @@ export function toPluginCatalog(v: unknown): PluginCatalog {
     groups: list(o.groups, toGroup),
     categories,
     featured: ids(o.featured).filter((id) => known.has(id)),
+  };
+}
+
+/* ── A plugin's own page ─────────────────────────────────────────────────── */
+
+const PERMISSIONS: readonly ActionPermission[] = ['allow', 'ask', 'blocked'];
+const ACTION_KINDS: readonly ConnectionActionKind[] = ['connect', 'reconnect', 'disconnect', 'import'];
+
+function toAction(v: unknown): PluginAction | null {
+  if (!isObj(v)) return null;
+  const id = str(v.id);
+  const label = str(v.label);
+  if (!id || !label) return null;
+  const alwaysAsks = v.alwaysAsks === true;
+  // A record that doesn't say asks first; one that always asks can't be allowed outright.
+  let permission = oneOf(PERMISSIONS, v.permission) ?? 'ask';
+  if (alwaysAsks && permission === 'allow') permission = 'ask';
+  return { id, label, description: str(v.description) ?? '', permission, ...(alwaysAsks ? { alwaysAsks } : {}) };
+}
+
+function toActionGroup(v: unknown): PluginActionGroup | null {
+  if (!isObj(v)) return null;
+  const id = str(v.id);
+  const title = str(v.title);
+  const actions = list(v.actions, toAction);
+  return id && title && actions.length > 0 ? { id, title, actions } : null;
+}
+
+/** The groups from `{ "actionGroups": [...] }` or a bare array. */
+export function toActionGroups(v: unknown): PluginActionGroup[] {
+  return list(isObj(v) ? v.actionGroups : v, toActionGroup);
+}
+
+function toAbout(v: unknown): PluginAboutBlock | null {
+  if (typeof v === 'string') return str(v) ? { type: 'text', text: v } : null;
+  if (!isObj(v)) return null;
+  if (v.type === 'text') {
+    const text = str(v.text);
+    return text ? { type: 'text', text } : null;
+  }
+  if (v.type === 'list') {
+    const items = list(v.items, (i) => {
+      if (typeof i === 'string') return str(i) ? { text: i } : null;
+      if (!isObj(i)) return null;
+      const text = str(i.text);
+      const lead = str(i.lead);
+      return text ? { ...(lead ? { lead } : {}), text } : null;
+    });
+    return items.length > 0 ? { type: 'list', items } : null;
+  }
+  return null;
+}
+
+function toStep(v: unknown): ConnectionStep | null {
+  if (!isObj(v)) return null;
+  const id = str(v.id);
+  const title = str(v.title);
+  const status = oneOf(['done', 'warning', 'pending'] as const, v.status);
+  if (!id || !title || !status) return null;
+  const text = str(v.text);
+  const chips = ids(v.chips);
+  const a = isObj(v.action) ? v.action : null;
+  const kind = a ? oneOf(ACTION_KINDS, a.kind) : null;
+  const label = a ? str(a.label) : null;
+  return {
+    id,
+    status,
+    title,
+    ...(text ? { text } : {}),
+    ...(chips.length > 0 ? { chips } : {}),
+    ...(kind && label ? { action: { kind, label } } : {}),
+  };
+}
+
+/** A connection; one that can't be read shows as not connected. */
+export function toConnection(v: unknown): PluginConnection {
+  const o = isObj(v) && isObj(v.connection) ? v.connection : isObj(v) ? v : {};
+  const note = str(o.note);
+  return {
+    status: oneOf(['connected', 'attention', 'not_connected'] as const, o.status) ?? 'not_connected',
+    ...(note ? { note } : {}),
+    details: list(o.details, (d) => {
+      if (!isObj(d)) return null;
+      const label = str(d.label);
+      const value = str(d.value);
+      return label && value ? { label, value } : null;
+    }),
+    steps: list(o.steps, toStep),
+  };
+}
+
+export function toPluginDetail(v: unknown): PluginDetail | null {
+  const o = isObj(v) && isObj(v.detail) ? v.detail : v;
+  if (!isObj(o)) return null;
+  const id = str(o.id);
+  if (!id) return null;
+  const listedAt = time(o.listedAt);
+  return {
+    id,
+    tagline: str(o.tagline) ?? '',
+    about: list(o.about, toAbout),
+    access: ids(o.access),
+    authorization: oneOf(['sign_in', 'export', 'none'] as const, o.authorization) ?? 'none',
+    ...(listedAt ? { listedAt } : {}),
+    links: list(o.links, (l) => {
+      if (!isObj(l)) return null;
+      const label = str(l.label);
+      const url = iconUrl(l.url);
+      return label && url ? { label, url } : null;
+    }),
+    connection: toConnection(o.connection),
+    actionGroups: toActionGroups(o.actionGroups),
   };
 }

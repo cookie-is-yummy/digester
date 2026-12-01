@@ -8,6 +8,8 @@ import './plugins.css';
 export type PluginCardProps = {
   plugin: PluginCardData;
   onInstall: () => void;
+  /** Opens its own page: the whole card is the button, "+" sits above it. */
+  onOpen?: () => void;
 };
 
 /**
@@ -15,10 +17,11 @@ export type PluginCardProps = {
  * who made it. Pointed at (or reached from the keyboard), it fills and its
  * "+" fades in; once added, a tick stays in its place.
  */
-export function PluginCard({ plugin, onInstall }: PluginCardProps) {
+export function PluginCard({ plugin, onInstall, onOpen }: PluginCardProps) {
   const added = plugin.state !== 'available';
   return (
-    <li className="sd-plugin-card" data-added={added || undefined}>
+    <li className="sd-plugin-card" data-added={added || undefined} data-openable={onOpen ? '' : undefined}>
+      {onOpen && <button type="button" className="sd-plugin__open" aria-label={`Open ${plugin.name}`} onClick={onOpen} />}
       <PluginLogo logo={plugin.logo} />
       <span className="sd-plugin-card__body">
         <span className="sd-plugin__name">

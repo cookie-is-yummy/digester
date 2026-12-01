@@ -12,20 +12,24 @@ export type PluginRowProps = {
   onSetEnabled: (enabled: boolean) => void;
   /** Uninstall it; not offered for one included with the app. */
   onUninstall: () => void;
+  /** Opens its own page: the whole row is the button, "…" sits above it. */
+  onOpen?: () => void;
 };
 
 /**
  * An installed plugin, as a row: its logo, its name (and the verified
  * badge), what it is and who made it ("Included" for ours), and a "…" for
- * turning it off or uninstalling it. One that's off is faded.
+ * turning it off or uninstalling it. One that's off is faded. Pointed at,
+ * it fills; clicked, it opens the plugin's page.
  */
-export function PluginRow({ plugin, onSetEnabled, onUninstall }: PluginRowProps) {
+export function PluginRow({ plugin, onSetEnabled, onUninstall, onOpen }: PluginRowProps) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const off = plugin.state === 'disabled';
   const chips = [...(plugin.included ? ['Included'] : []), ...(off ? ['Disabled'] : [])];
   return (
-    <li className="sd-plugin-row" data-off={off || undefined}>
+    <li className="sd-plugin-row" data-off={off || undefined} data-open={open || undefined} data-openable={onOpen ? '' : undefined}>
+      {onOpen && <button type="button" className="sd-plugin__open" aria-label={`Open ${plugin.name}`} onClick={onOpen} />}
       <PluginLogo logo={plugin.logo} />
       <span className="sd-plugin-row__body">
         <span className="sd-plugin__name">

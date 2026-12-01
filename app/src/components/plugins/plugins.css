@@ -103,18 +103,68 @@
   align-items: center;
   gap: 13.5px;
   min-width: 0;
-  padding: 11.5px 0;
+  /* Its fill, when pointed at, reaches 11px past the logo and the "…", as a card's. */
+  margin: 0 -11px;
+  padding: 11.5px 11px;
+  border-radius: 9px;
+  transition: background-color var(--sd-fade);
 }
 
 .sd-plugin-row::after,
 .sd-plugin-card::after {
   position: absolute;
-  right: 0;
+  right: 11px;
   bottom: 0;
-  left: 36.5px;
+  left: calc(11px + 36.5px);
   border-bottom: 0.65px solid var(--sd-guide);
   content: '';
   transition: opacity var(--sd-fade);
+}
+
+/* One that opens its page fills when pointed at, and its hairline goes with the fill. */
+.sd-plugin-row[data-openable]:hover,
+.sd-plugin-row[data-openable][data-open],
+.sd-plugin-row:focus-within:has(.sd-plugin__open:focus-visible) {
+  background: var(--sd-chip);
+}
+
+.sd-plugin-row[data-openable]:hover::after,
+.sd-plugin-row[data-openable][data-open]::after,
+.sd-plugin-row:focus-within:has(.sd-plugin__open:focus-visible)::after {
+  opacity: 0;
+}
+
+/* The row's or card's own button: all of it, under its "…" or "+". */
+.sd-plugin__open {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sd-plugin__open:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-plugin-row__more,
+.sd-plugin-card__add {
+  position: relative;
+  z-index: 1;
+}
+
+.sd-plugin-row > :not(.sd-plugin__open),
+.sd-plugin-card > :not(.sd-plugin__open) {
+  pointer-events: none;
+}
+
+.sd-plugin-row > .sd-plugin-row__more,
+.sd-plugin-card > .sd-plugin-card__add {
+  pointer-events: auto;
 }
 
 .sd-plugin-row__body {
@@ -156,7 +206,7 @@
 
 .sd-plugin-row__more:hover,
 .sd-plugin-row__more[data-open] {
-  background: var(--sd-chip);
+  background: var(--sd-chip-hover);
   color: var(--sd-strong);
 }
 
@@ -181,11 +231,6 @@
   padding: 12px 11px 13px;
   border-radius: 9px;
   transition: background-color var(--sd-fade);
-}
-
-.sd-plugin-card::after {
-  right: 11px;
-  left: calc(11px + 36.5px);
 }
 
 .sd-plugin-card:hover,

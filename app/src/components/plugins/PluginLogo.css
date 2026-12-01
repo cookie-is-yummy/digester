@@ -11,6 +11,9 @@
 
 .sd-plugin-logo img {
   display: block;
+  /* The box sets the size (an attribute can't hold the scaled size). */
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
 

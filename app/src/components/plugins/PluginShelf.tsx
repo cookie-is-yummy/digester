@@ -13,6 +13,8 @@ export type PluginShelfProps = {
   /** Opens the section's own page; offered only when some are left out. */
   onShowAll: () => void;
   onInstall: (id: string) => void;
+  /** Opens a plugin's own page. */
+  onOpen?: (id: string) => void;
 };
 
 /**
@@ -20,13 +22,13 @@ export type PluginShelfProps = {
  * cards, two to a row, and "Show all →" when there are more. A section with
  * none shows nothing.
  */
-export function PluginShelf({ title, plugins, limit = 6, onShowAll, onInstall }: PluginShelfProps) {
+export function PluginShelf({ title, plugins, limit = 6, onShowAll, onInstall, onOpen }: PluginShelfProps) {
   if (plugins.length === 0) return null;
   return (
     <PluginSection title={title} onShowAll={plugins.length > limit ? onShowAll : undefined}>
       <PluginList label={title} columns={2}>
         {plugins.slice(0, limit).map((p) => (
-          <PluginCard key={p.id} plugin={p} onInstall={() => onInstall(p.id)} />
+          <PluginCard key={p.id} plugin={p} onInstall={() => onInstall(p.id)} onOpen={onOpen && (() => onOpen(p.id))} />
         ))}
       </PluginList>
     </PluginSection>

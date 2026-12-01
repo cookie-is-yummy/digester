@@ -260,3 +260,108 @@ export function SearchGlyph() {
     </Glyph>
   );
 }
+
+/* ── A plugin's own page ────────────────────────────────────────────────── */
+
+/** A dropdown's or a heading's chevron: 11px. Turned by its button's CSS when open. */
+export function ChevronDownGlyph({ size = 11 }: { size?: number }) {
+  return (
+    <Glyph size={size} stroke={2}>
+      <path d="m6 9 6 6 6-6" />
+    </Glyph>
+  );
+}
+
+/** A row that opens: 11px. */
+export function ChevronRightGlyph() {
+  return (
+    <Glyph size={11} stroke={2}>
+      <path d="m9 6 6 6-6 6" />
+    </Glyph>
+  );
+}
+
+/** A link that leaves the app: 10px. */
+export function ExternalGlyph() {
+  return (
+    <Glyph size={10} stroke={2.1}>
+      <path d="M7 17 17 7M8.5 7H17v8.5" />
+    </Glyph>
+  );
+}
+
+/** "What does verified mean?": 13px. */
+export function InfoGlyph() {
+  return (
+    <Glyph size={13} stroke={1.7}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5.5M12 7.6h.01" />
+    </Glyph>
+  );
+}
+
+/** A small tick before "Added", "Connected": 11px. */
+export function SmallTickGlyph() {
+  return (
+    <Glyph size={11} stroke={2.2}>
+      <path d="m5 12.5 4.5 4.5L19 7.5" />
+    </Glyph>
+  );
+}
+
+/** Needs the person: a warning triangle, 12px. */
+export function AlertGlyph() {
+  return (
+    <Glyph size={12} stroke={2}>
+      <path d="M10.3 4.1 2.6 17.6A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-2.9L13.7 4.1a2 2 0 0 0-3.4 0zM12 9.5v4M12 17h.01" />
+    </Glyph>
+  );
+}
+
+/** A connection step's mark: done (a filled tick), needs the person (a filled "!"), or not yet (a dashed ring). 17px. */
+export function StepGlyph({ status }: { status: 'done' | 'warning' | 'pending' }) {
+  const size = { width: chromeRem(17), height: chromeRem(17) };
+  if (status === 'pending') {
+    return (
+      <svg style={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeDasharray="2.6 2.6" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+      </svg>
+    );
+  }
+  return (
+    <svg style={size} viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="currentColor" />
+      {status === 'done' ? (
+        <path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="#fff" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round" />
+      ) : (
+        <path d="M12 7v6M12 16.8h.01" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
+
+/** When an action may run, by id: a ringed tick (always), a hand (asks first), a barred ring (never). 13px. */
+export const ACTION_PERMISSION_GLYPHS: Record<string, () => ReactNode> = {
+  allow: () => (
+    <Glyph size={13} stroke={1.7}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8.3 12.3 2.6 2.6 4.9-5.2" />
+    </Glyph>
+  ),
+  ask: () => (
+    <Glyph size={13} stroke={1.7}>
+      <path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8" />
+      <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+    </Glyph>
+  ),
+  blocked: () => (
+    <Glyph size={13} stroke={1.7}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m5.7 5.7 12.6 12.6" />
+    </Glyph>
+  ),
+};
+
+export function ActionPermissionGlyph({ id }: { id: string }) {
+  return <>{(ACTION_PERMISSION_GLYPHS[id] ?? ACTION_PERMISSION_GLYPHS.ask)()}</>;
+}

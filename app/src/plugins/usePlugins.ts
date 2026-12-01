@@ -53,7 +53,7 @@ export function usePlugins(store: PluginsStore) {
     const onEvent = (event: PluginsEvent) => {
       if (!current()) return;
       if (event.type === 'plugin') setPlugins((list) => (list.some((p) => p.id === event.plugin.id) ? list.map((p) => (p.id === event.plugin.id ? event.plugin : p)) : [...list, event.plugin]));
-      else refresh();
+      else if (event.type === 'resync') refresh();
     };
     const unsubscribe = store.subscribe?.(onEvent);
     return () => {

@@ -1,0 +1,137 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { applyPermissions } from './stores';
+import type { ActionPermission, PluginConnection, PluginDetail, PluginsStore } from './types';
+
+const message = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.');
+
+/**
+ * One plugin's page, from a store, while it's open: loaded when `id`
+ * changes (or `version` does: the plugin was added, turned off or
+ * uninstalled), kept up to date as sign-ins finish or expire elsewhere.
+ * Permissions show at once and are put back if the store says no;
+ * connecting waits for the store, and opens the platform's sign-in page
+ * when it gives one.
+ */
+export function usePluginDetail(store: PluginsStore, id: string | null, version = '') {
+  const [detail, setDetail] = useState<PluginDetail | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [error, setError] = useState<string | null>(null);
+  /** Connecting or signing out: the button waits. */
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const generation = useRef(0);
+  /** The plugin whose page is shown. */
+  const loadedId = useRef<string | null>(null);
+
+  useEffect(() => {
+    const gen = ++generation.current;
+    const current = () => gen === generation.current;
+    setError(null);
+    if (!id) {
+      loadedId.current = null;
+      setDetail(null);
+      return;
+    }
+    // The same plugin again (added, turned off) is loaded quietly; another one shows as loading.
+    if (loadedId.current !== id) {
+      loadedId.current = null;
+      setDetail(null);
+      setStatus('loading');
+    }
+    store.getPlugin(id).then(
+      (d) => {
+        if (!current()) return;
+        loadedId.current = id;
+        setDetail(d);
+        setStatus('ready');
+      },
+      (e: unknown) => {
+        if (!current()) return;
+        setError(message(e));
+        setStatus('failed');
+      },
+    );
+    const unsubscribe = store.subscribe?.((event) => {
+      if (!current()) return;
+      if (event.type === 'connection' && event.id === id) setDetail((d) => (d ? { ...d, connection: event.connection } : d));
+    });
+    return () => {
+      generation.current++;
+      unsubscribe?.();
+    };
+  }, [store, id, version, attempt]);
+
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+
+  const setConnection = (connection: PluginConnection) => setDetail((d) => (d ? { ...d, connection } : d));
+
+  const connect = useCallback(() => {
+    if (!id) return;
+    const gen = generation.current;
+    setBusy(true);
+    setError(null);
+    store.connect(id).then(
+      ({ connection, signInUrl }) => {
+        if (gen !== generation.current) return;
+        setBusy(false);
+        setConnection(connection);
+        if (signInUrl) window.open(signInUrl, '_blank', 'noopener,noreferrer');
+      },
+      (e: unknown) => {
+        if (gen !== generation.current) return;
+        setBusy(false);
+        setError(message(e));
+      },
+    );
+  }, [store, id]);
+
+  const disconnect = useCallback(() => {
+    if (!id) return;
+    const gen = generation.current;
+    setBusy(true);
+    setError(null);
+    store.disconnect(id).then(
+      (connection) => {
+        if (gen !== generation.current) return;
+        setBusy(false);
+        setConnection(connection);
+      },
+      (e: unknown) => {
+        if (gen !== generation.current) return;
+        setBusy(false);
+        setError(message(e));
+      },
+    );
+  }, [store, id]);
+
+  /** Sets actions' permissions (one action, or a whole group's). */
+  const setPermissions = useCallback(
+    (changes: Record<string, ActionPermission>) => {
+      if (!id || !detail) return;
+      const before = detail.actionGroups;
+      let next: PluginDetail['actionGroups'];
+      try {
+        next = applyPermissions(before, changes);
+      } catch (e) {
+        setError(message(e));
+        return;
+      }
+      setError(null);
+      setDetail((d) => (d ? { ...d, actionGroups: next } : d));
+      const gen = generation.current;
+      store.setPermissions(id, changes).then(
+        (kept) => {
+          if (gen === generation.current) setDetail((d) => (d ? { ...d, actionGroups: kept } : d));
+        },
+        (e: unknown) => {
+          if (gen !== generation.current) return;
+          setDetail((d) => (d ? { ...d, actionGroups: before } : d));
+          setError(message(e));
+        },
+      );
+    },
+    [store, id, detail],
+  );
+
+  return { detail, status, error, busy, reload, connect, disconnect, setPermissions };
+}

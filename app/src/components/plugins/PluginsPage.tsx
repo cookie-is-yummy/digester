@@ -13,6 +13,8 @@ export type PluginsPageProps = {
   more?: readonly PluginsPageMoreItem[];
   /** Under the heading: the search, type toggles, filter and Add. */
   toolbar?: ReactNode;
+  /** In place of the heading (and its "…"): a plugin's own page has its logo, name and buttons. */
+  header?: ReactNode;
   children: ReactNode;
 };
 
@@ -22,7 +24,7 @@ export type PluginsPageProps = {
  * button, the serif heading with "…" at its right, the toolbar and what's
  * listed, in a column that scrolls. Each page fades in as it opens.
  */
-export function PluginsPage({ back, title, more, toolbar, children }: PluginsPageProps) {
+export function PluginsPage({ back, title, more, toolbar, header, children }: PluginsPageProps) {
   const moreRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -34,30 +36,32 @@ export function PluginsPage({ back, title, more, toolbar, children }: PluginsPag
             {back.label}
           </button>
         )}
-        <div className="sd-plugins__head">
-          <h1 className="sd-plugins__heading">{title}</h1>
-          {more && more.length > 0 && (
-            <>
-              <button
-                ref={moreRef}
-                type="button"
-                className="sd-plugins__more"
-                aria-label={`More for ${title}`}
-                aria-haspopup="menu"
-                aria-expanded={open}
-                data-open={open || undefined}
-                onClick={() => setOpen((o) => !o)}
-              >
-                <MoreDotsGlyph />
-              </button>
-              <Menu open={open} onClose={() => setOpen(false)} anchorRef={moreRef} placement="bottom-end" offset={6} width={150} aria-label={`More for ${title}`}>
-                {more.map((item) => (
-                  <MenuItem key={item.id} label={item.label} onSelect={item.onSelect} />
-                ))}
-              </Menu>
-            </>
-          )}
-        </div>
+        {header ?? (
+          <div className="sd-plugins__head">
+            <h1 className="sd-plugins__heading">{title}</h1>
+            {more && more.length > 0 && (
+              <>
+                <button
+                  ref={moreRef}
+                  type="button"
+                  className="sd-plugins__more"
+                  aria-label={`More for ${title}`}
+                  aria-haspopup="menu"
+                  aria-expanded={open}
+                  data-open={open || undefined}
+                  onClick={() => setOpen((o) => !o)}
+                >
+                  <MoreDotsGlyph />
+                </button>
+                <Menu open={open} onClose={() => setOpen(false)} anchorRef={moreRef} placement="bottom-end" offset={6} width={150} aria-label={`More for ${title}`}>
+                  {more.map((item) => (
+                    <MenuItem key={item.id} label={item.label} onSelect={item.onSelect} />
+                  ))}
+                </Menu>
+              </>
+            )}
+          </div>
+        )}
         {toolbar && <div className="sd-plugins__toolbar">{toolbar}</div>}
         <div className="sd-plugins__body">{children}</div>
       </div>

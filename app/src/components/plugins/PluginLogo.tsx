@@ -12,20 +12,21 @@ const SIZE = 23;
  * else its glyph on a filled tile. A logo that fails to load falls back the
  * same way.
  */
-export function PluginLogo({ logo }: { logo: PluginLogoData }) {
+export function PluginLogo({ logo, size = SIZE }: { logo: PluginLogoData; size?: number }) {
+  const box = size === SIZE ? undefined : { width: chromeRem(size), height: chromeRem(size) };
   const [failed, setFailed] = useState(false);
   const id = logo.kind === 'url' ? logo.fallback : logo.id;
   if (logo.kind === 'url' && !failed) {
     return (
-      <span className="sd-plugin-logo">
-        <img src={logo.url} alt="" width={chromeRem(SIZE)} height={chromeRem(SIZE)} draggable={false} onError={() => setFailed(true)} />
+      <span className="sd-plugin-logo" style={box}>
+        <img src={logo.url} alt="" width={chromeRem(size)} height={chromeRem(size)} draggable={false} onError={() => setFailed(true)} />
       </span>
     );
   }
-  const mark = pluginMark(id, SIZE);
+  const mark = pluginMark(id, size);
   return mark ? (
-    <span className="sd-plugin-logo">{mark}</span>
+    <span className="sd-plugin-logo" style={box}>{mark}</span>
   ) : (
-    <span className="sd-plugin-logo sd-plugin-logo--tile"><PluginTileGlyph id={id} /></span>
+    <span className="sd-plugin-logo sd-plugin-logo--tile" style={box}><PluginTileGlyph id={id} /></span>
   );
 }

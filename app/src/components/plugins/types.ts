@@ -32,3 +32,71 @@ export type CategoryGroupData = {
   title: string;
   categories: CategoryItemData[];
 };
+
+/* ── A plugin's own page (plugins/view.ts: toPluginPage) ───────────────── */
+
+export type ActionPermissionId = 'allow' | 'ask' | 'blocked';
+
+/** "Always allow", "Needs approval", "Restricted", with what each means. */
+export type PermissionChoiceData = { id: ActionPermissionId; label: string; description: string };
+
+export type PluginActionData = {
+  id: string;
+  label: string;
+  description: string;
+  permission: ActionPermissionId;
+  /** Can't be set to "Always allow" (deleting, sending to other people). */
+  alwaysAsks: boolean;
+};
+
+export type PluginActionGroupData = {
+  id: string;
+  title: string;
+  actions: PluginActionData[];
+  /** What every action in it is set to, or null when they differ. */
+  permission: ActionPermissionId | null;
+};
+
+export type AboutBlockData = { type: 'text'; text: string } | { type: 'list'; items: { lead?: string; text: string }[] };
+
+export type ConnectionStepData = {
+  id: string;
+  status: 'done' | 'warning' | 'pending';
+  title: string;
+  text?: string;
+  chips?: string[];
+  action?: { kind: 'connect' | 'reconnect' | 'disconnect' | 'import'; label: string };
+};
+
+export type PluginConnectionData = {
+  status: 'connected' | 'attention' | 'not_connected';
+  /** "Connected", "Needs attention", "Not connected". */
+  label: string;
+  note?: string;
+  /** Shown when its card is opened: label and value pairs. */
+  details: { label: string; value: string }[];
+  steps: ConnectionStepData[];
+};
+
+/** The side column: who made it, what it can reach, how it's signed in to, where it's listed. */
+export type PluginFactsData = {
+  developer: string;
+  verified: boolean;
+  access: string[];
+  /** "Sign-in required", "You send a file", "None needed". */
+  authorization: string;
+  categories: CategoryItemData[];
+  /** "March 2026". */
+  listed?: string;
+  links: { label: string; url: string }[];
+};
+
+export type PluginPageData = {
+  card: PluginCardData;
+  tagline: string;
+  about: AboutBlockData[];
+  facts: PluginFactsData;
+  connection: PluginConnectionData;
+  /** An integration's actions; none for social media, which has no Permissions tab. */
+  actionGroups: PluginActionGroupData[];
+};

@@ -71,6 +71,8 @@ export type PluginCatalog = {
 
 export type PluginsEvent =
   | { type: 'plugin'; plugin: PluginRecord }
+  /** A connection changed elsewhere: a sign-in finished in another window, or expired. */
+  | { type: 'connection'; id: string; connection: PluginConnection }
   | { type: 'resync' };
 
 /** Where plugins are kept: this device (the stand-in ones), or the backend. */
@@ -84,4 +86,102 @@ export type PluginsStore = {
   /** Removes it and what it was given (its sign-in); it is listed as available again. */
   uninstall(id: string): Promise<PluginRecord>;
   subscribe?(onEvent: (event: PluginsEvent) => void): () => void;
+} & PluginDetailStore;
+
+/*
+ * ── A plugin's own page ────────────────────────────────────────────────────
+ *
+ * What the page shows beyond the record: more about it, how it's connected
+ * and, for an integration, the actions it can take and when each may run
+ * without asking. Loaded when the page opens.
+ */
+
+/** When an action may run: without asking, after the person approves it, or never. */
+export type ActionPermission = 'allow' | 'ask' | 'blocked';
+
+/** One thing an integration can do: an action from the registry (docs/06-rules-and-actions.md). */
+export type PluginAction = {
+  /** The registered action: "calendar.create_event". */
+  id: string;
+  /** "Create an event". */
+  label: string;
+  description: string;
+  permission: ActionPermission;
+  /**
+   * Deleting things and sending to other people: in auto mode it still asks
+   * (A-004), so it can't be set to "Always allow".
+   */
+  alwaysAsks?: boolean;
+};
+
+/** A heading the actions are listed under; each integration has its own ("Read", "Create and change"). */
+export type PluginActionGroup = {
+  id: string;
+  title: string;
+  actions: PluginAction[];
+};
+
+/** A paragraph, or a list of points (each with an optional bold lead: "Chats — …"). */
+export type PluginAboutBlock =
+  | { type: 'text'; text: string }
+  | { type: 'list'; items: { lead?: string; text: string }[] };
+
+/** What a connection step offers: sign in (again), sign out, send a new export. */
+export type ConnectionActionKind = 'connect' | 'reconnect' | 'disconnect' | 'import';
+
+/**
+ * One part of being connected, as a card: the account signed in, the
+ * export last brought in. Done, needing the person (a sign-in that
+ * expired), or not done yet.
+ */
+export type ConnectionStep = {
+  id: string;
+  status: 'done' | 'warning' | 'pending';
+  title: string;
+  text?: string;
+  /** Small chips under the text ("Read only"). */
+  chips?: string[];
+  action?: { kind: ConnectionActionKind; label: string };
+};
+
+/**
+ * How it's connected. `attention`: it was, but needs the person (a sign-in
+ * that expired); `details` are label and value pairs shown when the card is
+ * opened ("Signs in with": "Your Google account").
+ */
+export type PluginConnection = {
+  status: 'connected' | 'attention' | 'not_connected';
+  /** A line saying what's wrong, when it needs attention. */
+  note?: string;
+  details: { label: string; value: string }[];
+  steps: ConnectionStep[];
+};
+
+export type PluginDetail = {
+  id: string;
+  /** A short line after the maker: "Reads your events and adds the ones you confirm". */
+  tagline: string;
+  about: PluginAboutBlock[];
+  /** What it reads and where it sends data: the "Safety and access" lines. */
+  access: string[];
+  /** How it's signed in to. */
+  authorization: 'sign_in' | 'export' | 'none';
+  listedAt?: string;
+  /** "Developer website", "Privacy policy": http(s) only. */
+  links: { label: string; url: string }[];
+  connection: PluginConnection;
+  /** An integration's actions; social media has none (it is only read from). */
+  actionGroups: PluginActionGroup[];
+};
+
+/** Starting a sign-in may need the person to go to the platform's page. */
+export type ConnectResult = { connection: PluginConnection; signInUrl?: string };
+
+/** The parts of the store a plugin's page uses. */
+export type PluginDetailStore = {
+  getPlugin(id: string): Promise<PluginDetail>;
+  connect(id: string): Promise<ConnectResult>;
+  disconnect(id: string): Promise<PluginConnection>;
+  /** Sets actions' permissions, by action id; answers with every group as kept. */
+  setPermissions(id: string, changes: Record<string, ActionPermission>): Promise<PluginActionGroup[]>;
 };

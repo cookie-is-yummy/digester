@@ -165,6 +165,7 @@
   --sd-flag-new: rgb(62 162 239);       /* a rule with new entries */
   --sd-flag-inactive: rgb(255 164 54);  /* a rule that's paused or on hold */
   --sd-flag-off: var(--sd-ink-muted);   /* a rule the app turned off: the cards' text colour */
+  --sd-flag-ok: rgb(77 160 104);        /* a plugin's connection that's working */
 }
 
 *,

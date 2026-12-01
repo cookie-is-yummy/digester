@@ -1,5 +1,7 @@
-import type { CategoryGroupData, CategoryItemData, PluginCardData } from '../components/plugins/types';
-import type { PluginCatalog, PluginCategory, PluginKind, PluginRecord, PluginSection } from './types';
+import type {
+  CategoryGroupData, CategoryItemData, PermissionChoiceData, PluginActionGroupData, PluginCardData, PluginConnectionData, PluginPageData,
+} from '../components/plugins/types';
+import type { PluginCatalog, PluginCategory, PluginConnection, PluginDetail, PluginKind, PluginRecord, PluginSection } from './types';
 
 export const PLUGIN_KIND_LABELS: Record<PluginKind, string> = {
   social: 'Social media',
@@ -62,4 +64,75 @@ export function categoryGroups(catalog: PluginCatalog): CategoryGroupData[] {
 export function featuredCategories(catalog: PluginCatalog): CategoryItemData[] {
   const byId = new Map(catalog.categories.map((c) => [c.id, c]));
   return catalog.featured.map((id) => byId.get(id)).filter((c): c is PluginCategory => c !== undefined).map(toCategoryItem);
+}
+
+/* ── A plugin's own page ─────────────────────────────────────────────────── */
+
+/** The three permissions, the same for every integration. */
+export const PERMISSION_CHOICES: PermissionChoiceData[] = [
+  { id: 'allow', label: 'Always allow', description: 'Runs without asking.' },
+  { id: 'ask', label: 'Needs approval', description: 'Asks you first, unless the task is in auto mode.' },
+  { id: 'blocked', label: 'Restricted', description: 'Never runs.' },
+];
+
+const CONNECTION_LABELS: Record<PluginConnection['status'], string> = {
+  connected: 'Connected',
+  attention: 'Needs attention',
+  not_connected: 'Not connected',
+};
+
+const AUTHORIZATION_LABELS: Record<PluginDetail['authorization'], string> = {
+  sign_in: 'Sign-in required',
+  export: 'You send a file',
+  none: 'None needed',
+};
+
+/** "March 2026". */
+const month = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+export function toConnectionData(c: PluginConnection): PluginConnectionData {
+  return { status: c.status, label: CONNECTION_LABELS[c.status], ...(c.note ? { note: c.note } : {}), details: c.details, steps: c.steps };
+}
+
+/** `plugin`'s page from its record, what the page loaded and the catalog (for its categories' names). */
+export function toPluginPage(plugin: PluginRecord, detail: PluginDetail, catalog: PluginCatalog): PluginPageData {
+  const byId = new Map(catalog.categories.map((c) => [c.id, c]));
+  const actionGroups: PluginActionGroupData[] = detail.actionGroups.map((g) => {
+    const first = g.actions[0]?.permission ?? null;
+    return {
+      id: g.id,
+      title: g.title,
+      actions: g.actions.map((a) => ({ id: a.id, label: a.label, description: a.description, permission: a.permission, alwaysAsks: a.alwaysAsks === true })),
+      permission: g.actions.every((a) => a.permission === first) ? first : null,
+    };
+  });
+  return {
+    card: toPluginCard(plugin),
+    tagline: detail.tagline || plugin.description,
+    about: detail.about.length > 0 ? detail.about : [{ type: 'text', text: plugin.description }],
+    facts: {
+      developer: plugin.publisher,
+      verified: plugin.verified,
+      access: detail.access,
+      authorization: AUTHORIZATION_LABELS[detail.authorization],
+      categories: plugin.categories.map((id) => byId.get(id)).filter((c): c is PluginCategory => c !== undefined).map(toCategoryItem),
+      ...(detail.listedAt ? { listed: month(detail.listedAt) } : {}),
+      links: detail.links,
+    },
+    connection: {
+      ...toConnectionData(detail.connection),
+      // What it can do, under each of its headings, after how it signs in.
+      details: [...detail.connection.details, ...detail.actionGroups.map((g) => ({ label: g.title, value: g.actions.map((a) => a.label).join(', ') }))],
+    },
+    actionGroups,
+  };
+}
+
+/** Plugins that share the most categories with `plugin` (then the same kind, then by name), up to `limit`. */
+export function relatedPlugins(plugin: PluginRecord, list: PluginRecord[], limit = 4): PluginRecord[] {
+  const shared = (p: PluginRecord) => p.categories.filter((c) => plugin.categories.includes(c)).length;
+  return list
+    .filter((p) => p.id !== plugin.id && shared(p) > 0)
+    .sort((a, b) => shared(b) - shared(a) || Number(b.kind === plugin.kind) - Number(a.kind === plugin.kind) || a.name.localeCompare(b.name))
+    .slice(0, limit);
 }
