@@ -10875,13 +10875,18 @@ The pattern gets a tab of its own. The private-topic check needs a place to see 
 | Not asked | Links only, no lines, over the cap, `MVP_TASTE_HINT=0`, `MVP_TASTE=0`. |
 | The record of a turn | Whether it answered and whether it was used, and seconds. Never the line. |
 | Taste panel | The lines with the day each was last backed, a count of thumbs, and "Clear all of it". |
-| Privacy panel | Seven word groups and the names marked private in their library, each with a box. |
+| Privacy panel | Seven word groups with their words, and the names marked private in their library, each with a box. |
+| The hint's wait | Its own entry in the time before the turn ("the hint from their thumbs") on the debug lines. |
+| A new line with no thumb behind it | Not taken. Only a line already held may stay unbacked. |
 | A name is marked | When at least half of their items from that channel are on a private topic. |
 | What a tick does | That topic's words, or that name, no longer stop a sentence at the last check. |
 | Storage | `privacy:<handle>` in the store. Read by the check only; never on the screen or in a log. |
 
 Limits to know.
 A tick changes the last check only. The tools still leave items of a private topic out of searches and counts.
+So a tick helps where a result already holds the name or word (a find from outside, a web page).
+A private channel of their own still cannot be named: no result holds it, and the sentence fails as `unfound_name`.
+Widening the one-topic unlock to several would fix that. It feeds verified counts, so it needs an eval first.
 The "Standard" level of A-025 is not built.
 `taste_v2` and `taste_hint_v1` are not measured. No request was made to a live provider from this branch.
 Both panels were clicked through in a headless browser on made-up data.

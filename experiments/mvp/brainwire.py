@@ -1171,6 +1171,16 @@ def run(bot, person, text, now, st):
     and no learned backend, the threaded screen, window and carried topic. Every request is logged with the person."""
     tz = person.get("timezone") or "UTC"
     taste_tick(bot, person["handle"], now)   # mvp58: lines written from their thumbs since the last turn, if any
+    hint_box = None
+    if not (SW.on("search") and links_on(bot, person["handle"])):
+        # mvp59: a small model says whether their thumbs' lines bear on this message. Started first, so it runs
+        # beside the whole setup; what they asked just before is read from the state (ids and their own words)
+        try:
+            said = [x.get("text") for x in (thread_of(bot, person["handle"], st, now) or [])
+                    if isinstance(x, dict) and x.get("text")][-2:] if SW.on("thread") else []
+        except Exception:  # noqa: BLE001
+            said = []
+        hint_box = start_hint(bot, person, text, said, now)
     screen = screen_for(st, now, tz)
     last = window_of(st)
     carry = (st or {}).get("carry")
@@ -1230,11 +1240,6 @@ def run(bot, person, text, now, st):
     if SW.on("web"):
         turn.outside = OW.engine(bot, person, now)
         web = turn.outside is not None
-    hint_box = None
-    if not getattr(turn, "links_only", False):
-        # mvp59: a small model says whether their thumbs' lines bear on this message, beside the turn's setup
-        hint_box = start_hint(bot, person, text, [x.get("text") for x in (getattr(turn, "_thread", None) or [])
-                                                  if isinstance(x, dict) and x.get("text")][-2:], now)
     turn.web = WS.engine(bot, person, now) if SW.on("web") else None   # mvp46: the open web, by its own yes
     lap("web search setup")
     prov = StopAtSearch(provider(bot), step)
@@ -1248,6 +1253,9 @@ def run(bot, person, text, now, st):
         if current_model(bot) == MODEL and not SW.smart():
             rounds, soft_s, deep_s, hard_s = ROUNDS, SOFT_S, DEEP_S, HARD_S
         hint, hint_rec = hint_of(bot, person["handle"], text, hint_box)
+        if hint_box is not None:
+            lap("the hint from their thumbs")   # what the first request waited for it, on the debug lines
+        plain_screen = screen
         if hint:
             # the check's own copy of the screen is the one without the hint: no word of it counts as found
             turn.screen = json.dumps(screen, ensure_ascii=False, sort_keys=True)
@@ -1256,6 +1264,8 @@ def run(bot, person, text, now, st):
         rec = BL.run_turn(prov, turn, text, screen, rounds=rounds, soft_s=soft_s, deep_s=deep_s, hard_s=hard_s,
                           system=system_text(), tools=tool_list(web, turn.web is not None), check=CHECK)
         if hint_rec is not None:
+            if isinstance(rec.get("screen"), dict) and "showing_hint" in rec["screen"]:
+                rec["screen"] = plain_screen   # the record of the turn never holds the line
             rec["taste_hint"] = {k: v for k, v in hint_rec.items() if k != "cost_usd"}
             rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + hint_rec["cost_usd"], 6)
         if dr is not None and getattr(dr, "first", None) is not None:
@@ -1538,8 +1548,9 @@ def start_hint(bot, person, text, earlier=(), now=None):
         if not (st["toward"] or st["away"]):
             return None
         kept = bot.__dict__.setdefault("_taste_hints", {}).get(h)
-        if kept and kept[0] == (text, str(now)):   # the second try of this very message
-            return {"out": kept[1], "thread": None, "t0": time.monotonic(), "seconds": 0.0, "again": True}
+        if kept and kept[0] == (text, str(now)):   # the second try of this very message: the same request
+            kept[1].update(t0=time.monotonic(), again=True)
+            return kept[1]
         prov = taste_provider(bot)
         if prov is None:
             return None
@@ -1552,6 +1563,7 @@ def start_hint(bot, person, text, earlier=(), now=None):
         box["out"] = TS.hint(prov, text, st, earlier=earlier)
         box["seconds"] = round(time.monotonic() - box["t0"], 2)
     box["thread"] = threading.Thread(target=work, daemon=True, name="taste-hint")
+    bot.__dict__.setdefault("_taste_hints", {})[h] = (box["key"], box)
     box["thread"].start()
     return box
 
@@ -1563,8 +1575,6 @@ def hint_of(bot, h, text, box):
     if box.get("thread") is not None:
         box["thread"].join(max(0.0, HINT_WAIT_S - (time.monotonic() - box["t0"])))
     out = box.get("out")
-    if out is not None and not box.get("again"):
-        bot.__dict__.setdefault("_taste_hints", {})[h] = (box.get("key"), out)
     line = (out or {}).get("hint") if (out or {}).get("useful") else None
     return line, {"prompt": TS.HINT_PROMPT, "answered": out is not None, "useful": bool(line),
                   "seconds": box.get("seconds"), "cost_usd": float((out or {}).get("cost_usd") or 0)

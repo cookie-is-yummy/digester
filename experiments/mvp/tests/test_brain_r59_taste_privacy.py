@@ -248,3 +248,80 @@ def test_the_pages_two_panels_read_and_write_through_the_server(smart):
     assert ch.privacy_post({"handle": H, "topics": "health"}) is None
     page = open(os.path.join(os.path.dirname(HERE), "channels", "chat_page.html")).read()
     assert "/api/taste" in page and "/api/privacy" in page and 'id="tab-t"' in page and 'id="tab-p"' in page
+
+
+def test_a_tick_takes_the_private_reason_off_through_the_whole_check_and_says_what_it_does_not_do(smart):
+    """The whole check, on a made-up library with a channel marked private: ticking it takes `sensitive` off the
+    sentence that names it. Its items stay out of the tools' results, so a sentence that names it with no result
+    behind it still fails as a name no result holds."""
+    from mvp import brainwire as BW
+    from mvp.brain import verify as V
+    from mvp.tests.test_brain_r36_wire import OCT, TRUE_LEAD, TRUE_POINT, ga
+    bot = smart["bot"]
+    seen = {}
+    real = BW.BL.run_turn
+
+    def spy(prov, turn, text, screen, **kw):
+        seen["v"] = V.Turn.of(turn)
+        seen["rec"] = real(prov, turn, text, screen, **kw)
+        return seen["rec"]
+    BW.BL.run_turn = spy
+    try:
+        send(smart, OCT_Q, good())
+        name = seen["v"].sensitive_names[0]
+        extra = f"{name} is another channel about dating in the mix."
+
+        def reasons():
+            smart["clock"][0] += timedelta(minutes=2)
+            script = [[tu("breakdown", OCT)]] + [[ga(TRUE_LEAD, [TRUE_POINT, extra])]] * 3
+            send(smart, OCT_Q, script)
+            out = [o for v in seen["rec"]["verdicts"] for o in v["outcomes"] if o["text"] == extra]
+            return set(out[0]["reasons"])
+        assert "sensitive" in reasons()
+        BW.set_privacy(bot, H, ["relationships"], [name])
+        got = reasons()
+        assert "sensitive" not in got and got == {"unfound_name"}, got
+        assert isinstance(V._opened(seen["v"]), frozenset)        # the sheet's own check got the set, and stood
+    finally:
+        BW.BL.run_turn = real
+
+
+def test_a_new_line_no_thumb_backs_is_not_taken_and_a_hint_that_came_late_is_not_asked_for_twice(smart):
+    from mvp import brainwire as BW
+    from mvp.brain import taste as TS
+    st = _Store()
+    for n in range(8):
+        _card(st, n)
+    TS.apply(st, H, {"toward": ["calm lessons"], "away": []}, NOW)
+    got = TS.apply(st, H, {"toward": [{"line": "calm lessons", "supported": False},
+                                      {"line": "short clips with captions", "supported": False}], "away": []}, NOW)
+    assert got["toward"] == ["calm lessons"]
+    bot = smart["bot"]
+    _lines(bot)
+    bot.brain_taste = hinter = _Hinter(True, "Prefer calm step by step lessons")
+    person = bot.store.person(H)
+    box = BW.start_hint(bot, dict(person), "what next", [], NOW)
+    again = BW.start_hint(bot, dict(person), "what next", [], NOW)
+    assert again is box and box.get("again")
+    line, rec = BW.hint_of(bot, H, "what next", again)
+    assert line and len(hinter.sent) == 1 and rec["cost_usd"] == 0.0
+    assert BW.start_hint(bot, dict(person), "what next", [], NOW + timedelta(minutes=1)) is not box
+
+
+def test_the_privacy_panel_lists_each_topics_words_and_the_record_of_a_turn_holds_no_hint(smart):
+    from mvp import brainwire as BW
+    from mvp.channels.web import WebChannel
+    bot = smart["bot"]
+    ch = WebChannel(serve=False)
+    ch.attach(bot)
+    ch.ready = True
+    p = {t["key"]: t for t in ch.privacy_page(H)["topics"]}
+    assert "investing" in p["money"]["words"] and "church" in p["religion"]["words"] and p["other"]["words"] == []
+    assert ch.privacy_page(H)["names"]                                    # the made-up library marks one channel
+    _lines(bot)
+    bot.brain_taste = _Hinter(True, "Prefer calm step by step lessons")
+    _o, _c, d = send(smart, OCT_Q, good())
+    assert d["rec"]["taste_hint"]["useful"] and "showing_hint" not in str(d["rec"]["screen"])
+    assert "Prefer calm" not in str({k: v for k, v in d["rec"].items() if k != "requests"})[:200000]
+    assert any("hint from their thumbs" in str(x) for x in BW.timing_lines(d["rec"], debug=True)) or \
+        "the hint from their thumbs" in str(d["rec"])

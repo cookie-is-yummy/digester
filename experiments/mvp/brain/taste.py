@@ -246,6 +246,12 @@ def apply(store, h, got, now):
         k = x.lower()
         seen[k] = now.isoformat() if k in backed else (st["seen"].get(k) or st.get("written_at") or now.isoformat())
     st["seen"] = seen
+    # a line that is new (or reworded) with no thumb of this round behind it is not taken
+    held = {x.lower() for x in st["toward"] + st["away"]}
+    toward = [x for x in toward if x.lower() in backed or x.lower() in held]
+    away = [x for x in away if x.lower() in backed or x.lower() in held]
+    if not toward and not away:
+        return tried(store, h, now)
     toward, away = [x for x in toward if _fresh(st, x, now)], [x for x in away if _fresh(st, x, now)]
     st["seen"] = {k: v for k, v in seen.items() if k in {x.lower() for x in toward + away}}
     st["toward"], st["away"] = toward, away

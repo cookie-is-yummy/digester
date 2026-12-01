@@ -278,7 +278,11 @@ class WebChannel(Channel):
         marked = BW.private_names(self.bot, dict(person)) if self.ready else []
         low = {n.lower() for n in pv["names"]}
         names = [{"name": n, "allowed": n.lower() in low} for n in marked[:BW.PRIVACY_NAMES_MAX]]
-        return {"topics": [{"key": t, "allowed": t in pv["topics"]} for t in BW.PRIVACY_TOPICS],
+        from .. import outside as O
+        # the words are code's own lists (mvp/outside.py; "other" is the rest of mvp/profile.py's wider list)
+        return {"topics": [{"key": t, "allowed": t in pv["topics"],
+                            "words": sorted(set(O.SENSITIVE[t].split())) if t in O.SENSITIVE else []}
+                           for t in BW.PRIVACY_TOPICS],
                 "names": names, "more": max(0, len(marked) - len(names)), "ready": bool(self.ready)}
 
     def privacy_post(self, body):

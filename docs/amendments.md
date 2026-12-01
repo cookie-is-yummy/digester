@@ -115,7 +115,7 @@ Docs: 03-data-contract (a feedback record), 07-privacy-and-safety (inferred reco
 ### A-025 · Let each person choose how strict the filter on sensitive topics is
 - **Date:** 2026-12-01
 - **Requested by:** the founder, on 1 Dec 2026. Written by the coding agent.
-- **Status:** **Proposed.** The requesting founder confirmed the request on 1 Dec ("write that amendment up and confirm it") and then asked for it to be built ("lets try to resolve these issues"). The co-founder's yes is still needed: it changes a privacy default and adds a stored setting. A first part is built as a prototype on `experiments/search-loop` (DESIGN 37.3v): see "What is built". With nothing ticked the filter is unchanged.
+- **Status:** **Proposed.** The requesting founder confirmed the request on 1 Dec ("write that amendment up and confirm it") and then wrote "lets try to resolve these issues", which the agent read as a request to build it. The co-founder's yes is still needed: it changes a privacy default and adds a stored setting. A first part is built as a prototype on `experiments/search-loop` (DESIGN 37.3v): see "What is built". With nothing ticked the filter is unchanged.
 - **Conflicts with:**
   - `docs/07-privacy-and-safety.md` › Personal data: "Sensitive categories (health, relationships, money) are tagged on item cards and hidden from agents and digests unless the user opts in."
   - `docs/03-data-contract.md` › ItemCard: `sensitive_category`: "health, relationships, money; hidden from agents unless opted in". There is no field for a level.
@@ -141,12 +141,14 @@ A normal answer about videos from outside the feed was refused by the last check
 
 | Part | What it does |
 | --- | --- |
-| A "Privacy" panel on the chat page | Lists the seven word groups and the names marked private in the person's library, each with a box. |
+| A "Privacy" panel on the chat page | Lists the seven word groups with their words, and the names marked private in the person's library, each with a box. |
 | Why a name is marked | A channel is marked when at least half of the person's items from it are on a private topic. |
 | A ticked topic | Its words no longer stop a sentence at the last check. |
 | A ticked name | Naming that channel no longer stops a sentence. |
 | Storage | One state row a person (`privacy:<handle>`). It never goes on the model's screen or into a log. Deletion removes it. |
-| Not built | The "Standard" level. Items of a ticked topic are still left out of searches and counts by the tools. |
+| Not built | The "Standard" level. Items of a ticked topic or name are still left out of searches and counts by the tools. |
+| What that means | A tick helps where a result already holds the name or word, such as a find from outside. A private channel of their own still cannot be named: no result holds it (`unfound_name`). |
+| Why not built | Showing those items needs the one-topic unlock path widened to several. That path feeds verified counts and needs an eval. |
 
 The reported refusals were of three kinds. One was a name marked private in the library, which the panel now covers. Two were other checks (`unfound_name`, `wrong_value`) and are not part of this filter.
 

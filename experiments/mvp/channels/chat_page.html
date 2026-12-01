@@ -146,6 +146,8 @@
   .dsec textarea { height: 52vh; font-family: var(--mono); max-height: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; line-height: 1.45; background: var(--bg); }
   .pchk { display: flex; gap: 8px; align-items: baseline; font-size: 14px; color: var(--ink); cursor: pointer; }
   .pchk input { flex: none; }
+  .pwords { margin: 0 0 4px 24px; font-size: 12px; color: var(--soft); }
+  .pwords summary { cursor: pointer; }
   .pnames { max-height: 38vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
   .dbtn { align-self: flex-start; background: var(--strong); color: var(--bg); border: 0; border-radius: 8px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
   .dl { display: flex; gap: 8px; align-items: baseline; font: 400 15.5px/1.4 var(--serif); color: var(--ink); }
@@ -531,12 +533,12 @@ async function openPrivacy() {
   $("app").classList.add("open");
   $("side-ico").innerHTML = "";
   const a = $("side-url"); a.textContent = "Privacy"; a.removeAttribute("href");
-  const topics = d.topics.map(t => `<label class="pchk"><input type="checkbox" data-ptopic="${esc(t.key)}"${t.allowed ? " checked" : ""}><span>${esc(TOPIC[t.key] || t.key)}</span></label>`).join("");
+  const topics = d.topics.map(t => `<label class="pchk"><input type="checkbox" data-ptopic="${esc(t.key)}"${t.allowed ? " checked" : ""}><span>${esc(TOPIC[t.key] || t.key)}</span></label>` + ((t.words || []).length ? `<details class="pwords"><summary>${t.words.length} words</summary>${esc(t.words.join(", "))}</details>` : t.key === "other" ? `<div class="note pwords">Words of the wider list that belong to no topic above (in mvp/profile.py).</div>` : "")).join("");
   const names = d.names.length ? d.names.map(n => `<label class="pchk"><input type="checkbox" data-pname="${esc(n.name)}"${n.allowed ? " checked" : ""}><span>${esc(n.name)}</span></label>`).join("")
     : `<div class="dl none">${d.ready ? "None." : "Your library is still loading."}</div>`;
   $("side-view").innerHTML = `<h2 class="t">Privacy</h2>
     <div class="m">Answers leave private topics out. A sentence that names one is dropped by the last check unless your own message asks about that topic. Tick what you are fine with seeing in every answer. Your choice stays on this machine and is never shown to the model.</div>
-    <div class="dsec"><h3>Topics</h3><div class="note">A word from one of these lists stops a sentence. Ticked: it no longer does.</div>${topics}</div>
+    <div class="dsec"><h3>Topics</h3><div class="note">A word from one of these lists stops a sentence. Ticked: it no longer does. Your own items on a private topic are still left out of searches and counts unless your message asks about the topic.</div>${topics}</div>
     <div class="dsec"><h3>Names marked private in your library</h3><div class="note">A channel is marked when at least half of what you have from it is on a private topic. Naming it stops a sentence. Ticked: it no longer does.${d.more ? ` ${d.more} more are not listed.` : ""}</div><div class="pnames">${names}</div></div>
     <div class="dbar"><button id="priv-save" class="dbtn">Save</button><span id="priv-msg" class="note"></span></div>`;
 }
