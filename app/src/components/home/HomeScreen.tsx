@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { panelWidthCss } from '../resize/usePanelWidth';
 import './HomeScreen.css';
 
 export type HomeScreenMode = 'ask' | 'chat';
@@ -21,6 +22,12 @@ export type HomeScreenProps = {
   aside?: ReactNode;
   /** Whether that panel is out. It slides in and the conversation makes room. */
   asideOpen?: boolean;
+  /** Its width in design px, as dragged (resize/usePanelWidth.ts). Default: 334.4px, as drawn. */
+  asideWidth?: number;
+  /** While its edge is dragged: it and the conversation follow the pointer, without easing. */
+  asideResizing?: boolean;
+  /** At its left edge while it's out: a ResizeHandle. */
+  asideHandle?: ReactNode;
 };
 
 /** The prompt box's glide from the middle of the screen to the bottom. */
@@ -33,10 +40,21 @@ export const HOME_MOVE = { duration: 0.55, ease: [0.32, 0.72, 0, 1] as const };
  * Going back reverses it. In a chat, a panel can slide out at the right,
  * under the top bar; the conversation and prompt box move over to make room.
  */
-export function HomeScreen({ mode, hero, composer, below, top, thread, aside, asideOpen = false }: HomeScreenProps) {
+export function HomeScreen({
+  mode, hero, composer, below, top, thread, aside, asideOpen = false, asideWidth, asideResizing = false, asideHandle,
+}: HomeScreenProps) {
   const out = mode === 'chat' && aside && asideOpen;
   return (
-    <div className="sd-home-frame" style={{ '--sd-aside-inset': out ? 'var(--sd-aside-width)' : '0px' } as CSSProperties}>
+    <div
+      className="sd-home-frame"
+      data-resizing={asideResizing || undefined}
+      style={
+        {
+          '--sd-aside-inset': out ? 'var(--sd-aside-width)' : '0px',
+          ...(asideWidth !== undefined && { '--sd-aside-width': panelWidthCss(asideWidth) }),
+        } as CSSProperties
+      }
+    >
       <AnimatePresence mode="popLayout" initial={false}>
         {mode === 'chat' && top && (
           <motion.div
@@ -92,6 +110,7 @@ export function HomeScreen({ mode, hero, composer, below, top, thread, aside, as
             <div className="sd-home__aside-inner">{aside}</div>
           </div>
         )}
+        {out && asideHandle && <div className="sd-home__aside-edge">{asideHandle}</div>}
       </div>
     </div>
   );

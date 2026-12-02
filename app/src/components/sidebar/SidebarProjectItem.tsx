@@ -1,3 +1,4 @@
+import type { PointerEvent } from 'react';
 import { motion } from 'motion/react';
 import { ProjectsIcon } from '../icons';
 import { iconSpring } from '../icons/IconFrame';
@@ -22,6 +23,8 @@ export type SidebarProjectItemProps = {
   onMore?: (button: HTMLButtonElement) => void;
   /** Keep the "…" button visible, e.g. while its menu is open. */
   menuOpen?: boolean;
+  /** A press anywhere on the row (it may start a drag: SidebarProjectList). */
+  onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
 };
 
 /**
@@ -33,7 +36,7 @@ export type SidebarProjectItemProps = {
  * while they're hidden. Clicking the rest of the row selects the project.
  */
 export function SidebarProjectItem({
-  name, active = false, onSelect, expanded = true, onToggle, controlsId, onMore, menuOpen = false,
+  name, active = false, onSelect, expanded = true, onToggle, controlsId, onMore, menuOpen = false, onPointerDown,
 }: SidebarProjectItemProps) {
   const { engaged, rowHandlers, focusHandlers } = useRowEngagement();
   const iconState = engaged ? 'hover' : 'rest';
@@ -47,6 +50,7 @@ export function SidebarProjectItem({
       data-has-trail={onMore ? true : undefined}
       {...rowHandlers}
       {...focusHandlers}
+      onPointerDown={onPointerDown}
     >
       <motion.button
         type="button"

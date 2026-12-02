@@ -1,6 +1,6 @@
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AnimatePresence, MotionConfig } from 'motion/react';
+import { MotionConfig } from 'motion/react';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/figtree';
 import './styles/tokens.css';
@@ -85,9 +85,8 @@ import { SidebarButton, modKey } from './components/sidebar/SidebarButton';
 import { SidebarFrame } from './components/sidebar/SidebarFrame';
 import { SidebarTopBar, SidebarTopBarSpace } from './components/sidebar/SidebarTopBar';
 import { SidebarChatList } from './components/sidebar/SidebarChatList';
-import { SidebarProject } from './components/sidebar/SidebarProject';
+import { SidebarProjectList } from './components/sidebar/SidebarProjectList';
 import { SidebarSection } from './components/sidebar/SidebarSection';
-import { SidebarAppear } from './components/sidebar/SidebarCollapse';
 import { FilterGlyph } from './components/sidebar/icons';
 import type { SidebarNavItemData } from './components/sidebar/types';
 import { sidebarData, type SidebarDataOptions } from './workspace/sidebar';
@@ -98,6 +97,8 @@ import { ProjectGrid, ProjectsScreen } from './components/projects/ProjectsScree
 import { ProjectCard } from './components/projects/ProjectCard';
 import { ProjectPage } from './components/projects/ProjectPage';
 import { ModeToggle } from './components/projects/ModeToggle';
+import { ResizeHandle } from './components/resize/ResizeHandle';
+import { usePanelWidth } from './components/resize/usePanelWidth';
 import { DeleteProjectDialog } from './components/projects/DeleteProjectDialog';
 import { CreateProjectDialog } from './components/projects/CreateProjectDialog';
 import { EditProjectDialog } from './components/projects/EditProjectDialog';
@@ -263,6 +264,9 @@ function Playground() {
   const [newMode, setNewMode] = useState<'chat' | 'scroll'>('chat');
   const [tab, setTab] = useState('answer');
   const browser = useInAppBrowser();
+  // The side panels' widths, as dragged at their edges (kept on this device).
+  const sidebarWidth = usePanelWidth({ key: 'sd.sidebar.width', initial: 236, min: 200, max: 400 });
+  const browserWidth = usePanelWidth({ key: 'sd.browser.width', initial: 334.4, min: 280, max: 720 });
   const feed = useFeedSearch(FEED_SEARCH);
   const history = useScrollHistory(HISTORY);
   const rules = useRules(RULES);
@@ -667,7 +671,7 @@ function Playground() {
     onSubmit: (text: string) => void;
     submitIcon?: ReactNode;
     submitLabel?: string;
-    /** The Chat · Scroll session toggle, before the project picker. */
+    /** The Chat · Scroll session toggle, in the prompt box beside "+". */
     toggle?: ReactNode;
     /** A scroll session: its model picker stays (a model runs it), the permission picker folds away. */
     scroll?: boolean;
@@ -678,23 +682,21 @@ function Playground() {
         onSubmit={box.onSubmit}
         submitIcon={box.submitIcon}
         submitLabel={box.submitLabel}
+        tools={box.toggle}
         onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
         onDictate={() => setLog('Dictation')}
         onVoiceMode={() => setLog('Voice mode')}
       />
       <PromptOptions
         start={
-          <>
-            {box.toggle}
-            <ProjectPicker
-              groups={side.projectGroups}
-              value={project}
-              onChange={setProject}
-              onNewProject={newProject}
-              onAddFolder={() => setLog('Add folder')}
-              onFilter={() => setLog('Filter projects (the menu comes later).')}
-            />
-          </>
+          <ProjectPicker
+            groups={side.projectGroups}
+            value={project}
+            onChange={setProject}
+            onNewProject={newProject}
+            onAddFolder={() => setLog('Add folder')}
+            onFilter={() => setLog('Filter projects (the menu comes later).')}
+          />
         }
         end={
           <>
@@ -720,6 +722,9 @@ function Playground() {
     <SidebarFrame
       className="pg"
       collapsed={sidebarHidden}
+      width={sidebarWidth.width}
+      resizing={sidebarWidth.resizing}
+      handle={<ResizeHandle panel={sidebarWidth} grow="right" label="Resize the sidebar" />}
       corner={
         <SidebarTopBar
           sidebarOpen={!sidebarHidden}
@@ -787,24 +792,22 @@ function Playground() {
           </nav>
 
           <SidebarSection title="Pinned">
-            {/* A project pinned or unpinned opens in or closes up, rather than jumping in or out. */}
-            <AnimatePresence initial={false}>
-              {side.pinned.map((project) => (
-                <SidebarAppear key={project.id}>
-                  <SidebarProject
-                    project={project}
-                    activeId={active}
-                    onSelect={selectInSidebar}
-                    menuOpenId={menuFor}
-                    onMore={(id) => {
-                      setMenuFor(menuFor === id ? null : id);
-                      setLog(`Menu for ${id} (the menu itself comes later).`);
-                    }}
-                    onViewAll={(id) => showProject(id)}
-                  />
-                </SidebarAppear>
-              ))}
-            </AnimatePresence>
+            {/* Dragged into the person's order; a project pinned or unpinned opens in or closes up. */}
+            <SidebarProjectList
+              projects={side.pinned}
+              onReorder={(ids) => {
+                workspace.reorderProjects(ids);
+                setLog('Moved a pinned project.');
+              }}
+              activeId={active}
+              onSelect={selectInSidebar}
+              menuOpenId={menuFor}
+              onMore={(id) => {
+                setMenuFor(menuFor === id ? null : id);
+                setLog(`Menu for ${id} (the menu itself comes later).`);
+              }}
+              onViewAll={(id) => showProject(id)}
+            />
           </SidebarSection>
 
           <SidebarSection
@@ -1357,9 +1360,9 @@ function Playground() {
                       onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
                       onDictate={() => setLog('Dictation')}
                       onVoiceMode={() => setLog('Voice mode')}
+                      tools={<ModeToggle label="What the prompt box starts" choices={SESSION_MODES} value={projectMode} onChange={(m) => setProjectMode(m as 'chat' | 'scroll')} />}
                     />
                     <PromptOptions
-                      start={<ModeToggle label="What the prompt box starts" choices={SESSION_MODES} value={projectMode} onChange={(m) => setProjectMode(m as 'chat' | 'scroll')} />}
                       end={
                         <>
                           {/* A model runs a scroll session too; only a chat asks about permissions. */}
@@ -1511,6 +1514,9 @@ function Playground() {
               }
               aside={<BrowserPanel browser={browser} id="sd-browser" />}
               asideOpen={browser.open}
+              asideWidth={browserWidth.width}
+              asideResizing={browserWidth.resizing}
+              asideHandle={<ResizeHandle panel={browserWidth} grow="left" label="Resize the browser" controls="sd-browser" />}
               thread={
                 <ChatPanels
                   value={tab}

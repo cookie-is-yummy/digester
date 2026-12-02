@@ -76,6 +76,12 @@
   margin-top: auto;
   padding: 0 10.24px 0 10.19px;
 }
+/* Beside "+", 6px after it, on the same centre line. */
+.sd-prompt__tools {
+  display: flex;
+  align-items: center;
+  margin-left: 6px;
+}
 .sd-prompt__spacer {
   flex: 1;
 }

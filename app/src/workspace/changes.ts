@@ -107,9 +107,23 @@ export function applyChange(snapshot: WorkspaceSnapshot, change: WorkspaceChange
     case 'project.describe':
       project(snapshot, change.id);
       return updateProject(snapshot, change.id, { description: cleanDescription(change.description), updatedAt: at });
-    case 'project.pin':
-      project(snapshot, change.id);
-      return updateProject(snapshot, change.id, { pinned: change.pinned, updatedAt: at });
+    case 'project.pin': {
+      const p = project(snapshot, change.id);
+      const next = updateProject(snapshot, change.id, { pinned: change.pinned, updatedAt: at });
+      if (!change.pinned || p.pinned) return next;
+      // Newly pinned: last among the pinned, as it's added to the end of the sidebar's list.
+      const moved = next.projects.find((x) => x.id === change.id)!;
+      return { ...next, projects: [...next.projects.filter((x) => x.id !== change.id), moved] };
+    }
+    case 'project.reorder': {
+      const ids = change.ids;
+      if (new Set(ids).size !== ids.length) throw new WorkspaceChangeError('A project is named twice.');
+      for (const id of ids) project(snapshot, id);
+      const named = new Set(ids);
+      let k = 0;
+      // The places the named ones held, refilled in the new order; nothing else moves, and nothing is marked changed.
+      return { ...snapshot, projects: snapshot.projects.map((p) => (named.has(p.id) ? project(snapshot, ids[k++]) : p)) };
+    }
     case 'project.archive': {
       const p = project(snapshot, change.id);
       if (change.archived === (p.archivedAt !== null)) return snapshot;

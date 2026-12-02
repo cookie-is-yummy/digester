@@ -28,7 +28,7 @@ export type SidebarDataOptions = {
 };
 
 export type SidebarData = {
-  /** Pinned projects that aren't archived (top-level ones first, then sub-projects), each with its chats, newest first. */
+  /** Pinned projects that aren't archived, in the person's order (dragged in the sidebar), each with its chats, newest first. */
   pinned: SidebarProjectData[];
   recents: SidebarChatData[];
   /** For the project picker under the prompt box: pinned, then the rest (not archived ones). */
@@ -40,7 +40,8 @@ export function sidebarData(snapshot: WorkspaceSnapshot | null, { recents = 'all
   const chatsIn = (projectId: string) => snapshot.chats.filter((c) => c.projectId === projectId).sort(newestFirst).map(toChatData);
   // Archived projects are only on the Projects page's "Archived" tab; their chats show in Recents, as an unpinned project's do.
   const open = snapshot.projects.filter((p) => p.archivedAt === null);
-  const pinnedProjects = open.filter((p) => p.pinned).sort(topFirst);
+  // The person's order: they drag pinned projects into it (project.reorder).
+  const pinnedProjects = open.filter((p) => p.pinned);
   const pinnedIds = new Set(pinnedProjects.map((p) => p.id));
   const others = open.filter((p) => !p.pinned).sort(topFirst);
   return {

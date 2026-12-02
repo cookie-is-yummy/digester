@@ -16,7 +16,7 @@ export type ModeToggleProps = {
 const SLIDE = { type: 'tween', duration: 0.32, ease: [0.32, 0.72, 0, 1] } as const;
 
 /**
- * A small two-way switch under a prompt box (Chat · Scroll session): the
+ * A small two-way switch in a prompt box, beside "+" (Chat · Scroll session): the
  * chosen one sits on a chip, which slides across when the choice changes; the
  * labels fade between their colours, and the other one fades in its colour
  * when pointed at. The arrow keys move between them, as in any radio group.

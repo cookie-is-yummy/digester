@@ -26,6 +26,20 @@
   width: var(--sd-aside-inset);
   transition: width var(--sd-aside-move);
 }
+/* Its edge being dragged: the panel, the conversation and the top bar follow the pointer at once. */
+.sd-home-frame[data-resizing] {
+  --sd-aside-move: 0s;
+}
+/* Where the panel's left edge is: the handle (ResizeHandle) is centred on it. */
+.sd-home__aside-edge {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  right: var(--sd-aside-inset);
+  width: 0;
+}
+
 /* The panel keeps its full width and rides in with the edge, so the page inside doesn't reflow. */
 .sd-home__aside-inner {
   position: absolute;
@@ -65,6 +79,11 @@
   align-items: center;
   width: 100%;
   max-width: var(--sd-prompt-width);
+}
+
+/* A crossfade (BlurSwap) in the column takes its full width, as what it holds would. */
+.sd-home__below > .sd-blur-swap {
+  align-self: stretch;
 }
 
 .sd-home__composer {

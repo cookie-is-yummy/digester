@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type PointerEvent } from 'react';
 import { SidebarChatItem } from './SidebarChatItem';
 import { SidebarCollapse } from './SidebarCollapse';
 import { SidebarProjectItem } from './SidebarProjectItem';
@@ -20,6 +20,8 @@ export type SidebarProjectProps = {
   onViewAll?: (projectId: string) => void;
   /** Called after the project is expanded or collapsed, e.g. to save it. */
   onExpandedChange?: (projectId: string, expanded: boolean) => void;
+  /** A press on its row, which may start dragging it (SidebarProjectList). */
+  onRowPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
 };
 
 /**
@@ -30,7 +32,7 @@ export type SidebarProjectProps = {
  * says (`expanded`, default true) and keeps its own state after that.
  */
 export function SidebarProject({
-  project, activeId, onSelect, menuOpenId, onMore, onViewAll, onExpandedChange,
+  project, activeId, onSelect, menuOpenId, onMore, onViewAll, onExpandedChange, onRowPointerDown,
 }: SidebarProjectProps) {
   const { id, name, chats } = project;
   const [expanded, setExpanded] = useState(project.expanded ?? true);
@@ -53,6 +55,7 @@ export function SidebarProject({
         controlsId={listId}
         menuOpen={menuOpenId === id}
         onMore={onMore && ((button) => onMore(id, button))}
+        onPointerDown={onRowPointerDown}
       />
       {hasChats && (
         <SidebarCollapse open={expanded} id={listId} className="sd-project__chats">
@@ -62,7 +65,7 @@ export function SidebarProject({
                 key={chat.id}
                 title={chat.title}
                 updatedAt={chat.updatedAt}
-              flags={chat.flags}
+                flags={chat.flags}
                 active={activeId === chat.id}
                 onSelect={onSelect && (() => onSelect(chat.id))}
                 menuOpen={menuOpenId === chat.id}

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { panelWidthCss } from '../resize/usePanelWidth';
 import './SidebarFrame.css';
 
 export type SidebarFrameProps = {
@@ -11,6 +12,12 @@ export type SidebarFrameProps = {
   /** The page beside the sidebar. */
   children: ReactNode;
   className?: string;
+  /** Its width in design px, as dragged (resize/usePanelWidth.ts). Default: --sd-sidebar-width. */
+  width?: number;
+  /** While its edge is dragged: it follows the pointer, and the page with it, without easing. */
+  resizing?: boolean;
+  /** At its right edge: a ResizeHandle. */
+  handle?: ReactNode;
 };
 
 /** How long the floating sidebar waits after the pointer leaves before it goes. */
@@ -23,8 +30,9 @@ const PEEK_CLOSE_MS = 220;
  * screen). While it's hidden, pointing at the left edge or at those icons
  * floats it back over the page, with a shadow to its right, without moving
  * anything under it. It goes again once the pointer leaves it, or on Escape.
+ * Its right edge can be dragged to widen it (`handle`, `width`).
  */
-export function SidebarFrame({ sidebar, corner, collapsed, children, className }: SidebarFrameProps) {
+export function SidebarFrame({ sidebar, corner, collapsed, children, className, width, resizing = false, handle }: SidebarFrameProps) {
   const [peek, setPeek] = useState(false);
   const closeTimer = useRef<number | undefined>(undefined);
 
@@ -60,6 +68,8 @@ export function SidebarFrame({ sidebar, corner, collapsed, children, className }
       className={`sd-frame${className ? ` ${className}` : ''}`}
       data-collapsed={collapsed || undefined}
       data-peek={floating || undefined}
+      data-resizing={resizing || undefined}
+      style={width !== undefined ? ({ '--sd-sidebar-width': panelWidthCss(width) } as CSSProperties) : undefined}
     >
       <div className="sd-frame__nav">
         <div
@@ -69,6 +79,7 @@ export function SidebarFrame({ sidebar, corner, collapsed, children, className }
           onPointerLeave={collapsed ? closeSoon : undefined}
         >
           {sidebar}
+          {handle}
         </div>
       </div>
       {collapsed && !peek && <div className="sd-frame__edge" aria-hidden="true" onPointerEnter={open} />}

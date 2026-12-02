@@ -93,6 +93,8 @@ export function useWorkspace(store: WorkspaceStore) {
       renameProject: (id: string, name: string) => change({ type: 'project.rename', id, name }),
       describeProject: (id: string, description: string) => change({ type: 'project.describe', id, description }),
       pinProject: (id: string, pinned: boolean) => change({ type: 'project.pin', id, pinned }),
+      /** The person's order for these projects (the pinned ones, dragged in the sidebar). */
+      reorderProjects: (ids: string[]) => change({ type: 'project.reorder', ids }),
       archiveProject: (id: string, archived: boolean) => change({ type: 'project.archive', id, archived }),
       instructProject: (id: string, instructions: string) => change({ type: 'project.instruct', id, instructions }),
       setAccountMemory: (id: string, on: boolean) => change({ type: 'project.accountMemory', id, on }),

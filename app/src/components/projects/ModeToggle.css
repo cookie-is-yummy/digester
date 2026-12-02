@@ -1,11 +1,16 @@
 /* sd-scale: --sd-chrome-scale */
-/* As the Rules page's tabs, a little smaller: the chosen one on a chip, which slides (ModeToggle.tsx). */
+/*
+ * In the prompt box beside "+": a pill as tall as the box's round buttons
+ * (25.34px), on the chip colour of the box's own soft fills; the chosen one
+ * on a white chip, which slides (ModeToggle.tsx).
+ */
 .sd-mode-toggle {
   display: inline-flex;
-  gap: 2px;
+  gap: 1px;
+  height: 25.34px;
   padding: 2px;
-  border-radius: 8.5px;
-  background: color-mix(in srgb, var(--sd-chip) 55%, transparent);
+  border-radius: 999px;
+  background: var(--sd-chip);
 }
 
 .sd-mode-toggle__choice {
@@ -13,15 +18,16 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 22px;
-  padding: 0 9px 0 7px;
+  height: 100%;
+  padding: 0 9.5px 0 7.5px;
   border: 0;
-  border-radius: 6.5px;
+  border-radius: 999px;
   background: transparent;
   color: var(--sd-icon);
   font-family: var(--sd-font);
-  font-size: 11.6px;
+  font-size: 11.9px;
   font-weight: 450;
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition: color var(--sd-fade);
@@ -41,7 +47,7 @@
   inset: 0;
   border-radius: inherit;
   background: var(--sd-surface);
-  box-shadow: 0 0 0 0.65px var(--sd-guide), 0 1px 2px rgb(50 36 28 / 0.04);
+  box-shadow: 0 0 0 0.65px var(--sd-guide), 0 1px 2px rgb(50 36 28 / 0.06);
 }
 .sd-mode-toggle__icon,
 .sd-mode-toggle__label {
@@ -49,8 +55,8 @@
 }
 
 .sd-mode-toggle__choice:focus-visible {
-  outline: 2px solid var(--sd-focus);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
 }
 
 .sd-mode-toggle__icon {

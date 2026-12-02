@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { motion } from 'motion/react';
 import './Sidebar.css';
 
 export type SidebarProps = {
@@ -49,9 +50,10 @@ export function Sidebar({ top, footer, children, 'aria-label': ariaLabel = 'Side
       data-more-below={edges.below || undefined}
     >
       {top && <div className="sd-sidebar__top">{top}</div>}
-      <div ref={scrollRef} className="sd-sidebar__scroll sd-scroll">
+      {/* layoutScroll: rows dragged or moving (SidebarProjectList) are measured with the list's scroll. */}
+      <motion.div ref={scrollRef} layoutScroll className="sd-sidebar__scroll sd-scroll">
         <div className="sd-sidebar__content">{children}</div>
-      </div>
+      </motion.div>
       {footer && <div className="sd-sidebar__footer">{footer}</div>}
     </aside>
   );

@@ -15,12 +15,14 @@ export type PromptBoxProps = {
   /** What the send button shows once there's text, and its name. Defaults to the send arrow and "Send". */
   submitIcon?: ReactNode;
   submitLabel?: string;
+  /** Beside "+": a control that sets what the box starts (the Chat · Scroll session toggle). */
+  tools?: ReactNode;
 };
 
 /**
  * The prompt box on the ask screen: a white box with a thin border and a
  * soft shadow. While you're typing in it, the border darkens and the shadow
- * deepens a little. Below the text: "+" on the left, dictation and voice
+ * deepens a little. Below the text: "+" on the left (and `tools` beside it), dictation and voice
  * mode on the right, each naming itself on hover. Once there's text, the
  * voice-mode button turns into a send arrow.
  */
@@ -32,6 +34,7 @@ export function PromptBox({
   onVoiceMode,
   submitIcon = <SendArrowIcon />,
   submitLabel = 'Send',
+  tools,
 }: PromptBoxProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
@@ -98,6 +101,7 @@ export function PromptBox({
       </div>
       <div className="sd-prompt__toolbar">
         <PromptIconButton label="Add files, plugins, and more" icon={<PlusIcon />} onClick={onAdd} className="sd-prompt__add" />
+        {tools && <div className="sd-prompt__tools">{tools}</div>}
         <div className="sd-prompt__spacer" />
         <PromptIconButton label="Dictation" icon={<MicIcon />} onClick={onDictate} />
         <PromptIconButton

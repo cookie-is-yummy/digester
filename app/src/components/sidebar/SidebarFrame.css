@@ -24,6 +24,10 @@
 .sd-frame[data-collapsed] {
   --sd-nav-inset: 0px;
 }
+/* Its edge being dragged: the sidebar and the page follow the pointer at once. */
+.sd-frame[data-resizing] {
+  --sd-nav-move: 0s;
+}
 
 .sd-frame__nav {
   position: relative;

@@ -125,6 +125,12 @@ export type WorkspaceChangeBody =
   /** Its description; '' takes it away. */
   | { type: 'project.describe'; id: string; description: string }
   | { type: 'project.pin'; id: string; pinned: boolean }
+  /**
+   * Puts projects in the person's order (dragged in the sidebar): the ones
+   * named take the places they held among themselves, in the order given;
+   * the rest stay where they are. Projects are kept, and listed, in this order.
+   */
+  | { type: 'project.reorder'; ids: string[] }
   /** Archives it, or brings it back (false). */
   | { type: 'project.archive'; id: string; archived: boolean }
   /** Its instructions; '' takes them away. */
