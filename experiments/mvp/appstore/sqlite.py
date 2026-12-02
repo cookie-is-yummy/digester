@@ -134,3 +134,22 @@ class SqliteAdapter(Adapter):
         with self.lock:
             self.db.execute("DELETE FROM app_rows WHERE handle=?", (person,))
         shutil.rmtree(self._dir(person), ignore_errors=True)
+
+
+def beside(store_path):
+    """The app's file beside a store of the bot's (mvp.sqlite -> mvp-app.sqlite)."""
+    return os.path.splitext(store_path)[0] + "-app.sqlite"
+
+
+def forget_beside(store_path, person):
+    """The person's "delete my data", for the app's records kept beside this store: whichever channel the bot runs
+    with, and whether or not the app's routes are on. Nothing to do when no such file was ever made."""
+    path = beside(store_path)
+    if not os.path.exists(path):
+        return False
+    a = SqliteAdapter(path)
+    try:
+        a.forget(person)
+    finally:
+        a.close()
+    return True

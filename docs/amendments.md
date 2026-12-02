@@ -80,7 +80,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 | The workspace rules | `workspace.py`: a port of the app's own reducer. Tested against the app's results, made by running its file. |
 | Endpoints | The workspace snapshot and changes, context files, and each chat's turns, in the app's draft shapes. |
 | Deletes | A deleted chat takes its turns, rating ids and conversation state. "Delete my data" clears the rows and files. |
-| Rating ids | Kept, so a rating still finds its answer after a restart. |
+| Answer rating ids | Kept, so a rating still finds its answer after a restart. Card rating ids are not kept yet. |
 
 **Where each kind may be kept (for the founders to change)**
 

@@ -82,9 +82,12 @@ class Service:
             self.store.trim(person, "change", CHANGES_KEPT)
             for item in gone["context"]:
                 self.store.file_del(person, "context_file", item)
-            if gone["chats"] and self.on_chats_gone is not None:
-                self.on_chats_gone(person, gone["chats"])
-            return after
+            if gone["context"]:
+                self.store.write(person, [("del", "context_file", "", i) for i in gone["context"]])
+        # outside this store's lock: the callback waits for the person's turn in hand, and nothing here should
+        if gone["chats"] and self.on_chats_gone is not None:
+            self.on_chats_gone(person, gone["chats"])
+        return after
 
     def _count(self, person, kind, scope=None):
         return self.store.count(person, kind, scope)
@@ -113,7 +116,13 @@ class Service:
                     raise Refused("That chat holds no more turns.", 413)
                 if self._count(person, "chat_turn", chat) == 0 and self._chats_with_turns(person) >= CHATS_WITH_TURNS:
                     raise Refused("There is no room for more chats.", 413)
-            self.store.write(person, [("put", "chat_turn", chat, turn_id, turn, 0)])
+            ops = [("put", "chat_turn", chat, turn_id, turn, 0)]
+            if not had:   # a new turn: the chat's record says when it last changed (the app sorts recent chats by it)
+                chats = self.store.rows(person, "chat")
+                at = next((n for n, c in enumerate(chats) if c["id"] == chat), None)
+                if at is not None and str(turn["at"]) > str(chats[at].get("updatedAt") or ""):
+                    ops.append(("put", "chat", "", chat, dict(chats[at], updatedAt=turn["at"]), at))
+            self.store.write(person, ops)
 
     def _chats_with_turns(self, person):
         return self.store.scopes(person, "chat_turn")

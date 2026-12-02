@@ -766,6 +766,10 @@ class Store:
         """'delete my data': everything the MVP holds about the person except a deletion marker. Returns
         {"libraries": [...]}: every library folder that was theirs (review fix PRIV-5: the imports rows were the only
         record of the libraries built from their exports, so they are read before those rows go)."""
+        # mvp62: what the app keeps for them beside this store (projects, chat turns, context files) goes first: if
+        # that fails, the delete fails as a whole and says so, with nothing half done
+        from .appstore.sqlite import forget_beside
+        forget_beside(self.path, handle)
         with self.lock:
             libraries = self.person_libraries(handle)
             rule_ids = [r["id"] for r in self.q("SELECT id FROM rules WHERE handle=?", (handle,))]
@@ -811,8 +815,6 @@ class Store:
                         f"outside_auto:{handle}"):
                 self.db.execute("DELETE FROM state WHERE key=?", (key,))
             self.db.commit()
-        for fn in getattr(self, "delete_hooks", None) or []:   # mvp62: what is kept for them outside this file
-            fn(handle)
         return {"libraries": libraries}
 
     # ---------- round 9, C1 (DESIGN.md section 16.D): the daily cap of an action, read from action_log ----------

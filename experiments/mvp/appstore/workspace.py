@@ -1,6 +1,6 @@
 """What each change to a person's projects and chats does: a port of the app's own reducer
 (app/src/workspace/changes.ts on the branch claude/adoring-mendel-0juis3), checked against it by replaying the
-app's own results (tests/test_appstore_r62.py, goldens made by running that file under node).
+app's own results (tests/test_brain_r62_appstore.py, goldens made by running that file under node).
 
 A snapshot is {"projects": [...], "chats": [...], "context": [...]}; the lists' order is the person's order.
 `apply_change` leaves the snapshot it was given as it was. A change comes from outside: every field is checked."""

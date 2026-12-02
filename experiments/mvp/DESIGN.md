@@ -11000,8 +11000,11 @@ It is local now. A cloud database later is one more adapter behind the same inte
 | Chat turns | `GET`, `DELETE /app/workspace/chats/<id>/turns`; `PUT …/turns/<turn id>`. Kept as sent, size-capped. |
 | Ids | Every id in a path or a body is checked against one shape before it is a key or a file name. |
 | A deleted chat | Its turns, rating ids and conversation state go (`brainwire.chat_forget`), the one in hand too. |
-| "Delete my data" | `store.delete_hooks` calls the service's `forget`: the person's rows and files. |
-| Rating ids | Kept as `response` rows with the run, the ask and the privacy mark. They survive a restart. |
+| "Delete my data" | `store.delete_person_data` clears the app's file beside the store first, whatever the channel. |
+| Locks | The service's callback for deleted chats runs after its own lock is released. No write waits on a turn. |
+| A new turn | Moves its chat's `updatedAt` forward, so recent chats sort by their last message. |
+| Answer rating ids | Kept as `response` rows with the run, the ask and the privacy mark. They survive a restart. |
+| Card rating ids | Not kept yet: a self-feed card's id names a row of the server's memory. Step 2 keeps them. |
 | Not read by code | A turn's text, a context file, a project's instructions. None reaches a model, the check or taste. |
 
 Limits to know.
@@ -11012,4 +11015,7 @@ A reopened scroll session still runs its search again: its watched items belong 
 No live events: a change made in one window shows in another on reload.
 Checked with the real app in a headless browser: a chat was kept, the store was reopened, the page reloaded.
 Reopening the chat drew the kept answer and sent no new chat request. A rating after that reached the record.
+The server was also stopped and started as a process: a project, a chat, a turn and a file were read back.
+In the browser only the chat's own path was driven. Projects, pins, order and files were tested over HTTP.
+The goldens were made from the app branch at commit `d64362b`.
 

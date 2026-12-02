@@ -52,7 +52,7 @@ QUEUE_WAIT_S = 120.0          # the longest it waits for an earlier turn of the 
 PING_S = 10.0
 POLL_S = 0.1
 FEED_CHAT = "feed"            # the conversation state of self-feed searches (never a chat's)
-CHAT_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+CHAT_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")   # the same shape as every id of the workspace
 ROUTES = ("/app/chat", "/app/feedback", "/app/feed-search", "/app/suggestion-feedback", "/app/status")
 # mvp62: the workspace's routes carry ids; each id is checked against this shape before it is used for anything
 _ID = r"([A-Za-z0-9_-]{1,80})"
@@ -186,17 +186,13 @@ class AppChannel(WebChannel):
 
     def attach(self, bot):
         """mvp62: the app's own records are kept beside the bot's store, behind appstore's interface. The person's
-        "delete my data" clears them too, and a deleted chat takes its conversation state with it."""
+        "delete my data" clears them too (store.delete_person_data, whatever the channel), and a deleted chat takes
+        its conversation state with it."""
         super().attach(bot)
         from .. import brainwire as BW
         from ..appstore import port, service, sqlite
-        base = os.path.splitext(bot.store.path)[0]
-        self.kept = service.Service(port.Router(sqlite.SqliteAdapter(base + "-app.sqlite")),
+        self.kept = service.Service(port.Router(sqlite.SqliteAdapter(sqlite.beside(bot.store.path))),
                                     on_chats_gone=lambda h, chats: self._chats_gone(BW, h, chats))
-        hooks = getattr(bot.store, "delete_hooks", None)
-        if hooks is None:
-            hooks = bot.store.delete_hooks = []
-        hooks.append(self.kept.forget)
 
     def _chats_gone(self, BW, h, chats):
         with self.bot.lock_for(h):

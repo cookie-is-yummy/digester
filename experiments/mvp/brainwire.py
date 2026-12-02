@@ -725,7 +725,7 @@ def now_words(now, tz):
 CHAT = "brainchat:{c}:{h}"          # a chat's conversation state while another chat is in hand
 CHAT_CUR = "brainchatcur:{h}"       # which chat STATE holds now. Both end in ":<handle>": deletion clears them
 CHATS_MAX = 40
-CHAT_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+CHAT_NAME = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 
 
 def turn_scope(bot, h, scope):

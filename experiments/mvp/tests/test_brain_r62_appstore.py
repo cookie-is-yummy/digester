@@ -154,6 +154,57 @@ def test_what_hangs_under_a_deleted_chat_or_project_goes_with_it(kept):
     assert kept["dev"].rows(P, "chat_turn") == [] and kept["dev"].rows(P, "response") == []
 
 
+def test_the_store_never_waits_on_the_bots_turn_and_a_new_turn_moves_its_chat_up(kept):
+    import threading
+    sv = kept["sv"]
+    held, release = threading.Event(), threading.Event()
+
+    def slow(person, chats):          # as the channel's callback waits for the turn in hand
+        held.set()
+        release.wait(10)
+    sv.on_chats_gone = slow
+    sv.change(P, ch(type="chat.create", chat={"id": "chat_1", "title": "One"}))
+    sv.change(P, ch(type="chat.create", chat={"id": "chat_2", "title": "Two"}))
+    t = threading.Thread(target=lambda: sv.change(P, ch(type="chat.delete", id="chat_1")), daemon=True)
+    t.start()
+    assert held.wait(5)
+    done = threading.Event()
+
+    def write():
+        sv.turn_put(P, "chat_2", "turn_1", {"id": "turn_1", "prompt": "x", "blocks": [], "status": "done",
+                                            "at": "2026-12-02T11:00:00Z"}, 60)
+        done.set()
+    threading.Thread(target=write, daemon=True).start()
+    assert done.wait(5), "a write waited on the callback"
+    release.set()
+    t.join(5)
+    assert sv.snapshot(P)["chats"] == [{"id": "chat_2", "title": "Two", "projectId": None, "createdAt": AT,
+                                        "updatedAt": "2026-12-02T11:00:00Z"}]
+    # the context file's row goes with its bytes
+    sv.on_chats_gone = None
+    sv.change(P, ch(type="project.create", project={"id": "p_a", "name": "Alpha"}))
+    sv.change(P, ch(type="context.add", projectId="p_a", items=[{"id": "ctx_1", "parentId": None, "kind": "file",
+                                                                 "name": "a.txt", "size": 1}]))
+    sv.file_put(P, "ctx_1", b"x", "text/plain")
+    sv.change(P, ch(type="context.remove", projectId="p_a", ids=["ctx_1"]))
+    assert kept["dev"].rows(P, "context_file") == []
+
+
+def test_delete_my_data_clears_the_apps_records_whatever_channel_the_bot_runs_with(env):
+    from mvp.appstore import port, service, sqlite
+    bot = env["bot"]                                   # a bot on the console channel: the app's routes are not on
+    path = sqlite.beside(bot.store.path)
+    dev = sqlite.SqliteAdapter(path)
+    sv = service.Service(port.Router(dev))
+    for who in (H, "+15550002222"):
+        sv.change(who, ch(type="project.create", project={"id": "p_a", "name": "Alpha"}))
+        sv.file_put(who, "ctx_1", b"mine", "text/plain")
+    bot.store.delete_person_data(H)
+    assert sv.snapshot(H)["projects"] == [] and sv.file_get(H, "ctx_1") is None
+    assert sv.snapshot("+15550002222")["projects"] and sv.file_get("+15550002222", "ctx_1")
+    dev.close()
+
+
 def test_a_turn_is_kept_whole_only_when_it_is_a_finished_turn_of_a_fair_size(kept):
     from mvp.appstore import service as SV
     sv = kept["sv"]

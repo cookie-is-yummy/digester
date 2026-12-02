@@ -82,6 +82,7 @@ A search for "delete my data" or "stop" is searched for. If the chat core cannot
 | The self-feed's `total` | The number of links returned, not of all matches. `exclude` is applied after the search. | A search that pages. |
 | A message on the test page during an app request | Not taken: it would be joined to the app's. | One front at a time, or a queue. |
 | Things that are the person's, not a chat's | The context document and the thumbs record are read by every chat. | A decision, if chats should differ. |
+| Self-feed card rating ids | Held in memory. A restart forgets which card an id names. Answer rating ids are kept. | Stored scroll sessions (step 2). |
 | Amendment numbers | Both branches have A-001 to A-009 with different content. | One list before the branches merge. |
 
 ## What was checked
@@ -96,6 +97,8 @@ A search for "delete my data" or "stop" is searched for. If the chat core cannot
 | The self-feed from the real app | Three cards from a links-only search. |
 | The workspace from the real app | A chat and its turn were kept. After a reopened store and a reload, no new chat request was sent. |
 | A rating after that restart | It reached the record. |
+| The server stopped and started as a process | A project, a chat, a turn and a file were read back. |
+| Projects, pins, order, files from the real app | Not driven in the browser. Tested over HTTP against the app's own rules. |
 | A live model | Not run from here. |
 
 ## Merging

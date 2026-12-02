@@ -1,5 +1,5 @@
 // Makes workspace_golden.json: the app's own reducer (app/src/workspace/changes.ts on the app branch) run on a
-// made-up list of changes. The Python port (mvp/appstore/workspace.py) is tested against the result.
+// made-up list of changes. Last made from the app branch at commit d64362b. The Python port (mvp/appstore/workspace.py) is tested against the result.
 //   node --experimental-strip-types make_workspace_golden.mjs <path to app/src/workspace/changes.ts> > workspace_golden.json
 import { pathToFileURL } from 'node:url';
 const { applyChange, toSnapshot, EMPTY_WORKSPACE } = await import(pathToFileURL(process.argv[2]).href);
