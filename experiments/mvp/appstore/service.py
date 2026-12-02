@@ -42,6 +42,8 @@ class Service:
         self._guard = threading.Lock()
         self._open = {}      # person -> {key: a turn this server is still answering} (turn_open)
         self._keys = 0
+        from .context_store import ContextStore
+        self.context = ContextStore(store, self.lock)   # mvp64: the personal context as the app defines it
 
     def lock(self, person):
         with self._guard:
@@ -346,6 +348,7 @@ class Service:
         with self.lock(person):
             self.store.forget(person)
             self._open.pop(person, None)
+        self.context.forgotten(person)
 
 
 def size_of(obj):

@@ -68,7 +68,17 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("changes", re.compile(r"^/app/workspace/changes$")),
              ("file", re.compile(rf"^/app/workspace/context/{_ID}/file$")),
              ("turns", re.compile(rf"^/app/workspace/chats/{_ID}/turns$")),
-             ("turn", re.compile(rf"^/app/workspace/chats/{_ID}/turns/{_ID}$")))
+             ("turn", re.compile(rf"^/app/workspace/chats/{_ID}/turns/{_ID}$")),
+             # mvp64: the personal context as the app defines it (VITE_CONTEXT_URL=<this server>/app/context)
+             ("context", re.compile(r"^/app/context$")),
+             ("context-changes", re.compile(r"^/app/context/changes$")),
+             ("context-events", re.compile(r"^/app/context/events$")),
+             ("context-history", re.compile(r"^/app/context/history$")),
+             ("context-backups", re.compile(r"^/app/context/backups$")),
+             ("context-restore", re.compile(rf"^/app/context/backups/{_ID}/restore$")))
+CONTEXT_CHANGE_BYTES = 400_000   # one change to the personal context (an editor's save of many lines)
+EVENTS_BEAT_S = 15               # an event stream says it is alive this often (and so notices a page that left)
+EVENTS_MOST = 8                  # event streams held open at once
 
 
 def on():
@@ -244,6 +254,8 @@ class AppChannel(WebChannel):
         self.app_busy = set()      # people with a request of the app in hand: the page's own messages are refused
         self.app_asked = {}        # person -> requests of the app begun and not yet over (waiting ones too)
         self.app_session_locks = {}
+        self.app_streams = 0       # event streams held open (mvp64)
+        self.stopping = False
         self.app_now = {}          # person -> the chat or scroll session whose request is being answered right now
         self.app_gone = {}         # person -> chats deleted while one of those ran
         self.kept = None           # mvp62: what the app keeps for the person (appstore.service.Service)
@@ -279,6 +291,7 @@ class AppChannel(WebChannel):
                 BW.chat_forget(self.bot, h, sorted(gone))
 
     def close(self):
+        self.stopping = True
         try:
             if self.kept is not None:
                 self.kept.store.device.close()
@@ -695,6 +708,7 @@ class AppChannel(WebChannel):
 
             # ----- mvp62: the workspace, context files and a chat's turns
             def _ws(self, method):
+                from ..appstore import context_store as CS
                 from ..appstore import service as SV
                 name, ids = self._ws_route()
                 got = self._app_gate()
@@ -757,9 +771,71 @@ class AppChannel(WebChannel):
                     if (name, method) == ("file", "DELETE"):
                         kept.file_delete(h, ids[0])
                         return self._app_json(200, {"ok": True}, origin)
-                except SV.Refused as e:
+                    if name.startswith("context"):
+                        return self._context(name, method, ids, origin, h)
+                except (SV.Refused, CS.Refused) as e:
                     return self._app_json(e.status, {"error": e.reason}, origin)
                 self._app_json(405, {"error": "That is not something this address does."}, origin)
+
+            # ----- mvp64: the personal context, in the app's own shapes
+            def _context(self, name, method, ids, origin, h):
+                from urllib.parse import parse_qs
+                ctx = ch.kept.context
+                if (name, method) == ("context", "GET"):
+                    return self._app_json(200, ctx.snapshot(h), origin)
+                if (name, method) == ("context-changes", "POST"):
+                    body = self._app_body(origin, CONTEXT_CHANGE_BYTES)
+                    if body is None:
+                        return
+                    return self._app_json(200, ctx.change(h, body), origin)
+                if (name, method) == ("context-history", "GET"):
+                    q = parse_qs(self.path.partition("?")[2])
+                    try:
+                        limit = int((q.get("limit") or ["50"])[0])
+                    except ValueError:
+                        limit = 50
+                    return self._app_json(200, ctx.history(h, limit, chat_id_of((q.get("before") or [None])[0])),
+                                          origin)
+                if (name, method) == ("context-backups", "GET"):
+                    return self._app_json(200, {"backups": ctx.backups(h)}, origin)
+                if (name, method) == ("context-restore", "POST"):
+                    return self._app_json(200, ctx.restore(h, ids[0]), origin)
+                if (name, method) == ("context-events", "GET"):
+                    return self._context_events(origin, h)
+                self._app_json(405, {"error": "That is not something this address does."}, origin)
+
+            def _context_events(self, origin, h):
+                """The snapshot again, as a server-sent event, whenever it changes (a chat wrote a line)."""
+                ctx = ch.kept.context
+                with ch.lock:
+                    if ch.app_streams >= EVENTS_MOST:
+                        return self._app_json(503, {"error": "Too many pages are listening."}, origin)
+                    ch.app_streams += 1
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Accel-Buffering", "no")
+                    self.send_header("Connection", "close")
+                    self.close_connection = True
+                    self._cors(origin)
+                    self.end_headers()
+                    seen = ctx.version(h)
+                    self.wfile.write(b": listening\n\n")
+                    self.wfile.flush()
+                    while not ch.stopping:
+                        now = ctx.wait(h, seen, EVENTS_BEAT_S)
+                        if now == seen:
+                            self.wfile.write(b": still here\n\n")
+                        else:
+                            seen = now
+                            self.wfile.write(b"data: " + json.dumps(ctx.peek(h)).encode() + b"\n\n")
+                        self.wfile.flush()
+                except OSError:
+                    pass                       # the page left
+                finally:
+                    with ch.lock:
+                        ch.app_streams -= 1
 
             def do_PUT(self):
                 if self._ws_route() is None:
@@ -793,7 +869,8 @@ class AppChannel(WebChannel):
                 from .. import config
                 self._app_json(200, {"ready": bool(ch.ready), "chat_core": bool(config.brain_on(person["handle"])),
                                      "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
-                                                "workspace", "context-files", "chat-turns", "scroll-sessions"]}, origin)
+                                                "workspace", "context-files", "chat-turns", "scroll-sessions",
+                                                "personal-context"]}, origin)
 
             def do_POST(self):
                 if self._ws_route() is not None:
