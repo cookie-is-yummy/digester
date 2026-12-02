@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-031 · The personal context is the app's: kept in its shape, and the chat core's document follows it
 - **Date:** 2026-12-02
 - **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.
-- **Status:** **Proposed.** Built as a prototype on `experiments/search-loop` (DESIGN 37.3z3). Active only with `MVP_APP_API=1`.
+- **Status:** **Accepted** on 2 Dec 2026 by the requesting founder, who reported the co-founder's yes ("the amendment has also been accepted by both of us"). Built on `experiments/search-loop` (DESIGN 37.3z3). Active only with `MVP_APP_API=1`.
 - **Conflicts with:**
   - `AGENTS.md` rule 1 and `docs/03-data-contract.md`: the context's lines, suggestions, history and backups are in no contract.
   - A-023 (Proposed): "the personal context as one markdown document in four sections". The app's draft has six sections and single lines.
