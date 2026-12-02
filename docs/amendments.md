@@ -56,6 +56,114 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-009 · The personal context is stored line by line under fixed sections, and shown as Markdown
+- **Date:** 2026-12-02
+- **Requested by:** Derrick
+- **Status:** Proposed (draft; nothing built yet)
+- **Conflicts with:** A-005 and `11-app-mvp.md` › Personal context ("The **personal context** is a Markdown document the AI writes … It is derived and rebuildable"), `glossary.md` › Personal context ("Markdown document … Derived"), `03-data-contract.md` › Conventions ("every generated claim cites item IDs")
+
+**What is requested**
+The personal context stays a Markdown document to read and edit, but its structure is fixed: a set of sections whose headings and order are defined in code and cannot be edited, with free text under each. Every chat may add to it, so that answers improve over time. The user opens it from the sidebar. It must be easy for any agent to read and interpret.
+
+**Why the requester wants it**
+Fixed sections let whatever agent reads the document (our chat, an agent task, the user's own AI over MCP) find the same things in the same place every time. Because every chat can change it, edits must not overwrite each other. Derrick agreed (2 Dec) that storing it line by line is best for both the user and the agent.
+
+**Why it is better than the current approach**
+A single Markdown file, written whole by several chats and by the user, has three problems that per-line storage solves:
+
+1. **Edits overwrite each other.** Two chats that each read the file, add a line and write the whole file back lose one of the two lines. A user's edit made while a chat is answering can be lost the same way. With lines, a chat adds, changes or removes single lines, and a conflict is detected per line (see *Changes*), not hidden.
+2. **Rule 2 can't be kept in one file.** A-005 makes the AI-written context derived and rebuildable, and the user's own additions and the never-mention document user data. In a single file, a rebuild cannot tell which lines are which and would wipe the user's edits. With lines, AI-written lines and the user's lines are stored apart (two tables), so a rebuild replaces only the AI's.
+3. **Evidence and labels need somewhere to live.** `07` requires inferred statements to be labelled as inferred and to carry their evidence. A line can carry its provenance, confidence and evidence; a sentence in a Markdown file can't, short of conventions that the AI would also have to keep intact.
+
+Agents still get one Markdown document: code renders it from the lines with the fixed headings in a fixed order (see *Rendering*), so it reads the same every time, which is what fixed sections were for.
+
+**Costs and risks**
+- More contract than "one document per user": three tables, a section enum and a change format. Both founders must accept it.
+- The editor is harder to build than a text box. The user edits text under locked headings; on save, the app works out which lines were added, changed or removed, and sends those as changes. Reordering and merging lines must be handled.
+- Fixed sections may not fit everything a person wants to say. Mitigation: an "Other" section, and adding sections later is a contract change like any other (code, not the user, defines them).
+- Rebuilding the AI's lines means re-reading the chats and feedback they came from, which costs AI calls. A rebuild is for a changed prompt or model, not routine.
+- The never-mention check is only as good as its matching. A check that's too loose lets a covered topic through in other words; too strict, and it blocks unrelated lines.
+
+**Agent's assessment**
+Agree. This keeps everything A-005 asked for (a readable Markdown document the AI keeps up to date, edits and deletions by the user, the never-mention document) and adds the structure that makes concurrent writes and rule 2 workable. The draft below is a starting point for the contract entries; the open questions at the end need an answer before it moves to `03`.
+
+**Affected**
+Docs: 03, 05 (the context manager task), 07, 10, 11, glossary · Code: `scrolldigest/schema/`, `scrolldigest/db/`, migrations; later the query API / MCP (`context.read`, `context.propose`), and the app's context page · Contract change: yes · Needs both founders: yes
+
+#### Draft contract entries
+
+**Sections** (`ContextSection`, an enum defined in code: key, heading, order, what belongs there). The user can't add, rename or reorder them.
+
+| Key | Heading | What belongs there |
+| --- | --- | --- |
+| `about` | About me | Lasting facts the person states: where they live, what they do or study, languages, who they live with. |
+| `working_toward` | Working toward | Goals and long-running projects, in their words where possible. |
+| `right_now` | Right now | Time-bound context: a trip next week, exams this month. Each line has an `expires_at`. |
+| `interests` | Interests | Themes and how the person relates to them (`ThemeRelation`: pursue, practise, someday, enjoy). Mostly inferred, correctable here (A-005). |
+| `preferences` | Preferences | How they like things: diet, budget, answer length, tools they use. |
+| `other` | Other | Anything else the person wants every chat to know. |
+
+**AI-written lines** — `context_inferred_lines` (Derived: rebuildable, never edited by hand)
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | str | `ctx_` |
+| `user_id` | str | |
+| `section` | ContextSection | |
+| `text` | str | One statement, at most 300 characters. Our own words, never third-party text copied in. |
+| `position` | str | Sort key within the section (fractional index), so a line can move without renumbering others. |
+| `provenance` | Provenance | `stated` (the person said it in a chat), `inferred` (with `confidence`), `agent` (their own AI wrote it over MCP). |
+| `confidence` | float? | 0–1, for `inferred`. |
+| `evidence` | ContextEvidence[] | At least one. See below. |
+| `written_by` | str | `chat`, `task` (e.g. the context manager), `mcp`. |
+| `expires_at` | timestamp? | `right_now` lines; after it, the line is no longer rendered. |
+| `version` | int | Raised by each change; a change names the version it was based on. |
+| `processor_version`, `prompt_version`, `ai_run_id` | | As for every derived row. |
+| `created_at`, `updated_at` | timestamp | |
+
+**The person's lines** — `context_user_lines` (Core: never regenerated)
+
+Same fields as above except `confidence`, `written_by` and the versioning of derived rows, plus:
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | str | `ctu_` |
+| `provenance` | Provenance | Always `stated`. |
+| `evidence` | ContextEvidence[] | Empty for a line they typed; kept from the AI's line when they edited one (see below). |
+| `replaces` | str? | The `ctx_` line this one replaced, when the person edited or confirmed an AI-written line. |
+
+**Never-mention entries** — `never_mention` (Core)
+
+`{ id: "nvm_…", user_id, text, created_at }`: a topic, a name or a phrase, in the person's words. Nothing a never-mention entry covers may appear in the personal context, whoever writes it.
+
+**Evidence** (`ContextEvidence`) widens "every generated claim cites item IDs" for this document: `{ kind: "item", id: "itm_…" }`, `{ kind: "chat", id, turn_id? }`, `{ kind: "session", id: "ses_…" }`, `{ kind: "feedback", id }`, or `{ kind: "integration", integration: "google-calendar", ref }` for a plugin read (the trip next week).
+
+**How lines change**
+
+- **Chats, tasks and MCP never write the document whole.** They send a list of `ContextChange`s (the LLM fills the form; code validates and applies it, rule 6):
+  - `{ op: "add", section, text, provenance, confidence?, evidence[], expires_at? }`
+  - `{ op: "update", line_id, base_version, text, evidence[] }`
+  - `{ op: "remove", line_id, base_version }`
+- **Code checks every change before it is kept:** the section exists; the text is within length and is one statement; evidence is present; it isn't covered by a never-mention entry; it doesn't duplicate a line already there; it makes no personality labels or psychological claims (`07`); a sensitive category (health, beliefs, relationships) is kept only when the person stated it. A change that fails is dropped and logged, not retried with different wording.
+- **The AI can't change the person's lines.** An update or removal aimed at a `ctu_` line becomes a suggestion the person sees on the context page ("A chat thinks this has changed: …") and accepts or ignores.
+- **Conflicts are per line.** An update or removal whose `base_version` is no longer current is refused; the writer reads the line again and decides afresh. Two chats adding lines never conflict.
+- **When the person edits an AI-written line**, it becomes theirs: a `ctu_` line takes its place with `replaces` set and its evidence kept, and the `ctx_` line is deleted. Confirming an inferred line without changing it does the same, with `provenance: stated`.
+- **When the person deletes a line**, it's gone. As A-005 says, the AI may write it again later, unless a never-mention entry covers it. Deleting offers "Don't bring this back", which adds one.
+- **A rebuild** (a new prompt or model) replaces every `ctx_` line from the chats, feedback and readings they came from. `ctu_` lines and never-mention entries are untouched, and a rebuilt line that a never-mention entry covers, or that a `ctu_` line already says, is not kept.
+
+**Rendering, for agents and the page**
+
+Code renders the document; nothing stores it as one Markdown file. Every section heading appears in the fixed order, even when empty ("Nothing yet"), so an agent always finds the same structure. Each line is one bullet, the person's and the AI's lines together in `position` order. Inferred lines end in "(inferred)". Each line carries its id in an HTML comment (`<!-- ctx_… -->`), so an agent can name the line it wants to change. Expired `right_now` lines are left out. The query API and MCP serve it as `context.read` (Markdown, or the lines as JSON) and take changes as `context.propose`. The page shows each line's evidence on hover, and a count of lines added or changed since the person last looked ("3 updates") beside the sidebar row.
+
+**Budget.** Every chat reads the whole document, so it stays short: a cap per section (about 15 lines) and overall (about 1,500 tokens). Past the cap, the context manager task (A-004) merges or drops the oldest AI-written lines. The person's lines count toward the cap but are never dropped.
+
+**Open questions**
+
+1. **Account memory.** A project's `useAccountMemory` switch (app draft, `app/src/workspace/types.ts`) says whether its chats may use and add to the person's account memory. Proposal: the personal context *is* that memory, so the switch governs whether a project's chats read and write it. Projects' own memory notes stay per project.
+2. **Goals and themes.** `goals` and `themes` already exist in `03`. Should `working_toward` and `interests` lines be linked to those rows (a `goal_id` or `theme_id` on the line), or rendered from them? Proposal: link, don't render from them, so the document stays one list of lines.
+3. **Never-mention matching.** Proposal: code decides, using normalised term matching plus embedding similarity above a threshold, measured on an eval set (`08`) of lines that should and shouldn't be caught. An LLM may flag lines to check, but doesn't decide.
+4. **History.** Should changed and removed lines be kept (for "what did it know last month" and to undo a change), or only the current lines? Proposal: keep an append-only log of applied changes, deleted with the account.
+
 ### A-008 · Let the person override "always asks" for one action, after two warnings
 - **Date:** 2026-12-01
 - **Requested by:** Derrick
