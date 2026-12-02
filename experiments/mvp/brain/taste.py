@@ -14,6 +14,7 @@ import re
 from datetime import datetime, timedelta
 
 from .. import outside as P
+from . import small as SM
 
 STATE = "taste:{h}"
 RAW_MAX = 40           # events held at most
@@ -179,16 +180,25 @@ def distil_text(st):
             "\n</profile>\n<events>\n" + "\n".join(rows) + "\n</events>")
 
 
+def _model():
+    from . import links
+    return links.judge_model()   # the judge's own small model, as it has been since mvp58
+
+
+WRITER = SM.register(SM.Entry(
+    name="taste_writer", prompt=PROMPT, purpose="mvp_taste", system=SYSTEM, tool=TOOL, max_tokens=700,
+    seconds=SECONDS, model=_model, fakes=("brain_taste",),
+    cap=SM.Cap(note=f"after {DISTIL_AFTER} new thumbs; after a failure not before {RETRY_MINUTES} minutes"),
+    does="Short lines on what their thumbs lean toward and away from."))
+
+
 def distil(provider, st, timeout=SECONDS):
     """The small model's two lists, or None (no provider, a failed request, a reply that is not the form).
     -> {"toward", "away", "cost_usd"} with the lines still as the model wrote them (lines() cleans them)."""
     if provider is None:
         return None
     try:
-        r = provider.send(SYSTEM, [TOOL], [{"role": "user", "content": distil_text(st)}], max_tokens=700,
-                          timeout=timeout)
-        use = next((u for u in r.tool_uses() if u.get("name") == "taste_profile"), None)
-        got = (use or {}).get("input")
+        got, r = SM.ask(WRITER, provider, distil_text(st), timeout=timeout)
     except Exception:  # noqa: BLE001 - the events stay; the lines are written another time
         return None
     if not isinstance(got, dict) or not isinstance(got.get("toward"), list) or not isinstance(got.get("away"), list):
@@ -335,6 +345,13 @@ HINT_TOOL = {"name": "taste_hint",
                                              "hint": {"type": "string", "maxLength": 200}}}}
 
 
+HINT = SM.register(SM.Entry(
+    name="taste_hint", prompt=HINT_PROMPT, purpose="mvp_taste_hint", system=HINT_SYSTEM, tool=HINT_TOOL,
+    max_tokens=300, seconds=HINT_SECONDS, model=_model, fakes=("brain_taste",),
+    cap=SM.Cap(per_message=1, note="only when taste lines exist; the turn waits 2.5 seconds for it at most"),
+    does="Whether the taste lines bear on this message, and one line of what to prefer if so."))
+
+
 def hint_on():
     import os
     return on() and os.environ.get("MVP_TASTE_HINT", "1").strip().lower() not in ("0", "off", "false", "no")
@@ -351,10 +368,7 @@ def hint(provider, message, st, timeout=HINT_SECONDS, earlier=()):
         "<message>\n" + str(message or "")[:600] + "\n</message>\n<profile>\n" + \
         json.dumps({"toward": st["toward"], "away": st["away"]}, ensure_ascii=False) + "\n</profile>"
     try:
-        r = provider.send(HINT_SYSTEM, [HINT_TOOL], [{"role": "user", "content": text}], max_tokens=300,
-                          timeout=timeout)
-        use = next((u for u in r.tool_uses() if u.get("name") == "taste_hint"), None)
-        got = (use or {}).get("input")
+        got, r = SM.ask(HINT, provider, text, timeout=timeout)
     except Exception:  # noqa: BLE001 - the answer is written without a hint
         return None
     if not isinstance(got, dict) or not isinstance(got.get("useful"), bool):

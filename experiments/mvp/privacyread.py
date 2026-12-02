@@ -48,6 +48,8 @@ import threading
 import time
 from datetime import datetime, timezone
 
+from .brain import small as SM
+
 VERSION = "privacy-ai-v1"
 PROMPT = "privacy_read_v1"
 SENTENCE_PROMPT = "privacy_sentence_v1"
@@ -332,12 +334,9 @@ def sentence(provider, text, message="", timeout=SENTENCE_SECONDS, why=None):
     if provider is None:
         return None
     try:
-        r = provider.send(SENTENCE_SYSTEM, [SENTENCE_TOOL],
-                          [{"role": "user", "content": "<message>\n" + str(message or "")[:400] +
-                            "\n</message>\n<sentence>\n" + str(text or "")[:600] + "\n</sentence>"}],
-                          max_tokens=400, timeout=timeout)
-        use = next((u for u in r.tool_uses() if u.get("name") == "privacy_sentence"), None)
-        got = ((use or {}).get("input") or {}).get("private")
+        form, _ = SM.ask(SENTENCE, provider, "<message>\n" + str(message or "")[:400] +
+                         "\n</message>\n<sentence>\n" + str(text or "")[:600] + "\n</sentence>", timeout=timeout)
+        got = (form or {}).get("private")
     except Exception as e:  # noqa: BLE001
         if why is not None:
             why.append(type(e).__name__)
@@ -345,6 +344,19 @@ def sentence(provider, text, message="", timeout=SENTENCE_SECONDS, why=None):
     if not isinstance(got, bool) and why is not None:
         why.append("not the form")
     return got if isinstance(got, bool) else None
+
+
+READ = SM.register(SM.Entry(
+    name="privacy_read", prompt=PROMPT, purpose="mvp_privacy_read", system=SYSTEM, tool=TOOL, max_tokens=500 + 40 * PART,
+    seconds=SECONDS, model=model, eval_set="evalset/privacy_read.jsonl (python -m mvp.eval_privacy)",
+    cap=SM.Cap(per_run_usd=1.0, note=f"a batch job, {PART} captions a request; stops after {FAILS_IN_A_ROW} failures"),
+    does="Which captions the word list picked are private, and on which topic."))
+SENTENCE = SM.register(SM.Entry(
+    name="privacy_sentence", prompt=SENTENCE_PROMPT, purpose="mvp_privacy_sentence", system=SENTENCE_SYSTEM,
+    tool=SENTENCE_TOOL, max_tokens=400, seconds=SENTENCE_SECONDS, model=model, fakes=("brain_privacy",),
+    eval_set="evalset/privacy_read.jsonl, its sentence lines (python -m mvp.eval_privacy)",
+    cap=SM.Cap(per_message=8, note="only a sentence a word of the list would stop"),
+    does="Whether a sentence the word list would stop is private."))
 
 
 def new_provider(prompt=PROMPT, purpose="mvp_privacy_read"):

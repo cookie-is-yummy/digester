@@ -9,6 +9,8 @@ import hashlib
 import random
 import re
 
+from . import small as SM
+
 LINKS_MAX = 30        # links in one answer
 SEARCH_LIMIT = 50     # rows a search keeps in this mode (8 at most otherwise)
 FLOOR = 0.5           # the least match score a link may have
@@ -224,18 +226,21 @@ def judge_model():
     return os.environ.get("MVP_LINKS_JUDGE_MODEL", "").strip() or JUDGE_MODEL_DEFAULT
 
 
+JUDGE = SM.register(SM.Entry(
+    name="links_judge", prompt=JUDGE_PROMPT, purpose="mvp_links_judge", system=JUDGE_SYSTEM, tool=JUDGE_TOOL,
+    max_tokens=600, seconds=JUDGE_SECONDS, model=judge_model, fakes=("brain_judge",),
+    cap=SM.Cap(per_message=1, note="only in the links-only mode, inside a turn of the chat core"),
+    does="How many items a links-only ask expects, whether one video is meant, how much to look outside."))
+
+
 def judge(provider, message, timeout=JUDGE_SECONDS, earlier=()):
     """The small model's reading of the message: {"expect", "single", "outside", "cost_usd"}, or None (no provider, a failed
     request, a reply that is not the form): then the size is the default and nothing is taken as a single item."""
     if provider is None:
         return None
     try:
-        r = provider.send(JUDGE_SYSTEM, [JUDGE_TOOL],
-                          [{"role": "user", "content": earlier_text(earlier) + "<message>\n" + str(message or "")[:600] +
-                            "\n</message>"}],
-                          max_tokens=600, timeout=timeout)
-        use = next((u for u in r.tool_uses() if u.get("name") == "judge_ask"), None)
-        got = (use or {}).get("input")
+        got, r = SM.ask(JUDGE, provider, earlier_text(earlier) + "<message>\n" + str(message or "")[:600] +
+                        "\n</message>", timeout=timeout)
     except Exception:  # noqa: BLE001 - the links still go out, at the default size
         return None
     if not isinstance(got, dict) or got.get("expect") not in EXPECT or not isinstance(got.get("single"), bool):
@@ -279,6 +284,15 @@ GRADE_SECONDS = 10.0    # a grading request's own deadline: past it that part is
 GRADE_AGAIN_SECONDS = 8.0
 GRADE_PART = 50         # items in one grading request: 100 in one came back four grades short; parts run side by side
 GRADE_EFFORT = "low"    # one grade an item needs no long thought; the turn's own effort is left as it is
+
+
+GRADE = SM.register(SM.Entry(
+    name="links_grade", prompt=GRADE_PROMPT, purpose="brain", system=GRADE_SYSTEM, tool=GRADE_TOOL,
+    max_tokens=1500, seconds=GRADE_SECONDS, model=judge_model, size="turn",
+    cap=SM.Cap(note="parts of 50 items side by side, each asked once more at most; 100 items a message"),
+    does="A grade of 0 to 3 for each candidate link, by the turn's own model at low effort.",
+    extra={"taste": GRADE_TASTE, "taste_prompt": GRADE_TASTE_PROMPT, "part": GRADE_PART,
+           "again_seconds": GRADE_AGAIN_SECONDS, "effort": GRADE_EFFORT}))
 
 
 def _light(provider):

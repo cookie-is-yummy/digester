@@ -39,6 +39,7 @@ from .brain import outsideweb as OW
 from .brain import websearch as WS
 from .brain import provider as P
 from .brain import searchback as SB
+from .brain import small as SM
 from .brain import sources as S
 from .brain import switches as SW
 from .brain import taste as TS
@@ -356,20 +357,43 @@ def provider(bot):
         return _PROV["p"]
 
 
-def judge_provider(bot):
-    """mvp54: the small model that reads a links-only message beside the searches: `bot.brain_judge` when set (the
-    tests' fakes); none where a fake stands in for the chat model (its script is the turn's own); else one provider
-    of the smallest Claude model for the process."""
-    j = getattr(bot, "brain_judge", None)
-    if j is not None:
-        return j
+def small(bot, name):
+    """The provider of one small model of the list (brain/small.py): a test's fake when the bot carries one for
+    it; none where a fake stands in for the chat model (its script is the turn's own); else one provider for the
+    process of the entry's model, under the entry's own prompt version and purpose on the ledger."""
+    e = SM.get(name)
+    for attr in e.fakes:
+        t = getattr(bot, attr, None)
+        if t is not None:
+            return t
     if getattr(bot, "brain_provider", None) is not None:
         return None
-    name = "judge:" + LK.judge_model()
+    key = "small:" + name + ":" + e.model()
     with _PROV_LOCK:
-        if _PROV.get(name) is None:
-            _PROV[name] = new_provider(LK.judge_model())
-        return _PROV[name]
+        if _PROV.get(key) is None:
+            _PROV[key] = small_provider(e.prompt, e.purpose, e.model())
+        return _PROV[key]
+
+
+def small_room():
+    """Room under the Claude cap for one more small request."""
+    return llm.spent_claude() + config.TOTAL_CAP_MARGIN_USD < config.CLAUDE_CAP_USD
+
+
+def small_may(bot, h):
+    """A small model is asked only where a turn of the chat core could be: the chat core on for the person,
+    their consent to Anthropic, and room under the Claude cap."""
+    if not config.brain_on(h):
+        return False
+    person = bot.store.person(h) or {}
+    if "+anthropic" not in str(person.get("consent_version") or ""):
+        return False
+    return small_room()
+
+
+def judge_provider(bot):
+    """mvp54: the small model that reads a links-only message beside the searches (the list's links_judge)."""
+    return small(bot, "links_judge")
 
 
 def start_judge(bot, person, text, earlier=()):
@@ -1581,18 +1605,8 @@ FOUND_LINE = "Here is what I found in your items."
 
 # ---------------------------------------------------------------- the private-topic reading (mvp60, DESIGN 37.3w)
 def privacy_provider(bot):
-    """The small model that reads a sentence a word of the list would stop: `bot.brain_privacy` when set (the
-    tests' fakes); none where a fake stands in for the chat model; else one provider of the smallest Claude model,
-    with its own prompt version on the ledger."""
-    t = getattr(bot, "brain_privacy", None)
-    if t is not None:
-        return t
-    if getattr(bot, "brain_provider", None) is not None:
-        return None
-    with _PROV_LOCK:
-        if _PROV.get("privacy") is None:
-            _PROV["privacy"] = small_provider(PR.SENTENCE_PROMPT, "mvp_privacy_sentence")
-        return _PROV["privacy"]
+    """The small model that reads a sentence a word of the list would stop (the list's privacy_sentence)."""
+    return small(bot, "privacy_sentence")
 
 
 def small_provider(prompt_version, purpose, model=None):
@@ -1626,8 +1640,7 @@ def privacy_judge(bot, h, message, turn):
         # PRIVACY_ASKS a turn: past that there is no answer, so the sentence stays stopped
         if sentence in said:
             return said[sentence]
-        if seen["asked"] >= PRIVACY_ASKS or \
-                llm.spent_claude() + config.TOTAL_CAP_MARGIN_USD >= config.CLAUDE_CAP_USD:
+        if seen["asked"] >= PRIVACY_ASKS or not small_room():
             return None
         t0 = time.monotonic()
         got = said[sentence] = PR.sentence(prov, sentence, message)
@@ -1638,30 +1651,26 @@ def privacy_judge(bot, h, message, turn):
     return ask
 
 
-PRIVACY_ASKS = 8   # sentences the small model reads in one turn, at up to privacyread.SENTENCE_SECONDS each
+PRIVACY_ASKS = PR.SENTENCE.cap.per_message   # (8) sentences the small model reads in one turn, at up to privacyread.SENTENCE_SECONDS each
 
 
 # ---------------------------------------------------------------- thumbs (mvp58, DESIGN 37.3u)
-def taste_provider(bot):
-    """The small model that writes the taste lines: `bot.brain_taste` when set (the tests' fakes); none where a
-    fake stands in for the chat model; else the judge's own provider (the smallest Claude model)."""
+def taste_provider(bot, name="taste_writer"):
+    """The small model that writes the taste lines or the hint: `bot.brain_taste` when set (the tests' fakes);
+    none where a fake stands in for the chat model; the judge's fake when a test set only that; else the entry's
+    own provider (the judge's model, under the taste prompt's own version on the ledger)."""
     t = getattr(bot, "brain_taste", None)
     if t is not None:
         return t
     if getattr(bot, "brain_provider", None) is not None:
         return None
-    return judge_provider(bot)
+    j = getattr(bot, "brain_judge", None)
+    return j if j is not None else small(bot, name)
 
 
 def taste_may_ask(bot, h):
-    """The small model is asked only where a turn of the chat core could be: the switch on, the person's consent
-    to Anthropic, and room under the Claude cap."""
-    if not TS.on() or not config.brain_on(h):
-        return False
-    person = bot.store.person(h) or {}
-    if "+anthropic" not in str(person.get("consent_version") or ""):
-        return False
-    return llm.spent_claude() + config.TOTAL_CAP_MARGIN_USD < config.CLAUDE_CAP_USD
+    """The small model is asked only where a turn of the chat core could be (small_may), and the switch on."""
+    return TS.on() and small_may(bot, h)
 
 
 def taste_tick(bot, h, now, wait=0.0):
@@ -1734,7 +1743,7 @@ def start_hint(bot, person, text, earlier=(), now=None):
         if kept and kept[0] == (text, str(now)):   # the second try of this very message: the same request
             kept[1].update(t0=time.monotonic(), again=True)
             return kept[1]
-        prov = taste_provider(bot)
+        prov = taste_provider(bot, "taste_hint")
         if prov is None:
             return None
     except Exception:  # noqa: BLE001 - the answer is written without a hint
