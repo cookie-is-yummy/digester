@@ -24,6 +24,7 @@ Stored in `evals/` as JSONL. Sets built from real people's data stay outside git
 | **Stability** | Build themes on older data, add newer data | Themes keeping ID and name | 100% of pinned; ≥ 90% overall |
 | **Enrichment benchmark** | ~100 reels + ~30 videos | Coverage, cost per 1,000, latency, downstream search gain | Cheapest method meeting the need |
 | **Interpreter set** | 50+ natural-language requests with expected RuleSpecs (incl. unsupported ones) | Exact-valid rate, action accuracy, correct refusals | ≥ 90% valid; 100% no unregistered actions |
+| **Never-mention check** *(MVP 2, A-009)* | Context lines paired with never-mention entries, labelled covered or not, including rewordings | Code step: covered lines it fails to flag. Model step: accuracy on flagged lines | Code step misses none in the set; model ≥ 0.95, no regression |
 | **Report / digest rubric** | Generated reports/digests scored: specific, cited, actionable, honest, short | Must-pass on first four | All pass |
 
 ## Benchmarks

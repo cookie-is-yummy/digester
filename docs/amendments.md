@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-009 · The personal context is stored line by line under fixed sections, and shown as Markdown
 - **Date:** 2026-12-02
 - **Requested by:** Derrick
-- **Status:** Proposed. Derrick agreed on 2 Dec, with the changes recorded below, answered the open questions and chose the project-memory design. The size of the contract is fine with both founders, on Derrick's word. Eason still needs to accept the whole design, because it changes the contract. Nothing is built yet.
+- **Status:** Accepted (2026-12-02, by Derrick; Eason's acceptance as reported by Derrick), with the changes and decisions recorded below. Nothing is built yet: `03-data-contract.md`, `scrolldigest/schema/` and the migrations change in the pull request that builds it (`AGENTS.md` rule 1).
 - **Conflicts with:**
   - A-005 and `11-app-mvp.md` › Personal context: "The **personal context** is a Markdown document the AI writes … It is derived and rebuildable."
   - `glossary.md` › Personal context: "Markdown document … Derived".
@@ -263,7 +263,7 @@ Changes past either limit are deleted by a job. Deleting the account deletes the
 Two kinds, because they can't be controlled the same way:
 
 - **Backups of the person's context**, which they control. A job keeps a snapshot of their context each day: the lines, User input and never-mention entries. In Settings, next to History, the person chooses how long snapshots are kept (off, 7 days, 30 days, 90 days or a year) and can restore one, which comes back as changes, so it can be undone too. Turning them off, or shortening the time, deletes the snapshots past it at once. Deleting the account deletes them all.
-- **Backups of the whole database**, for failures. These hold everyone's data together, so they can't be expired for one person. They are kept for a short, fixed window, the same for everyone (to be set; 7 days is typical). The privacy page states the window: after deleting something, it's gone from these backups once the window has passed.
+- **Backups of the whole database**, for failures. These hold everyone's data together, so they can't be expired for one person. They are kept for 7 days, the same for everyone (decided 2 Dec). The privacy page states the window: after deleting something, it's gone from these backups once the window has passed.
 
 **Links to goals and themes**
 
@@ -296,6 +296,15 @@ A project's memory is the personal context's lines tagged with that project (`pr
   A sub-project's chats also read their parent project's lines. A project's lines never appear outside it.
 - **When a project is archived**, its lines are kept and its chats still read them. **When it's deleted**, the delete dialog asks whether to keep its memory as general lines or delete it with the project, as it already asks about its chats.
 
+**Embeddings**
+
+The context touches no embedding the processor uses, and nothing about themes' embeddings changes because of it:
+
+- **Lines aren't items.** They are never placed in a theme space and never move a theme's centroid. Themes are still built only from items' embeddings (`05`, Stage 3).
+- **Merges and splits are the processor's.** They are worked out from items' embeddings as before, and links only follow them (see *Links to goals and themes*). When a line disagrees with a theme, the theme and focus updater can change the theme's name, description or relation, which are not embeddings. If it thinks two themes are one, it can only *propose* a merge, as `05` already requires.
+- **A new embedding model** re-embeds every item and maps old themes to new ones by shared members, keeping their ids (`05`). Links to the themes that map survive as they are. A theme that doesn't map is archived or deleted, and its links follow the rules above.
+- **The context has small embeddings of its own**, for the never-mention check's first step, and to suggest which theme a new line might link to. These are kept in `context_line_embeddings`, which is Derived: rebuildable, and recording `embedding_model` (rule 10). It holds the lines and the never-mention entries, embedded as text. A theme is suggested by comparing a line with themes' names and descriptions, embedded the same way, not with their centroids, which are made from items.
+
 **Decided (2 Dec, Derrick)**
 
 1. **Account memory.**
@@ -311,10 +320,7 @@ A project's memory is the personal context's lines tagged with that project (`pr
 5. **Accidental deletion.** Confirm once, then undo straight after, plus the history log when it's on.
 6. **Backups.** The person sets how long backups of their context are kept (see *Backups*).
 7. **Project memory.** A project's memory is the lines tagged with it, shown in its Memory tab (see *Project memory*). It replaces the app draft's per-project memory notes.
-
-**Open**
-
-1. **The fixed window for whole-database backups.** Both founders to set it (7 days is typical). It goes on the privacy page.
+8. **Whole-database backups** are kept for 7 days.
 
 ### A-008 · Let the person override "always asks" for one action, after two warnings
 - **Date:** 2026-12-01

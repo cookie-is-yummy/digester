@@ -18,6 +18,7 @@ Trust is the positioning: the user's data is theirs. These rules are requirement
 - **API data with retention limits** (e.g. YouTube) carries `refresh_by`; a job refreshes or deletes it.
 - **Shared enrichment cache** holds public content only, keyed by content, with no user IDs; it must never reveal who saved what.
 - **Full export** of a user's data in open formats (JSON, CSV, Markdown).
+- **Backups** *(MVP 2, A-009)*: whole-database backups are kept for 7 days, so anything deleted is gone from them within 7 days. The personal context's change history and its daily snapshots are kept only as long as the user chooses in Settings (or not at all), and are deleted with the account.
 
 ## Third-party text and LLMs
 

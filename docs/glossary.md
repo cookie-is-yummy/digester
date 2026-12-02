@@ -41,8 +41,10 @@
 | **Embed** | *MVP 2.* A platform shown inside the app in a webview, where the user is logged in on their own device. |
 | **Self-scroll** | *MVP 2.* A finite feed for a query, built from the user's own history, optionally with outside results. |
 | **Session / session digest** | *MVP 2.* One stretch of consumption, estimated from exports or measured in the app, and its summary. |
-| **Personal context** | *MVP 2.* The AI-written, user-editable Markdown document of what the user is doing and working toward. Derived. |
-| **Never-mention document** | *MVP 2.* User-written list of things that must not appear in the personal context. User data. |
+| **Personal context** | *MVP 2.* The Markdown document of what the user is doing and working toward, read by every chat. It has fixed sections and a free User input section. It is stored as lines, written by the AI or by the user and kept apart, and is never rebuilt (A-009). |
+| **Context line** | *MVP 2.* One statement in the personal context, with its section, provenance, evidence and, optionally, a project and a link to a goal or theme. |
+| **Project memory** | *MVP 2.* The personal context's lines tagged with one project, shown in that project's Memory tab. |
+| **Never-mention document** | *MVP 2.* User-written list of things that must not appear in what the AI writes into the personal context. User data. |
 | **Project** | *MVP 2.* A user-made group of chats, boards and self-scrolls; a signal of direction. |
 | **Agent task** | *MVP 2.* A prompt run on a schedule or event with tools, limited to registered actions. Distinct from a Rule. |
 | **Auto mode** | *MVP 2.* Opt-in: a verifier agent approves an agent task's undoable actions in place of the user. |

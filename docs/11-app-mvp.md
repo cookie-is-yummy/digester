@@ -57,8 +57,9 @@ Each line is the accepted form, including the conditions it was accepted with.
 - **Auto mode** (opt-in): a separate verifier agent approves actions in place of the user. It sees the proposed action and the task's scope, not raw third-party text. It covers only actions we can undo. Deleting, and sending to other people, still ask the user. Every auto-approved action is logged and reversible.
 
 **Personal context, projects, themes (A-005)**
-- The **personal context** is a Markdown document the AI writes about what the user is doing and working toward. The user reads and edits it from the sidebar. It is derived and rebuildable.
-- The **never-mention document** is written by the user. Nothing it covers may appear in the context. A line the user deletes may return unless this document covers it. It is user data and never regenerated.
+- The **personal context** is a Markdown document about what the user is doing and working toward, which every chat reads and may add to. The user reads and edits it from the sidebar, in a Markdown editor. It has fixed sections (About me, Working toward, Right now, Interests, Preferences) and a free **User input** section that only the user writes. It is stored line by line, the AI's lines apart from the user's, and is never rebuilt; undo, a change history and context backups (both set by the user) cover loss (A-009).
+- A **project's memory** is the personal context's lines tagged with that project, shown in the project's Memory tab. Its chats read them; with the project's account-memory switch off, they read and write only those (A-009).
+- The **never-mention document** is written by the user. Nothing it covers may appear in what the AI writes into the context: code flags lines that may be covered, and a small model makes the final call. A line the user deletes may return unless this document covers it. It is user data and never regenerated.
 - **Projects** and sub-projects are created by the user to group chats, boards and self-scrolls. They are a signal of direction.
 - No theme check screen. Themes and relations are still stored, inferred from chat and from self-scroll feedback, marked as inferred, visible and correctable in the context.
 
@@ -84,5 +85,5 @@ Looser than MVP 1. Derrick owns the app and the more technical work. Eason owns 
 - [ ] Desktop shell (Electron or Tauri), and how the Python backend and the app share the contract. UI components are being built in `app/` with React + TypeScript + Vite and `motion` (Proposed, 30 Nov); they run in either shell.
 - [ ] Which publishers offer a reading-history export.
 - [ ] Ranking and safety pass for results from outside the user's history.
-- [ ] Contract changes: sessions, feed feedback, agent tasks, context documents, projects, board item fields, the embed capture source. None are made yet; `03-data-contract.md` changes when MVP 2 work starts.
+- [ ] Contract changes: sessions, feed feedback, agent tasks, context documents (specified in A-009), projects, board item fields, the embed capture source. None are made yet; `03-data-contract.md` changes when MVP 2 work starts.
 - [ ] What MVP 2's first slice is, and its gate.
