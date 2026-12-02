@@ -1,0 +1,238 @@
+"""The chat core's personal context document, read from and written to the app's context (mvp64).
+
+brain/notes.py was the document's own keeper. With the app's context kept on this server (context_store.py), that
+is the one copy: notes.py is handed this port (through the bot's store) and reads and writes through it. The chat
+core still sees the four sections its prompt names, until the prompt's next version; this maps between the two.
+
+    the app's section            the chat core's section
+    about, interests, preferences   about
+    working_toward                  direction
+    right_now                       coming_up when it has an end (its `until`); recent when it has none, or when
+                                    the chat core wrote it as recent
+    user_input (their own text)     about, as their own lines; the assistant cannot change them
+
+Who wrote a line: the person's lines, their own text, and a quote of theirs that code checked word for word (kept by
+`remember`) are "you"; every other line of the AI's is "assistant". A line about one project is not read here yet.
+
+What the assistant writes goes in as proposals, checked by the app's rules: an edit aimed at one of the person's own
+lines becomes a suggestion they see on the context page, and their line stays as it was.
+
+The app has one "Right now" section and the chat core's prompt still has two. A line the chat core wrote as recent
+ends a week later, one millisecond past midnight; that millisecond is how it is told from a dated line that happens
+to end the same day. It goes with the prompt's next version, which reads the app's sections as they are."""
+from datetime import date, datetime, timedelta, timezone
+
+from ..brain import notes as NT
+from . import context as CX
+
+WEEK = NT.RECENT_DAYS
+SECTION_IN = {"about": "about", "interests": "about", "preferences": "about", "working_toward": "direction"}
+SECTION_OUT = {"about": "about", "direction": "working_toward", "coming_up": "right_now", "recent": "right_now"}
+REMEMBER_TO = {"goal": "working_toward", "skill": "about", "wording": "about", "preference": "preferences",
+               "situation": "right_now"}
+ELSEWHERE = [{"kind": "chat", "id": "other-channel"}]   # a turn that came by a channel the app does not list
+
+
+def _iso(day):
+    return f"{day.isoformat()}T00:00:00.000Z"
+
+
+def _day(iso):
+    try:
+        return datetime.fromisoformat(str(iso).replace("Z", "+00:00")).astimezone(timezone.utc)
+    except ValueError:
+        return None
+
+
+def ends(until):
+    """A line good through the day `until` -> when it ends (the start of the next day)."""
+    return _iso(until + timedelta(days=1))
+
+
+def ends_recent(day):
+    """A recent line of `day` -> when it ends: after the usual week, marked as a recent line's end."""
+    return f"{(day + timedelta(days=WEEK + 1)).isoformat()}T00:00:00.001Z"
+
+
+class NotesPort:
+    def __init__(self, context, evidence_of=None):
+        self._context = context             # the context store, or what gives the one in use now
+        self.evidence_of = evidence_of      # (person) -> the evidence of the turn in hand, as the app names it
+
+    @property
+    def context(self):
+        return self._context() if callable(self._context) else self._context
+
+    # ---------- reading ----------
+    def version(self, h):
+        return self.context.version(h)
+
+    def never(self, h):
+        return [n["text"] for n in self.context.peek(h)["neverMention"]]
+
+    def lines(self, h, now=None):
+        """The document as notes.py reads it: [{sec, text, by, at, until, ...}], lines past their end left out."""
+        snap = self.context.peek(h)
+        now = now or datetime.fromtimestamp(self.context.clock(), timezone.utc)
+        order = {s: n for n, s in enumerate(CX.LINE_SECTIONS)}
+        out = []
+        for x in sorted(snap["lines"], key=lambda x: (order[x["section"]], x["position"], x["id"])):
+            if x.get("projectId") is not None or CX.flag_never(x["text"], snap["neverMention"]):
+                continue
+            end, made = _day(x.get("expiresAt")), _day(x["createdAt"])
+            if end is not None and end <= now:
+                continue
+            at = (made or now).date().isoformat()
+            line = {"text": x["text"], "at": at, "until": None, "id": x["id"], "version": x["version"],
+                    "author": x["author"],
+                    "by": "you" if x["author"] == "person" or (
+                        x.get("provenance") == "stated" and any(e.get("verbatim") is True for e in x["evidence"]))
+                    else "assistant"}
+            if x["section"] != "right_now":
+                line["sec"] = SECTION_IN[x["section"]]
+            elif end is None:
+                line.update(sec="recent", keep=True)       # theirs to end: it does not age out here
+            else:
+                if end.microsecond == 1000 and end.second == end.minute == end.hour == 0:
+                    line["sec"] = "recent"            # the chat core wrote it as a recent line (ends_recent)
+                else:
+                    line.update(sec="coming_up", until=(end - timedelta(milliseconds=1)).date().isoformat())
+            out.append(line)
+        out = out[:NT.DOC_LINES]
+        day = (_day(snap["userInput"].get("updatedAt")) or now).date()
+        for x in NT.parse(snap["userInput"]["markdown"], day):
+            if not CX.flag_never(x["text"], snap["neverMention"]):
+                out.append(dict(x, by="you", input=True, keep=True))
+        return out[:NT.DOC_LINES]
+
+    # ---------- writing ----------
+    def _evidence(self, h, **more):
+        ev = (self.evidence_of(h) if self.evidence_of is not None else None) or ELSEWHERE
+        return [dict(e, **more) for e in ev]
+
+    def _person(self, h, parts):
+        now = CX.iso_of(self.context.clock() * 1000)
+        return self.context.change(h, {"changeId": CX.new_id("change").replace("-", ""), "at": now, "changes": parts})
+
+    def remember(self, h, text, category, today):
+        """Their own words of this message, checked by code: kept as a line they stated. -> the text, or None."""
+        t = " ".join(str(text or "").split())[:NT.LINE_MAX]
+        if not t or any(NT._squash(x["text"]) == NT._squash(t) for x in self.lines(h)):
+            return None
+        section = REMEMBER_TO.get(category, "right_now")
+        p = {"op": "add", "section": section, "text": t, "provenance": "stated",
+             "evidence": self._evidence(h, verbatim=True)}
+        if section == "right_now":
+            p["expiresAt"] = ends_recent(today)
+        _snap, out = self.context.propose(h, [p])
+        return t if out and out[0]["result"] == "kept" else None
+
+    def apply(self, h, edits, today):
+        """The assistant's changes of one sent answer (each checked again by notes.ai_problem, then by the app's
+        rules). -> what changed, for the line under the answer; "suggested" when it was one of their own lines."""
+        changes = []
+        for e in edits or []:
+            lines = self.lines(h)
+            never = self.never(h)
+            if NT.ai_problem(e.get("action"), e.get("text"), e.get("old"), e.get("section"), e.get("until"), lines,
+                             never, today):
+                continue
+            k = NT._find(lines, e.get("old")) if e["action"] in ("replace", "remove") else None
+            was = lines[k] if k is not None else None
+            if was is not None and was.get("input"):
+                continue                 # their own text: only they change it
+            if e["action"] == "remove":
+                _s, out = self.context.propose(h, [{"op": "remove", "lineId": was["id"],
+                                                    "baseVersion": was["version"]}])
+                if out[0]["result"] == "kept":
+                    changes.append({"action": "removed", "text": was["text"]})
+                elif out[0]["result"] == "suggested":
+                    changes.append({"action": "suggested", "text": was["text"], "to": None})
+                continue
+            sec, until = e.get("section"), e.get("until") or None
+            if was is not None and sec is None:
+                sec, until = was["sec"], until or was.get("until")
+            sec = sec or "recent"
+            new = [x["text"] for x in NT.parse(e.get("text"), today)]
+            end = ends(date.fromisoformat(until)) if until else ends_recent(today) if sec == "recent" else None
+            adds = [{"op": "add", "section": SECTION_OUT[sec], "text": t, "provenance": "inferred",
+                     "evidence": self._evidence(h), "expiresAt": end} for t in new]
+            if was is None:
+                _s, out = self.context.propose(h, adds)
+                kept = [o["proposal"]["text"] for o in out if o["result"] == "kept"]
+                if kept:
+                    changes.append({"action": "added", "text": "\n".join(kept), "section": NT.TITLES[sec]})
+                continue
+            if was["author"] == "person":
+                # one of their own lines: never changed by the assistant; they are shown the suggestion
+                _s, out = self.context.propose(h, [{"op": "update", "lineId": was["id"], "baseVersion": was["version"],
+                                                    "text": " ".join(new)[:NT.LINE_MAX],
+                                                    "evidence": self._evidence(h)}])
+                if out[0]["result"] == "suggested":
+                    changes.append({"action": "suggested", "text": was["text"], "to": " ".join(new)[:NT.LINE_MAX]})
+                continue
+            same_place = sec == was["sec"] and (until or None) == (was.get("until") or None)
+            first = [{"op": "update", "lineId": was["id"], "baseVersion": was["version"], "text": new[0],
+                      "evidence": self._evidence(h)}] if same_place else \
+                [{"op": "remove", "lineId": was["id"], "baseVersion": was["version"]}]
+            _s, out = self.context.propose(h, first + adds[1 if same_place else 0:])
+            if out[0]["result"] == "kept":
+                changes.append({"action": "changed", "text": was["text"], "to": "\n".join(new),
+                                "section": NT.TITLES[sec]})
+        return changes
+
+    def never_set(self, h, words, allow=False):
+        w = " ".join(str(words or "").split())[:60]
+        if not NT._squash(w):
+            return False
+        have = [n for n in self.context.peek(h)["neverMention"] if NT._squash(n["text"]) == NT._squash(w)]
+        if allow:
+            if have:
+                self._person(h, [{"type": "never.remove", "id": n["id"]} for n in have])
+            return bool(have)
+        if not have:
+            self._person(h, [{"type": "never.add", "entry": {"id": CX.new_id("nvm").replace("-", ""), "text": w}}])
+        return True
+
+    def forget_all(self, h):
+        snap = self.context.peek(h)
+        parts = [{"type": "line.remove", "id": x["id"]} for x in snap["lines"]]
+        if snap["userInput"]["markdown"]:
+            parts.append({"type": "input.set", "markdown": ""})
+        if parts:
+            self._person(h, parts)
+        return len(parts)
+
+
+def seed_from(store):
+    """-> (person) -> the app's context made from the document kept the older way (read once), or None."""
+    def seed(h):
+        doc = NT.load_kept(store, h)
+        today = datetime.now(timezone.utc).date()
+        lines = NT.moved_in(doc, today)
+        if not lines and not doc["never"]:
+            return None
+        snap, last = CX.empty(), {}
+        for n, w in enumerate(doc["never"]):
+            snap["neverMention"].append({"id": f"nvm_old{n}", "text": w, "createdAt": _iso(today)})
+        for n, x in enumerate(lines):
+            text = " ".join(str(x.get("text") or "").split())[:CX.MAX_LINE_LENGTH]
+            sec = SECTION_OUT.get(x.get("sec"), "about")
+            mine = x.get("by") != "assistant"
+            if not text or (not mine and CX.flag_never(text, snap["neverMention"])):
+                continue
+            at = NT._day(x.get("at")) or today
+            end = None
+            if x.get("until") and NT._day(x["until"]):
+                end = ends(NT._day(x["until"]))
+            elif x.get("sec") == "recent":
+                end = ends_recent(at)
+            last[sec] = CX.position_after(last.get(sec))
+            line = {"id": f"{'ctu' if mine else 'ctx'}_old{n}", "author": "person" if mine else "ai", "section": sec,
+                    "text": text, "position": last[sec], "projectId": None, "expiresAt": end, "evidence": [],
+                    "version": 1, "createdAt": _iso(at), "updatedAt": _iso(at)}
+            if not mine:
+                line.update(provenance="inferred", writtenBy="chat")
+            snap["lines"].append(line)
+        return snap
+    return seed

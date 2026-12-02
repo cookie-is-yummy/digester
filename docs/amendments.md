@@ -56,6 +56,84 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-031 · The personal context is the app's: kept in its shape, and the chat core's document follows it
+- **Date:** 2026-12-02
+- **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.
+- **Status:** **Proposed.** Built as a prototype on `experiments/search-loop` (DESIGN 37.3z3). Active only with `MVP_APP_API=1`.
+- **Conflicts with:**
+  - `AGENTS.md` rule 1 and `docs/03-data-contract.md`: the context's lines, suggestions, history and backups are in no contract.
+  - A-023 (Proposed): "the personal context as one markdown document in four sections". The app's draft has six sections and single lines.
+  - The app branch's own A-009 (a different A-009 from this branch's): two small additions to its shapes, named below.
+  - `docs/05-processor.md`, the context document: the person no longer saves the whole text; they edit lines.
+
+**What is requested**
+"Memory should be saved since the backend's context document should change to fit what the frontend's context has been defined as."
+
+**Why the requester wants it**
+The app has a context page and the backend had its own document. They held different things, so a line written in a chat never showed in the app.
+
+**What is built on the branch**
+
+| Part | What it does |
+| --- | --- |
+| The rules | A port of the app's own code for the person's changes and the AI's proposals. Checked against the app's code by a golden file. |
+| Kept | The snapshot, its change history and its backups, in the store of A-029. Device only. |
+| Served | `GET /app/context`, `POST …/changes`, `GET …/events`, `GET …/history`, `GET …/backups`, `POST …/backups/{id}/restore`. |
+| One copy | With the app's routes on, the chat core's document reads and writes this context. Its own copy is read once, to start from. |
+| What the model sees | The same four sections as before, so prompt v9 is unchanged. The mapping is in the table below. |
+| Their own words from a chat | Kept as a line the AI wrote down, provenance `stated`, with the chat as evidence. Never minted as the person's own line. |
+| The assistant's own lines | Proposals, provenance `inferred`, with the chat as evidence. |
+| The assistant edits a line of the person's | It becomes a suggestion on the context page. Before, the assistant changed the line. |
+| Never-mention | The app's word match and the older one are both applied. A line either one flags is hidden. |
+| The older page | Its whole-text save and its one undo are refused. The app's page has line edits, history and restore. |
+
+**How the app's sections reach the model**
+
+| The app's section | What the model reads it as |
+| --- | --- |
+| About me, Interests, Preferences | `about` |
+| Working toward | `direction` |
+| Right now, with an end | `coming_up`, with its `until` |
+| Right now, with no end | `recent`. It stays until the person ends it. |
+| Right now, written by the chat core as recent | `recent`. It ends after a week. |
+| User input | `about`, as the person's own lines. The assistant cannot change them. |
+| A line about one project | Not read yet. |
+
+**Two additions to the app's shapes**
+
+| Addition | Why |
+| --- | --- |
+| `verbatim: true` on a line's chat evidence | Marks a quote code checked word for word. Only such a line counts as the person's own words. |
+| An end time one millisecond past midnight | Marks a line the chat core wrote as recent. Prompt v9 has two time sections; the app has one. |
+
+Both go when the main prompt's next version reads the app's sections as they are.
+
+**Why it is better than the current approach**
+There is one copy, and the app's page edits it. A chat's line shows on the open page within a second.
+The person's own lines are safer: the assistant can no longer change or remove them.
+Checked on a made-up document: what the model is shown is identical before and after the move.
+
+**Costs and risks**
+
+| Risk | How it is held |
+| --- | --- |
+| No eval was run | The prompt and the sheet's shape are unchanged, and a test compares the sheet before and after. A live eval is the founder's to run. |
+| The assistant's edits of the person's lines now only suggest | This is the app's rule and the stricter one. The line under the answer says "suggested". |
+| The app's draft wants a small model for never-mention and for sensitive lines | Not built. Code's checks stand: the word matches, and the checks for private topics, links and figures. |
+| Evidence for a turn from another channel | It names no chat of the app. It is recorded as chat `other-channel`. |
+| A line's end is kept in UTC | The chat core ages lines by the person's own day, as before. The app may show the end some hours off. |
+| History holds the text before and after | It is the person's own data, on their computer, and follows their settings. "Delete my data" clears it. |
+| The event stream holds a connection open | At most eight at once. Each says it is alive every 15 seconds. |
+| Two amendment lists | The app branch's A-009 and this branch's A-009 differ. One list is needed before the merge. |
+
+**Agent's assessment**
+Agree. It is what the founder asked for, and it removes a second copy of the same thing.
+The two marks are small debts with a clear end date, the next prompt version.
+The model-based checks of the app's draft are the real gap; they belong with step 3's small-model registry.
+
+**Affected**
+Docs: this entry, DESIGN 37.3z3, the two notes of 2 Dec under `docs/research/`. · Code: `mvp/appstore/context.py`, `context_store.py`, `notes_port.py`, `mvp/brain/notes.py`, `mvp/channels/app.py`. · Contract change: yes · Needs both founders: yes
+
 ### A-030 · Scroll sessions kept on the server: several searches, further pages, a session from a chat
 - **Date:** 2026-12-02
 - **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.
@@ -105,7 +183,7 @@ Today a reopened session runs its search again, a second search replaces the fir
 
 | Risk | How it is held |
 | --- | --- |
-| The app does not send these fields yet | Nothing changes for it until it does. The work on the app's side is listed in the integration note. |
+| The app does not send these fields yet | Nothing changes for it until it does. The work on the app's side is in `docs/research/2026-12-02-frontend-integration-list.md`. |
 | A kept search goes stale | It is what they were shown that day. A new search reads the library as it is now. |
 | A search or a page that fails | Nothing is kept and `more` is unchanged, so it can be asked again. |
 | A further page reuses the first page's searches | Asking the model again would restart the turn, which the founder ruled out. A new search is one message away. |

@@ -20,6 +20,8 @@ VITE_FEEDBACK_URL=http://127.0.0.1:8765/app/feedback
 VITE_FEED_SEARCH_URL=http://127.0.0.1:8765/app/feed-search
 VITE_SUGGESTION_FEEDBACK_URL=http://127.0.0.1:8765/app/suggestion-feedback
 VITE_WORKSPACE_URL=http://127.0.0.1:8765/app/workspace
+VITE_CONTEXT_URL=http://127.0.0.1:8765/app/context
+VITE_CONTEXT_LIVE=1
 ```
 
 The person must have agreed to the consent text first. A new person meets it, and the setup, in the app's chat.
@@ -37,7 +39,7 @@ The test page at `http://127.0.0.1:8765/chat` still works beside it.
 | Projects, chats, context items | `VITE_WORKSPACE_URL` | Served (A-029) | Kept in a SQLite file beside the bot's store. No live events. |
 | Context files | defaults to the workspace's | Served (A-029) | Kept whole, on this computer. Not read by the chat core yet. |
 | Chat turns | defaults to the workspace's | Served (A-029) | A reopened chat draws its kept answer and asks nothing again. |
-| Personal context page | `VITE_CONTEXT_URL` | Not built | The backend has its own context document; the two must become one. |
+| Personal context page | `VITE_CONTEXT_URL` | Served (A-031) | The app's own shapes. The chat core reads and writes the same copy. Live events with `VITE_CONTEXT_LIVE=1`. |
 | Search | `VITE_SEARCH_URL` | Not built | The backend has the search; the draft's shape is not agreed. |
 | History sessions and digests | `VITE_HISTORY_URL` | Not built | Waiting on the contract. |
 | Rules and tasks | `VITE_RULES_URL` | Not built | The backend has rules; the shapes differ. |
@@ -51,7 +53,7 @@ The test page at `http://127.0.0.1:8765/chat` still works beside it.
 | `status` | The turn's step lines, in code's words. Each is closed when the next starts. |
 | `response` | An id this server can map to the run. It is what a rating names. |
 | `text`, `paragraph` | The checked answer's blocks: the lead, then each point. |
-| `cite` | The sources each block rests on. A link when there is one, else a "personal" note. |
+| `cite` | The sources each block rests on, one chip for each site. A link when there is one, else a "personal" note. |
 | `media` | Each card of the answer: a video, a reel, or a page from outside. |
 | `done`, `error` | The end. A turn with no answer ends with a plain error line. |
 
@@ -73,12 +75,13 @@ A search for "delete my data" or "stop" is searched for. If the chat core cannot
 | Model, effort, permission | Sent by the app, ignored. The backend's own setting stands. | A mapping to the backend's model list. |
 | The app's `history` | Ignored. The server keeps its own thread for each chat. | Nothing, unless chats must survive a new server. |
 | Old chats | The app draws a kept chat. The model's own thread for it starts fresh after six hours. | The chat core reading kept turns: a prompt change. |
-| A chat reopened while its answer is still coming | Shows nothing until it is opened again. `GET …/turns` lists it under `running`. | The app reading the turns again. |
+| A chat reopened while its answer is still coming | Shows nothing until it is opened again. `GET …/turns` lists it under `running`, with its steps. | The app reading the turns again. |
 | A reopened scroll session | The app runs its search again. The server can now answer from what it kept (A-030). | The app sending `sessionId` and `searchId`, and reading the session on opening. |
 | Project instructions and context files | Stored, not read by the chat core. | A prompt change with an eval. |
 | "The second one" across chats | The last answer on record is the last chat's. | Per-chat last answers. |
 | Outside results in the self-feed | Only when the app asks and the person consented to web lookup. | The app shows no consent screen yet. |
-| Panels only the test page has | Privacy, taste, the context document, the links-only switch. | Screens in the app, and endpoints for them. |
+| Panels only the test page has | Privacy, taste, the links-only switch. | Screens in the app, and endpoints for them. |
+| Project lines of the context | Kept and shown by the app. Not read by the chat core. | A prompt change with an eval. |
 | Thumbnails and durations | The server sends none. The app fills what it can from the link. | An agreed source for them. |
 | The self-feed's `total` | The number of links returned, not of all matches. `exclude` is applied after the search. | A search that pages. |
 | A message on the test page during an app request | Not taken: it would be joined to the app's. | One front at a time, or a queue. |
@@ -86,21 +89,10 @@ A search for "delete my data" or "stop" is searched for. If the chat core cannot
 | Self-feed card rating ids | Kept for a search made with a `sessionId`. Held in memory for one made without. | The app sending `sessionId`. |
 | Amendment numbers | Both branches have A-001 to A-009 with different content. | One list before the branches merge. |
 
-## What the app has to change for kept scroll sessions (A-030)
+## What the app has to build
 
-The server side is built. The app sends none of this yet. A request without these fields works as before.
-
-| In the app | Change |
-| --- | --- |
-| A search | Send `sessionId` (the session's chat id) and a `searchId` the app makes. |
-| Opening a session | `GET /app/feed-search?sessionId=…` and draw the kept searches. Send no search. |
-| A second search in a session | Send it with the same `sessionId` and a new `searchId`. Keep the earlier search above it. |
-| Scrolling past the end | Send `{sessionId, searchId, more: true}` and append `items`. Stop when `more` is false. |
-| "More like this" after that | A new search with those words in the same session. The server knows the subject. |
-| A chat made into a session | Create the session's chat record, then send `{sessionId, searchId, fromChatId}` with no query. |
-| A session opened while a search runs | `running` lists it. Read again until it is under `searches`. |
-| A chat opened while its answer is coming | `GET …/turns` lists it under `running`. Read again until the turn is there. |
-| A thumb already given | Each kept item carries `feedback`. |
+The full list is in [2026-12-02-frontend-integration-list.md](2026-12-02-frontend-integration-list.md).
+It covers progress while an answer loads, kept scroll sessions, citations and the personal context.
 
 ## What was checked
 
@@ -118,6 +110,9 @@ The server side is built. The app sends none of this yet. A request without thes
 | Leaving a chat, or reloading, while its answer is on the way | The app kept nothing. The server kept the answer; it was drawn on return with no new request. |
 | The server stopped and started as a process | A project, a chat, a turn and a file were read back. |
 | Projects, pins, order, files from the real app | Not driven in the browser. Tested over HTTP against the app's own rules. |
+| The context from the real app | A chat's line showed on the open context page with no reload. A line typed on the page reached the chat core. |
+| The context's rules (`mvp/tests/test_brain_r64_context.py`) | The port matches the app's own code on a golden file of changes and proposals. |
+| The chat core on the app's context (`mvp/tests/test_brain_r64_notes.py`) | The sheet the model reads is the same before and after the move. |
 | A live model | Not run from here. |
 
 ## Merging

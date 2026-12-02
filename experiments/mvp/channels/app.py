@@ -254,6 +254,7 @@ class AppChannel(WebChannel):
         self.app_busy = set()      # people with a request of the app in hand: the page's own messages are refused
         self.app_asked = {}        # person -> requests of the app begun and not yet over (waiting ones too)
         self.app_session_locks = {}
+        self.app_now_kind = {}     # person -> "chat" or "session": which of the two that is
         self.app_streams = 0       # event streams held open (mvp64)
         self.stopping = False
         self.app_now = {}          # person -> the chat or scroll session whose request is being answered right now
@@ -270,6 +271,17 @@ class AppChannel(WebChannel):
         from ..appstore import port, service, sqlite
         self.kept = service.Service(port.Router(sqlite.SqliteAdapter(sqlite.beside(bot.store.path))),
                                     on_chats_gone=lambda h, chats: self._chats_gone(BW, h, chats))
+        # mvp64: the personal context is the app's: the chat core's document reads and writes it (brain/notes.py)
+        from ..appstore import notes_port
+        bot.store.context_port = notes_port.NotesPort(lambda: self.kept.context, self._context_evidence)
+        self.kept.context.seed = notes_port.seed_from(bot.store)
+
+    def _context_evidence(self, h):
+        """Where a line the chat core writes came from, as the app names it: the chat or scroll session in hand."""
+        ident = self.app_now.get(h)
+        if not ident:
+            return None
+        return [{"kind": self.app_now_kind.get(h) or "chat", "id": ident}]
 
     def _chats_gone(self, BW, h, chats):
         with self.lock:
@@ -360,7 +372,9 @@ class AppChannel(WebChannel):
         with self.app_lock(h):
             if not self._idle(h, QUEUE_WAIT_S):
                 return None
-            self.app_busy.add(h)
+            with self.lock:
+                self.app_busy.add(h)
+                self.app_now[h], self.app_now_kind[h] = chat, "session"
             try:
                 with self.bot.lock_for(h):
                     now = self.bot.clock()
@@ -373,7 +387,6 @@ class AppChannel(WebChannel):
                     else:
                         BW.chat_scope(self.bot, h, FEED_CHAT, fresh=True)
                     BW.turn_scope(self.bot, h, dict(page or {}, links=True, outside=outside))
-                    self.app_now[h] = chat
                     tl = self.bot._tl   # what the handler sets for a message it takes (handler.on_message)
                     tl.received, tl.sens_said, tl.norm_of = None, False, None
                     tl.msg_t0, tl.brain_tried, tl.brain_last = time.monotonic(), False, None
@@ -391,6 +404,7 @@ class AppChannel(WebChannel):
             finally:
                 BW.turn_scope(self.bot, h, None)
                 self.app_now.pop(h, None)
+                self.app_now_kind.pop(h, None)
                 self.app_busy.discard(h)
 
     def _app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None):
@@ -403,11 +417,12 @@ class AppChannel(WebChannel):
         with self.app_lock(h):
             if not self._idle(h, QUEUE_WAIT_S):
                 return None
-            self.app_busy.add(h)
+            with self.lock:
+                self.app_busy.add(h)
+                self.app_now[h], self.app_now_kind[h] = chat, "chat"
             try:
                 with self.bot.lock_for(h):
                     BW.chat_scope(self.bot, h, chat, fresh=fresh)
-                    self.app_now[h] = chat
                     BW.turn_scope(self.bot, h, {"links": links, "outside": outside})
                     before = BW.last_run(self.bot, h)
                 with self.lock:
@@ -434,6 +449,7 @@ class AppChannel(WebChannel):
             finally:
                 BW.turn_scope(self.bot, h, None)
                 self.app_now.pop(h, None)
+                self.app_now_kind.pop(h, None)
                 self.app_busy.discard(h)
 
     def app_rate_answer(self, person, response_id, rating):
@@ -476,12 +492,22 @@ class AppChannel(WebChannel):
         with the step lines so far (the same lines a chat's stream sends), or "waiting" behind an earlier one."""
         with self.lock:
             mine = self.app_now.get(h) == ident
+            # behind another request of theirs; with none in hand, the oldest one here is the one starting
+            behind = h in self.app_busy and not mine
             steps = [r["text"] for r in self.steps.get(h, [])] if mine else []
         out = []
         for k, r in enumerate(running):
-            first = mine and k == 0     # one request runs at a time for a person, the oldest first
+            first = k == 0 and not behind     # one request runs at a time for a person, the oldest first
             out.append(dict(r, state="running" if first else "waiting", steps=steps if first else []))
         return out
+
+    def app_in_hand(self, h):
+        """The request of theirs being answered right now, with its step lines; None when there is none."""
+        with self.lock:
+            if h not in self.app_busy:
+                return None
+            return {"id": self.app_now.get(h), "kind": self.app_now_kind.get(h) or "chat",
+                    "steps": [r["text"] for r in self.steps.get(h, [])]}
 
     # ---------- a scroll session's searches (mvp63) ----------
     def session_lock(self, h):
@@ -870,7 +896,9 @@ class AppChannel(WebChannel):
                 self._app_json(200, {"ready": bool(ch.ready), "chat_core": bool(config.brain_on(person["handle"])),
                                      "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
                                                 "workspace", "context-files", "chat-turns", "scroll-sessions",
-                                                "personal-context"]}, origin)
+                                                "personal-context"],
+                                     # mvp64: where the request in hand stands, for a search sent with no session id
+                                     "now": ch.app_in_hand(person["handle"])}, origin)
 
             def do_POST(self):
                 if self._ws_route() is not None:

@@ -40,7 +40,22 @@ def _squash(s):
     return " ".join(re.findall(r"[a-z0-9']+", str(s or "").lower()))
 
 
+def _port(store):
+    """mvp64: where the document is kept when the app's personal context is (appstore/notes_port.py, handed over by
+    the channel). None: the document is kept here, as before."""
+    return getattr(store, "context_port", None)
+
+
 def load(store, h):
+    port = _port(store)
+    if port is not None:   # the app's context is the one copy: read through it, in this module's shape
+        return {"told": [], "never": port.never(h), "next": 1, "mine": "", "ai": [], "lines": port.lines(h),
+                "ver": port.version(h), "prev": None}
+    return load_kept(store, h)
+
+
+def load_kept(store, h):
+    """The document as this module keeps it itself."""
     st = store.get_state(STATE.format(h=h))
     st = st if isinstance(st, dict) else {}
     return {"told": [x for x in st.get("told") or [] if isinstance(x, dict)],
@@ -54,6 +69,8 @@ def load(store, h):
 
 
 def _save(store, h, doc):
+    if _port(store) is not None:
+        raise RuntimeError("the document is kept by the app's context: write through the port")
     store.set_state(STATE.format(h=h), doc)
 
 
@@ -85,6 +102,8 @@ def add(store, h, category, quote, message, now):
     doc = load(store, h)
     if problem(quote, category, message, doc):
         return None
+    if _port(store) is not None:
+        return _port(store).remember(h, quote, category, _today(now)) and {"category": category, "quote": quote}
     q = " ".join(str(quote).split())
     if any(_squash(x.get("quote")) == _squash(q) for x in doc["told"]):
         return None
@@ -98,6 +117,8 @@ def add(store, h, category, quote, message, now):
 
 def forget(store, h, line_id=None):
     """Remove one told line by its number, or every told line. -> how many went."""
+    if _port(store) is not None:
+        return _port(store).forget_all(h) if line_id is None else 0
     doc = load(store, h)
     keep = [] if line_id is None else [x for x in doc["told"] if x.get("id") != line_id]
     gone = len(doc["told"]) - len(keep)
@@ -113,6 +134,8 @@ def forget(store, h, line_id=None):
 def never(store, h, words, allow=False):
     """Add to (or with `allow` take off) the never-mention list; told lines that hold the words go. -> True when the
     list changed."""
+    if _port(store) is not None:
+        return _port(store).never_set(h, words, allow)
     doc = load(store, h)
     w = " ".join(str(words or "").split())[:60]
     if not _squash(w):
@@ -292,10 +315,25 @@ def aged(lines, today):
         until, at = _day(x.get("until")), _day(x.get("at"))
         if until is not None and until < today:
             continue
+        if x.get("keep"):     # mvp64: a line of the app's with no end: theirs to end
+            keep.append(x)
+            continue
         if x.get("sec") == "recent" and until is None and at is not None and (today - at).days > RECENT_DAYS:
             continue
         keep.append(x)
     return keep
+
+
+def moved_in(doc, day):
+    """The document's lines with the parts kept the older ways (their own text, the kept quotes, the assistant's
+    separate lines) among them."""
+    moved = [dict(x, by="you") for x in parse(doc["mine"], day)]
+    moved += [{"sec": "direction" if x.get("category") == "goal" else "about", "text": x.get("quote"),
+               "by": "you", "at": str(x.get("at") or "")[:10] or day.isoformat(), "until": None}
+              for x in doc["told"] if x.get("quote")]
+    moved += [{"sec": "about", "text": x.get("text"), "by": "assistant", "at": str(x.get("at") or "")[:10] or
+               day.isoformat(), "until": None} for x in doc["ai"] if x.get("text")]
+    return (doc["lines"] + moved)[:DOC_LINES]
 
 
 def lines_of(store, h, now=None):
@@ -306,14 +344,7 @@ def lines_of(store, h, now=None):
     doc = load(store, h)
     changed = False
     if doc["mine"] or doc["ai"] or doc["told"]:
-        day = (_today(now) if now is not None else datetime.now().date())
-        moved = [dict(x, by="you") for x in parse(doc["mine"], day)]
-        moved += [{"sec": "direction" if x.get("category") == "goal" else "about", "text": x.get("quote"),
-                   "by": "you", "at": str(x.get("at") or "")[:10] or day.isoformat(), "until": None}
-                  for x in doc["told"] if x.get("quote")]
-        moved += [{"sec": "about", "text": x.get("text"), "by": "assistant", "at": str(x.get("at") or "")[:10] or
-                   day.isoformat(), "until": None} for x in doc["ai"] if x.get("text")]
-        doc["lines"] = (doc["lines"] + moved)[:DOC_LINES]
+        doc["lines"] = moved_in(doc, _today(now) if now is not None else datetime.now().date())
         doc["mine"], doc["ai"], doc["told"] = "", [], []
         changed = True
     if changed:
@@ -329,6 +360,8 @@ def set_text(store, h, text, ver=None, now=None):
     """The person's own save of the whole markdown. A line whose text is exactly one the assistant wrote stays the
     assistant's (and keeps its date); every other line is the person's. -> False when the document changed since the
     page read it."""
+    if _port(store) is not None:
+        return False        # the document is edited on the app's context page now, line by line
     today = _today(now) if now is not None else datetime.now().date()
     lines_of(store, h)
     doc = load(store, h)
@@ -354,6 +387,8 @@ def person_line(store, h, text, now=None, category=None):
     says where it goes: a goal to Overall direction, a level or a taste to About me, what is going on now to
     Recent memory."""
     today = _today(now) if now is not None else datetime.now().date()
+    if _port(store) is not None:
+        return _port(store).remember(h, text, category, today)
     lines_of(store, h)
     doc = load(store, h)
     doc["lines"] = aged(doc["lines"], today)
@@ -425,6 +460,8 @@ def ai_apply(store, h, edits, now):
     """Apply the assistant's changes of one sent answer (each checked again). The document as it was is kept for one
     undo. -> what changed, for the line under the answer."""
     today = _today(now)
+    if _port(store) is not None:
+        return _port(store).apply(h, edits, today)
     lines_of(store, h)
     doc = load(store, h)
     doc["lines"] = aged(doc["lines"], today)
@@ -461,6 +498,8 @@ def ai_apply(store, h, edits, now):
 
 def undo(store, h):
     """Put back the document as it was before the assistant's last change. -> True when there was one."""
+    if _port(store) is not None:
+        return False        # the app's context page has its own history and undo
     doc = load(store, h)
     if not isinstance(doc.get("prev"), list):
         return False

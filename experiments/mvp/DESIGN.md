@@ -11093,3 +11093,63 @@ A rating looks through all of the person's kept searches for the card's id. Fine
 Checked on the made-up library: 98 items hold the word; pages of up to 60 until dry showed each exactly once.
 Each further page sent one request, the grading one. No item was graded twice.
 
+
+### 37.3z3 The personal context is the app's, and the chat core's document follows it (mvp64, 2 Dec; A-031, Proposed)
+
+The founder, 2 Dec: "memory should be saved since the backend's context document should change to fit what the
+frontend's context has been defined as." He also asked for three things the app must show, and any server fix they need.
+
+Two server fixes for the app.
+
+| Fix | What changed |
+| --- | --- |
+| Citations | `channels/app.py chips_of`: the sources of one block are grouped, one chip for each site and one for personal context. |
+| Site key | `site_of` follows the app's own table: the registrable domain, `youtu.be` with `youtube.com`. |
+| Progress | `app_progress`: each row of `running` gains `state` (`running` or `waiting`) and `steps`. |
+| Progress, no session | `GET /app/status` gains `now`: the request in hand with its steps. |
+
+The context, in three layers.
+
+| Layer | File | What it holds |
+| --- | --- | --- |
+| The rules | `appstore/context.py` | A port of the app's `changes.ts`, `propose.ts`, restore and positions. Pure. |
+| The keeping | `appstore/context_store.py` | The snapshot, change ids, history, backups, and a version for the event stream. |
+| The port | `appstore/notes_port.py` | What `brain/notes.py` reads and writes through, once the app's context is the one copy. |
+
+How it is checked against the app.
+`tests/fixtures/make_context_golden.mjs` runs the app's own code on made-up changes with a fixed clock and counted ids.
+The port must give the same snapshots, history, outcomes and refusals. Lengths are counted in UTF-16 units, as the app counts.
+
+| Detail | How it is done |
+| --- | --- |
+| Kinds | `context`, `context_history`, `context_backup`, `context_change`. All device only. |
+| A change sent twice | Made once, by its `changeId`. |
+| All or none | One part that cannot be made refuses the whole change, with the app's own reason. |
+| Never-mention, added | The AI's lines it covers are removed, recorded as the task's change. |
+| History | Follows the person's settings. At most 5,000 entries whatever they say. |
+| Backups | One a day, and one before a restore. A restore is made as ordinary changes. |
+| Events | `GET /app/context/events` sends the snapshot when it changes. Eight streams at most. |
+| Ids from outside | Every id is checked against the workspace's id shape. A restored line is checked as a new one. |
+| Started from the old document | `seed_from`: read once, on the first read with nothing kept. A removed line does not come back. |
+
+How `brain/notes.py` follows it.
+`notes._port(store)` finds the port on the bot's store; the channel puts it there. With none, nothing changes.
+
+| Entry point | With the port |
+| --- | --- |
+| `load`, `lines_of`, `context_sheet` | Read the snapshot, mapped to the four sections prompt v9 names. |
+| `person_line` (the `remember` tool) | A proposal: provenance `stated`, evidence the chat, marked `verbatim`. |
+| `ai_apply` | Proposals. An edit of the person's own line returns `suggested`. |
+| `never`, `forget` | The person's own changes, in the app's history as theirs. |
+| `set_text`, `undo` | Refused. |
+| `_save` | Raises: nothing writes the old copy by mistake. |
+
+Who is "you" in the sheet: the person's lines, their own text, and a line whose evidence is marked `verbatim`.
+`own_words` and the quote check rest on that, so no other line of the AI's counts as their words.
+
+Limits to know.
+A line about one project is not read by the chat core.
+The checks of the app's draft that need a small model are not built. They belong with the small-model registry.
+A recent line is told from a dated one by an end time one millisecond past midnight. It goes with the next prompt version.
+No live eval was run. The stand-in is a test: the sheet is identical before and after a made-up document is moved.
+Checked in the real app, headless, with a fake model: a chat's line showed on the open context page; a typed line reached the sheet.

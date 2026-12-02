@@ -255,10 +255,14 @@ def test_the_sources_of_one_site_share_a_chip_and_each_source_is_named_once():
 def test_a_request_waiting_behind_another_says_so(app):
     ch = app["ch"]
     rows = [{"prompt": "first"}, {"prompt": "second"}]
-    assert [r["state"] for r in ch.app_progress("nobody", "c1", rows)] == ["waiting", "waiting"]
+    assert [r["state"] for r in ch.app_progress("nobody", "c1", rows)] == ["running", "waiting"]   # just starting
+    ch.app_busy.add("nobody")
+    assert ch.app_in_hand("nobody") == {"id": None, "kind": "chat", "steps": []}
     ch.app_now["nobody"] = "c1"
     ch.steps["nobody"] = [{"text": "Searching what you saved"}]
     got = ch.app_progress("nobody", "c1", rows)
     assert [(r["state"], r["steps"]) for r in got] == [("running", ["Searching what you saved"]), ("waiting", [])]
     assert [r["state"] for r in ch.app_progress("nobody", "c2", rows)] == ["waiting", "waiting"]
-    ch.app_now.pop("nobody"), ch.steps.pop("nobody")
+    assert ch.app_in_hand("nobody")["steps"] == ["Searching what you saved"]
+    ch.app_now.pop("nobody"), ch.steps.pop("nobody"), ch.app_busy.discard("nobody")
+    assert ch.app_in_hand("nobody") is None
