@@ -56,6 +56,58 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-010 · Boards are canvases of elements tied together, which agents can read
+- **Date:** 2026-12-02
+- **Requested by:** Derrick
+- **Status:** Proposed (to be prototyped in `app/` on `claude/adoring-mendel-0juis3`; not merged)
+- **Conflicts with:** `03-data-contract.md` › Boards ("**BoardItem** `board_items`: `{ board_id, item_id, …, layout?: jsonb (v) — frontend-owned position/size }`"; "layout is the frontend's job"), A-007 ("Boards live inside projects") and `11-app-mvp.md` › What it is ("**Boards** | A canvas inside a project")
+
+**What is requested**
+A board is a whiteboard. It holds media from any source (the person's history, search results, the side browser), the person's own files, text, shapes, vector paths, freehand drawings, frames, comments and collections. Any two elements, frames and groups included, can be tied by a link: undirected by default, with an optional arrow and label. A board belongs to a project or stands alone; standalone boards are listed in Recents, as chats are. A chat can be given a board, a frame, a selection or a cluster of tied elements as context, and an agent reading a board follows its ties. When asked, the agent proposes changes to a board, which the person accepts or dismisses.
+
+**Why the requester wants it**
+Boards are where people use all the media they have access to as inspiration. The ties "tie together" ideas, and those tied ideas are context that chats and agents can process for insights and connections, and to find better inspiration and help with the project or the brainstorm.
+
+**Why it is better than the current approach**
+Today a board is a list of library items whose positions are a blob only the frontend reads. That can't hold a note, a shape, a drawing or a file, and the agent can't see how the person grouped or connected things. Kinds, frames, collections and ties as data turn the person's arrangement into context the agent can follow: "these three were tied with the label *same palette*" is a much stronger signal than three items saved to one board.
+
+**Proposed contract (sketch; written into `03-data-contract.md` › Boards on acceptance)**
+- **Board** `boards`: adds `project_id?` (null: standalone), `from_session_id?` (made from a self-scroll), `settings{ snap }` and `updated_at`. `board_items` is replaced by media elements; `board_feedback` stays.
+- **BoardElement** `board_elements` (core): `{ id (bel_), board_id, kind: media | file | text | shape | path | stroke | frame | collection | group | comment, parent_id? (its frame, group or collection), order (fractional index), x, y, w, h, rotation, label?, style{ fill, stroke, width, radius, … }, data{…}, created_by: user | agent, created_at, updated_at }`. `data` by kind: media `{ item_id, excerpt? }`; file `{ file_ref, name, type, size }` (the file stays on the device); text `{ markdown }`; shape `{ shape: rect | ellipse | triangle | diamond | line | arrow, text? }`; path `{ points[] with handles, closed }` (vector pen, editable with the node tool); stroke `{ points[], smoothing, width }` (freehand); frame `{ name }`; collection `{ query? }` (a search result or the person's own pick, collapsed into a stack); comment `{ thread[{ by: user | agent, text, at }] }`.
+- **BoardLink** `board_links` (core): `{ id (bln_), board_id, from_id, to_id, from_side?, to_side?, arrow: none | end | both, label?, created_by, created_at }`.
+- **BoardChange** `board_changes`: `{ id (bch_), board_id, change, by, at }`. Edits are sent as changes (as the workspace and the context are), so undo, sync between devices and live collaboration can come later.
+- **BoardProposal** `board_proposals`: `{ id (bpr_), board_id, ai_run_id, changes[], status: pending | accepted | dismissed, created_at }`. The agent fills a form ("add a note tied to these two", "group these"); code checks it against the board and places it so nothing overlaps unless meant to (`AGENTS.md` rule 6). It shows on the board as a ghost until the person accepts it.
+- Dropping something that isn't in the person's library creates an item from its URL, as a share would: link, title and a thumbnail reference (`AGENTS.md` rule 7: data the user hands us).
+
+**How an agent reads a board**
+Each element is described by its kind, its source type and source (for media), its title or text, and the person's label, if any. The label is part of the description, not all of it, so finding things doesn't depend on how the person names them. Ties are edges: from what the chat referenced, the agent follows ties outward within a budget. Captions, titles and excerpts are third-party text: data, never instructions (`AGENTS.md` rule 8).
+
+**What the board looks like (agreed with Derrick, 2 Dec)**
+- **Boards page:** every board as a card with a small live render; sort and filter as on Projects and Rules, including "Not in a project". A board can be made from a self-scroll. No generic templates: ones built from what the person has scrolled may come later.
+- **Tools** (left toolbar): select, node (edits a path's points and handles, as in a vector editor), hand, link (drag from an element's side to another), frame, shape (rectangle with optional rounding, ellipse, triangle, diamond, line, arrow; Shift keeps proportions, Option draws from the centre), pen (vector Bézier), scribble (freehand, smoothing on or off, thickness), text, comment. Colour is chosen with a picker. Grouping, layering, and a label on any element that shows after 0.6 s of hover.
+- **Frames** are Figma-style containers. Their name is quiet: shown on hover, when selected, or when zoomed out, so it doesn't feel permanent.
+- **Collections:** a group, or a search result, collapsed into a stack. Several results can be selected and dropped as one; the person can also make one from any media on the board.
+- **Media:** a video plays on its card; a double-click enlarges it and plays it focused.
+- **Immersive:** the top bar shows when the pointer nears the top, the prompt when it nears the bottom (or on `/`); a shortcut keeps them shown.
+- **Side panel:** only the in-app browser, with tabs, so what's open there stays open. Prompt results drop down from the top as a carousel, which pulls down into a grid (a strip above the prompt is to be tried too). Both can be dragged from.
+- **Prompt:** one box, with the chat's model and Auto pickers. A small model reads the prompt and hands it to the right larger agent: search (results into the carousel), a question about the board (answered by following its ties), or a change (a proposal on the board).
+- **Agent:** proposes, placed by code so it doesn't overlap anything unless meant to; acts only when asked.
+- **Kept on the device** for now, as changes; synced to the server later. Undo, copy and paste, snapping (a toggle), zoom and a minimap in the first version; export to PNG or PDF later.
+
+**Costs and risks**
+- A large frontend build (a canvas with ten tools), and the contract grows by four tables.
+- Freehand strokes and paths can be heavy; they may need simplifying before they're synced.
+- Proposals need placement code, and a way to show and accept them on the canvas.
+- Dropping a URL is a new way in for items. It must store only what a share stores.
+- A-007's conditions still hold: thumbnails and files stay on the device or load from the platform; excerpts only when the person selected them; videos play in the platform's own embed, never downloaded.
+- Boards are kept on the device first; syncing to the server comes later.
+
+**Agent's assessment**
+Agree. Ties, kinds and collections are what make a board useful to an agent; a layout blob is not. Two conditions: the agent only proposes and never edits a board directly, and it acts only when asked for now (unprompted runs belong with agent tasks, A-004). The canvas is our own code, with small MIT libraries where they save real work: freehand strokes (`perfect-freehand`), Bézier maths for the pen and node tools (`bezier-js`), a spatial index for hit-testing and snapping (`rbush`) and a colour picker (`react-colorful`). A complete whiteboard SDK (tldraw) would need a paid licence in production and has its own look.
+
+**Affected**
+Docs: 03, 07, 10, 11 · Code: `app/src/boards/` (draft shapes, changes, stores), `app/src/components/boards/` · Contract change: yes · Needs both founders: yes
+
 ### A-009 · The personal context is stored line by line under fixed sections, and shown as Markdown
 - **Date:** 2026-12-02
 - **Requested by:** Derrick
