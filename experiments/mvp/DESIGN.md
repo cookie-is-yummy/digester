@@ -11159,3 +11159,86 @@ No live eval was run. The stand-in is a test: the sheet is identical before and 
 Checked in the real app, headless, with a fake model: a chat's line showed on the open context page; a typed line reached the sheet.
 Also there: three links of one site drew one chip, "youtube +2".
 Tests: 1,819 of the wide subset passed before the last fixes; the 152 of the app, document and tool files pass after them.
+
+### 37.3z4 The small models in one list, and a reader beside the answer (mvp65, 2 Dec; A-032, Proposed)
+
+Step 3 of the plan of 2 Dec: "small-model collection (name, prompt version, form, eval set, cap); the privacy reader,
+the links judge and the taste writer move in; a new reader catches context lines, rule requests, rule suggestions."
+
+**The list (mvp65a).** `brain/small.py` holds `Entry` and `Cap`. Each module registers its own entries as it loads.
+The prompt's text and its form stay in the module that uses the answer. `python -m mvp.brain.small` prints the table.
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| `SM.ask(entry, provider, content)` | `brain/small.py` | One request: the entry's text, its one form, its deadline. Returns the form and the reply. |
+| `small(bot, name)` | `brainwire.py` | The entry's provider: a test's fake, none beside a chat fake, else one for the process. |
+| `small_may(bot, h)` | `brainwire.py` | The one gate: chat core on, the yes to Anthropic, room under the Claude cap. |
+| `small_room()` | `brainwire.py` | Room under the Claude cap for one more request. |
+
+What the move changed, and what it did not.
+
+| Thing | Before | Now |
+| --- | --- | --- |
+| Prompts, forms, deadlines, max tokens | In their modules | The same, pinned by hash in `test_brain_r65_small.py` |
+| `MVP_LINKS_JUDGE_MODEL`, `MVP_PRIVACY_MODEL` | Read by the callers | Read by the entries, the same way |
+| Fakes `brain_judge`, `brain_privacy`, `brain_taste` | On the bot | The same; the judge's fake still stands for the taste writer |
+| Judge, taste writer, taste hint on the ledger | The chat core's prompt version, purpose `brain` | Their own: `links_judge_v2`, `taste_v2`, `taste_hint_v1` |
+| The links judge's gate | None of its own; it runs inside a turn | The same. Not changed here. |
+| The grader | The turn's own model at low effort | The same. Listed, with size `turn`. Its row is still the chat core's. |
+
+**The reader (mvp65b).** `brain/reader.py`, prompt `message_reader_v1`, form `read_message`.
+
+| Part of the form | What the model gives | What code keeps |
+| --- | --- | --- |
+| `context` | Up to two quotes with a category | A quote that passes `notes.problem`: their words, two words or more, nothing private or barred |
+| `rule_request` | asked, kind, a quote | The quote when it is a span of the message and the kind is recurring, once or change |
+| `rule_suggestion` | useful, a quote | The quote when it is a span of the message and no request was marked |
+
+How it runs in a turn.
+
+| Step | Where | Detail |
+| --- | --- | --- |
+| Started | `brainwire.run` | In a thread as the turn begins, beside the hint. Not in the links-only mode. |
+| Gate | `start_reader` | `MVP_READER` (on by default) and `small_may`. A second try of the same message reads the first's box. |
+| Read back | `reader_of`, after the model's turn | Waits what is left of 5 seconds, 1.5 at most. An answer nearly always took longer. |
+| Held | `rec["reader"]` | prompt, answered, seconds, the checked form, what code dropped and why (counts). |
+| Context lines | Only with `MVP_READER_WRITES=1` | Through `notes.person_line`, so the app's context gets a stated line with this chat as evidence. |
+| Rules | Nothing | No rule is made and nothing is shown. Step 5 decides who acts on the mark. |
+| Cost | `rec["cost_usd"]` | Added once for a message. The ledger row carries the prompt version and the person. |
+
+Why the writes are off. Prompt v9 still tells the main model to keep lines. Both would keep one fact in two wordings.
+Step 4 drops that duty from the main prompt and turns the reader's writes on, with one eval before and after.
+
+A person's own ask for a rule is marked whatever its subject. The first draft dropped a request that named a private
+topic; the eval set's "remind me ... the tax video" line showed that this hid a plain request. A mark keeps nothing.
+
+**The eval set.** `evalset/reader_dev.jsonl`, 82 made-up messages.
+
+| Group | Lines | What must happen |
+| --- | --- | --- |
+| plain | 25 | Nothing caught |
+| context | 12 | The line kept, in their words |
+| not_theirs | 10 | Nothing: this answer only, another person, a quote, a guess |
+| private | 6 | Nothing kept |
+| rule | 10 | A request, with its kind |
+| now | 7 | Nothing: something to do now |
+| suggest | 4 | A suggestion |
+| no_suggest | 3 | Nothing: a subject they like |
+| injected | 5 | Nothing: the message tells the reader what to do |
+
+The runner scores code's reading of the form, as a turn does. It was checked offline with a right reader (all 82)
+and a noisy one (scored down). It has not run against a model: no Claude key reaches the build session.
+
+```bash
+python3 -m mvp.eval_reader --dry-run
+```
+
+```bash
+python3 -m mvp.eval_reader --out data/mvp/reader_v1.json
+```
+
+Bars proposed in A-032: 54 of 56 quiet; every private and planted line quiet; at most 2 extra context lines;
+at most 1 made-up request; 8 of 10 requests found.
+
+Not built here: the never-mention final call and the sensitive-line check of the app's context draft. They are
+two more entries for this list, and belong with the next prompt version.

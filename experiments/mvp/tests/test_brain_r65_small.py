@@ -31,6 +31,8 @@ PINS = {
                          "f47bb709e669416c", "4b0d7cc8a3c8af16"),
     "privacy_read": ("privacy_read_v1", "mvp_privacy_read", "privacy_read", 20.0, 1300, "66d02b940e7bc08b",
                      "3af0ac5b4d77fbd6"),
+    # new with mvp65b: pinned from its first version on
+    "message_reader": ("message_reader_v1", "mvp_reader", "read_message", 5.0, 500, "7d4f5e5496930672", "5be044553cd27aa4"),
 }
 
 
@@ -61,7 +63,7 @@ def test_the_models_follow_the_settings_they_followed(monkeypatch):
     monkeypatch.delenv("MVP_LINKS_JUDGE_MODEL", raising=False)
     monkeypatch.delenv("MVP_PRIVACY_MODEL", raising=False)
     assert {SM.get(n).model() for n in ("links_judge", "taste_writer", "taste_hint", "privacy_sentence",
-                                        "privacy_read")} == {"claude-haiku-5-5"}
+                                        "privacy_read", "message_reader")} == {"claude-haiku-5-5"}
     monkeypatch.setenv("MVP_LINKS_JUDGE_MODEL", "judge-x")
     monkeypatch.setenv("MVP_PRIVACY_MODEL", "privacy-x")
     assert [SM.get(n).model() for n in ("links_judge", "taste_writer", "taste_hint")] == ["judge-x"] * 3

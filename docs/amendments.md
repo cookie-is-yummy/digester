@@ -56,6 +56,82 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-032 · A small model reads every message beside the answer, and the small models are kept in one list
+- **Date:** 2026-12-02
+- **Requested by:** the founder, on 2 Dec 2026, as step 3 of the plan agreed that day. Written by the coding agent.
+- **Status:** **Proposed.** Built on `experiments/search-loop` (DESIGN 37.3z4). The reader runs, and its form is held on the turn's record only. It keeps no context line until `MVP_READER_WRITES=1`.
+- **Conflicts with:**
+  - A-023 and A-031: the chat model is the one that keeps a context line from a chat. Here a second model proposes them.
+  - `docs/05-processor.md` and `docs/01-architecture.md`: one model request answers a message. Here one more small request reads each message.
+  - `docs/06-rules-and-actions.md`: a request for a rule is read by the interpreter. Here a second reader marks it too. It only marks.
+  - The app branch's own A-009: a small model makes the final never-mention call. That check is not built here.
+
+**What is requested**
+"Small-model collection (name, prompt version, form, eval set, cap); the privacy reader, the links judge and the taste writer move in; a new reader catches context lines, rule requests and rule suggestions." One more small request per message was agreed.
+
+**Why the requester wants it**
+The main prompt carries duties that are not the answer: keeping lines, noticing a rule. Each one costs attention and words.
+A small model can do them beside the answer, so the main prompt's next version can drop them.
+
+**What is built on the branch**
+
+| Part | What it does |
+| --- | --- |
+| The list | `mvp/brain/small.py`. One entry for each request a small model answers. `python -m mvp.brain.small` prints it. |
+| Moved in | The links judge, the links grader, the taste writer, the taste hint, the privacy sentence check, the privacy batch reading. |
+| Unchanged by the move | Every prompt, form, deadline, model setting and test fake. A test pins each by hash. |
+| Changed by the move | A request of the judge, the taste writer or the taste hint now carries its own prompt version on the ledger. |
+| One gate | The chat core on for the person, their yes to Anthropic, and room under the Claude cap. |
+| The reader | `mvp/brain/reader.py`, prompt `message_reader_v1`. It fills one form for a message and does nothing else. |
+| Its form | Up to two context lines, a rule request with its kind, a rule suggestion. Each is a span of the message. |
+| Code's check | A quote that is not their words is dropped. A context line passes the checks a line of the main model's passes. |
+| When it runs | Beside the main answer, as the turn begins. Not for a links-only search. The answer never waits more than 1.5 seconds for it. |
+| What is done with it | Held on the turn's record as `reader`. No rule is made and nothing is shown. |
+| Context lines | Kept only with `MVP_READER_WRITES=1`. Off by default; see the risks. |
+| Its eval set | `mvp/evalset/reader_dev.jsonl`: 82 made-up messages, 56 of which hold nothing to catch. Runner: `python -m mvp.eval_reader`. |
+
+**The list today**
+
+| Name | Prompt | Model | Deadline | Cap | Eval set |
+| --- | --- | --- | --- | --- | --- |
+| `links_judge` | `links_judge_v2` | smallest Claude | 6 s | 1 a message, links-only mode | none yet |
+| `links_grade` | `links_grade_v6` | the turn's own, low effort | 10 s | parts of 50, 100 items a message | none yet |
+| `taste_writer` | `taste_v2` | smallest Claude | 12 s | after 6 new thumbs | none yet |
+| `taste_hint` | `taste_hint_v1` | smallest Claude | 4 s | 1 a message | none yet |
+| `privacy_sentence` | `privacy_sentence_v1` | smallest Claude | 4 s | 8 a message | `privacy_read.jsonl`, sentence lines |
+| `privacy_read` | `privacy_read_v1` | smallest Claude | 20 s | $1.00 a run | `privacy_read.jsonl` |
+| `message_reader` | `message_reader_v1` | smallest Claude | 5 s | 1 a message | `reader_dev.jsonl` |
+
+All of them are also under the Claude cap. Four have no eval set; that is a debt this list makes visible.
+
+**Why it is better than the current approach**
+Each small prompt now has one place that says its version, its form, its cap and its eval set.
+The ledger can tell the judge's and the taste writer's spending apart from the main model's.
+The reader lets the main prompt drop the remembering duty in its next version, as planned for step 4.
+The reader cannot act. It has one form and no other tool, and code keeps only spans of the person's own message.
+
+**Costs and risks**
+
+| Risk | How it is held |
+| --- | --- |
+| The prompt has never run against a model | No Claude key reaches the build session. The founder runs the eval; the commands are in DESIGN 37.3z4. |
+| Two models keep the same fact in different words | The reader's writes are off until the main prompt stops keeping lines (step 4). |
+| A rule suggestion nobody needs | Nothing is shown in this step. The prompt says "when unsure, false". The set scores made-up suggestions. |
+| One more request for each message | About 1,000 tokens in and 80 out on the smallest model. The eval run reports the real cost. It stops at the Claude cap. |
+| A message that tells the reader what to do | The message is shown as data. A quote must be a span of it. Five planted lines are in the set. |
+| Private topics | A context line on one is dropped by code, as before. A rule request is only a mark on the message. |
+| The message reaches a second request | Same provider, same consent (`+anthropic`), same ledger. Nothing more is sent than the message. |
+| A rule request handled twice | The older interpreter still makes rules. The reader's mark is not acted on until step 5 decides who does. |
+
+**Assessment**
+Better in structure, and unproven in quality. The list is a plain gain with no behaviour change beyond the ledger rows.
+The reader should not write context or surface a suggestion until its eval has run and the bars below are met.
+Bars I would hold it to on the dev set: 54 of 56 quiet, every private and planted line quiet, at most 2 extra context lines, at most 1 made-up request, 8 of 10 requests found.
+It touches architecture (a second model on every message), so it needs both founders.
+
+**If accepted**
+`docs/05-processor.md` gains the list and the reader. `docs/06-rules-and-actions.md` says who reads a rule request once step 5 is built. A row goes into `docs/10-decisions.md`.
+
 ### A-031 · The personal context is the app's: kept in its shape, and the chat core's document follows it
 - **Date:** 2026-12-02
 - **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.

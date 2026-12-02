@@ -38,6 +38,7 @@ from .brain import notes as NT
 from .brain import outsideweb as OW
 from .brain import websearch as WS
 from .brain import provider as P
+from .brain import reader as RD
 from .brain import searchback as SB
 from .brain import small as SM
 from .brain import sources as S
@@ -1246,6 +1247,7 @@ def try_turn(bot, person, text, now, site, intent=None):
                 NT.person_line(bot.store, h, line["quote"], NT.day_of(person, now), line.get("category"))
             else:
                 NT.add(bot.store, h, line["category"], line["quote"], text, now)
+        reader_of(bot, person, text, turn, rec, now)   # mvp65: what the small model read in the message, held
         t_d = time.monotonic()
         links = bool(getattr(turn, "links_only", False)) and isinstance(rec, dict) and isinstance(rec.get("answer"), dict)
         if links:
@@ -1308,6 +1310,9 @@ def run(bot, person, text, now, st):
         except Exception:  # noqa: BLE001
             said = []
         hint_box = start_hint(bot, person, text, said, now)
+    # mvp65: a small model reads the message beside the answer, for what else it holds (not a links-only search)
+    reader_box = None if SW.on("search") and links_on(bot, person["handle"]) else \
+        start_reader(bot, person, text, now)
     screen = screen_for(st, now, tz)
     last = window_of(st)
     carry = (st or {}).get("carry")
@@ -1324,6 +1329,7 @@ def run(bot, person, text, now, st):
                    carried_unlock=carry, on_step=step)
     lap("the turn's own setup")
     turn.pre_parts = pre
+    turn.reader_box = reader_box
     try:   # mvp59: what they chose to allow past the private-topic check (the check reads it; the model never does)
         pv = privacy_of(bot, person["handle"])
         turn.allowed_topics, turn.allowed_names = pv["topics"], pv["names"]
@@ -1771,6 +1777,78 @@ def hint_of(bot, h, text, box):
     return line, {"prompt": TS.HINT_PROMPT, "answered": out is not None, "useful": bool(line),
                   "seconds": box.get("seconds"), "cost_usd": float((out or {}).get("cost_usd") or 0)
                   if not box.get("again") else 0.0}
+
+
+# ---- mvp65 (A-032, Proposed): a small model reads each message beside the answer (brain/reader.py)
+READER_WAIT_S = 1.5   # the most the end of a turn waits for it; an answer nearly always took longer than its deadline
+
+
+def start_reader(bot, person, text, now=None):
+    """The reader's request, in a thread of its own as the turn begins: a box, or None (switched off, no consent,
+    no room under the cap, no small model). One request a message: a second try of the same message reads the
+    first's."""
+    h = person["handle"]
+    try:
+        if not RD.on() or not small_may(bot, h):
+            return None
+        kept = bot.__dict__.setdefault("_readers", {}).get(h)
+        if kept and kept[0] == (text, str(now)):
+            kept[1]["again"] = True
+            return kept[1]
+        prov = small(bot, "message_reader")
+        if prov is None:
+            return None
+    except Exception:  # noqa: BLE001 - the answer is written without it
+        return None
+    box = {"out": None, "t0": time.monotonic(), "seconds": None, "why": [], "key": (text, str(now))}
+
+    def work():
+        llm._tl.person = h   # the request's ledger row names the person
+        box["out"] = RD.read(prov, text, why=box["why"])
+        box["seconds"] = round(time.monotonic() - box["t0"], 2)
+    box["thread"] = threading.Thread(target=work, daemon=True, name="message-reader")
+    bot.__dict__.setdefault("_readers", {})[h] = (box["key"], box)
+    box["thread"].start()
+    return box
+
+
+def reader_of(bot, person, text, turn, rec, now):
+    """What the reader's form holds once code has checked it (reader.check), put on the turn's record as
+    `rec["reader"]`. Nothing is created and nothing is shown: a rule request or suggestion is held for the rules
+    step, and a context line is kept only with MVP_READER_WRITES=1 (off while the main prompt keeps lines itself).
+    A line the main model kept this turn is not kept twice. Never raises: the answer is not lost over this."""
+    box = getattr(turn, "reader_box", None)
+    if box is None or not isinstance(rec, dict):
+        return None
+    try:
+        h = person["handle"]
+        if box.get("thread") is not None:
+            box["thread"].join(max(0.0, min(READER_WAIT_S, RD.SECONDS - (time.monotonic() - box["t0"]))))
+        out = box.get("out")
+        held = {"prompt": RD.PROMPT, "answered": out is not None, "seconds": box.get("seconds"),
+                "why": (box.get("why") or [None])[0] if out is None else None}
+        if out is not None:
+            got = RD.check(out, text, {"never": NT.load(bot.store, h)["never"]})
+            held.update(context=got["context"], rule_request=got["rule_request"],
+                        rule_suggestion=got["rule_suggestion"], dropped=got["dropped"], kept=[])
+            if RD.writes() and SW.on("notes") and not box.get("stored"):
+                box["stored"] = True
+                theirs = {NT._squash(x["quote"]) for x in getattr(turn, "remembered", None) or []}
+                for c in got["context"]:
+                    if NT._squash(c["quote"]) in theirs:
+                        continue
+                    if SW.on("context"):
+                        kept = NT.person_line(bot.store, h, c["quote"], NT.day_of(person, now), c["category"])
+                    else:
+                        kept = NT.add(bot.store, h, c["category"], c["quote"], text, now)
+                    if kept:
+                        held["kept"].append(c["quote"])
+            if not box.get("again"):
+                rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + float(out.get("cost_usd") or 0), 6)
+        rec["reader"] = held
+        return held
+    except Exception:  # noqa: BLE001
+        return None
 
 
 # ---- mvp59 (A-025, Proposed): what the person allows past the private-topic check, set on their own page
