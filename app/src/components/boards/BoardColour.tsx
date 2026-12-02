@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { HexColorPicker } from 'react-colorful';
-import { hexToRgb, isHex, NONE, recentColours, rememberColour, rgbToHex, SOFT, STRONG, type Swatch } from '../../boards/palette';
+import { BACKGROUND, hexToRgb, isHex, NONE, recentColours, rememberColour, rgbToHex, SOFT, STRONG, type Swatch } from '../../boards/palette';
 import { Popover } from '../menu/Popover';
 import { EyedropperGlyph, PlusGlyph } from './glyphs';
 import './BoardColour.css';
@@ -20,6 +20,7 @@ export type ColourPopoverProps = {
   label: string;
   /** The colour now, or null when the selection has several. */
   value: string | null;
+  /** Offer "None" (no fill, no border) and, under it, the board's background colour. */
   allowNone?: boolean;
   /** Swatches for this choice alone, before your own colours: a frame's "Page", text's "Default". */
   extras?: readonly Swatch[];
@@ -33,7 +34,7 @@ type EyeDropperCtor = new () => { open: () => Promise<{ sRGBHex: string }> };
 const eyeDropper = (): EyeDropperCtor | undefined => (window as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper;
 
 export function ColourPopover({ open, anchorRef, onClose, label, value, allowNone, extras = [], onPreview, onPick, widths }: ColourPopoverProps) {
-  const inPalette = (v: string | null) => !!v && [...SOFT, ...STRONG, ...extras].some((s) => s.value === v.toLowerCase());
+  const inPalette = (v: string | null) => !!v && [...SOFT, ...STRONG, BACKGROUND, ...extras].some((s) => s.value === v.toLowerCase());
   const [custom, setCustom] = useState(false);
   const [draft, setDraft] = useState<string>(value && isHex(value) ? value : '#c8734f');
   const pending = useRef<string | null>(null);
@@ -87,7 +88,7 @@ export function ColourPopover({ open, anchorRef, onClose, label, value, allowNon
       <div className="sd-colour__grid" data-none={allowNone || undefined}>
         {allowNone && swatch({ name: 'None', value: NONE })}
         {SOFT.map(swatch)}
-        {allowNone && <span aria-hidden="true" />}
+        {allowNone && swatch(BACKGROUND)}
         {STRONG.map(swatch)}
       </div>
       <div className="sd-colour__row">

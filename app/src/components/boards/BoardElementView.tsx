@@ -106,6 +106,27 @@ function EditText({ value, style, onText, onEndEdit, centred }: { value: string;
   );
 }
 
+let probe: HTMLDivElement | null = null;
+
+/**
+ * How tall text is when laid out `width` wide in an element's style (its
+ * typeface and size, at `lineHeight`): measured off-screen, as the board
+ * lays it out. For fitting a text box or shape to its words after its
+ * text size or typeface changes.
+ */
+export function measureText(text: string, width: number, style: { font?: 'serif' | 'sans'; fontSize?: number } | undefined, lineHeight: number): number {
+  if (!probe) {
+    probe = document.createElement('div');
+    probe.setAttribute('aria-hidden', 'true');
+    Object.assign(probe.style, { position: 'absolute', left: '-99999px', top: '0', visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' });
+  }
+  if (!probe.isConnected) document.body.appendChild(probe);
+  Object.assign(probe.style, { width: `${Math.max(1, width)}px`, fontFamily: fontFamily(style?.font), fontSize: `${style?.fontSize ?? 15}px`, lineHeight: String(lineHeight) });
+  // An empty last line still takes a line.
+  probe.textContent = !text || text.endsWith('\n') ? `${text}\u200b` : text;
+  return probe.getBoundingClientRect().height;
+}
+
 function textStyle(e: TextElement | ShapeElement): CSSProperties {
   const s = e.style ?? {};
   return {

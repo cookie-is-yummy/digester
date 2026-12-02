@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { DEFAULT_FILL, DEFAULT_LINE, NONE, STROKE_WIDTHS } from '../../boards/palette';
+import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE, FONT_SIZES, NONE, PAGE, STROKE_WIDTHS, TEXT_COLOUR } from '../../boards/palette';
+import { Menu, MenuOption } from '../menu/Menu';
 import type { Point } from '../../boards/geometry';
 import type { BoardElement, BoardOp, BoardStyle } from '../../boards/types';
 import { HintButton } from '../tooltip/HintButton';
@@ -9,15 +10,12 @@ import './BoardStyleBar.css';
 
 /*
  * The bar over a selection: what can be changed about what's selected.
- * Shapes: fill, border (colour and width), typeface and text colour.
- * Lines and arrows: their colour and width. Text: typeface and colour.
+ * Shapes: fill, border (colour and width), typeface, text size and colour.
+ * Lines and arrows: their colour and width. Text: typeface, size and colour.
  * Frames: fill, or none. With several selected, a change applies to each
  * that has it. Then, when the selection is tied to something: select
  * everything tied to it, and tidy that up.
  */
-
-const PAGE = '#fcfbf9';
-const TEXT = '#32241c';
 
 export type StyleBarProps = {
   /** Where it sits: the middle of the selection's top edge (or its bottom, `below`), on screen. */
@@ -37,19 +35,21 @@ const hasFill = (e: BoardElement) => (e.kind === 'shape' && !isLine(e)) || e.kin
 const hasText = (e: BoardElement) => e.kind === 'text' || (e.kind === 'shape' && !isLine(e));
 
 /** What an element shows when it has no colour of its own for `key`. */
-function shown(e: BoardElement, key: Key | 'strokeWidth' | 'font'): string | number {
+function shown(e: BoardElement, key: Key | 'strokeWidth' | 'font' | 'fontSize'): string | number {
   const s = e.style ?? {};
   switch (key) {
     case 'fill':
-      return s.fill ?? (e.kind === 'frame' ? PAGE : DEFAULT_FILL);
+      return s.fill ?? (e.kind === 'frame' ? PAGE.value : DEFAULT_FILL);
     case 'stroke':
       return s.stroke ?? (isLine(e) ? DEFAULT_LINE : NONE);
     case 'strokeWidth':
       return s.strokeWidth ?? (isLine(e) ? 2 : s.stroke ? 1.5 : 0);
     case 'color':
-      return s.color ?? TEXT;
+      return s.color ?? TEXT_COLOUR.value;
     case 'font':
       return s.font ?? 'serif';
+    case 'fontSize':
+      return s.fontSize ?? DEFAULT_FONT_SIZE;
   }
 }
 
@@ -68,6 +68,8 @@ export function BoardStyleBar({ at, elements, onPreview, onCommit, onSelectTied,
   const fillRef = useRef<HTMLButtonElement>(null);
   const strokeRef = useRef<HTMLButtonElement>(null);
   const colorRef = useRef<HTMLButtonElement>(null);
+  const sizeRef = useRef<HTMLButtonElement>(null);
+  const [sizesOpen, setSizesOpen] = useState(false);
 
   const fills = elements.filter(hasFill);
   const strokes = elements.filter((e) => e.kind === 'shape');
@@ -80,6 +82,16 @@ export function BoardStyleBar({ at, elements, onPreview, onCommit, onSelectTied,
   const width = common(strokes, (e) => shown(e, 'strokeWidth') as number);
   const color = common(texts, (e) => shown(e, 'color') as string);
   const font = common(texts, (e) => shown(e, 'font') as string);
+  const size = common(texts, (e) => shown(e, 'fontSize') as number);
+  // A step from each one's own size: to the next size in the list, or by one past either end.
+  const step = (dir: 1 | -1) =>
+    onCommit(
+      texts.flatMap((e) => {
+        const now = shown(e, 'fontSize') as number;
+        const next = dir > 0 ? (FONT_SIZES.find((f) => f > now) ?? now + 1) : ([...FONT_SIZES].reverse().find((f) => f < now) ?? Math.max(6, now - 1));
+        return styleOps([e], { fontSize: next });
+      }),
+    );
 
   const groups: ReactNode[] = [];
   if (fills.length) {
@@ -115,6 +127,22 @@ export function BoardStyleBar({ at, elements, onPreview, onCommit, onSelectTied,
             Ag
           </button>
         ))}
+      </span>,
+      <span key="size" className="sd-style__size" role="group" aria-label="Text size">
+        <button type="button" className="sd-style__step" aria-label="Smaller text" title="Smaller text" onClick={() => step(-1)}>
+          −
+        </button>
+        <button ref={sizeRef} type="button" className="sd-style__sizes" aria-label={`Text size: ${size ?? 'several'}`} title="Text size" aria-haspopup="menu" aria-expanded={sizesOpen} data-open={sizesOpen || undefined} onClick={() => setSizesOpen((o) => !o)}>
+          {size ?? '–'}
+        </button>
+        <button type="button" className="sd-style__step" aria-label="Larger text" title="Larger text" onClick={() => step(1)}>
+          +
+        </button>
+        <Menu open={sizesOpen} onClose={() => setSizesOpen(false)} anchorRef={sizeRef} placement="bottom-start" width={88} aria-label="Text size">
+          {FONT_SIZES.map((f) => (
+            <MenuOption key={f} title={f} checked={size === f} onSelect={() => onCommit(styleOps(texts, { fontSize: f }))} />
+          ))}
+        </Menu>
       </span>,
       <button key="color" ref={colorRef} type="button" className="sd-style__button" aria-label="Text colour" title="Text colour" aria-haspopup="dialog" aria-expanded={open === 'color'} data-open={open === 'color' || undefined} onClick={() => setOpen(open === 'color' ? null : 'color')}>
         <span className="sd-style__letter" style={{ borderColor: color ?? 'var(--sd-guide)' }}>
@@ -152,12 +180,12 @@ export function BoardStyleBar({ at, elements, onPreview, onCommit, onSelectTied,
         label={open === 'fill' ? 'Fill' : open === 'stroke' ? (onlyLines ? 'Line' : 'Border') : 'Text colour'}
         value={open === 'fill' ? fill : open === 'stroke' ? stroke : color}
         allowNone={open === 'fill' || (open === 'stroke' && !onlyLines)}
-        extras={open === 'fill' && onlyFrames ? [{ name: 'Page', value: PAGE }] : open === 'color' ? [{ name: 'Default', value: TEXT }] : []}
+        extras={open === 'fill' && onlyFrames ? [PAGE] : open === 'color' ? [TEXT_COLOUR] : []}
         onPreview={(v) => onPreview(styleOps(target, { [key]: v }))}
         onPick={(v) => {
           // A border given a colour but no width gets a thin one, so it shows.
           const set: Partial<BoardStyle> = { [key]: v };
-          if (open === 'stroke' && v !== NONE && !width) set.strokeWidth = 1.5;
+          if (open === 'stroke' && v !== NONE && !width) set.strokeWidth = DEFAULT_BORDER;
           onCommit(styleOps(target, set));
         }}
         widths={open === 'stroke' ? { options: STROKE_WIDTHS, value: width, onPick: (w) => onCommit(styleOps(strokes, { strokeWidth: w, ...(stroke === NONE ? { stroke: DEFAULT_LINE } : {}) })) } : undefined}

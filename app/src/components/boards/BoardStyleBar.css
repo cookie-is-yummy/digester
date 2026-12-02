@@ -121,3 +121,48 @@
   margin: 0 3px;
   background: var(--sd-guide);
 }
+
+/* Text size: a step down, the size (a list of sizes), a step up. */
+.sd-style__size {
+  display: flex;
+  align-items: center;
+}
+
+.sd-style__step,
+.sd-style__sizes {
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sd-icon);
+  font-family: var(--sd-font);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-style__step {
+  width: 20px;
+  font-size: 15px;
+}
+
+.sd-style__sizes {
+  min-width: 30px;
+  padding: 0 4px;
+  color: var(--sd-ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-style__step:hover,
+.sd-style__sizes:hover,
+.sd-style__sizes[data-open] {
+  background: var(--sd-hover);
+  color: var(--sd-ink);
+}
+
+.sd-style__step:focus-visible,
+.sd-style__sizes:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}

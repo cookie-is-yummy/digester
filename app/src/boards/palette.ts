@@ -27,9 +27,21 @@ export const STRONG: readonly Swatch[] = [
   { name: 'Ink', value: '#58463c' },
 ];
 
-/** What a new shape, line and frame start with. */
-export const DEFAULT_FILL = SOFT[0].value;
+/** The board's own colour (as --sd-board-bg): a shape filled with it reads as a cut-out of the canvas. */
+export const BACKGROUND: Swatch = { name: 'Background', value: '#faf8f6' };
+/** A frame's sheet (as --sd-bg). */
+export const PAGE: Swatch = { name: 'Page', value: '#fcfbf9' };
+/** Text with no colour of its own (as --sd-strong). */
+export const TEXT_COLOUR: Swatch = { name: 'Default', value: '#32241c' };
+
+/** What a new shape starts with: the background's colour, a thin dark border. Lines start dark. */
+export const DEFAULT_FILL = BACKGROUND.value;
 export const DEFAULT_LINE = STRONG[6].value;
+export const DEFAULT_BORDER = 1;
+
+/** The sizes text can be set to from the list (any size can be stepped to). */
+export const FONT_SIZES = [12, 15, 18, 24, 32, 48, 64, 96] as const;
+export const DEFAULT_FONT_SIZE = 15;
 
 /** The widths a line or a shape's border can take, in board units. */
 export const STROKE_WIDTHS = [1, 2, 3, 5, 8] as const;

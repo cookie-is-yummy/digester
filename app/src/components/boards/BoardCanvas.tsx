@@ -42,8 +42,8 @@ import type { BoardController, BoardGesture } from '../../boards/useBoard';
 import { embedTarget, parseUrl } from '../embed/platforms';
 import { Menu, MenuDivider, MenuItem, MenuOption } from '../menu/Menu';
 import { scaled } from '../../styles/scale';
-import { DEFAULT_FILL, DEFAULT_LINE } from '../../boards/palette';
-import { BoardElementView } from './BoardElementView';
+import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE } from '../../boards/palette';
+import { BoardElementView, measureText } from './BoardElementView';
 import { BoardLinks, type LinkBox } from './BoardLinks';
 import { BoardOverlay, type HandleId, type Outline } from './BoardOverlay';
 import { BoardStyleBar } from './BoardStyleBar';
@@ -96,6 +96,27 @@ type MenuAt = { x: number; y: number; kind: 'selection' | 'canvas' | 'link' };
 type LabelEdit = { kind: 'element' | 'frame' | 'link'; id: string; value: string; at: Point };
 
 /** How much taller than its words a shape must be for them to sit inside its outline. */
+/**
+ * After a style change: text boxes it touched fit their words again, and
+ * shapes grow to keep theirs inside (as typing does; see onText).
+ */
+function fitOps(after: BoardDoc, ops: readonly BoardOp[]): BoardOp[] {
+  const ids = new Set(ops.flatMap((o) => (o.op === 'patch' ? (o.elements ?? []).map((p) => p.id) : [])));
+  const fits = after.elements.flatMap((e) => {
+    if (!ids.has(e.id)) return [];
+    if (e.kind === 'text') {
+      const h = Math.max(32, Math.ceil(measureText(e.text, e.w - 26, e.style, 1.42) + 18));
+      return h === e.h ? [] : [{ id: e.id, set: { h } }];
+    }
+    if (e.kind === 'shape' && e.shape !== 'line' && e.shape !== 'arrow' && e.text) {
+      const h = Math.ceil((measureText(e.text, e.w - 28, e.style, 1.35) + 20) * SHAPE_ROOM[e.shape]);
+      return h > e.h ? [{ id: e.id, set: { h } }] : [];
+    }
+    return [];
+  });
+  return fits.length ? [{ op: 'patch', elements: fits }] : [];
+}
+
 const SHAPE_ROOM: Record<ShapeKind, number> = { rect: 1, ellipse: 1.42, triangle: 2, diamond: 2, line: 1, arrow: 1 };
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 4;
@@ -365,10 +386,12 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     (ops: BoardOp[]) => {
       const g = styleGesture.current;
       styleGesture.current = null;
-      if (g) g.commit(ops);
-      else commit(ops);
+      const d = board.read();
+      const all = d ? [...ops, ...fitOps(applyOps(d, ops), ops)] : ops;
+      if (g) g.commit(all);
+      else commit(all);
     },
-    [commit],
+    [board, commit],
   );
 
   const toggleSnap = useCallback(() => {
@@ -582,7 +605,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       const n = d.elements.filter((e) => e.kind === 'frame').length + 1;
       return makeElement(d, { kind: 'frame', name: `Frame ${n}`, ...box });
     }
-    if (toolId === 'text') return makeElement(d, { kind: 'text', ...box, text: '', style: { fontSize: 15 } });
+    if (toolId === 'text') return makeElement(d, { kind: 'text', ...box, text: '', style: { fontSize: DEFAULT_FONT_SIZE } });
     const shape = toolId.slice(6) as ShapeKind;
     const line = shape === 'line' || shape === 'arrow';
     return makeElement(d, {
@@ -594,7 +617,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       h: box.h,
       ...(box.flipX ? { flipX: true } : {}),
       ...(box.flipY ? { flipY: true } : {}),
-      style: line ? { stroke: DEFAULT_LINE, strokeWidth: 2 } : { fill: DEFAULT_FILL, radius: shape === 'rect' ? 12 : undefined, fontSize: 15 },
+      style: line ? { stroke: DEFAULT_LINE, strokeWidth: 2 } : { fill: DEFAULT_FILL, stroke: DEFAULT_LINE, strokeWidth: DEFAULT_BORDER, radius: shape === 'rect' ? 12 : undefined, fontSize: DEFAULT_FONT_SIZE },
     });
   };
 
