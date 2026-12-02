@@ -20,6 +20,9 @@ CHANGE_BYTES = 1_200_000      # one change (a context.add may carry several past
 PROJECTS, CHATS, CONTEXT_ITEMS = 2_000, 20_000, 10_000
 CHANGES_KEPT = 5_000
 RESPONSES_KEPT = 5_000
+SEARCHES_A_SESSION = 200      # searches kept in one scroll session
+ITEMS_A_SEARCH = 600          # links one search may grow to, over its pages
+CARDS_KEPT = 30               # an answer's cards, kept for a scroll session started from its chat
 TURN_STATUS = ("done", "stopped", "error")
 MIME = re.compile(r"^[A-Za-z0-9!#$&^_.+-]{1,60}/[A-Za-z0-9!#$&^_.+-]{1,80}$")
 
@@ -78,6 +81,7 @@ class Service:
             for chat in gone["chats"]:
                 ops.append(("del_scope", "chat_turn", chat))
                 ops.append(("del_scope", "server_turn", chat))
+                ops.append(("del_scope", "scroll_search", chat))
                 ops.append(("del_scope", "response", chat))
                 self._open_drop(person, chat)
             ops.append(("put", "change", "", cid, {"at": change.get("at")}, time.time()))
@@ -135,7 +139,7 @@ class Service:
         """-> the turns of this chat still being answered, oldest first: [{"prompt", "at"}]."""
         with self.lock(person):
             return [{"prompt": e["prompt"], "at": e["at"]} for _, e in sorted(self._open.get(person, {}).items())
-                    if e["chat"] == chat and not e["taken"]]
+                    if e["chat"] == chat and not e["taken"] and "search" not in e]
 
     def _open_drop(self, person, chat):
         for key in [k for k, e in self._open.get(person, {}).items() if e["chat"] == chat]:
@@ -153,7 +157,7 @@ class Service:
             return []
         # no answer id: the app's turn ended before the answer did (stopped, failed) or the answer had none
         entries = [e for _, e in sorted(self._open.get(person, {}).items(), reverse=True)
-                   if e["chat"] == chat and e["prompt"] == turn["prompt"] and not e["taken"]]
+                   if e["chat"] == chat and e["prompt"] == turn["prompt"] and not e["taken"] and "search" not in e]
         if entries:
             entries[0]["taken"] = True     # the newest: a turn they stopped is the one in hand
             return []
@@ -192,9 +196,9 @@ class Service:
         if not isinstance(chat, str) or not ID.match(chat):
             return False
         with self.lock(person):
-            had = self._count(person, "chat_turn", chat) + self._count(person, "server_turn", chat) > 0
+            had = sum(self._count(person, k, chat) for k in ("chat_turn", "server_turn", "scroll_search")) > 0
             self.store.write(person, [("del_scope", "chat_turn", chat), ("del_scope", "server_turn", chat),
-                                      ("del_scope", "response", chat)])
+                                      ("del_scope", "scroll_search", chat), ("del_scope", "response", chat)])
             self._open_drop(person, chat)
         if self.on_chats_gone is not None:
             self.on_chats_gone(person, [chat])
@@ -232,18 +236,98 @@ class Service:
         return had
 
     # ---------- which run an answer's id names ----------
-    def response_put(self, person, chat, response_id, run_id, hidden, ask):
+    def response_put(self, person, chat, response_id, run_id, hidden, ask, cards=None):
+        """`cards`: the answer's cards as this server made them, for a scroll session started from the chat."""
         chat = chat if isinstance(chat, str) and ID.match(chat) else "none"
         with self.lock(person):
             self.store.write(person, [("put", "response", chat, response_id,
                                        {"id": response_id, "run": run_id, "hidden": bool(hidden),
-                                        "ask": str(ask or "")[:2000]}, time.time())])
+                                        "ask": str(ask or "")[:2000],
+                                        "cards": [c for c in cards or [] if isinstance(c, dict)][:CARDS_KEPT]},
+                                       time.time())])
             self.store.trim(person, "response", RESPONSES_KEPT)
 
     def response_get(self, person, response_id):
         if not isinstance(response_id, str) or not ID.match(response_id):
             return None
         return next((r for r in self.store.rows(person, "response") if r.get("id") == response_id), None)
+
+    def responses(self, person, chat):
+        """-> the answers kept for a chat, oldest first."""
+        if not isinstance(chat, str) or not ID.match(chat):
+            return []
+        return self.store.rows(person, "response", chat)
+
+    # ---------- a scroll session's searches ----------
+    # A row: {"id", "query", "options", "at", "items": [{"id", "url", "title", "source"?}], "total", "more",
+    # "fromChatId"?, "server": {...}}. `server` is this server's own (what a further page and a rating need) and is
+    # never sent to the app.
+    @staticmethod
+    def search_view(row):
+        return {k: v for k, v in row.items() if k != "server"}
+
+    def searches(self, person, session):
+        """-> the session's searches as the app is sent them, oldest first."""
+        if not isinstance(session, str) or not ID.match(session):
+            return []
+        return [self.search_view(r) for r in self.store.rows(person, "scroll_search", session)]
+
+    def search_get(self, person, session, search):
+        if not (isinstance(session, str) and ID.match(session) and isinstance(search, str) and ID.match(search)):
+            return None
+        return self.store.get(person, "scroll_search", search, session)
+
+    def search_open(self, person, session, search, query, at):
+        """A search (or a further page of one) has begun. -> its key for search_close; None when the session is full."""
+        with self.lock(person):
+            if self.store.get(person, "scroll_search", search, session) is None and \
+                    self._count(person, "scroll_search", session) >= SEARCHES_A_SESSION:
+                return None
+            self._keys += 1
+            self._open.setdefault(person, {})[self._keys] = {"chat": session, "prompt": query, "at": at,
+                                                             "taken": False, "search": search}
+            return self._keys
+
+    def search_close(self, person, key, row=None):
+        """It has ended. `row`: the search as it now stands. Nothing is written when the session was deleted
+        meanwhile. -> True when it was kept."""
+        with self.lock(person):
+            entry = self._open.get(person, {}).pop(key, None)
+            if entry is None or row is None:
+                return False
+            old = self.store.get(person, "scroll_search", row["id"], entry["chat"])
+            pos = old["server"].get("pos") if old else time.time()
+            row = dict(row, server=dict(row.get("server") or {}, pos=pos, session=entry["chat"]))
+            self.store.write(person, [("put", "scroll_search", entry["chat"], row["id"], row, pos)])
+            return True
+
+    def searching(self, person, session):
+        """-> the searches of this session still running, oldest first: [{"searchId", "query", "at"}]."""
+        with self.lock(person):
+            return [{"searchId": e["search"], "query": e["prompt"], "at": e["at"]}
+                    for _, e in sorted(self._open.get(person, {}).items()) if e["chat"] == session and "search" in e]
+
+    def card_find(self, person, item_id):
+        """-> (session, the search's row, the card as this server kept it) for a link shown in a scroll session."""
+        if not isinstance(item_id, str) or len(item_id) > 200:
+            return None
+        for row in self.store.rows(person, "scroll_search"):
+            server = row.get("server") or {}
+            src = (server.get("srcs") or {}).get(item_id)
+            if isinstance(src, dict) and isinstance(server.get("session"), str):
+                return server["session"], row, src
+        return None
+
+    def card_mark(self, person, session, search, item_id, kind):
+        """The thumb stays with the card, so a reopened session shows it."""
+        with self.lock(person):
+            row = self.store.get(person, "scroll_search", search, session)
+            if row is None:
+                return
+            for it in row["items"]:
+                if it.get("id") == item_id:
+                    it["feedback"] = {"up": "good", "down": "bad"}.get(kind)
+            self.store.write(person, [("put", "scroll_search", session, search, row, row["server"].get("pos", 0))])
 
     def forget(self, person):
         with self.lock(person):

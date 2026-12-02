@@ -74,7 +74,7 @@ A search for "delete my data" or "stop" is searched for. If the chat core cannot
 | The app's `history` | Ignored. The server keeps its own thread for each chat. | Nothing, unless chats must survive a new server. |
 | Old chats | The app draws a kept chat. The model's own thread for it starts fresh after six hours. | The chat core reading kept turns: a prompt change. |
 | A chat reopened while its answer is still coming | Shows nothing until it is opened again. `GET …/turns` lists it under `running`. | The app reading the turns again. |
-| A reopened scroll session | It runs its search again. | The history store, with what was shown (step 2). |
+| A reopened scroll session | The app runs its search again. The server can now answer from what it kept (A-030). | The app sending `sessionId` and `searchId`, and reading the session on opening. |
 | Project instructions and context files | Stored, not read by the chat core. | A prompt change with an eval. |
 | "The second one" across chats | The last answer on record is the last chat's. | Per-chat last answers. |
 | Outside results in the self-feed | Only when the app asks and the person consented to web lookup. | The app shows no consent screen yet. |
@@ -83,8 +83,24 @@ A search for "delete my data" or "stop" is searched for. If the chat core cannot
 | The self-feed's `total` | The number of links returned, not of all matches. `exclude` is applied after the search. | A search that pages. |
 | A message on the test page during an app request | Not taken: it would be joined to the app's. | One front at a time, or a queue. |
 | Things that are the person's, not a chat's | The context document and the thumbs record are read by every chat. | A decision, if chats should differ. |
-| Self-feed card rating ids | Held in memory. A restart forgets which card an id names. Answer rating ids are kept. | Stored scroll sessions (step 2). |
+| Self-feed card rating ids | Kept for a search made with a `sessionId`. Held in memory for one made without. | The app sending `sessionId`. |
 | Amendment numbers | Both branches have A-001 to A-009 with different content. | One list before the branches merge. |
+
+## What the app has to change for kept scroll sessions (A-030)
+
+The server side is built. The app sends none of this yet. A request without these fields works as before.
+
+| In the app | Change |
+| --- | --- |
+| A search | Send `sessionId` (the session's chat id) and a `searchId` the app makes. |
+| Opening a session | `GET /app/feed-search?sessionId=…` and draw the kept searches. Send no search. |
+| A second search in a session | Send it with the same `sessionId` and a new `searchId`. Keep the earlier search above it. |
+| Scrolling past the end | Send `{sessionId, searchId, more: true}` and append `items`. Stop when `more` is false. |
+| "More like this" after that | A new search with those words in the same session. The server knows the subject. |
+| A chat made into a session | Create the session's chat record, then send `{sessionId, searchId, fromChatId}` with no query. |
+| A session opened while a search runs | `running` lists it. Read again until it is under `searches`. |
+| A chat opened while its answer is coming | `GET …/turns` lists it under `running`. Read again until the turn is there. |
+| A thumb already given | Each kept item carries `feedback`. |
 
 ## What was checked
 
@@ -98,6 +114,7 @@ A search for "delete my data" or "stop" is searched for. If the chat core cannot
 | The self-feed from the real app | Three cards from a links-only search. |
 | The workspace from the real app | A chat and its turn were kept. After a reopened store and a reload, no new chat request was sent. |
 | A rating after that restart | It reached the record. |
+| Kept scroll sessions (`mvp/tests/test_brain_r63_sessions.py`) | Paged until dry with each match once; kept across a restart; a thumb after it; a session from a chat. Not driven from the app, which sends no session id yet. |
 | Leaving a chat, or reloading, while its answer is on the way | The app kept nothing. The server kept the answer; it was drawn on return with no new request. |
 | The server stopped and started as a process | A project, a chat, a turn and a file were read back. |
 | Projects, pins, order, files from the real app | Not driven in the browser. Tested over HTTP against the app's own rules. |

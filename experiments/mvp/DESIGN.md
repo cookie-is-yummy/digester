@@ -11052,3 +11052,38 @@ The self-feed's search is a plain request. Its results are kept once scroll sess
 Checked with the real app: left by "New" and by a reload mid-answer; the app kept nothing either time.
 The answer was there on return with no new chat request, and a thumb on it reached the record.
 
+### 37.3z2 Scroll sessions are kept: several searches, further pages, a session from a chat (mvp63b, 2 Dec; A-030, Proposed)
+
+Step 2 of the plan agreed on 2 Dec. The founder's words are in A-030.
+
+| Part | How |
+| --- | --- |
+| A session | `sessionId` on `POST /app/feed-search`: the id of its chat record (kind `scroll`). |
+| A search's row | Kind `scroll_search`, scope the session: `{id, query, options, at, items, total, more, fromChatId?, server}`. |
+| `server` | This server's own part: each card's source, the ask, the privacy mark, the searches made, the judge's word, `seen`. Never sent. |
+| Asked again | A `searchId` already kept is answered from its row. One lock for each person makes a double send wait. |
+| One conversation | A session's searches run in the chat state named by the session id. A follow-up sees the earlier asks. |
+| `more: true` | `brainwire.turn_scope` gains `skip`, `replay`, `verdict`, `earlier`. The links-only turn writes `out` back. |
+| Replay | `replay_provider`: a scripted stand-in for the model that "asks" for the kept searches. Nothing is sent for it. |
+| Not a message | A replayed page runs in the throwaway feed state. It adds nothing to the session's conversation. |
+| Skip before the limit | `tools.run_search` leaves out `turn.links_skip` and asks the engine for that many more rows. |
+| `seen` | The keys of the links shown and of the items graded under 2. A further page does not grade them again. |
+| Good ones cut by the size | They are not in `seen`. They come back on the next page. |
+| A further page's floor | Only grades of 2 and 3. The fallback to loosely related links is for a first page only. |
+| Dry | A page with no new link sets `more` false. So does 600 links in one search. |
+| `exclude` in a session | Links the app says are on screen are matched to this session's own rows, and skipped before the limit. |
+| From a chat | Each answer's cards are now kept with its `response` row. A session is seeded from those rows only. |
+| Left mid-search | `Service.search_open` and `search_close`, as for a chat's turn. A deleted session's search writes nothing. |
+| `GET /app/feed-search?sessionId=` | The searches, oldest first, and those still running. 404 when there is none. |
+| A thumb | `card_find` reads the kept source. `card_mark` keeps the thumb on the item, so a reopened session shows it. |
+
+Limits to know.
+The app sends no `sessionId` yet, so none of this is reached from it. Its side is listed in the integration note.
+A request without `sessionId` is answered exactly as before and nothing is kept.
+The engine hands back 300 ranked ids for a search. Paging ends there.
+Outside finds are not paged: the outside search has no next page.
+`includeOutside` still only allows outside finds. Whether any come is the judge's reading of the words.
+A rating looks through all of the person's kept searches for the card's id. Fine for now; an index later.
+Checked on the made-up library: 98 items hold the word; pages of up to 60 until dry showed each exactly once.
+Each further page sent one request, the grading one. No item was graded twice.
+

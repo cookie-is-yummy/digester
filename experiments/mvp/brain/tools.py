@@ -2139,7 +2139,9 @@ def run_search(turn, a: SearchArgs):
     # mvp41: a length ask reads more candidates, since most of them will be too short or of unknown length
     wide = a.min_minutes is not None or bool(a.not_channels)   # most candidates may be dropped: read more of them
     limit = max(a.limit, int(getattr(turn, "links_limit", 0) or 0))   # mvp48: the links-only mode keeps more rows
-    got = turn.search(turn, a.query, a.how, start, end, max(SEARCH_POOL, limit) if wide else limit) or {}
+    skip = getattr(turn, "links_skip", None) or ()   # mvp63: what a scroll session's search already showed
+    ask = limit + (len(skip) + 3) // 4 if skip else limit   # the engine hands back four rows for each one asked
+    got = turn.search(turn, a.query, a.how, start, end, max(SEARCH_POOL, ask) if wide else ask) or {}
     t_got = time.monotonic()
     left_out = {_chan(c) for c in a.not_channels}
     out_hit = set()
@@ -2150,7 +2152,7 @@ def run_search(turn, a: SearchArgs):
     rows, seen = [], set()
     for x in got.get("items") or []:
         iid = x.get("item_id") if isinstance(x, dict) else None
-        if not iid or iid in seen or not turn.lib.is_visible(iid) or turn.carried_hidden(iid):
+        if not iid or iid in seen or iid in skip or not turn.lib.is_visible(iid) or turn.carried_hidden(iid):
             continue
         evs = [(d, k) for d, k in turn.lib.rec.events.get(iid, []) if k in kinds
                and (start is None or d >= start) and (end is None or d <= end)]

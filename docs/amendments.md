@@ -56,6 +56,69 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-030 · Scroll sessions kept on the server: several searches, further pages, a session from a chat
+- **Date:** 2026-12-02
+- **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.
+- **Status:** **Proposed.** Built as a prototype on `experiments/search-loop` (DESIGN 37.3z2). Served only with `MVP_APP_API=1`.
+- **Conflicts with:**
+  - `AGENTS.md` rule 1 and `docs/03-data-contract.md`: a scroll session and its searches are in no contract.
+  - The app's own draft (`app/src/selffeed/search.ts` on the branch `claude/adoring-mendel-0juis3`): the request gains fields and the address gains a `GET`. A request without the new fields is answered as before.
+  - `AGENTS.md` rule 2, in spirit: a search's links are derived, yet they are kept and not rebuilt. They are kept as the record of what the person was shown.
+  - `AGENTS.md` rule 6: a further page runs searches with no model writing them. They are the searches the model wrote for the first page, kept and made again by code.
+
+**What is requested**
+"Scroll sessions that happen with the same search bar should also allow for new searches to happen and for old searches to be saved in the same session." Earlier the same day: load more with no overlap, "should not restart whole process"; a chat turned into a linked scroll session; a search that finishes when the person has left; nothing replayed on reopening.
+
+**What is built on the branch**
+
+| Part | What it does |
+| --- | --- |
+| A session | Its id is its chat record's id in the workspace (kind `scroll`). No new record of its own. |
+| A search | One row per search under the session: the words, the options, the links shown, whether more may come. |
+| Several searches | A session holds up to 200, in the order asked. They share one conversation, so "more like this" has a subject. |
+| Asked again | The same `searchId` again returns what was kept. It is never run twice. |
+| A further page | `more: true`. Code makes the first page's searches again and leaves out what was shown or graded down. One grading request, no other. |
+| No link twice | Their own items are left out before the search's row limit, so a page is not emptied by what came before. |
+| Run dry | A page with nothing new sets `more` to false. Later asks for more answer at once, with no request. |
+| From a chat | `fromChatId` with no query: the cards this server sent for that chat's answers, under its last question. No model is asked. |
+| More, from a chat | The first further page is a real search for the chat's question. The pages after it are replays. |
+| The person leaves | The search ends and is kept. `GET` lists it under `running` until then. |
+| Ratings | Each card's source, the ask and the privacy mark are kept with the search. A thumb is taken after a restart. |
+| Deletes | A session's searches go with its chat record, with `DELETE …/turns`, and with "delete my data". |
+
+**The shapes (additions to the app's draft)**
+
+| Request | Body or answer |
+| --- | --- |
+| `POST /app/feed-search` | As today, plus optional `sessionId`, `searchId`, `more`, `fromChatId`. |
+| Its answer, with a `sessionId` | `{searchId, total, items, more}`. For `more`, `items` holds only the new links. |
+| `GET /app/feed-search?sessionId=…` | `{sessionId, searches: [{id, query, options, at, items, total, more, fromChatId?}], running: [{searchId, query, at}]}`. |
+| An item | `{id, url, title, source?, feedback?}`. `feedback` is the person's thumb, if any. |
+
+**Where it is kept**
+Kind `scroll_search`, device only, in the store of A-029. The part a further page needs (the searches, the judge's word, item ids) never leaves the server.
+
+**Why this is better than what we do now**
+Today a reopened session runs its search again, a second search replaces the first, and "more" is the same search with links filtered out after the limit. That runs dry after one page and costs a whole turn each time.
+
+**Costs and risks**
+
+| Risk | How it is held |
+| --- | --- |
+| The app does not send these fields yet | Nothing changes for it until it does. The work on the app's side is listed in the integration note. |
+| A kept search goes stale | It is what they were shown that day. A new search reads the library as it is now. |
+| A further page reuses the first page's searches | Asking the model again would restart the turn, which the founder ruled out. A new search is one message away. |
+| The engine ranks 300 items for one search | A search cannot page past them. It then reads as run dry. |
+| Outside finds cannot be paged | The outside search has no next page. A further page of them is mostly the same and is filtered out. |
+| A private topic opened by a search | The mark is kept with the search, and a thumb on its cards keeps today's privacy. |
+| Grading cost for each page | One small request for each page. The founder: cost "is not a problem". |
+| Session history is a second draft in the app | The app's history store keeps watched items and digests. This keeps searches. They meet at the session id. |
+
+**Honest assessment**
+Worth doing. It is the server half of four things the founder asked for, and it cannot be seen until the app sends a session id. The replay of kept searches is the one part that bends a rule; it is narrow and never invents a search.
+
+**Needs to accept:** both founders (data contract, architecture boundaries).
+
 ### A-029 · A per-person store behind one interface, with some records kept on the device only
 - **Date:** 2026-12-02
 - **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.

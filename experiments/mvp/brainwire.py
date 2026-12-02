@@ -399,7 +399,8 @@ def judge_verdict(box):
     waited here. None when there was no judge or it gave no answer."""
     if not box:
         return None
-    box["thread"].join(max(0.0, LK.JUDGE_SECONDS + 1.0 - (time.monotonic() - box["t0"])))
+    if box.get("thread") is not None:   # None: the word a first run kept, handed back for a "more" (mvp63)
+        box["thread"].join(max(0.0, LK.JUDGE_SECONDS + 1.0 - (time.monotonic() - box["t0"])))
     return box["out"]
 
 
@@ -434,6 +435,14 @@ def _warm(p):
         p.warm(system_text(), tool_list(), connections=1)
     except Exception:  # noqa: BLE001 - warming is a convenience; the first request opens its own connection
         pass
+
+
+def replay_provider(calls):
+    """mvp63: stands where the model does for a scroll session's "more": it "asks" for the searches the first run
+    made, and nothing else. No request leaves this computer for it."""
+    blocks = [P.tool_use(c["name"], dict(c["args"])) for c in calls or []
+              if isinstance(c, dict) and c.get("name") in ("search", "outside_search") and isinstance(c.get("args"), dict)]
+    return P.FakeProvider([blocks[:6] or [{"type": "text", "text": ""}], [{"type": "text", "text": ""}]])
 
 
 class StopAtSearch:
@@ -730,7 +739,12 @@ CHAT_NAME = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 
 def turn_scope(bot, h, scope):
     """What one request of the app asks of its one turn: {"links": bool|None, "outside": False|None}. None lifts it.
-    Held in memory only, set and lifted by the channel around the turn."""
+    Held in memory only, set and lifted by the channel around the turn.
+    mvp63 (a scroll session's "more"): "skip": keys of items this search already showed or turned down, left out
+    of every search before its row limit; "replay": the searches the first run made ([{"name", "args"}]), made
+    again by code with no request to the model; "verdict", "earlier": the judge's word and the messages before,
+    as the first run had them. The links-only mode writes "out" into it: what the channel keeps for the next
+    "more" ({"calls", "verdict", "seen", "earlier"})."""
     if getattr(bot, "app_scope", None) is None:
         bot.app_scope = {}
     if scope is None:
@@ -1315,8 +1329,18 @@ def run(bot, person, text, now, st):
         # mvp55: what they asked just before, so a follow-up is judged and graded on the subject it is about
         turn.links_earlier = [x.get("text") for x in (getattr(turn, "_thread", None) or [])
                               if isinstance(x, dict) and x.get("text")][-2:]
-        # mvp54: beside the model's request and the searches
-        turn.links_judge = start_judge(bot, person, text, turn.links_earlier)
+        sc = turn_scope_of(bot, person["handle"]) or {}
+        if sc.get("skip"):   # mvp63: a scroll session asks for more: what this search already showed stays out
+            turn.links_skip = {k for k in sc["skip"] if isinstance(k, str)}
+        if sc.get("replay"):
+            # the first run's searches again, by code: its judge's word and its earlier messages stand
+            if isinstance(sc.get("earlier"), list):
+                turn.links_earlier = [t for t in sc["earlier"] if isinstance(t, str)][-2:]
+            turn.links_judge = {"out": sc["verdict"], "t0": time.monotonic(), "seconds": None, "thread": None} \
+                if isinstance(sc.get("verdict"), dict) else None
+        else:
+            # mvp54: beside the model's request and the searches
+            turn.links_judge = start_judge(bot, person, text, turn.links_earlier)
         screen = dict(screen, mode={"links_only": True, "note": LK.NOTE})
     lap("thread and personal context")
     rules = []
@@ -1334,7 +1358,8 @@ def run(bot, person, text, now, st):
     if (turn_scope_of(bot, person["handle"]) or {}).get("outside") is False:
         turn.outside, turn.web, web = None, None, False   # mvp61: this request asked for their own history only
     lap("web search setup")
-    prov = StopAtSearch(provider(bot), step)
+    replay = (turn_scope_of(bot, person["handle"]) or {}).get("replay") if getattr(turn, "links_only", False) else None
+    prov = StopAtSearch(replay_provider(replay) if replay else provider(bot), step)
     lap("the provider")
     dr = drafter(bot, person["handle"], step)
     was = P.set_draft(dr)
@@ -1842,8 +1867,9 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
     ledger = V.Ledger(turn.results)
     found = LK.rows_of(rec, ledger)
     if not found and turn.search is not None:
-        env = TL.call(turn, "search", {"query": " ".join(str(text or "").split())[:200] or "anything", "how": "any"})
-        rec.setdefault("calls", []).append({"round": 0, "id": "code", "name": "search", "args": {},
+        own = {"query": " ".join(str(text or "").split())[:200] or "anything", "how": "any"}
+        env = TL.call(turn, "search", own)
+        rec.setdefault("calls", []).append({"round": 0, "id": "code", "name": "search", "args": {}, "code_args": own,
                                             "rid": env.get("rid"), "result": env})
         ledger = V.Ledger(turn.results)
         found = LK.rows_of(rec, ledger)
@@ -1868,9 +1894,13 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
                                                     "rid": env.get("rid"), "result": env})
             ledger = V.Ledger(turn.results)
             found = LK.rows_of(rec, ledger)
+    skip = getattr(turn, "links_skip", None)
+    if skip:   # mvp63: their own items were left out before the row limit (tools.run_search); outside finds here
+        found = [x for x in found if LK.key(x[0]) not in skip]
     found = LK.keep_side(found, want)
     picks, read = LK.pick(found, most=most or LK.LINKS_MAX)
     graded = grade_failed = None
+    low = set()   # the items the grader turned down: a "more" does not grade them again
     if grader is not None and found:
         # mvp49: one request grades every candidate (weak rows too); a failed or malformed reply leaves code's picks
         t_g = time.monotonic()
@@ -1910,6 +1940,9 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
             expect = LK.expected(verdict)
             size = LK.size_of(expect, grades, one=LK.single(verdict))
             picks = LK.pick_graded(cands, grades, most=most, expect=size)
+            low = {LK.key(row) for (row, _p), g in zip(cands, grades) if g < LK.GRADE_KEEP}
+            if skip:   # a further page never falls back to the loosely related ones
+                picks = [p for p in picks if p["grade"] >= LK.GRADE_KEEP]
             graded = {"prompt": LK.GRADE_TASTE_PROMPT if taste else LK.GRADE_PROMPT, "sent": len(cands),
                       "taste": dict(TS.counts(tst), lowered=len(lowered)) if tst and (taste or lowered) else None, "expect": expect, "size": size, "single": LK.single(verdict),
                       "outside": want,
@@ -1929,6 +1962,15 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
     rec["answer"] = dict(rec["answer"], lead=lead or "", points=[], limits=[], cards=cards, offers=[], ask=None,
                          scope_line=None, private_line=False, carried_line=None)
     rec["cited"], rec["lead_source"] = [], "links"
+    sc = turn_scope_of(bot, person["handle"])
+    if isinstance(sc, dict):
+        # mvp63: for the channel, which keeps it with the scroll session's search (in memory until then)
+        sc["out"] = {"calls": [{"name": c["name"], "args": c.get("code_args") or c.get("args") or {}}
+                               for c in rec.get("calls") or [] if c.get("name") in ("search", "outside_search")
+                               and not (c.get("result") or {}).get("is_error")][:6],
+                     "verdict": {k: v for k, v in verdict.items() if k != "cost_usd"} if isinstance(verdict, dict) else None,
+                     "seen": sorted({p["item_id"] for p in picks if p.get("item_id")} | {k for k in low if k}),
+                     "earlier": [t for t in earlier if isinstance(t, str)][-2:]}
     src = S.build(ledger, [], lk, cards, most=max(LK.LINKS_MAX, len(cards)))
     for x in src["sources"]:
         x["match"] = match.get(x.get("ref"))

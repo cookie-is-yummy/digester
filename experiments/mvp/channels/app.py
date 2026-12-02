@@ -53,6 +53,8 @@ TURN_WAIT_S = 240.0           # the longest one request waits for its turn's ans
 QUEUE_WAIT_S = 120.0          # the longest it waits for an earlier turn of the same person
 PING_S = 10.0
 POLL_S = 0.1
+ITEMS_MOST = 600              # links one search of a scroll session may grow to (appstore.service.ITEMS_A_SEARCH)
+SEED_MOST = 60                # cards a session started from a chat begins with
 FEED_CHAT = "feed"            # the conversation state of self-feed searches (never a chat's)
 CHAT_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")   # the same shape as every id of the workspace
 ROUTES = ("/app/chat", "/app/feedback", "/app/feed-search", "/app/suggestion-feedback", "/app/status")
@@ -176,6 +178,23 @@ def feed_items(entries, exclude=()):
     return items, meta_row
 
 
+def card_src(s):
+    """A card's source as this server keeps it with a scroll session: what its rating needs, and nothing drawn."""
+    return {k: s[k] for k in ("kind", "item_id", "video_id", "url", "title", "channel", "platform") if s.get(k) is not None}
+
+
+def card_key(s):
+    """What makes two cards the same item (as brain/links.key, read from a kept source)."""
+    if s.get("kind") == "web":
+        k = s.get("video_id") or s.get("url")
+        return "out:" + str(k) if k else None
+    return s.get("item_id")
+
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
 class AppChannel(WebChannel):
     """WebChannel, plus the app's routes under /app/. The test page still works beside it."""
     join_seconds = 0.05   # one request of the app is one message: nothing to join it with
@@ -184,6 +203,7 @@ class AppChannel(WebChannel):
         self.app_locks = {}
         self.app_busy = set()      # people with a request of the app in hand: the page's own messages are refused
         self.app_asked = {}        # person -> requests of the app begun and not yet over (waiting ones too)
+        self.app_session_locks = {}
         self.app_gone = {}         # person -> chats deleted while one of those ran
         self.kept = None           # mvp62: what the app keeps for the person (appstore.service.Service)
         super().__init__(*a, **kw)
@@ -257,8 +277,8 @@ class AppChannel(WebChannel):
         return False
 
     # ---------- one turn for the app ----------
-    def app_search(self, person, text, outside=None):
-        return self._asked(person, self._app_search, person, text, outside)
+    def app_search(self, person, text, outside=None, chat=None, page=None):
+        return self._asked(person, self._app_search, person, text, outside, chat, page)
 
     def app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None):
         return self._asked(person, self._app_turn, person, text, chat, links, outside, fresh, tick)
@@ -274,10 +294,13 @@ class AppChannel(WebChannel):
         finally:
             self._turn_over(BW, h)
 
-    def _app_search(self, person, text, outside=None):
+    def _app_search(self, person, text, outside=None, chat=None, page=None):
         """One self-feed search: the links-only mode of the chat core, asked directly. The words of a search box never
         reach the handler, so none of them is read as a command ("stop", "delete my data", a yes to something open).
-        -> {"rows": this server's thread rows of the answer} or None (the chat core did not take it, or was busy)."""
+        `chat`: a scroll session's id: its searches share one conversation, so "more like this" has a subject.
+        `page`: {"skip", "replay"?, "verdict"?, "earlier"?} for a further page of a search (brainwire.turn_scope).
+        -> {"rows": this server's thread rows of the answer, "out": what a further page needs} or None (the chat
+        core did not take it, or was busy)."""
         from .. import brainwire as BW
         h = person["handle"]
         with self.app_lock(h):
@@ -290,8 +313,12 @@ class AppChannel(WebChannel):
                     who = self.bot.store.person(h)
                     if not who or who["paused"]:
                         return None
-                    BW.chat_scope(self.bot, h, FEED_CHAT, fresh=True)
-                    BW.turn_scope(self.bot, h, {"links": True, "outside": outside})
+                    # a replayed page is no new message of theirs: it never joins the session's conversation
+                    if chat is not None and not (page or {}).get("replay"):
+                        BW.chat_scope(self.bot, h, chat)
+                    else:
+                        BW.chat_scope(self.bot, h, FEED_CHAT, fresh=True)
+                    BW.turn_scope(self.bot, h, dict(page or {}, links=True, outside=outside))
                     tl = self.bot._tl   # what the handler sets for a message it takes (handler.on_message)
                     tl.received, tl.sens_said, tl.norm_of = None, False, None
                     tl.msg_t0, tl.brain_tried, tl.brain_last = time.monotonic(), False, None
@@ -301,10 +328,11 @@ class AppChannel(WebChannel):
                         self.threads[h].append({"id": n, "ref": f"web-{self.stamp}-{n}", "dir": "in", "text": text,
                                                 "at": now.isoformat(), "reaction": None})
                     ref = BW.try_turn(self.bot, dict(who), text, now, "APP", "ask")
+                    out = (BW.turn_scope_of(self.bot, h) or {}).get("out")
                 with self.lock:
                     self.steps.pop(h, None)
                     rows = [dict(m) for m in self.threads.get(h, [])[mark + 1:] if m.get("dir") == "out"]
-                return {"rows": rows} if ref is not None else None
+                return {"rows": rows, "out": out} if ref is not None else None
             finally:
                 BW.turn_scope(self.bot, h, None)
                 self.app_busy.discard(h)
@@ -363,10 +391,144 @@ class AppChannel(WebChannel):
 
     def app_rate_card(self, person, item_id, rating):
         kind = {"good": "up", "bad": "down", None: "none"}.get(rating, "?")   # "none": the thumb is taken back
-        ref, _, n = str(item_id or "").rpartition(".")
-        if kind == "?" or not ref or not n.isdigit():
+        if kind == "?":
             return False
-        return self.post_feedback(person["handle"], ref, int(n), kind)
+        h = person["handle"]
+        got = self.kept.card_find(h, item_id)
+        if got is not None:
+            # mvp63: a card of a kept scroll session: its source, its ask and the privacy mark of its search are
+            # this server's own, so the thumb is taken after a restart as before it
+            from .. import brainwire as BW
+            session, row, src = got
+            server = row["server"]
+            with self.bot.lock_for(h):
+                ok = BW.card_feedback(self.bot, h, src, kind if kind in ("up", "down") else None, True,
+                                      server.get("ask") or row.get("query") or "", self.clock(),
+                                      hidden=bool(server.get("hidden")))
+            if ok:
+                self.kept.card_mark(h, session, row["id"], item_id, kind)
+            return bool(ok)
+        ref, _, n = str(item_id or "").rpartition(".")
+        if not ref or not n.isdigit():
+            return False
+        return self.post_feedback(h, ref, int(n), kind)
+
+    # ---------- a scroll session's searches (mvp63) ----------
+    def session_lock(self, h):
+        with self.lock:
+            return self.app_session_locks.setdefault(h, threading.RLock())
+
+    def app_session_search(self, person, session, search, query, outside, more=False, from_chat=None, exclude=()):
+        """One search of a kept scroll session, a further page of one, or a session started from a chat.
+        -> (status, body). The same search asked again is answered from what was kept, never run twice."""
+        h, kept = person["handle"], self.kept
+        with self.session_lock(h):   # one at a time for a person: the same search sent twice waits for the first
+            row = kept.search_get(h, session, search)
+            if row is not None and not more:
+                return 200, self._search_body(row, row["items"])
+            if row is None and more:
+                return 404, {"error": "That search is not kept."}
+            if more and not row["more"]:
+                return 200, self._search_body(row, [])
+            if row is None and not query:
+                if from_chat is None:
+                    return 400, {"error": "There is nothing to search for."}
+                row = self._seed(h, search, from_chat)
+                if row is None:
+                    return 404, {"error": "That chat has no answer to start from."}
+                key = kept.search_open(h, session, search, row["query"], row["at"])
+                if key is None:
+                    return 413, {"error": "That session holds no more searches."}
+                if not kept.search_close(h, key, row):
+                    return 404, {"error": "That session was deleted."}
+                return 200, self._search_body(row, row["items"])
+            text = row["query"] if more else query
+            key = kept.search_open(h, session, search, text, now_iso())
+            if key is None:
+                return 413, {"error": "That session holds no more searches."}
+            try:
+                server = dict(row["server"]) if more else {}
+                skip = set(server.get("seen") or ())
+                if not more and exclude:
+                    # links the app says are on screen: left out before the search's row limit, where this
+                    # session's own record names their items
+                    gone = {str(u).strip().rstrip("/") for u in exclude if isinstance(u, str)}
+                    for r in kept.store.rows(h, "scroll_search", session):
+                        for it in r["items"]:
+                            if it["url"].rstrip("/") in gone:
+                                k = card_key(r["server"]["srcs"].get(it["id"]) or {})
+                                if k:
+                                    skip.add(k)
+                page = {"skip": sorted(skip)} if skip else None
+                if more and server.get("calls"):
+                    page = {"skip": sorted(skip), "replay": server["calls"], "verdict": server.get("verdict"),
+                            "earlier": server.get("earlier") or []}
+                got = self.app_search(person, text, outside=outside, chat=session, page=page)
+            except Exception:
+                kept.search_close(h, key)
+                raise
+            if got is None:
+                kept.search_close(h, key)
+                return 503, {"error": "The search could not run just now. Try again."}
+            items, meta_row = feed_items(got["rows"], exclude if not more else ())
+            out = got.get("out") or {}
+            srcs = {}
+            if meta_row is not None:
+                by_n = {s.get("n"): s for s in meta_row["meta"].get("sources") or []}
+                for it in items:
+                    srcs[it["id"]] = card_src(by_n[int(it["id"].rpartition(".")[2])])
+            if more:
+                have = {card_key(s) for s in server.get("srcs", {}).values()}
+                items = [it for it in items if card_key(srcs[it["id"]]) not in have]
+                room = max(0, ITEMS_MOST - len(row["items"]))
+                items = items[:room]
+                new = dict(row, items=row["items"] + items, total=len(row["items"]) + len(items),
+                           more=bool(items) and len(row["items"]) + len(items) < ITEMS_MOST)
+                server["srcs"] = dict(server.get("srcs") or {}, **{it["id"]: srcs[it["id"]] for it in items})
+                server["seen"] = sorted((skip | set(out.get("seen") or ()) | {card_key(srcs[it["id"]]) for it in items})
+                                        - {None})
+                if not server.get("calls"):   # a session started from a chat: its first real search was this one
+                    server.update(calls=out.get("calls") or [], verdict=out.get("verdict"),
+                                  earlier=out.get("earlier") or [])
+            else:
+                new = {"id": search, "query": query, "options": {"includeOutside": outside is None}, "at": now_iso(),
+                       "items": items, "total": len(items), "more": bool(items)}
+                if from_chat is not None:
+                    new["fromChatId"] = from_chat
+                server = {"srcs": srcs, "ask": query, "hidden": bool(((meta_row or {}).get("meta") or {}).get("unlocked")),
+                          "calls": out.get("calls") or [], "verdict": out.get("verdict"),
+                          "earlier": out.get("earlier") or [],
+                          "seen": sorted((set(out.get("seen") or ()) | {card_key(s) for s in srcs.values()}) - {None})}
+            new["server"] = server
+            if not kept.search_close(h, key, new):
+                return 404, {"error": "That session was deleted."}
+            return 200, self._search_body(new, items)
+
+    def _search_body(self, row, items):
+        return {"searchId": row["id"], "total": row["total"], "items": items, "more": bool(row["more"])}
+
+    def _seed(self, h, search, from_chat):
+        """A scroll session started from a chat: the cards of the chat's answers, newest answer first, under the
+        chat's last question. Only this server's own record of those answers is read, never a turn the app kept."""
+        answers = self.kept.responses(h, from_chat)
+        if not answers:
+            return None
+        items, srcs, have = [], {}, set()
+        for a in reversed(answers):
+            for s in a.get("cards") or []:
+                card, k = media_of(s), card_key(s)
+                if not card or not k or k in have or len(items) >= SEED_MOST:
+                    continue
+                have.add(k)
+                iid = f"seed-{search}-{len(items)}"[:120]
+                items.append(dict({"id": iid, "url": card["url"], "title": card["title"]},
+                                  **({"source": str(s["channel"])[:100]} if s.get("channel") else {})))
+                srcs[iid] = card_src(s)
+        last = answers[-1]
+        return {"id": search, "query": str(last.get("ask") or "")[:PROMPT_MAX], "options": {"includeOutside": False},
+                "at": now_iso(), "items": items, "total": len(items), "more": True, "fromChatId": from_chat,
+                "server": {"srcs": srcs, "ask": str(last.get("ask") or ""), "calls": [], "verdict": None, "earlier": [],
+                           "hidden": any(a.get("hidden") for a in answers), "seen": sorted(have)}}
 
     # ---------- HTTP ----------
     def _handler(self):
@@ -542,16 +704,25 @@ class AppChannel(WebChannel):
             def do_GET(self):
                 if self._ws_route() is not None:
                     return self._ws("GET")
-                if self._app_path() != "/app/status":
+                if self._app_path() not in ("/app/status", "/app/feed-search"):
                     return super().do_GET()
                 got = self._app_gate()
                 if got is None:
                     return
                 origin, person = got
+                if self._app_path() == "/app/feed-search":
+                    # mvp63: a kept scroll session: each of its searches with the links it showed, oldest first
+                    from urllib.parse import parse_qs
+                    session = chat_id_of((parse_qs(self.path.partition("?")[2]).get("sessionId") or [None])[0])
+                    h = person["handle"]
+                    found, running = (ch.kept.searches(h, session), ch.kept.searching(h, session)) if session else ([], [])
+                    if not found and not running:
+                        return self._app_json(404, {"error": "No searches are kept for that session."}, origin)
+                    return self._app_json(200, {"sessionId": session, "searches": found, "running": running}, origin)
                 from .. import config
                 self._app_json(200, {"ready": bool(ch.ready), "chat_core": bool(config.brain_on(person["handle"])),
                                      "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
-                                                "workspace", "context-files", "chat-turns"]}, origin)
+                                                "workspace", "context-files", "chat-turns", "scroll-sessions"]}, origin)
 
             def do_POST(self):
                 if self._ws_route() is not None:
@@ -657,7 +828,9 @@ class AppChannel(WebChannel):
                 if got["run_id"] is not None:
                     rid = f"r{got['run_id']}"
                     # kept, so a rating still finds its answer after a restart or a change of chat
-                    response = (rid, got["run_id"], bool((_meta or {}).get("unlocked")), prompt)
+                    cards = [card_src(x) for x in (_meta or {}).get("sources") or []
+                             if isinstance(x, dict) and x.get("kind") in ("item", "web") and media_of(x)]
+                    response = (rid, got["run_id"], bool((_meta or {}).get("unlocked")), prompt, cards)
                     tail.append({"type": "response", "id": rid})
                 tail += events
                 tail.append({"type": "status", "id": "run", "label": "Finished", "done": True,
@@ -678,6 +851,20 @@ class AppChannel(WebChannel):
             # ----- a self-feed search: the links-only mode's cards
             def _feed(self, origin, person, body):
                 query = body.get("query")
+                session = chat_id_of(body.get("sessionId"))
+                if session is not None:
+                    # mvp63: a search of a kept scroll session (the session's id is its chat record's)
+                    opts = body.get("options") if isinstance(body.get("options"), dict) else {}
+                    search = chat_id_of(body.get("searchId")) or "q_" + secrets.token_hex(8)
+                    try:
+                        code, out = ch.app_session_search(
+                            person, session, search, query.strip()[:PROMPT_MAX] if isinstance(query, str) else "",
+                            None if opts.get("includeOutside") is True else False, more=body.get("more") is True,
+                            from_chat=chat_id_of(body.get("fromChatId")),
+                            exclude=body.get("exclude") if isinstance(body.get("exclude"), list) else ())
+                    except Exception as e:  # noqa: BLE001
+                        return self._app_json(500, {"error": "The search failed (" + type(e).__name__ + ")."}, origin)
+                    return self._app_json(code, out, origin)
                 if not isinstance(query, str) or not query.strip():
                     return self._app_json(400, {"error": "There is nothing to search for."}, origin)
                 opts = body.get("options") if isinstance(body.get("options"), dict) else {}
