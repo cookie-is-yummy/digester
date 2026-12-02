@@ -25,7 +25,11 @@ What it keeps:
   the rating's `prompt` and `response`, a card's `url` and `query`, the `model`, `effort` and `permission`.
 - Each chat of the app has its own conversation state (brainwire.chat_scope), so a private topic opened in one
   chat does not carry into the next. A self-feed search has a state of its own, cleared before each search.
-- One request of the app at a time for the person: a second waits. The test page's messages wait too.
+  The context document and the thumbs record are the person's, not a chat's: every chat reads them.
+- One request of the app at a time for the person: a second waits. A message typed on the test page meanwhile is
+  not taken (it would be joined to the app's).
+- A self-feed search goes to the chat core directly, never through the handler: no word of a search box is read
+  as a command. A chat message is a message like any other (the setup, consent and commands answer it too).
 - No text of a message or an answer is logged.
 """
 import json
@@ -43,6 +47,7 @@ TURN_WAIT_S = 240.0           # the longest one request waits for its turn's ans
 QUEUE_WAIT_S = 120.0          # the longest it waits for an earlier turn of the same person
 PING_S = 10.0
 POLL_S = 0.1
+RESPONSES_MAX = 500           # the answers a rating can still name (this process only)
 FEED_CHAT = "feed"            # the conversation state of self-feed searches (never a chat's)
 CHAT_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 ROUTES = ("/app/chat", "/app/feedback", "/app/feed-search", "/app/suggestion-feedback", "/app/status")
@@ -202,6 +207,41 @@ class AppChannel(WebChannel):
         return False
 
     # ---------- one turn for the app ----------
+    def app_search(self, person, text, outside=None):
+        """One self-feed search: the links-only mode of the chat core, asked directly. The words of a search box never
+        reach the handler, so none of them is read as a command ("stop", "delete my data", a yes to something open).
+        -> {"rows": this server's thread rows of the answer} or None (the chat core did not take it, or was busy)."""
+        from .. import brainwire as BW
+        h = person["handle"]
+        with self.app_lock(h):
+            if not self._idle(h, QUEUE_WAIT_S):
+                return None
+            self.app_busy.add(h)
+            try:
+                with self.bot.lock_for(h):
+                    now = self.bot.clock()
+                    who = self.bot.store.person(h)
+                    if not who or who["paused"]:
+                        return None
+                    BW.chat_scope(self.bot, h, FEED_CHAT, fresh=True)
+                    BW.turn_scope(self.bot, h, {"links": True, "outside": outside})
+                    tl = self.bot._tl   # what the handler sets for a message it takes (handler.on_message)
+                    tl.received, tl.sens_said, tl.norm_of = None, False, None
+                    tl.msg_t0, tl.brain_tried, tl.brain_last = time.monotonic(), False, None
+                    n = next(self._ids)
+                    with self.lock:   # their words, on this server's own thread: a card's rating reads them from here
+                        mark = len(self.threads.setdefault(h, []))
+                        self.threads[h].append({"id": n, "ref": f"web-{self.stamp}-{n}", "dir": "in", "text": text,
+                                                "at": now.isoformat(), "reaction": None})
+                    ref = BW.try_turn(self.bot, dict(who), text, now, "APP", "ask")
+                with self.lock:
+                    self.steps.pop(h, None)
+                    rows = [dict(m) for m in self.threads.get(h, [])[mark + 1:] if m.get("dir") == "out"]
+                return {"rows": rows} if ref is not None else None
+            finally:
+                BW.turn_scope(self.bot, h, None)
+                self.app_busy.discard(h)
+
     def app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None):
         """Runs one message of the app through the handler and returns this server's thread rows of its answer
         (None when the person's earlier turn never ended). `chat`: the conversation state it runs in; `links`:
@@ -246,11 +286,13 @@ class AppChannel(WebChannel):
     def app_rate_answer(self, person, response_id, rating):
         from .. import brainwire as BW
         kind = {"good": "up", "bad": "down", None: None}.get(rating, "?")
-        run = self.responses.get(response_id) if isinstance(response_id, str) else None
-        if kind == "?" or run is None:
+        got = self.responses.get(response_id) if isinstance(response_id, str) else None
+        if kind == "?" or got is None:
             return False
         with self.bot.lock_for(person["handle"]):
-            return bool(BW.answer_feedback(self.bot, person, run, kind, self.clock()))
+            # `hidden`, `ask`: kept beside the run when the answer went out (its chat may no longer be the one in hand)
+            return bool(BW.answer_feedback(self.bot, person, got["run"], kind, self.clock(),
+                                           hidden=got["hidden"], ask=got["ask"]))
 
     def app_rate_card(self, person, item_id, rating):
         kind = {"good": "up", "bad": "down", None: "none"}.get(rating, "?")   # "none": the thumb is taken back
@@ -435,7 +477,10 @@ class AppChannel(WebChannel):
                 events, _meta = answer_events(got["rows"])
                 if got["run_id"] is not None:
                     rid = f"r{got['run_id']}"
-                    ch.responses[rid] = got["run_id"]
+                    ch.responses[rid] = {"run": got["run_id"], "hidden": bool((_meta or {}).get("unlocked")),
+                                         "ask": prompt}
+                    while len(ch.responses) > RESPONSES_MAX:
+                        ch.responses.pop(next(iter(ch.responses)))
                     emit({"type": "response", "id": rid})
                 for ev in events:
                     emit(ev)
@@ -450,12 +495,12 @@ class AppChannel(WebChannel):
                     return self._app_json(400, {"error": "There is nothing to search for."}, origin)
                 opts = body.get("options") if isinstance(body.get("options"), dict) else {}
                 try:
-                    got = ch.app_turn(person, query.strip()[:PROMPT_MAX], FEED_CHAT, links=True,
-                                      outside=None if opts.get("includeOutside") is True else False, fresh=True)
+                    got = ch.app_search(person, query.strip()[:PROMPT_MAX],
+                                        outside=None if opts.get("includeOutside") is True else False)
                 except Exception as e:  # noqa: BLE001
                     return self._app_json(500, {"error": "The search failed (" + type(e).__name__ + ")."}, origin)
                 if got is None:
-                    return self._app_json(503, {"error": "The server is busy. Try again."}, origin)
+                    return self._app_json(503, {"error": "The search could not run just now. Try again."}, origin)
                 exclude = body.get("exclude") if isinstance(body.get("exclude"), list) else []
                 items, _row = feed_items(got["rows"], exclude)
                 self._app_json(200, {"total": len(items), "items": items}, origin)

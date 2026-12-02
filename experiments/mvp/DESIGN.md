@@ -10957,14 +10957,17 @@ The full note is `docs/research/2026-12-02-app-backend-integration.md`.
 | What is sent when | Status lines while the turn runs, then the checked answer from the footer's blocks and sources. |
 | Never sent | The draft before code's check. The app's text cannot be taken back. |
 | `POST /app/feedback` | The response id maps to the run in memory; `good`, `bad` or `null` goes to `answer_feedback`. |
+| A late rating | The id also keeps the ask and whether the turn opened a private topic. A chat switch loses neither. |
 | `POST /app/feed-search` | One links-only turn in a state of its own, cleared first. `{total, items}` from the footer's cards. |
+| A search's path | `app_search` calls `brainwire.try_turn` itself. The handler never reads a search box's words. |
+| A chat's path | The handler, like any message: consent, the setup and commands answer it too. |
 | `POST /app/suggestion-feedback` | The item id is the footer's message and the source's number; it goes to `post_feedback`. |
 | One turn's settings | `brainwire.turn_scope`: links-only on or off, and "their history only". Lifted after the turn. |
 | `includeOutside` false | `turn.outside` and `turn.web` are set to none for that turn. |
 | A chat's state | `brainwire.chat_scope` swaps `brain:<h>` with `brainchat:<chat>:<h>`. Deletion clears both. |
 | A swapped-in state | Marked `swapped`: it is fresh though the last answer on record is another chat's. |
 | Kept chats | 40 a person; the oldest by last answer go first. |
-| One at a time | A second request of the app waits. The test page's message is refused meanwhile. |
+| One at a time | A second request of the app waits. A message typed on the test page meanwhile is not taken. |
 | Untrusted | `history`, `model`, `effort`, `permission`, a rating's `prompt`, `response`, `url`, `query`: not used. |
 | Logging | No text of a message or an answer is logged. |
 
@@ -10973,4 +10976,5 @@ There is no sign-in: one person, this computer only. It must not be put on a pub
 A chat set aside for more than six hours starts a new screen.
 Response ids live in memory; a restart forgets them and the rating answers 404.
 Checked with the real app in a headless browser on a made-up library with a fake model.
+The documented start command was run on a made-up library with no keys: the routes answered.
 No request was made to a live provider from here.

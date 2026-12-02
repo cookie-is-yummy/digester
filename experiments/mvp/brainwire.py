@@ -1791,7 +1791,7 @@ def card_feedback(bot, h, src, kind, links, ask, now, hidden=False):
     return True
 
 
-def answer_feedback(bot, person, run_id, kind, now):
+def answer_feedback(bot, person, run_id, kind, now, hidden=None, ask=None):
     """A thumb on a whole answer of the chat core: one event for the answer (what they asked, how it began), never
     one for each of its items. -> True when the run is the chat core's (the handler then does nothing more)."""
     h = person["handle"]
@@ -1799,7 +1799,8 @@ def answer_feedback(bot, person, run_id, kind, now):
     if not row or row.get("kind") != "brain":
         return False
     st = bot.store.get_state(STATE.format(h=h)) or {}
-    ask, links = "", False
+    # mvp61: `hidden`, `ask`: the channel's own record of that answer (its chat's state may be put aside by now)
+    ask, links = ask if isinstance(ask, str) else "", False
     if st.get("run_id") == run_id and isinstance(st.get("thread"), list) and st["thread"]:
         ask = st["thread"][-1].get("text") or ""
     ans = bot.store.answer(run_id) or {}
@@ -1808,7 +1809,8 @@ def answer_feedback(bot, person, run_id, kind, now):
     if not lead.strip() or lead in (LK.OUTSIDE_LEAD, LK.OUTSIDE_MIXED_LEAD, LK.NONE_LINE):
         links, lead = True, ""   # the links alone: the answer has no sentence of its own
     TS.add(bot.store, h, now, kind, "answer", "links" if links else "answer", f"run:{run_id}", ask=ask,
-           answer=lead.split("\n")[0], hidden=bool(st.get("carry")) and st.get("run_id") == run_id)
+           answer=lead.split("\n")[0],
+           hidden=bool(hidden) or (bool(st.get("carry")) and st.get("run_id") == run_id))
     taste_tick(bot, h, now)
     return True
 

@@ -273,7 +273,57 @@ def test_two_chats_of_the_app_do_not_share_what_the_first_one_carried(app):
     assert bot.store.get_state(BW.CHAT.format(c=first, h=H))["carry"] == {"topics": ["money"]}
 
 
-def test_the_pages_own_message_waits_out_a_request_of_the_app(app):
+OTHER_Q = "which pasta lessons did I keep lately?"
+
+
+def test_the_model_reads_the_earlier_turns_of_the_same_chat_and_none_of_another_chats(app):
+    _c, _h, ev = chat(app)
+    first = ev[0]["chatId"]
+    steps = [[tu("search", {"query": "pasta lessons"})], [ga(LEAD)]]
+    chat(app, prompt=OTHER_Q, chat_id=first, steps=list(steps))
+    same = json.dumps(app["bot"].brain_provider.sent)
+    assert OTHER_Q in same and SAVES_Q in same                                    # the same chat: its thread is read
+    chat(app, prompt=OTHER_Q, steps=list(steps))
+    other = json.dumps(app["bot"].brain_provider.sent)
+    assert OTHER_Q in other and SAVES_Q not in other                              # a new chat: not a word of the first
+
+
+def test_a_rating_after_the_chat_changed_still_keeps_no_words_of_a_private_topic(app):
+    from mvp.brain import taste as TS
+    _c, _h, ev = chat(app)
+    rid = next(e["id"] for e in ev if e["type"] == "response")
+    assert app["ch"].responses[rid]["hidden"] is False and app["ch"].responses[rid]["ask"] == SAVES_Q
+    app["ch"].responses[rid]["hidden"] = True          # as the footer of a turn that opened a private topic says
+    chat(app, prompt=OTHER_Q)                          # another chat is in hand now
+    assert call(app, "/app/feedback", {"responseId": rid, "rating": "good"})[0] == 200
+    got = TS.load(app["bot"].store, H)["events"]
+    assert len(got) == 1 and got[0].get("private") is True and "ask" not in got[0] and "answer" not in got[0]
+
+
+def test_the_words_of_a_search_box_are_never_read_as_a_command(app):
+    bot = app["bot"]
+    asked = []
+    real = bot._on_message
+    bot._on_message = lambda *a, **k: asked.append(a) or real(*a, **k)
+    for words in ("delete my data", "stop", "yes", "I agree"):
+        code, got, _seen = feed(app, query=words)
+        assert code == 200 and isinstance(got["items"], list), words
+        assert len(bot.brain_provider.sent) >= 1, words                           # the chat core searched for them
+    assert asked == [] and bot.store.person(H) is not None                        # the handler saw none of them
+    assert bot.store.deleted_handles() == set()
+    # with the chat core not able to take it, the search says so and nothing else answers
+    bot._tl.brain_tried = False
+    import mvp.brainwire as BW
+    real_ne, BW.not_eligible = BW.not_eligible, lambda *a, **k: "open"
+    try:
+        script(app, [])
+        code, _h, text = call(app, "/app/feed-search", {"query": "watercolor", "options": {}})
+    finally:
+        BW.not_eligible = real_ne
+    assert code == 503 and asked == []
+
+
+def test_a_message_typed_on_the_test_page_during_a_request_of_the_app_is_not_taken(app):
     ch = app["ch"]
     ch.app_busy.add(H)
     ch.post_message(H, "from the page")

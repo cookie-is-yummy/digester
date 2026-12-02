@@ -96,7 +96,8 @@ The app can be tried against real answers without a second chat core. The checks
 | --- | --- |
 | No sign-in | One person, loopback only, an origin allow-list. It must not be put on a public address as it is. |
 | Draft shapes | The adapter is one file. A change to the draft changes that file and its tests. |
-| Two frontends | The test page keeps working beside it. Its messages wait while a request of the app runs. |
+| Two frontends | The test page keeps working beside it. A message typed there during an app request is not taken. |
+| A search box that acts | A self-feed search goes to the chat core only. It never reaches the handler's commands. |
 | Not served | Workspace, search, history, rules and plugins endpoints. Their drafts need both founders first. |
 | Chat state | A chat set aside for more than six hours starts a new screen. Forty chats are kept a person. |
 

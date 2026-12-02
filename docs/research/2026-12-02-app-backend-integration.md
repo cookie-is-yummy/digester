@@ -21,6 +21,7 @@ VITE_FEED_SEARCH_URL=http://127.0.0.1:8765/app/feed-search
 VITE_SUGGESTION_FEEDBACK_URL=http://127.0.0.1:8765/app/suggestion-feedback
 ```
 
+The person must have agreed to the consent text first. A new person meets it, and the setup, in the app's chat.
 The app must be opened at `http://localhost:5173` or `http://127.0.0.1:5173`. Other addresses go in `MVP_APP_ORIGINS`.
 The test page at `http://127.0.0.1:8765/chat` still works beside it.
 
@@ -30,7 +31,7 @@ The test page at `http://127.0.0.1:8765/chat` still works beside it.
 | --- | --- | --- | --- |
 | Chat answers | `VITE_CHAT_URL` | Served | Server-sent `ResponseEvent`s. The answer arrives whole, after code's check. |
 | Answer ratings | `VITE_FEEDBACK_URL` | Served | Reaches the thumbs record. `null` takes the rating back. |
-| Self-feed results | `VITE_FEED_SEARCH_URL` | Served | The links-only mode for one turn. Returns `{total, items}`. |
+| Self-feed results | `VITE_FEED_SEARCH_URL` | Served | The links-only mode for one turn, asked of the chat core directly. |
 | Self-feed ratings | `VITE_SUGGESTION_FEEDBACK_URL` | Served | By the `id` the search returned for the card. |
 | Workspace, context files, chat turns | `VITE_WORKSPACE_URL` and two more | Not built | Stays on the device. The draft needs both founders. |
 | Search | `VITE_SEARCH_URL` | Not built | The backend has the search; the draft's shape is not agreed. |
@@ -50,6 +51,15 @@ The test page at `http://127.0.0.1:8765/chat` still works beside it.
 | `media` | Each card of the answer: a video, a reel, or a page from outside. |
 | `done`, `error` | The end. A turn with no answer ends with a plain error line. |
 
+## Chat and the self-feed are handled differently
+
+| Request | Who reads it | Why |
+| --- | --- | --- |
+| A chat message | The handler, like any message. Consent, the setup and commands answer it too. | Chat is the person talking to the bot. |
+| A self-feed search | The chat core only, in links-only mode. | A search box's words must never act as a command. |
+
+A search for "delete my data" or "stop" is searched for. If the chat core cannot take it, the reply is a 503.
+
 ## Where the two do not fit yet
 
 | Gap | Today | What is needed |
@@ -64,13 +74,18 @@ The test page at `http://127.0.0.1:8765/chat` still works beside it.
 | Panels only the test page has | Privacy, taste, the context document, the links-only switch. | Screens in the app, and endpoints for them. |
 | Thumbnails and durations | The server sends none. The app fills what it can from the link. | An agreed source for them. |
 | Rating ids | Held in memory. A restart forgets which answer an id names. | Stored with the run. |
+| The self-feed's `total` | The number of links returned, not of all matches. `exclude` is applied after the search. | A search that pages. |
+| A message on the test page during an app request | Not taken: it would be joined to the app's. | One front at a time, or a queue. |
+| Things that are the person's, not a chat's | The context document and the thumbs record are read by every chat. | A decision, if chats should differ. |
 | Amendment numbers | Both branches have A-001 to A-009 with different content. | One list before the branches merge. |
 
 ## What was checked
 
 | Check | Result |
 | --- | --- |
-| Tests with a fake model (`mvp/tests/test_brain_r61_app_api.py`) | 11 pass. |
+| Tests with a fake model (`mvp/tests/test_brain_r61_app_api.py`) | 14 pass. |
+| The start command above, on a made-up library with no keys | The routes answer; a page of another site gets 403. |
+| A second chat | The model's request holds no word of the first chat. |
 | The real app in a headless browser, made-up library, fake model | A checked answer, its citation chip, its card, settled status lines. |
 | Ratings from the real app | A thumb on an answer and on a self-feed card each reached the record. |
 | The self-feed from the real app | Three cards from a links-only search. |
@@ -78,5 +93,6 @@ The test page at `http://127.0.0.1:8765/chat` still works beside it.
 
 ## Merging
 
-The app branch changes only `app/` and docs. This branch changes only `experiments/` and docs.
-The code does not conflict. The docs do: `docs/amendments.md` and the roadmap differ on both.
+The app branch has `app/` and no `experiments/`. This branch has `experiments/` and no `app/`.
+`AGENTS.md`, `CLAUDE.md` and `docs/` exist on both and differ; they need a merge by hand.
+This checkout holds only part of the history, so a trial merge was not run.
