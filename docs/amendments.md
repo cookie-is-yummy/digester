@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-027 · A small model, not a word list, decides what counts as a sensitive topic
 - **Date:** 2026-12-01
 - **Requested by:** the founder, on 1 Dec 2026. Written by the coding agent.
-- **Status:** **Proposed**. It touches the data contract and what is sent to a model provider, so it needs both founders. Built as a prototype on `experiments/search-loop` (DESIGN 37.3w), with switches to turn it off.
+- **Status:** **Accepted** on 2 Dec 2026 by the requesting founder, who reported the co-founder's yes ("accepted by both me and my other cofounder"). The founder ran the read on their own library and reported it "looks pretty good". Decided with it: the word list keeps picking what the model reads, "so that less tokens are spent". Reading every item is not planned. Built as a prototype on `experiments/search-loop` (DESIGN 37.3w), with switches to turn it off.
 - **Conflicts with:**
   - `docs/07-privacy-and-safety.md` › Personal data: "Sensitive categories (health, relationships, money) are tagged on item cards and hidden from agents and digests unless the user opts in." Who tags, and by what rule, is not written anywhere. In the prototype a word list did it.
   - `docs/03-data-contract.md` › ItemCard: `sensitive_category`: "health, relationships, money". The prototype also treats religion, politics and sexuality as private. The readings file is a new derived shape the contract does not define (`AGENTS.md` rule 1).
@@ -118,7 +118,7 @@ The decision follows what an item is about, by a rule both founders can read and
 - Readings change with the model and the prompt. Both are recorded on each row.
 
 **Agent's assessment**
-Agree with changes. The direction is right: a rule about what an item is about beats a word. Accept only after the founder's run of `python3 -m mvp.eval_privacy` shows no private line shown, and after both founders have edited the rule. Then read every item, not only the picked ones, and store the verdict as `sensitive_category` on the item card.
+Agree with changes. The direction is right: a rule about what an item is about beats a word. Check the founder's run of `python3 -m mvp.eval_privacy` shows no private line shown, and keep the rule edited by both founders. Store the verdict as `sensitive_category` on the item card when the port is made. (An earlier note here asked to read every item next; the founders decided the list keeps picking.)
 
 **Affected**
 Docs: 03-data-contract (ItemCard `sensitive_category`: six values and who sets it), 07-privacy-and-safety (the rule), 05-processor (a tagging stage), 08-evals (a set for it), 10-decisions · Code: `experiments/mvp/privacyread.py`, `eval_privacy.py`, `facts.py`, `brain/verify.py`, `brainwire.py`, `channels/web.py`, `channels/chat_page.html` · Contract change: yes, once accepted · Needs both founders: yes

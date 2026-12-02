@@ -170,7 +170,7 @@ One row per item per provider. Public-content enrichment is cached once in `cont
 | `theme_id`, `subtheme_id` | str? | |
 | `goal_ids` | str[] | |
 | `relevance` | float | 0–1 against goals and themes |
-| `sensitive_category` | str? | health, relationships, money; hidden from agents unless opted in |
+| `sensitive_category` | str? | health, relationships, money, religion, politics, sexuality; set by a small model's reading (A-027); hidden from agents unless opted in |
 | `state` | ItemState | User-controlled; survives reprocessing |
 | `user_note` | str? | User-created; survives reprocessing |
 | `processor_version` | str | |

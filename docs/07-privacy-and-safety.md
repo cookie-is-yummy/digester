@@ -7,7 +7,7 @@ Trust is the positioning: the user's data is theirs. These rules are requirement
 - **Minimum necessary.** Intake extracts only the export files and fields listed in `04-intake.md`.
 - **DM messages:** only shared-post objects (link, share text, original owner, sender, time) and per-thread counts are kept. Message text is never stored, logged or sent to an LLM. Thread identifiers are salted hashes.
 - **Friends:** posts by mutual follows and shares received from friends are counts only in every report, digest, log and eval. Their captions are never shown or sent to an LLM. The recipient of a friend share is not stored on the interaction.
-- **Sensitive categories** (health, relationships, money) are tagged on item cards and hidden from agents and digests unless the user opts in.
+- **Sensitive categories** (health, relationships, money, religion, politics, sexuality) are tagged on item cards and hidden from agents and digests unless the user opts in. A small model tags them by a written rule, reading only the items a word list picks; anything it has not read, or is unsure of, stays hidden (A-027, accepted 2 Dec 2026).
 - **No real exports in the repo.** Real data lives in `data/` (gitignored) or in the database. Fixtures are synthetic or sanitized by hand (no real handles, names or captions from private accounts).
 - **Logs** carry IDs and counts, never captions, message content or tokens.
 

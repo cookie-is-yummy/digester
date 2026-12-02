@@ -10932,7 +10932,7 @@ Here the list only picks what is looked at. A small model then decides, by a wri
 
 Limits to know.
 The list still decides what is looked at. A private item with no listed word is shown, as before.
-Reading every item would close that gap; it is the next step if the founders accept the rule.
+The founders accepted that on 2 Dec: the list keeps picking, so fewer tokens are spent. A-027 is Accepted.
 A theme the list marked stays unnamed until the themes are rebuilt with the model's own judgement.
 Checked end to end on the made-up library: a channel read as not private is counted, named and sent.
 Its 50 items join the total and sit under no theme; the theme rows and their counts do not change.
