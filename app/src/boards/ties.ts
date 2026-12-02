@@ -1,4 +1,5 @@
 import { applyOps } from './changes';
+import { hiddenIds, shownAs } from './collections';
 import { moveOps, refileOps, selectable } from './edit';
 import { elementBounds } from './geometry';
 import { tidy } from './layout';
@@ -15,10 +16,12 @@ export function unitEdges(doc: BoardDoc, entered: string | null): [string, strin
   const seen = new Set<string>();
   const out: [string, string][] = [];
   const ids = new Set(doc.elements.map((e) => e.id));
+  // A tie to something in a closed collection is a tie to the collection.
+  const hidden = hiddenIds(doc);
   for (const l of doc.links) {
     if (!ids.has(l.from) || !ids.has(l.to)) continue;
-    const a = selectable(doc, l.from, entered);
-    const b = selectable(doc, l.to, entered);
+    const a = selectable(doc, shownAs(doc, l.from, hidden), entered);
+    const b = selectable(doc, shownAs(doc, l.to, hidden), entered);
     if (a === b) continue;
     const k = a < b ? `${a}|${b}` : `${b}|${a}`;
     if (seen.has(k)) continue;

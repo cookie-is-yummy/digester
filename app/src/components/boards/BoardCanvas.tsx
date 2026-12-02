@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { applyOps, newBoardId, removeOps, withDescendants } from '../../boards/changes';
 import {
   adoptIntoFrame,
@@ -45,13 +45,14 @@ import { scaled } from '../../styles/scale';
 import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE } from '../../boards/palette';
 import { BoardElementView, measureText } from './BoardElementView';
 import { useDrawTools } from './useDrawTools';
+import { afterRefile, canCollect, closeOps, collectOps, drawnLinks, hiddenIds, openOps, takeOutOps, uncollectOps } from '../../boards/collections';
 import { BoardLinks, type LinkBox } from './BoardLinks';
 import { BoardOverlay, type HandleId, type Outline } from './BoardOverlay';
 import { BoardStyleBar } from './BoardStyleBar';
 import { BoardToolbar } from './BoardToolbar';
 import { HintButton } from '../tooltip/HintButton';
 import { canTidy, hasTies, tiedTo, tidyOps } from '../../boards/ties';
-import { ArrowEndGlyph, ChevronGlyph, LabelGlyph, MagnetGlyph, SelectTiedGlyph, TidyGlyph, TrashGlyph } from './glyphs';
+import { ArrowEndGlyph, ChevronGlyph, CollectionGlyph, LabelGlyph, MagnetGlyph, SelectTiedGlyph, TidyGlyph, TrashGlyph } from './glyphs';
 import { groupOf, toolForKey, type BoardToolId } from './tools';
 import './BoardCanvas.css';
 
@@ -189,13 +190,17 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     }
     const boxes = new Map<string, LinkBox>();
     for (const e of elements) boxes.set(e.id, e.kind === 'group' ? elementBounds({ elements }, e, index) : { x: e.x, y: e.y, w: e.w, h: e.h, rotation: e.rotation });
-    return { els, index, frameOf, boxes, sorted: inOrder(elements) };
+    // What's in a closed collection isn't drawn; ties to it are drawn to the stack.
+    const hidden = hiddenIds({ elements });
+    const links = doc ? drawnLinks(doc, hidden) : [];
+    return { els, index, frameOf, boxes, sorted: inOrder(elements), hidden, links };
   }, [doc]);
 
   const outline = useCallback(
     (id: string): Outline | null => {
       const e = view.els.get(id);
-      if (!e) return null;
+      // What's in a closed collection isn't drawn, so has no outline.
+      if (!e || view.hidden.has(id)) return null;
       return e.kind === 'group' ? elementBounds({ elements: doc?.elements ?? [] }, e, view.index) : { x: e.x, y: e.y, w: e.w, h: e.h, rotation: e.rotation };
     },
     [view, doc],
@@ -719,7 +724,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         // Things wholly or partly in the box, at the level a click picks (inside the frame it started in, if any).
         const picked = new Set(g.base);
         for (const e of doc.elements) {
-          if (e.kind === 'group') continue;
+          if (e.kind === 'group' || e.kind === 'comment' || view.hidden.has(e.id)) continue;
           if ((view.frameOf.get(e.id) ?? null) !== (g.frame ?? null) && !(g.frame && withDescendants(doc, [g.frame]).has(e.id))) continue;
           if (e.id === g.frame) continue;
           if (boxesMeet(box, view.boxes.get(e.id)!)) picked.add(selectable(doc, e.id, entered));
@@ -805,7 +810,9 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         }
         const now = board.read()!;
         const moved = moveOpsFrom(g.base, now, g.ids);
-        g.gesture.commit([...moved, ...refileOps(applyOps(g.base, moved), g.ids)]);
+        const movedDoc = applyOps(g.base, moved);
+        const refiled = refileOps(movedDoc, g.ids);
+        g.gesture.commit([...moved, ...refiled, ...afterRefile(movedDoc, refiled)]);
         return;
       }
       case 'resize':
@@ -892,6 +899,12 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     }
     if (e.kind === 'media' && embedTarget(e.media.url).player) {
       setFocusPlay(e.id);
+      return;
+    }
+    if (e.kind === 'collection') {
+      // A closed one opens; on an open one's name, rename it.
+      if (!e.open) commit(openOps(doc, e.id));
+      else if (target.closest('[data-collection-name]')) setLabelEdit({ kind: 'frame', id: e.id, value: e.name, at: { x: e.x + 14, y: e.y + 34 } });
       return;
     }
     startEditing(e.id);
@@ -1065,31 +1078,45 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   // Selected things that are gone (undone, deleted) drop out of the selection.
   useEffect(() => {
     if (!doc) return;
-    setSelection((s) => (s.every((id) => view.els.has(id)) ? s : s.filter((id) => view.els.has(id))));
+    setSelection((s) => (s.every((id) => view.els.has(id) && !view.hidden.has(id)) ? s : s.filter((id) => view.els.has(id) && !view.hidden.has(id))));
     setSelectedLink((l) => (l && !doc.links.some((x) => x.id === l) ? null : l));
   }, [doc, view]);
 
   // ——— Drawing ———
   if (!doc) return <div className="sd-board" ref={root} aria-busy="true" />;
 
+  const inCollection = (e: BoardElement) => !!e.parentId && view.els.get(e.parentId)?.kind === 'collection';
+  const elementView = (e: BoardElement, origin: Point) => (
+    <BoardElementView
+      key={e.id}
+      element={e}
+      origin={origin}
+      editing={editing?.id === e.id}
+      onText={onText}
+      onEndEdit={endEditing}
+      playing={playing === e.id}
+      onPlay={() => setPlaying(e.id)}
+      onFocusPlay={() => setFocusPlay(e.id)}
+      onOpenLink={onOpenLink}
+      members={e.kind === 'collection' ? view.index.get(e.id) : undefined}
+      onToggle={e.kind === 'collection' ? () => commit(e.open ? closeOps(doc, e.id) : openOps(doc, e.id)) : undefined}
+    />
+  );
   const renderChildren = (frameId: string | null, origin: Point): ReactNode =>
     view.sorted
-      .filter((e) => (view.frameOf.get(e.id) ?? null) === frameId && e.kind !== 'group')
+      .filter((e) => (view.frameOf.get(e.id) ?? null) === frameId && e.kind !== 'group' && e.kind !== 'comment' && !view.hidden.has(e.id) && !inCollection(e))
       .map((e) => {
-        const el = (
-          <BoardElementView
-            key={e.id}
-            element={e}
-            origin={origin}
-            editing={editing?.id === e.id}
-            onText={onText}
-            onEndEdit={endEditing}
-            playing={playing === e.id}
-            onPlay={() => setPlaying(e.id)}
-            onFocusPlay={() => setFocusPlay(e.id)}
-            onOpenLink={onOpenLink}
-          />
-        );
+        const el = elementView(e, origin);
+        // An open collection's sheet, then what's on it.
+        if (e.kind === 'collection')
+          return e.open ? (
+            <Fragment key={e.id}>
+              {el}
+              {view.sorted.filter((c) => c.parentId === e.id && !view.hidden.has(c.id)).map((c) => elementView(c, origin))}
+            </Fragment>
+          ) : (
+            el
+          );
         if (e.kind !== 'frame') return el;
         // A frame's own sheet, then what's in it, clipped to it.
         return frameId === null ? (
@@ -1109,8 +1136,9 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   const topFrames = view.sorted.filter((e) => e.kind === 'frame' && view.frameOf.get(e.id) === null);
   const one = selection.length === 1 ? view.els.get(selection[0]) : undefined;
   const selOutline: Outline | null = one ? outline(one.id) : selection.length > 1 ? selectionBox(doc, selection) : null;
-  const handles = editing || !selOutline ? 'none' : one?.kind === 'text' ? 'width' : 'all';
-  const rotatable = !!one && !editing && one.kind !== 'frame' && one.kind !== 'group';
+  // A collection's size is its stack's, or its sheet's grid: it isn't resized or turned.
+  const handles = editing || !selOutline || one?.kind === 'collection' ? 'none' : one?.kind === 'text' ? 'width' : 'all';
+  const rotatable = !!one && !editing && one.kind !== 'frame' && one.kind !== 'group' && one.kind !== 'collection';
   const linkSel = selectedLink ? doc.links.find((l) => l.id === selectedLink) : undefined;
   const nodes =
     tool === 'link' && !draft && hover
@@ -1186,7 +1214,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
             <BoardElementView key={f.id} element={f} />
           ))}
         </div>
-        <BoardLinks links={doc.links} boxes={view.boxes} selected={selectedLink} />
+        <BoardLinks links={view.links} boxes={view.boxes} selected={selectedLink} />
         <div className="sd-board__elements">{renderChildren(null, { x: 0, y: 0 })}</div>
       </div>
 
@@ -1267,7 +1295,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
             const v = value.trim();
             setLabelEdit(null);
             if (labelEdit.kind === 'link') commit([{ op: 'patch', links: [{ id: labelEdit.id, set: { label: v || undefined } }] }]);
-            else if (labelEdit.kind === 'frame') commit([{ op: 'patch', elements: [{ id: labelEdit.id, set: { name: v || 'Frame' } }] }]);
+            else if (labelEdit.kind === 'frame') commit([{ op: 'patch', elements: [{ id: labelEdit.id, set: { name: v || (view.els.get(labelEdit.id)?.kind === 'collection' ? 'Collection' : 'Frame') } }] }]);
             else if (labelEdit.kind === 'element') commit([{ op: 'patch', elements: [{ id: labelEdit.id, set: { label: v || undefined } }] }]);
           }}
           onCancel={() => setLabelEdit(null)}
@@ -1351,6 +1379,23 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
             <MenuDivider />
             {selection.length > 1 && <MenuItem label={<Keyed label="Group" keys="⌘G" />} onSelect={group} />}
             {selection.some((id) => view.els.get(id)?.kind === 'group') && <MenuItem label={<Keyed label="Ungroup" keys="⇧⌘G" />} onSelect={ungroup} />}
+            {canCollect(doc, selection) && (
+              <MenuItem
+                label="Make a collection"
+                icon={<CollectionGlyph />}
+                onSelect={() => {
+                  const made = collectOps(doc, selection);
+                  if (made) {
+                    commit(made.ops);
+                    select([made.id]);
+                  }
+                }}
+              />
+            )}
+            {one?.kind === 'collection' && <MenuItem label={one.open ? 'Close the collection' : 'Open the collection'} onSelect={() => commit(one.open ? closeOps(doc, one.id) : openOps(doc, one.id))} />}
+            {one?.kind === 'collection' && <MenuItem label="Rename…" onSelect={() => setLabelEdit({ kind: 'frame', id: one.id, value: one.name, at: { x: one.x + 14, y: one.y + 34 } })} />}
+            {selection.some((id) => inCollection(view.els.get(id)!)) && <MenuItem label="Take out of the collection" onSelect={() => commit(takeOutOps(doc, selection))} />}
+            {selection.some((id) => view.els.get(id)?.kind === 'collection') && <MenuItem label="Uncollect" onSelect={() => commit(uncollectOps(doc, selection))} />}
             <MenuItem label={<Keyed label="Bring to front" keys="⌥⌘]" />} onSelect={() => layer('front')} />
             <MenuItem label={<Keyed label="Bring forward" keys="⌘]" />} onSelect={() => layer('forward')} />
             <MenuItem label={<Keyed label="Send backward" keys="⌘[" />} onSelect={() => layer('backward')} />

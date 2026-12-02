@@ -250,3 +250,131 @@
   fill: transparent;
   pointer-events: all;
 }
+
+/* ——— Collections ——— */
+.sd-board-coll {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+.sd-board-coll__stack {
+  position: relative;
+  flex: 1;
+  margin: 22Px 34Px 14Px;
+}
+
+/* Each card in the stack: a thumbnail on a white card. */
+.sd-board-coll__card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 5Px solid var(--sd-surface);
+  border-radius: 12Px;
+  background: var(--sd-chip);
+  box-shadow:
+    0 0 0 1Px var(--sd-card-border),
+    0 3Px 10Px rgb(106 79 63 / 0.1);
+}
+
+.sd-board-coll__card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sd-board-coll__card p {
+  margin: 0;
+  padding: 12Px 14Px;
+  overflow: hidden;
+  color: var(--sd-strong);
+  font-family: var(--sd-font-response);
+  font-size: 13Px;
+  line-height: 19Px;
+}
+
+.sd-board-coll__blank {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--sd-ink-muted);
+}
+
+.sd-board-coll__caption,
+.sd-board-coll__head {
+  display: flex;
+  align-items: center;
+  gap: 8Px;
+  min-width: 0;
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 14Px;
+  line-height: 20Px;
+}
+
+.sd-board-coll__caption {
+  justify-content: center;
+  padding: 6Px 18Px 10Px;
+}
+
+.sd-board-coll__name {
+  overflow: hidden;
+  color: var(--sd-strong);
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sd-board-coll__count {
+  flex: none;
+  color: var(--sd-ink-muted);
+}
+
+.sd-board-coll__caption .sd-board-coll__count {
+  min-width: 24Px;
+  padding: 0 8Px;
+  border-radius: 999Px;
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+  font-size: 13Px;
+  font-weight: 600;
+  line-height: 22Px;
+  text-align: center;
+}
+
+/* Open: a sheet, its contents laid out on it by the canvas. */
+.sd-board-coll--open {
+  border: 1Px solid var(--sd-card-border);
+  border-radius: 16Px;
+  background: color-mix(in srgb, var(--sd-chip) 55%, var(--sd-bg));
+}
+
+.sd-board-coll__head {
+  height: 48Px;
+  padding: 0 10Px 0 16Px;
+}
+
+.sd-board-coll__close {
+  display: grid;
+  place-items: center;
+  width: 28Px;
+  height: 28Px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8Px;
+  background: transparent;
+  color: var(--sd-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
+}
+
+.sd-board-coll__close:hover {
+  background: var(--sd-chip-hover);
+  color: var(--sd-strong);
+}

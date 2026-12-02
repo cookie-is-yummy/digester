@@ -1,4 +1,5 @@
 import { memo, useMemo, useRef, useState } from 'react';
+import { drawnLinks, hiddenIds } from '../../boards/collections';
 import { inOrder } from '../../boards/edit';
 import { childIndex, elementBounds, unionBox } from '../../boards/geometry';
 import type { BoardDoc } from '../../boards/types';
@@ -76,16 +77,21 @@ const PREVIEW_H = 230;
 
 /** A board drawn to fit a box, with the same views as the canvas, still. */
 export const BoardPreview = memo(function BoardPreview({ doc }: { doc: BoardDoc }) {
-  const { boxes, sorted, fit } = useMemo(() => {
+  const { boxes, sorted, fit, links, index } = useMemo(() => {
     const index = childIndex(doc.elements);
+    // What's in a closed collection and comments aren't drawn.
+    const hidden = hiddenIds(doc);
+    const shown = doc.elements.filter((e) => !hidden.has(e.id) && e.kind !== 'comment');
     const boxes = new Map<string, LinkBox>();
-    for (const e of doc.elements) boxes.set(e.id, e.kind === 'group' ? elementBounds(doc, e, index) : { x: e.x, y: e.y, w: e.w, h: e.h, rotation: e.rotation });
+    for (const e of shown) boxes.set(e.id, e.kind === 'group' ? elementBounds(doc, e, index) : { x: e.x, y: e.y, w: e.w, h: e.h, rotation: e.rotation });
     const all = unionBox([...boxes.values()]);
     const pad = 28;
     const s = Math.min(1, (PREVIEW_W - pad * 2) / (all.w || 1), (PREVIEW_H - pad * 2) / (all.h || 1));
     return {
       boxes,
-      sorted: inOrder(doc.elements),
+      index,
+      links: drawnLinks(doc, hidden),
+      sorted: inOrder(shown),
       fit: { s, x: (PREVIEW_W - all.w * s) / 2 - all.x * s, y: (PREVIEW_H - all.h * s) / 2 - all.y * s },
     };
   }, [doc]);
@@ -95,8 +101,10 @@ export const BoardPreview = memo(function BoardPreview({ doc }: { doc: BoardDoc 
       <foreignObject x="0" y="0" width={PREVIEW_W} height={PREVIEW_H}>
         <div className="sd-board-preview__world" style={{ transform: `translate(${fit.x}px, ${fit.y}px) scale(${fit.s})` }}>
           {sorted.filter((e) => e.kind === 'frame').map((e) => <BoardElementView key={e.id} element={e} still />)}
-          <BoardLinks links={doc.links} boxes={boxes} still />
-          {sorted.filter((e) => e.kind !== 'frame' && e.kind !== 'group').map((e) => <BoardElementView key={e.id} element={e} still />)}
+          <BoardLinks links={links} boxes={boxes} still />
+          {sorted.filter((e) => e.kind !== 'frame' && e.kind !== 'group').map((e) => (
+            <BoardElementView key={e.id} element={e} members={e.kind === 'collection' ? index.get(e.id) : undefined} still />
+          ))}
         </div>
       </foreignObject>
     </svg>

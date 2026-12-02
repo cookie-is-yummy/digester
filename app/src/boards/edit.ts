@@ -84,11 +84,11 @@ export function selectionBox(doc: BoardDoc, ids: Iterable<string>): Box | null {
 /**
  * The frame something dropped at `box` belongs in: the topmost frame that
  * holds its centre, other than itself or anything inside it. Null for the
- * board.
+ * board. Media can go into a collection the same way (`media`).
  */
-export function frameAt(doc: BoardDoc, box: Box, moving: ReadonlySet<string>): string | null {
+export function frameAt(doc: BoardDoc, box: Box, moving: ReadonlySet<string>, media = false): string | null {
   const c = centre(box);
-  const frames = inOrder(doc.elements).filter((e) => e.kind === 'frame' && !moving.has(e.id));
+  const frames = inOrder(doc.elements).filter((e) => (e.kind === 'frame' || (media && e.kind === 'collection')) && !moving.has(e.id));
   for (let i = frames.length - 1; i >= 0; i--) {
     const f = frames[i];
     if (c.x >= f.x && c.x <= f.x + f.w && c.y >= f.y && c.y <= f.y + f.h) return f.id;
@@ -98,7 +98,8 @@ export function frameAt(doc: BoardDoc, box: Box, moving: ReadonlySet<string>): s
 
 /**
  * After a move: what was dragged into a frame goes in it, and what was
- * dragged out of one comes out. Things inside a group stay in their group.
+ * dragged out of one comes out; the same for media and collections.
+ * Things inside a group stay in their group.
  */
 export function refileOps(doc: BoardDoc, ids: Iterable<string>): BoardOp[] {
   const els = new Map(doc.elements.map((e) => [e.id, e]));
@@ -108,9 +109,9 @@ export function refileOps(doc: BoardDoc, ids: Iterable<string>): BoardOp[] {
     const e = els.get(id);
     if (!e) continue;
     const parent = e.parentId ? els.get(e.parentId) : undefined;
-    if (parent && parent.kind !== 'frame') continue;
+    if (parent && parent.kind !== 'frame' && parent.kind !== 'collection') continue;
     const moving = withDescendants(doc, [id]);
-    const target = frameAt(doc, elementBounds(doc, e, index), moving);
+    const target = frameAt(doc, elementBounds(doc, e, index), moving, e.kind === 'media');
     if (target !== (e.parentId ?? null)) patches.push({ id, set: { parentId: target } });
   }
   return patches.length ? [{ op: 'patch', elements: patches }] : [];

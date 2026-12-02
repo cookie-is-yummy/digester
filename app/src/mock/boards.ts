@@ -67,6 +67,11 @@ export const BOARD_SEED: BoardDoc[] = [
       media('m5', 1320, 90, 210, 360, { url: 'https://www.youtube.com/shorts/iq3ox_6_KnM', title: 'Cartoon stylized animation testing', image: 'https://i.ytimg.com/vi/iq3ox_6_KnM/oar2.jpg', views: '1.1M' }, { rotation: 2.5 }),
       shape('s5', 'rect', 520, 640, 250, 120, { fill: '#fdf0c4', radius: 14, fontSize: 15 }, { text: 'Try: one warm lamp by the bed, everything else cool blue' }),
       shape('s6', 'ellipse', 900, 640, 170, 110, { fill: 'none', stroke: '#58463c', strokeWidth: 1.5, fontSize: 14 }, { text: 'Render test on Friday' }),
+      // A closed collection: its films are hidden in the stack, and their ties to m5 bundle into one, marked 3.
+      { id: 'c1', kind: 'collection', name: 'Night scenes', x: 1290, y: 560, w: 260, h: 250 } as Draft,
+      media('c1a', 1290, 560, 300, 230, { url: 'https://www.youtube.com/watch?v=PVGeM40dABA', title: 'Coffee Run - Blender Open Movie' }, { parentId: 'c1' }),
+      media('c1b', 1290, 560, 300, 230, { url: 'https://www.youtube.com/watch?v=UXqq0ZvbOnk', title: 'Charge - Blender Open Movie' }, { parentId: 'c1' }),
+      media('c1c', 1290, 560, 300, 230, { url: 'https://www.youtube.com/watch?v=mN0zPOpADL4', title: 'Agent 327: Operation Barbershop' }, { parentId: 'c1' }),
     ],
     [
       { id: 'l1', from: 'm2', to: 'm4', label: 'same tools' },
@@ -74,6 +79,9 @@ export const BOARD_SEED: BoardDoc[] = [
       { id: 'l3', from: 'g1', to: 's5', label: 'palette for it' },
       { id: 'l4', from: 'm4', to: 'm5' },
       { id: 'l5', from: 's5', to: 's6', arrow: 'end' },
+      { id: 'l6', from: 'c1a', to: 'm5' },
+      { id: 'l7', from: 'c1b', to: 'm5' },
+      { id: 'l8', from: 'c1c', to: 'm5' },
     ],
   ),
   board(

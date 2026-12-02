@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import type { BoardElement, FrameElement, MediaElement, PathElement, ShapeElement, StrokeElement, TextElement } from '../../boards/types';
+import type { BoardElement, CollectionElement, FrameElement, MediaElement, PathElement, ShapeElement, StrokeElement, TextElement } from '../../boards/types';
 import { pathD, strokeD, toLocal } from '../../boards/vector';
 import { embedTarget, posterFor, PLATFORM_NAMES } from '../embed/platforms';
 import { PlatformMark } from '../embed/platformMarks';
 import { OpenOutGlyph } from '../embed/glyphs';
 import { DEFAULT_FILL, DEFAULT_LINE, isDark } from '../../boards/palette';
-import { ExpandGlyph, PlayGlyph } from './glyphs';
+import { CollectionGlyph, ExpandGlyph, PlayGlyph } from './glyphs';
+import { DialogCloseGlyph } from '../rules/glyphs';
 import './BoardElements.css';
 
 /*
@@ -28,6 +29,10 @@ export type ElementViewProps = {
   onPlay?: () => void;
   onFocusPlay?: () => void;
   onOpenLink?: (url: string) => void;
+  /** A collection's contents (for its stack and count). */
+  members?: readonly BoardElement[];
+  /** Opens or closes a collection. */
+  onToggle?: () => void;
 };
 
 export function elementStyle(e: BoardElement, origin = { x: 0, y: 0 }): CSSProperties {
@@ -60,6 +65,8 @@ export function BoardElementView(props: ElementViewProps) {
         <PathView element={e} />
       ) : e.kind === 'stroke' ? (
         <StrokeView element={e} />
+      ) : e.kind === 'collection' ? (
+        <CollectionView {...props} element={e} />
       ) : (
         <div className="sd-board-el__placeholder">{e.kind}</div>
       )}
@@ -233,6 +240,73 @@ function StrokeView({ element: e }: { element: StrokeElement }) {
 function FrameFill({ element: e }: { element: FrameElement }) {
   const fill = e.style?.fill;
   return <div className="sd-board-frame" data-unfilled={fill === 'none' || undefined} style={fill && fill !== 'none' ? { background: fill } : undefined} />;
+}
+
+/*
+ * A collection. Closed: its first three things fanned in a stack, with its
+ * name and how many are in it. Open: a sheet with a header, what's in it
+ * laid out on the sheet by the canvas.
+ */
+const FAN = [
+  { r: -8, x: -22, y: -10, s: 0.9 },
+  { r: 7, x: 22, y: -6, s: 0.9 },
+  { r: 0, x: 0, y: 8, s: 1 },
+];
+
+function CollectionView({ element: e, members = [], still, onToggle }: ElementViewProps & { element: CollectionElement }) {
+  const media = [...members].sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0)).filter((m): m is MediaElement => m.kind === 'media');
+  const count = `${members.length} ${members.length === 1 ? 'thing' : 'things'}`;
+  if (e.open)
+    return (
+      <div className="sd-board-coll sd-board-coll--open">
+        <div className="sd-board-coll__head">
+          <CollectionGlyph />
+          <span className="sd-board-coll__name" data-collection-name>
+            {e.name}
+          </span>
+          <span className="sd-board-coll__count">{count}</span>
+          {!still && (
+            <button type="button" className="sd-board-coll__close" aria-label="Close the collection" title="Close the collection" data-board-control onClick={onToggle}>
+              <DialogCloseGlyph />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  // The front card is the first; the two behind it fan out.
+  const shown = media.slice(0, 3);
+  const cards = shown.map((m, i) => ({ m, fan: FAN[3 - shown.length + (shown.length - 1 - i)] })).reverse();
+  return (
+    <div className="sd-board-coll">
+      <div className="sd-board-coll__stack">
+        {cards.map(({ m, fan }) => (
+          <StackCard key={m.id} element={m} style={{ transform: `translate(${fan.x}px, ${fan.y}px) rotate(${fan.r}deg) scale(${fan.s})` }} />
+        ))}
+      </div>
+      <div className="sd-board-coll__caption">
+        <CollectionGlyph />
+        <span className="sd-board-coll__name">{e.name}</span>
+        <span className="sd-board-coll__count">{members.length}</span>
+      </div>
+    </div>
+  );
+}
+
+function StackCard({ element: e, style }: { element: MediaElement; style: CSSProperties }) {
+  const poster = posterFor(e.media.url, e.media.image);
+  return (
+    <div className="sd-board-coll__card" style={style}>
+      {poster ? (
+        <img src={poster} alt="" draggable={false} loading="lazy" referrerPolicy="no-referrer" />
+      ) : e.media.excerpt ? (
+        <p>“{e.media.excerpt}”</p>
+      ) : (
+        <span className="sd-board-coll__blank">
+          <PlatformMark platform={embedTarget(e.media.url).platform} size={24} />
+        </span>
+      )}
+    </div>
+  );
 }
 
 /** A video, reel, post, song or article: its thumbnail and title, as board.svg's cards. */

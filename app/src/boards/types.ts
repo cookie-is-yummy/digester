@@ -93,8 +93,13 @@ export type StrokeElement = ElementBase & { kind: 'stroke'; points: [number, num
 
 /** A Figma-style frame: a named container whose children move with it and are clipped to it. */
 export type FrameElement = ElementBase & { kind: 'frame'; name: string };
-/** A group or a search result, collapsed into a stack. */
-export type CollectionElement = ElementBase & { kind: 'collection'; name: string; query?: string };
+/**
+ * Media gathered into a stack (the person's pick, or a search result:
+ * `query`). Closed, it's a stack the size of a card and what's in it is
+ * hidden (ties to those are drawn to the stack, with a count). Open, it's
+ * a sheet with what's in it laid out in a grid.
+ */
+export type CollectionElement = ElementBase & { kind: 'collection'; name: string; query?: string; open?: boolean };
 /** Elements that move and select together. Its box is worked out from its children. */
 export type GroupElement = ElementBase & { kind: 'group' };
 export type CommentElement = ElementBase & { kind: 'comment'; thread: { by: BoardActor; text: string; at: string }[] };

@@ -255,3 +255,13 @@ export function TidyGlyph() {
     </svg>
   );
 }
+
+/** A collection: cards stacked. */
+export function CollectionGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="3.5" y="5" width="9" height="8.5" rx="1.6" {...S} />
+      <path d="M5 3h6M6.5 1.2h3" {...S} />
+    </svg>
+  );
+}

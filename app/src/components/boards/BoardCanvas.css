@@ -159,6 +159,26 @@
   color: var(--sd-strong);
 }
 
+/* A bundle of ties into a closed collection: how many, in a round badge on the line. */
+.sd-board-link__count {
+  position: absolute;
+  z-index: 0;
+  min-width: 28Px;
+  height: 28Px;
+  padding: 0 8Px;
+  border: 1.5Px solid var(--sd-board-tie);
+  border-radius: 999Px;
+  background: var(--sd-board-bg);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 13Px;
+  font-weight: 600;
+  line-height: 25Px;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
 /* ——— At screen scale ——— */
 .sd-board-overlay {
   position: absolute;
