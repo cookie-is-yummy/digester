@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { panelWidthCss } from '../resize/usePanelWidth';
+import { rem } from '../../styles/scale';
 import './HomeScreen.css';
 
 export type HomeScreenMode = 'ask' | 'chat';
@@ -51,7 +51,7 @@ export function HomeScreen({
       style={
         {
           '--sd-aside-inset': out ? 'var(--sd-aside-width)' : '0px',
-          ...(asideWidth !== undefined && { '--sd-aside-width': panelWidthCss(asideWidth) }),
+          ...(asideWidth !== undefined && { '--sd-aside-width': rem(asideWidth) }),
         } as CSSProperties
       }
     >

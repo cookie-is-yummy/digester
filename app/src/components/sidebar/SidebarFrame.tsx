@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { panelWidthCss } from '../resize/usePanelWidth';
+import { rem } from '../../styles/scale';
 import './SidebarFrame.css';
 
 export type SidebarFrameProps = {
@@ -69,7 +69,7 @@ export function SidebarFrame({ sidebar, corner, collapsed, children, className, 
       data-collapsed={collapsed || undefined}
       data-peek={floating || undefined}
       data-resizing={resizing || undefined}
-      style={width !== undefined ? ({ '--sd-sidebar-width': panelWidthCss(width) } as CSSProperties) : undefined}
+      style={width !== undefined ? ({ '--sd-sidebar-width': rem(width) } as CSSProperties) : undefined}
     >
       <div className="sd-frame__nav">
         <div

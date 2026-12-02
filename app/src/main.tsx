@@ -98,6 +98,14 @@ import { ProjectCard } from './components/projects/ProjectCard';
 import { ProjectPage } from './components/projects/ProjectPage';
 import { ModeToggle } from './components/projects/ModeToggle';
 import { ResizeHandle } from './components/resize/ResizeHandle';
+import { SearchDialog, type SearchGroupData, type SearchRowData } from './components/search/SearchDialog';
+import { RenameDialog } from './components/dialog/RenameDialog';
+import { DeleteSessionDialog } from './components/sessions/DeleteSessionDialog';
+import { Menu, MenuDivider, MenuItem, MenuOption, MenuSubmenu } from './components/menu/Menu';
+import { projectEntries, ruleEntries, sessionEntries, suggestions as searchSuggestions } from './search/entries';
+import { search, sinceLabel } from './search/match';
+import type { SearchEntry, SearchKind } from './search/types';
+import { useChatTexts } from './search/useChatTexts';
 import { usePanelWidth } from './components/resize/usePanelWidth';
 import { DeleteProjectDialog } from './components/projects/DeleteProjectDialog';
 import { CreateProjectDialog } from './components/projects/CreateProjectDialog';
@@ -118,7 +126,7 @@ import { ExpandingSearch } from './components/rules/ExpandingSearch';
 import { HintButton } from './components/tooltip/HintButton';
 import { PROJECT_TEMPLATES } from './mock/projectTemplates';
 import {
-  BoardsIcon, HistoryIcon, NewIcon, PluginsIcon, ProjectsIcon, RulesIcon, SearchIcon, TrackerIcon,
+  BoardsIcon, FeedIcon, HistoryIcon, NewIcon, PluginsIcon, ProjectsIcon, RulesIcon, SearchIcon, TrackerIcon,
 } from './components/icons';
 
 /** What the Plugins page shows: itself, a section's or a category's page, the catalog of categories, or a plugin's own page. */
@@ -167,6 +175,26 @@ const NAV: SidebarNavItemData[] = [
   { id: 'rules', label: 'Rules', icon: RulesIcon, action: 'Create task' },
   { id: 'plugins', label: 'Plugins', icon: PluginsIcon },
 ];
+
+// The search (⌘K): its kinds, as tabs; the app's pages, found by name (under All only); and things to start.
+const SEARCH_TABS: { id: SearchKind | 'all'; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'chat', label: 'Chats' },
+  { id: 'scroll', label: 'Scroll sessions' },
+  { id: 'project', label: 'Projects' },
+  { id: 'rule', label: 'Rules' },
+];
+const SEARCH_PAGES: SearchEntry[] = NAV.filter((n) => n.id !== 'new' && n.id !== 'search').map((n) => ({ id: n.id, kind: 'page', title: n.label, tabs: [] }));
+const SEARCH_ACTIONS: SearchEntry[] = [
+  { id: 'new-chat', kind: 'action', title: 'New chat', tabs: ['chat'] },
+  { id: 'new-scroll', kind: 'action', title: 'New scroll session', tabs: ['scroll'] },
+  { id: 'new-project', kind: 'action', title: 'New project', tabs: ['project'] },
+  { id: 'new-task', kind: 'action', title: 'New scheduled task', tabs: ['rule'] },
+];
+/** Under All, before anything's typed: always a way to start a session. */
+const SESSION_ACTIONS = SEARCH_ACTIONS.filter((a) => a.id === 'new-chat' || a.id === 'new-scroll');
+/** What has a "…" menu (its sidebar row's, or its card's). */
+const HAS_MENU = new Set<SearchKind>(['chat', 'scroll', 'project', 'rule']);
 
 // How much a rule may do without asking (A-004), as its page and editor name it.
 const RULE_PERMISSIONS: PermissionModeChoice[] = [
@@ -609,6 +637,240 @@ function Playground() {
     if (workspace.snapshot?.chats.some((c) => c.id === id)) openSession(id);
     else setActive(id);
   };
+  /** A sidebar page (New, Projects, Rules…) as its nav row opens it; Search opens the search over what's showing. */
+  const goTo = (id: string) => {
+    if (id === 'search') {
+      openSearch();
+      return;
+    }
+    setActive(id);
+    if (id === 'rules') setOpenRuleId(null); // back to the list
+    if (id === 'projects') {
+      setProjectsQuery(DEFAULT_PROJECTS_QUERY);
+      setSetup(null); // back to the list
+    }
+    if (id === 'plugins') {
+      setPluginViews([{ kind: 'home' }]);
+      setPluginQuery(DEFAULT_PLUGINS_QUERY);
+    }
+    if (id === 'new') {
+      chat.reset(); // back to the ask screen
+      setProject(null); // a new chat isn't in the project of the one before
+      setTab('answer');
+    }
+  };
+  const goToRef = useRef(goTo);
+  goToRef.current = goTo;
+  /** A new chat (not in a project) that starts with `text`, as the New page's prompt box starts one. */
+  const startChat = (text: string) => {
+    const id = workspace.createChat(titleFrom(text), null);
+    chat.open(id);
+    browser.setOpen(false);
+    setProject(null);
+    setActive(id);
+    chat.send(text, { projectId: null, model, effort, permission });
+    setTab('answer');
+  };
+  /** A chat or scroll session moved into a project, or out of one. */
+  const moveSession = (id: string, projectId: string | null) => {
+    workspace.moveChat(id, projectId);
+    const name = projectId ? workspace.snapshot?.projects.find((p) => p.id === projectId)?.name : null;
+    toasts.show(name ? `Moved to “${name}”` : 'Moved out of its project');
+  };
+
+  // The search (⌘K): a dialog over whatever's showing.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchTab, setSearchTab] = useState<SearchKind | 'all'>('all');
+  function openSearch() {
+    setSearchQuery('');
+    setSearchTab('all');
+    setSearchOpen(true);
+  }
+  // A chat's or scroll session's name being changed, or it being deleted (kept while the dialog fades out).
+  const [renameId, setRenameId] = useState<string | null>(null);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [deleteSessionId, setDeleteSessionId] = useState<string | null>(null);
+  const [deleteSessionOpen, setDeleteSessionOpen] = useState(false);
+  const renaming = workspace.snapshot?.chats.find((c) => c.id === renameId);
+  const deletingSession = workspace.snapshot?.chats.find((c) => c.id === deleteSessionId);
+
+  // What the search looks in: chats' kept turns are loaded each time it opens.
+  const chatIds = useMemo(() => (workspace.snapshot?.chats ?? []).filter((c) => c.kind !== 'scroll').map((c) => c.id), [workspace.snapshot]);
+  const chatTexts = useChatTexts(MESSAGES, chatIds, searchOpen);
+  const searchEntries = useMemo(() => {
+    const names = new Map((workspace.snapshot?.projects ?? []).map((p) => [p.id, p.name]));
+    return [
+      ...sessionEntries(workspace.snapshot, chatTexts),
+      ...projectEntries(workspace.snapshot),
+      ...ruleEntries(rules.rules, (id) => names.get(id)),
+    ];
+  }, [workspace.snapshot, chatTexts, rules.rules]);
+  const searchIcon = (e: SearchEntry): ReactNode => {
+    if (e.kind === 'page') {
+      const Icon = NAV.find((n) => n.id === e.id)?.icon ?? SearchIcon;
+      return <Icon />;
+    }
+    if (e.kind === 'action') return e.id === 'new-scroll' ? <FeedIcon /> : e.id === 'new-project' ? <ProjectsIcon /> : e.id === 'new-task' ? <RulesIcon /> : <NewIcon />;
+    return e.kind === 'chat' ? <ChatModeGlyph /> : e.kind === 'scroll' ? <FeedIcon /> : e.kind === 'project' ? <ProjectsIcon /> : <RulesIcon />;
+  };
+  const searchRow = (e: SearchEntry, extra: Partial<SearchRowData> = {}): SearchRowData => ({
+    key: `${e.kind}:${e.id}`,
+    icon: searchIcon(e),
+    title: e.title,
+    ...(e.context ? { context: e.context } : {}),
+    hasMenu: HAS_MENU.has(e.kind),
+    ...extra,
+  });
+  const searchGroups = useMemo((): SearchGroupData[] => {
+    const q = searchQuery.trim();
+    if (!q) {
+      return searchSuggestions(searchEntries, {
+        tab: searchTab,
+        active: [
+          ...(activeSession ? [{ kind: (activeSession.kind === 'scroll' ? 'scroll' : 'chat') as SearchKind, id: activeSession.id, note: chat.busy ? 'Answering' : 'Open' }] : []),
+          ...(openProject ? [{ kind: 'project' as const, id: openProject.id, note: 'Open' }] : []),
+          ...(openRuleId ? [{ kind: 'rule' as const, id: openRuleId, note: 'Open' }] : []),
+        ],
+        actions: searchTab === 'all' ? SESSION_ACTIONS : SEARCH_ACTIONS,
+      }).map((g) => ({ id: g.id, title: g.title, rows: g.entries.map((e) => searchRow(e, e.note ? { meta: e.note } : {})) }));
+    }
+    const hits = search([...searchEntries, ...SEARCH_PAGES, ...SEARCH_ACTIONS], q, searchTab).map((h) =>
+      searchRow(h.entry, {
+        ...(h.titleMatch ? { titleMatch: h.titleMatch } : {}),
+        ...(h.snippet ? { snippet: h.snippet } : {}),
+        ...(sinceLabel(h.entry.updatedAt) ? { meta: sinceLabel(h.entry.updatedAt) } : {}),
+      }),
+    );
+    // Always a way to start a session with what's typed.
+    const starts: SearchRowData[] = [
+      ...(searchTab === 'all' || searchTab === 'chat' ? [{ key: 'compose:chat', icon: <NewIcon />, title: `New chat: “${q}”` }] : []),
+      ...(searchTab === 'all' || searchTab === 'scroll' ? [{ key: 'compose:scroll', icon: <FeedIcon />, title: `New scroll session: “${q}”` }] : []),
+    ];
+    return [
+      { id: 'found', rows: hits },
+      { id: 'start', title: 'Actions', rows: starts },
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, searchTab, searchEntries, activeSession, openProject, openRuleId, chat.busy]);
+  /** A row chosen in the search: it opens, as it would from anywhere else. */
+  const chooseInSearch = (key: string) => {
+    const at = key.indexOf(':');
+    const kind = key.slice(0, at);
+    const id = key.slice(at + 1);
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    if (kind === 'chat' || kind === 'scroll') openSession(id);
+    else if (kind === 'project') showProject(id);
+    else if (kind === 'rule') {
+      setActive('rules');
+      setOpenRuleId(id);
+    } else if (kind === 'page') goTo(id);
+    else if (kind === 'compose') {
+      if (id === 'scroll') startScroll(q, null);
+      else startChat(q);
+      setLog(`Started a ${id === 'scroll' ? 'scroll session' : 'chat'} from the search: “${q}”.`);
+    } else if (id === 'new-chat' || id === 'new-scroll') {
+      goTo('new');
+      setNewMode(id === 'new-scroll' ? 'scroll' : 'chat');
+    } else if (id === 'new-project') newProject();
+    else if (id === 'new-task') startRule('task');
+  };
+  /** Tab in the search: what's typed starts a chat; with nothing typed, the New page. */
+  const composeFromSearch = () => {
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    if (q) startChat(q);
+    else goTo('new');
+  };
+
+  /**
+   * A thing's "…" menu, the same wherever its "…" is: its sidebar row, or its
+   * row in the search. `leave` runs first for what opens something else (a
+   * page, a dialog), so the search can close.
+   */
+  const itemMenu = (kind: SearchKind, id: string, leave: () => void = () => {}): ReactNode => {
+    const snapshot = workspace.snapshot;
+    if (kind === 'chat' || kind === 'scroll') {
+      const c = snapshot?.chats.find((x) => x.id === id);
+      if (!c) return null;
+      const projects = (snapshot?.projects ?? []).filter((p) => p.archivedAt === null);
+      return (
+        <>
+          <MenuItem label="Open" onSelect={() => { leave(); openSession(id); }} />
+          <MenuItem label="Rename…" onSelect={() => { leave(); setRenameId(id); setRenameOpen(true); }} />
+          <MenuSubmenu id="move" label="Move to project" width={200}>
+            {projects.map((p) => (
+              <MenuOption key={p.id} title={p.name} checked={c.projectId === p.id} onSelect={() => moveSession(id, p.id)} />
+            ))}
+            {projects.length > 0 && <MenuDivider />}
+            <MenuOption title="No project" checked={c.projectId === null} onSelect={() => moveSession(id, null)} />
+          </MenuSubmenu>
+          <MenuDivider />
+          <MenuItem label="Delete…" danger onSelect={() => { leave(); setDeleteSessionId(id); setDeleteSessionOpen(true); }} />
+        </>
+      );
+    }
+    if (kind === 'project') {
+      const p = snapshot?.projects.find((x) => x.id === id);
+      if (!p) return null;
+      const archived = p.archivedAt !== null;
+      return (
+        <>
+          <MenuItem label="Open" onSelect={() => { leave(); showProject(id); }} />
+          {!archived && <MenuItem label={p.pinned ? 'Unpin' : 'Pin'} onSelect={() => pinProject(p, !p.pinned)} />}
+          <MenuItem label="Edit details…" onSelect={() => { leave(); setEditProjectId(id); setEditProjectOpen(true); }} />
+          <MenuDivider />
+          <MenuItem label={archived ? 'Unarchive' : 'Archive'} onSelect={() => archiveProject(p, !archived)} />
+          <MenuItem label="Delete…" danger onSelect={() => { leave(); setDeleteProjectId(id); setDeleteProjectOpen(true); }} />
+        </>
+      );
+    }
+    if (kind === 'rule') {
+      const rule = rules.rules.find((x) => x.id === id);
+      if (!rule) return null;
+      const open = () => {
+        leave();
+        setActive('rules');
+        setOpenRuleId(id);
+      };
+      return (
+        <>
+          <MenuItem label="Open" onSelect={open} />
+          <MenuItem label="Edit…" onSelect={() => { open(); setEditAt(undefined); setEditorOpen(true); }} />
+          {(rule.status === 'active' || rule.status === 'paused') && (
+            <MenuItem
+              label={rule.status === 'active' ? 'Pause' : 'Resume'}
+              onSelect={() => {
+                rules.updateRule(id, { status: rule.status === 'active' ? 'paused' : 'active' });
+                toasts.show(rule.status === 'active' ? 'Paused' : 'Resumed');
+              }}
+            />
+          )}
+        </>
+      );
+    }
+    return null;
+  };
+  // A sidebar row's "…": its menu, under the button.
+  const sidebarMenuAnchor = useRef<HTMLElement | null>(null);
+  const [sidebarMenu, setSidebarMenu] = useState<{ kind: SearchKind; id: string } | null>(null);
+  const openSidebarMenu = (id: string, button: HTMLButtonElement) => {
+    if (menuFor === id) {
+      setMenuFor(null);
+      setSidebarMenu(null);
+      return;
+    }
+    const c = workspace.snapshot?.chats.find((x) => x.id === id);
+    sidebarMenuAnchor.current = button;
+    setMenuFor(id); // keeps the row's "…" showing while its menu is open
+    setSidebarMenu({ kind: c ? (c.kind === 'scroll' ? 'scroll' : 'chat') : 'project', id });
+  };
+  const closeSidebarMenu = () => {
+    setMenuFor(null);
+    setSidebarMenu(null);
+  };
+
   const projectRules = (id: string) => rules.rules.filter((r) => r.projectId === id);
   const projectSide = (p: ProjectRecord): ProjectSideItemData[] => {
     const files = fileCount(contextOf(workspace.snapshot, p.id));
@@ -657,13 +919,12 @@ function Playground() {
       const item = NAV.find((n) => n.shortcutKey?.toLowerCase() === e.key.toLowerCase());
       if (!item) return;
       e.preventDefault();
-      setActive(item.id);
-      if (item.id === 'search') feed.reset(); // a fresh search
+      goToRef.current(item.id);
       setLog(`${mod} ${item.shortcutKey} → ${item.label}`);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mod, feed.reset]);
+  }, [mod]);
 
   // The prompt box with its options, on the ask screen and the self-feed's start screen.
   const composerFor = (box: {
@@ -760,24 +1021,7 @@ function Playground() {
                 icon={item.icon}
                 label={item.label}
                 active={active === item.id}
-                onSelect={() => {
-                  setActive(item.id);
-                  if (item.id === 'rules') setOpenRuleId(null); // back to the list
-                  if (item.id === 'projects') {
-                    setProjectsQuery(DEFAULT_PROJECTS_QUERY);
-                    setSetup(null); // back to the list
-                  }
-                  if (item.id === 'plugins') {
-                    setPluginViews([{ kind: 'home' }]);
-                    setPluginQuery(DEFAULT_PLUGINS_QUERY);
-                  }
-                  if (item.id === 'new') {
-                    chat.reset(); // back to the ask screen
-                    setProject(null); // a new chat isn't in the project of the one before
-                    setTab('answer');
-                  }
-                  if (item.id === 'search') feed.reset(); // the self-feed's start screen
-                }}
+                onSelect={() => goTo(item.id)}
                 shortcut={item.shortcutKey ? [mod, item.shortcutKey] : undefined}
                 action={
                   item.action
@@ -802,10 +1046,7 @@ function Playground() {
               activeId={active}
               onSelect={selectInSidebar}
               menuOpenId={menuFor}
-              onMore={(id) => {
-                setMenuFor(menuFor === id ? null : id);
-                setLog(`Menu for ${id} (the menu itself comes later).`);
-              }}
+              onMore={openSidebarMenu}
               onViewAll={(id) => showProject(id)}
             />
           </SidebarSection>
@@ -828,10 +1069,7 @@ function Playground() {
               activeId={active}
               onSelect={selectInSidebar}
               menuOpenId={menuFor}
-              onMore={(id) => {
-                setMenuFor(menuFor === id ? null : id);
-                setLog(`Menu for ${id} (the menu itself comes later).`);
-              }}
+              onMore={openSidebarMenu}
               onViewAll={() => setLog('View all chats')}
             />
           </SidebarSection>
@@ -1402,7 +1640,7 @@ function Playground() {
               }}
               onOpenChat={(chat) => setLog(`Open the chat “${chat.title}” (opening chats from here comes later).`)}
             />
-          ) : active === 'search' || activeSession?.kind === 'scroll' ? (
+          ) : activeSession?.kind === 'scroll' ? (
             <SelfFeedScreen
               search={feed.current}
               hero={<AskHero heading="Find it in what you've already seen." />}
@@ -1587,6 +1825,66 @@ function Playground() {
                 setLog(name || description !== undefined ? `Saved “${name ?? editingProject.name}”’s details.` : 'Nothing changed.');
               }
               setEditProjectOpen(false);
+            }}
+          />
+          <SearchDialog
+            open={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            query={searchQuery}
+            onQueryChange={setSearchQuery}
+            tabs={SEARCH_TABS}
+            tab={searchTab}
+            onTabChange={(t) => setSearchTab(t as SearchKind | 'all')}
+            groups={searchGroups}
+            onChoose={chooseInSearch}
+            renderMenu={(key) => {
+              const at = key.indexOf(':');
+              return itemMenu(key.slice(0, at) as SearchKind, key.slice(at + 1), () => setSearchOpen(false));
+            }}
+            onCompose={composeFromSearch}
+            empty={searchQuery.trim() ? `Nothing matches “${searchQuery.trim()}”.` : 'Nothing here yet.'}
+          />
+          <Menu
+            open={sidebarMenu !== null}
+            onClose={closeSidebarMenu}
+            anchorRef={sidebarMenuAnchor}
+            placement="bottom-start"
+            offset={4}
+            width={180}
+            aria-label="Options"
+          >
+            {sidebarMenu && itemMenu(sidebarMenu.kind, sidebarMenu.id)}
+          </Menu>
+          <RenameDialog
+            open={renameOpen && !!renaming}
+            onClose={() => setRenameOpen(false)}
+            title={renaming?.kind === 'scroll' ? 'Rename scroll session' : 'Rename chat'}
+            value={renaming?.title ?? ''}
+            onSave={(title) => {
+              if (renaming) {
+                workspace.renameChat(renaming.id, title);
+                toasts.show('Renamed');
+              }
+              setRenameOpen(false);
+            }}
+          />
+          <DeleteSessionDialog
+            open={deleteSessionOpen && !!deletingSession}
+            onClose={() => setDeleteSessionOpen(false)}
+            title={deletingSession?.title ?? ''}
+            kind={deletingSession?.kind === 'scroll' ? 'scroll' : 'chat'}
+            onDelete={() => {
+              if (deletingSession) {
+                const { id, kind } = deletingSession;
+                workspace.deleteChat(id);
+                void MESSAGES.remove([id]); // its kept turns go with it
+                if (active === id) {
+                  if (kind !== 'scroll') chat.reset();
+                  setActive(null);
+                }
+                toasts.show(kind === 'scroll' ? 'Scroll session deleted' : 'Chat deleted');
+              }
+              setDeleteSessionOpen(false);
             }}
           />
           <InstructionsDialog

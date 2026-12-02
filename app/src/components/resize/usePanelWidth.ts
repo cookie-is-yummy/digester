@@ -76,6 +76,3 @@ export function usePanelWidth({
 
   return { width, initial, min, max, resizing, set, setResizing, reset };
 }
-
-/** A design-px width as CSS: rem, so it scales with the rest of the interface. */
-export const panelWidthCss = (width: number) => `${+(width / 16).toFixed(5)}rem`;

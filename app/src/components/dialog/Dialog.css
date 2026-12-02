@@ -23,6 +23,12 @@
   backdrop-filter: blur(5px);
 }
 
+/* At the top: a fixed way down, so a card whose contents change (the search) doesn't move. */
+.sd-dialog[data-placement='top'] {
+  align-items: start;
+  padding-top: max(24px, 14vh);
+}
+
 .sd-dialog__card {
   display: flex;
   flex-direction: column;

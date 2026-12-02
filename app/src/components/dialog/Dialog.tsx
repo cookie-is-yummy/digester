@@ -27,6 +27,10 @@ export type DialogProps = {
   className?: string;
   /** Over another dialog: what's behind it is blurred as well as dimmed ("Discard unsaved changes?"). */
   blurBehind?: boolean;
+  /** In place of the title, in its head (the search's field). The title still names it for screen readers, unless `aria-label` does. */
+  head?: ReactNode;
+  /** 'top': a fixed way down the window, so it doesn't move as its contents change size (the search). Default: the middle. */
+  placement?: 'center' | 'top';
   children: ReactNode;
 };
 
@@ -46,7 +50,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), texta
  * it, and only the newest of several), and focus goes back to what opened it.
  */
 export function Dialog({
-  open, onClose, title, 'aria-label': label, initialFocus, dismissable = true, width = 560, footer, closeIcon, actions, className, blurBehind = false, children,
+  open, onClose, title, 'aria-label': label, initialFocus, dismissable = true, width = 560, footer, closeIcon, actions, className, blurBehind = false, head, placement = 'center', children,
 }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -97,6 +101,7 @@ export function Dialog({
           key="dialog"
           className="sd-dialog"
           data-blur={blurBehind || undefined}
+          data-placement={placement === 'top' ? 'top' : undefined}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -120,7 +125,7 @@ export function Dialog({
             onKeyDown={trapTab}
           >
             <header className="sd-dialog__head">
-              <h2 className="sd-dialog__title">{title}</h2>
+              {head ?? <h2 className="sd-dialog__title">{title}</h2>}
               {actions && <div className="sd-dialog__actions">{actions}</div>}
               {closeIcon && (
                 <button type="button" className="sd-dialog__close" aria-label="Close" onClick={onClose}>
