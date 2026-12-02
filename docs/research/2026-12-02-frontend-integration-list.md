@@ -41,6 +41,7 @@ Notes for the app.
 - The last step line is the one under way. The earlier ones are done.
 - One request runs at a time for a person. A second one waits, and says so.
 - There is no percentage. A search runs two to five steps; show the lines, not a bar.
+- Checked with a search held at its grading step: `running[0].steps` and `now.steps` held the lines so far.
 - Text that appears word by word is the app's own effect. The server sends the checked answer in one piece.
 
 ## 2. Scroll up to the previous search, and load more
@@ -91,7 +92,10 @@ So an answer showed "youtube", "youtube", "youtube" where the design shows "yout
 
 The app needs no change. Its "Sources" list already counts each source once across the answer.
 Turns kept before this fix still hold one chip per source. The app may regroup them when it draws, by site.
-Not driven in the real app: an answer with several links of one site. The unit test covers the shape.
+Checked in the real app: an answer citing three YouTube links drew one chip, "youtube +2", and "3 sources".
+
+This is the reading taken of "accumulate": the sources of one site add up in one chip.
+If something else was meant, such as sources carrying over between answers, it is not built.
 
 ## 4. Personal context (Memory)
 
@@ -107,6 +111,7 @@ VITE_CONTEXT_LIVE=1
 | --- | --- |
 | The context page reads and saves on the server | Lines, the person's own text, never-mention, suggestions, settings, history, backups, restore. |
 | A chat writes a line | It appears on the open page at once, marked "Inferred", with the chat as its evidence. |
+| The page starts listening | The stream's first event is the context as it is, so nothing is missed in between. |
 | The person's own words, kept from a chat | A line with provenance `stated`. It is the AI's line until they confirm or edit it. |
 | The assistant wants to change one of their lines | A suggestion on the page. Their line stays until they accept. |
 | A line typed on the page | The next chat message reads it. |

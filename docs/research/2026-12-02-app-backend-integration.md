@@ -111,6 +111,8 @@ It covers progress while an answer loads, kept scroll sessions, citations and th
 | The server stopped and started as a process | A project, a chat, a turn and a file were read back. |
 | Projects, pins, order, files from the real app | Not driven in the browser. Tested over HTTP against the app's own rules. |
 | The context from the real app | A chat's line showed on the open context page with no reload. A line typed on the page reached the chat core. |
+| Citations in the real app | An answer citing three links of one site drew one chip, "youtube +2". |
+| Progress of a scroll search | Held at its grading step, the session's `running` row and `/app/status` both gave its step lines. |
 | The context's rules (`mvp/tests/test_brain_r64_context.py`) | The port matches the app's own code on a golden file of changes and proposals. |
 | The chat core on the app's context (`mvp/tests/test_brain_r64_notes.py`) | The sheet the model reads is the same before and after the move. |
 | A live model | Not run from here. |

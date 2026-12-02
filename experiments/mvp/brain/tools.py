@@ -2450,7 +2450,16 @@ def run_update_context(turn, a: UpdateContextArgs):
                         NT.load(turn.bot.store, h)["never"], turn.today)
     if bad:
         raise ToolError(bad, next="go on with the answer")
+    # mvp64: with the app's context, a line the person wrote themselves is never changed by the assistant
+    lines = NT.lines_of(turn.bot.store, h, turn.today)
+    was = lines[NT._find(lines, a.old)] if a.action in ("replace", "remove") else {}
+    if was.get("input"):
+        raise ToolError("that line is in the person's own text: only they change it", next="go on with the answer")
     held.append({"action": a.action, "text": a.text, "old": a.old, "section": a.section, "until": a.until})
+    if was.get("author") == "person":
+        return {"tool": "update_context", "done": True,
+                "note": "That line is the person's own, so it is not changed: when this turn's answer is sent, they "
+                        "are shown this as a suggestion on their context page. Do not say you changed the document."}
     return {"tool": "update_context", "done": True,
             "note": "Applied when this turn's answer is sent. Do not say you changed the document: code shows the "
                     "change under the answer, and they can undo it."}

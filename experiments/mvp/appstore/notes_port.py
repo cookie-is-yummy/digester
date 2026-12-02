@@ -195,8 +195,10 @@ class NotesPort:
         return True
 
     def forget_all(self, h):
+        """"forget my notes": everything the chat core reads goes. A line about one project is not read here, and
+        stays for its project's page."""
         snap = self.context.peek(h)
-        parts = [{"type": "line.remove", "id": x["id"]} for x in snap["lines"]]
+        parts = [{"type": "line.remove", "id": x["id"]} for x in snap["lines"] if x.get("projectId") is None]
         if snap["userInput"]["markdown"]:
             parts.append({"type": "input.set", "markdown": ""})
         if parts:
@@ -209,7 +211,7 @@ def seed_from(store):
     def seed(h):
         doc = NT.load_kept(store, h)
         today = datetime.now(timezone.utc).date()
-        lines = NT.moved_in(doc, today)
+        lines = NT.aged(NT.moved_in(doc, today), today)     # what is past its time is not brought over
         if not lines and not doc["never"]:
             return None
         snap, last = CX.empty(), {}

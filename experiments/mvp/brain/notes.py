@@ -583,8 +583,12 @@ def document(bot, person):
     prof = profile_part(bot, person, doc["never"])
     guess = guess_part(bot, person, doc["never"])
     out = ["What I know about you"]
-    out.append("\nYou told me:")
-    if doc["told"]:
+    ported = _port(bot.store) is not None     # mvp64: the app's context: no numbered notes, and its own page
+    if not ported:
+        out.append("\nYou told me:")
+    if ported:
+        pass
+    elif doc["told"]:
         for x in doc["told"]:
             day = ""
             try:
@@ -608,7 +612,9 @@ def document(bot, person):
                [f"Lately you open a lot of: {g['name']}" for g in guess]
     if doc["never"]:
         out += ["\nNever mention:"] + [f"- {w}" for w in doc["never"]]
-    out.append("\nSay \"forget note 2\", \"forget my notes\" or \"never mention <a topic>\" to change it.")
+    out.append("\nSay \"forget my notes\" or \"never mention <a topic>\" to change it, or edit it on the Context "
+               "page." if ported else
+               "\nSay \"forget note 2\", \"forget my notes\" or \"never mention <a topic>\" to change it.")
     return "\n".join(out)
 
 

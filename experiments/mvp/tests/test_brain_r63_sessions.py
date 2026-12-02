@@ -287,3 +287,25 @@ def test_a_search_never_runs_inside_a_chats_conversation(app):
 def test_the_new_kind_is_kept_on_the_device_only(app):
     from mvp.appstore import kinds
     assert kinds.place("scroll_search") == kinds.DEVICE and "scroll_search" in kinds.held_here()
+
+
+def test_a_search_under_way_says_which_step_it_is_at_for_the_app_to_show(app):
+    gate, at_grading = threading.Event(), threading.Event()
+
+    def slow_grades(messages):
+        at_grading.set()
+        gate.wait(30)
+        return grader()(messages)
+    script(app, [[SEARCH], slow_grades])
+    got = {}
+    t = threading.Thread(target=lambda: got.update(r=search(app)))
+    t.start()
+    assert at_grading.wait(30)
+    row = kept_of(app)[1]["running"][0]
+    assert row["state"] == "running" and row["steps"] and all(isinstance(x, str) and x for x in row["steps"])
+    now = json.loads(call(app, "/app/status")[2])["now"]
+    assert now == {"id": "s1", "kind": "session", "steps": row["steps"]}       # the same, for a search with no session
+    gate.set()
+    t.join(30)
+    assert got["r"][0] == 200 and kept_of(app)[1]["running"] == []
+    assert json.loads(call(app, "/app/status")[2])["now"] is None

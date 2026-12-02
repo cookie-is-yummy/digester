@@ -11142,14 +11142,20 @@ How `brain/notes.py` follows it.
 | `ai_apply` | Proposals. An edit of the person's own line returns `suggested`. |
 | `never`, `forget` | The person's own changes, in the app's history as theirs. |
 | `set_text`, `undo` | Refused. |
+| The "my notes" command | Shows the lines the chat core reads and points to the Context page. No numbered notes. |
+| `update_context`, at tool time | A person's own line: the result says it is only suggested. Their own text: an error. |
 | `_save` | Raises: nothing writes the old copy by mistake. |
 
 Who is "you" in the sheet: the person's lines, their own text, and a line whose evidence is marked `verbatim`.
 `own_words` and the quote check rest on that, so no other line of the AI's counts as their words.
 
 Limits to know.
-A line about one project is not read by the chat core.
+The port is attached only with `MVP_APP_API=1`. Without it, the document is kept as before.
+The port sits on the running bot's store. A second process on the same library would write the old copy.
+A line about one project is not read by the chat core, and "forget my notes" leaves it.
 The checks of the app's draft that need a small model are not built. They belong with the small-model registry.
 A recent line is told from a dated one by an end time one millisecond past midnight. It goes with the next prompt version.
 No live eval was run. The stand-in is a test: the sheet is identical before and after a made-up document is moved.
 Checked in the real app, headless, with a fake model: a chat's line showed on the open context page; a typed line reached the sheet.
+Also there: three links of one site drew one chip, "youtube +2".
+Tests: 1,819 of the wide subset passed before the last fixes; the 152 of the app, document and tool files pass after them.

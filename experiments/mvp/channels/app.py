@@ -272,9 +272,10 @@ class AppChannel(WebChannel):
         self.kept = service.Service(port.Router(sqlite.SqliteAdapter(sqlite.beside(bot.store.path))),
                                     on_chats_gone=lambda h, chats: self._chats_gone(BW, h, chats))
         # mvp64: the personal context is the app's: the chat core's document reads and writes it (brain/notes.py)
-        from ..appstore import notes_port
-        bot.store.context_port = notes_port.NotesPort(lambda: self.kept.context, self._context_evidence)
-        self.kept.context.seed = notes_port.seed_from(bot.store)
+        if on():
+            from ..appstore import notes_port
+            bot.store.context_port = notes_port.NotesPort(lambda: self.kept.context, self._context_evidence)
+            self.kept.context.seed = notes_port.seed_from(bot.store)
 
     def _context_evidence(self, h):
         """Where a line the chat core writes came from, as the app names it: the chat or scroll session in hand."""
@@ -847,7 +848,8 @@ class AppChannel(WebChannel):
                     self._cors(origin)
                     self.end_headers()
                     seen = ctx.version(h)
-                    self.wfile.write(b": listening\n\n")
+                    # the context as it is now, so nothing written between the page's read and this is missed
+                    self.wfile.write(b": listening\n\ndata: " + json.dumps(ctx.peek(h)).encode() + b"\n\n")
                     self.wfile.flush()
                     while not ch.stopping:
                         now = ctx.wait(h, seen, EVENTS_BEAT_S)

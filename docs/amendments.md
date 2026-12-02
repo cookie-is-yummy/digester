@@ -125,6 +125,9 @@ Checked on a made-up document: what the model is shown is identical before and a
 | History holds the text before and after | It is the person's own data, on their computer, and follows their settings. "Delete my data" clears it. |
 | The event stream holds a connection open | At most eight at once. Each says it is alive every 15 seconds. |
 | Two amendment lists | The app branch's A-009 and this branch's A-009 differ. One list is needed before the merge. |
+| A second process on the same library | The port sits on the running bot's store. Another process would still write the old copy. Run one. |
+| One new line the model reads | The tool's result for a person's own line now says it is only suggested. Small, and not put through an eval. |
+| "Forget my notes" | Removes what the chat core reads: general lines and the person's own text. A project's lines stay. |
 
 **Agent's assessment**
 Agree. It is what the founder asked for, and it removes a second copy of the same thing.

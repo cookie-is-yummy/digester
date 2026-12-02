@@ -237,15 +237,20 @@ def test_a_page_that_listens_is_sent_the_context_when_it_changes(app):
     s = socket.create_connection(("127.0.0.1", app["ch"].port), timeout=20)
     s.sendall(f"GET /app/context/events HTTP/1.1\r\nHost: 127.0.0.1:{app['ch'].port}\r\nOrigin: {ORIGIN}\r\n"
               f"Accept: text/event-stream\r\n\r\n".encode())
-    got = b""
-    while b": listening" not in got:
-        got += s.recv(4096)
-    assert b"text/event-stream" in got and ORIGIN.encode() in got
+    def event(buf):
+        """The next data event of the stream -> (its snapshot, what was read past it)."""
+        while b"data: " not in buf or b"\n\n" not in buf[buf.index(b"data: "):]:
+            buf += s.recv(65536)
+        body, _, rest = buf[buf.index(b"data: ") + 6:].partition(b"\n\n")
+        return json.loads(body), rest
+    head = b""
+    while b": listening" not in head:
+        head += s.recv(4096)
+    assert b"text/event-stream" in head and ORIGIN.encode() in head
+    first, rest = event(head[head.index(b": listening"):])
+    assert first["lines"] == []                    # the context as it is, so nothing before the stream is missed
     app["ch"].kept.context.propose(H, [{"op": "add", "section": "about", "text": "Written by a chat",
-                                     "provenance": "stated", "evidence": EV}])
-    got = b""
-    while b"\n\n" not in got or b"data: " not in got:
-        got += s.recv(65536)
-    snap = json.loads(got[got.index(b"data: ") + 6:].split(b"\n\n")[0])
+                                        "provenance": "stated", "evidence": EV}])
+    snap, _rest = event(rest)
     assert [x["text"] for x in snap["lines"]] == ["Written by a chat"]
     s.close()

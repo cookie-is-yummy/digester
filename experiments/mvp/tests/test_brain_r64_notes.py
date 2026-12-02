@@ -45,7 +45,7 @@ def ported(brain, kept):
     st = brain["bot"].store
     ctx.seed = notes_port.seed_from(st)
     port = notes_port.NotesPort(ctx, lambda h: EV)
-    return {"bot": brain["bot"], "st": st, "ctx": ctx, "port": port, "clock": clock,
+    return {"brain": brain, "bot": brain["bot"], "st": st, "ctx": ctx, "port": port, "clock": clock,
             "on": lambda: setattr(st, "context_port", port)}
 
 
@@ -75,6 +75,7 @@ def test_a_document_kept_the_older_way_reads_the_same_once_it_is_the_apps(ported
         ("person", "about"), ("person", "working_toward"), ("person", "right_now"), ("ai", "about"),
         ("ai", "right_now")}
     assert all(x["projectId"] is None and x["evidence"] == [] for x in snap["lines"])
+    assert not {"A thing that is over", "An old mood"} & {x["text"] for x in snap["lines"]}   # past their time: left
     # a week later the two read the same too: the recent lines and the dated ones have gone from both
     later = NOON + timedelta(days=9)
     p["clock"][0] = later.timestamp()
@@ -183,13 +184,15 @@ def test_never_mention_only_gets_stricter_and_forget_takes_the_whole_document(po
     from mvp.brain import notes as NT
     p, st = ported, ported["st"]
     p["on"]()
-    p["ctx"].change(H, chg(add("ctu_a", "Went through a breakup with my ex"), add("ctu_b", "Likes the band Exes")))
+    p["ctx"].change(H, chg(add("ctu_a", "Went through a breakup with my ex"), add("ctu_b", "Likes the band Exes"),
+                           add("ctu_p", "Only about one project", "about", "a3", project="p_1")))
     NT.ai_apply(st, H, [{"action": "add", "text": "Talks about an ex often", "section": "about"}], T)
     assert NT.never(st, H, "my ex") is True and NT.never(st, H, "My  Ex") is True
     snap = p["ctx"].snapshot(H)
     assert [n["text"] for n in snap["neverMention"]] == ["my ex"]
-    assert [x["text"] for x in snap["lines"]] == ["Went through a breakup with my ex", "Likes the band Exes",
-                                                  "Talks about an ex often"]     # theirs stay; "an ex" is not "my ex"
+    assert [x["text"] for x in snap["lines"]] == [
+        "Went through a breakup with my ex", "Likes the band Exes", "Only about one project",
+        "Talks about an ex often"]                                    # theirs stay; "an ex" is not "my ex"
     assert [x["text"] for x in sheet(p)["about"]] == ["Likes the band Exes", "Talks about an ex often"]
     # the app's word match is wider than this module's own (word order, plurals): either one hides a line
     p["ctx"].change(H, chg({"type": "never.add", "entry": {"id": "nvm_2", "text": "band exes"}}))
@@ -197,7 +200,12 @@ def test_never_mention_only_gets_stricter_and_forget_takes_the_whole_document(po
     assert NT.ai_apply(st, H, [{"action": "add", "text": "Saw the Exes band live", "section": "about"}], T) == []
     assert NT.person_line(st, H, "my ex and I still talk", T, "situation") is None
     assert NT.never(st, H, "my ex", allow=True) is True and NT.never(st, H, "my ex", allow=True) is False
-    assert NT.forget(st, H) == 3 and p["ctx"].snapshot(H)["lines"] == [] and NT.forget(st, H, 1) == 0
+    said = NT.command(p["bot"], {"handle": H}, "my notes", NOON)
+    assert "Talks about an ex often" in said and "Context page" in said and "forget note" not in said
+    assert "Only about one project" not in said
+    # "forget my notes" takes what the chat core reads; a line about one project stays for its project
+    assert NT.forget(st, H) == 3 and NT.forget(st, H, 1) == 0
+    assert [x["text"] for x in p["ctx"].snapshot(H)["lines"]] == ["Only about one project"]
     assert [e["by"] for e in p["ctx"].history(H)["entries"][:3]] == ["person"] * 3
 
 
@@ -228,3 +236,30 @@ def test_a_chat_of_the_apps_writes_the_context_the_app_reads(app):
     http(app, "/app/context/changes", chg({"type": "line.confirm", "id": line["id"], "newId": "ctu_mine"}))
     got = NT.context_sheet(app["bot"], {"handle": H})
     assert got["direction"] == [{"text": "Is planning a watercolor series", "by": "you"}]
+
+
+def test_the_tool_tells_the_model_when_its_change_is_only_a_suggestion_or_not_its_to_make(ported):
+    p = ported
+    p["on"]()
+    p["ctx"].change(H, chg(add("ctu_a", "Lives in Lisbon"), {"type": "input.set", "markdown": "Call me by my first name"}))
+    p["ctx"].propose(H, [{"op": "add", "section": "about", "text": "Cooks on cast iron", "provenance": "inferred",
+                          "evidence": EV}])
+    brain = p["brain"]
+    r, t = call(brain, "update_context", {"action": "replace", "old": "Lives in Lisbon", "text": "Lives in Porto"})
+    assert not r.get("is_error") and "suggestion" in r["note"] and "not changed" in r["note"]
+    r, t2 = call(brain, "update_context", {"action": "replace", "old": "Cooks on cast iron", "text": "Cooks on steel"})
+    assert not r.get("is_error") and "suggestion" not in r["note"]
+    r, t3 = call(brain, "update_context", {"action": "remove", "old": "Call me by my first name"})
+    assert r.get("is_error") and "only they change it" in r["error"] and not getattr(t3, "context_edits", None)
+
+
+def test_the_port_is_only_there_when_the_apps_routes_are_on(smart, monkeypatch):
+    from mvp.brain import notes as NT
+    from mvp.channels.app import AppChannel
+    monkeypatch.delenv("MVP_APP_API", raising=False)
+    ch = AppChannel(port=0, serve=False)
+    ch.attach(smart["bot"])
+    try:
+        assert NT._port(smart["bot"].store) is None and ch.kept.context.seed is None
+    finally:
+        ch.close()
