@@ -170,6 +170,8 @@ def test_a_search_still_ends_and_is_kept_when_the_person_left_and_nothing_is_kep
     script(app, [slow, grader()])
     post("s1")
     assert kept_of(app)[1]["searches"] == [] and kept_of(app)[1]["running"][0]["query"] == "watercolor videos"
+    now = kept_of(app)[1]["running"][0]              # where it stands, for the app to show while the links load
+    assert now["state"] == "running" and isinstance(now["steps"], list)
     gate.set()
     got = wait(lambda: (kept_of(app)[1] or {}).get("searches"))
     assert got[0]["items"] and kept_of(app)[1]["running"] == []

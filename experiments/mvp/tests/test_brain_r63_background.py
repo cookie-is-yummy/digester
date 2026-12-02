@@ -175,6 +175,7 @@ def test_an_answer_still_comes_and_is_kept_when_the_person_left_the_chat_before_
     c = leave(app, body_of(), gate)
     code, got = turns_of(app, c)                       # they look again while it is still being answered
     assert code == 200 and got["turns"] == [] and [r["prompt"] for r in got["running"]] == [SAVES_Q]
+    assert got["running"][0]["state"] == "running" and isinstance(got["running"][0]["steps"], list)
     gate.set()
     got = wait(lambda: (turns_of(app, c)[1] or {}).get("turns"))
     assert len(got) == 1 and turns_of(app, c)[1]["running"] == []
@@ -232,3 +233,32 @@ def test_a_chat_deleted_while_its_answer_was_on_the_way_leaves_nothing_behind(ap
     assert [r["key"] for r in state] == [], "the deleted chat's conversation state was written again"
     assert app["ch"].app_gone == {} and not app["ch"].app_asked.get(H)
     assert store.rows(H, "server_turn") == [] and store.rows(H, "response") == [] and store.rows(H, "chat_turn") == []
+
+
+def test_the_sources_of_one_site_share_a_chip_and_each_source_is_named_once():
+    from mvp.channels import app as A
+    link = lambda u: {"kind": "link", "url": u, "title": u}          # noqa: E731
+    chips = A.chips_of([link("https://www.youtube.com/watch?v=a"), link("https://example.com/1"),
+                        link("https://youtu.be/b"), {"kind": "personal", "title": "About me"},
+                        link("https://m.youtube.com/watch?v=c"), link("https://www.youtube.com/watch?v=a"),
+                        {"kind": "personal", "title": "Right now"}, link("https://news.example.co.uk/x"),
+                        link("https://example.co.uk/y")])
+    assert [[c.get("url") or c["title"] for c in chip["sources"]] for chip in chips] == [
+        ["https://www.youtube.com/watch?v=a", "https://youtu.be/b", "https://m.youtube.com/watch?v=c"],
+        ["https://example.com/1"], ["About me", "Right now"],
+        ["https://news.example.co.uk/x", "https://example.co.uk/y"]]
+    many = A.chips_of([link(f"https://site{n}.example.org/{n}") for n in range(40)])
+    assert len(many) == 1 and len(many[0]["sources"]) == A.CHIP_SOURCES_MOST
+    assert len(A.chips_of([link(f"https://site{n}.test/") for n in range(20)])) == A.CHIPS_MOST
+
+
+def test_a_request_waiting_behind_another_says_so(app):
+    ch = app["ch"]
+    rows = [{"prompt": "first"}, {"prompt": "second"}]
+    assert [r["state"] for r in ch.app_progress("nobody", "c1", rows)] == ["waiting", "waiting"]
+    ch.app_now["nobody"] = "c1"
+    ch.steps["nobody"] = [{"text": "Searching what you saved"}]
+    got = ch.app_progress("nobody", "c1", rows)
+    assert [(r["state"], r["steps"]) for r in got] == [("running", ["Searching what you saved"]), ("waiting", [])]
+    assert [r["state"] for r in ch.app_progress("nobody", "c2", rows)] == ["waiting", "waiting"]
+    ch.app_now.pop("nobody"), ch.steps.pop("nobody")

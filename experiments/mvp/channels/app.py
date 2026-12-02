@@ -43,6 +43,7 @@ import secrets
 import threading
 import time
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
 from .web import WebChannel
 
@@ -53,6 +54,8 @@ TURN_WAIT_S = 240.0           # the longest one request waits for its turn's ans
 QUEUE_WAIT_S = 120.0          # the longest it waits for an earlier turn of the same person
 PING_S = 10.0
 POLL_S = 0.1
+CHIPS_MOST = 8                # citation chips after one block (one for each site)
+CHIP_SOURCES_MOST = 30        # sources one chip counts
 ITEMS_MOST = 600              # links one search of a scroll session may grow to (appstore.service.ITEMS_A_SEARCH)
 SEED_ASKS = 3                 # the chat's last questions a session started from it searches by
 SEED_MOST = 60                # cards a session started from a chat begins with
@@ -96,6 +99,42 @@ def cite_of(src):
     return {"kind": "personal", "title": what[:200] or "Your history"}
 
 
+TWO_PART_ENDINGS = {"co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "org.au", "edu.au", "co.nz", "co.jp",
+                    "co.kr", "co.in", "com.br", "com.cn", "com.hk", "com.sg", "com.mx", "com.tr", "co.za"}
+SAME_SITE = {"youtu.be": "youtube.com"}
+
+
+def site_of(url):
+    """The site a link belongs to, as the app's chip names it (app/src/components/chat/sites.ts): the registrable
+    domain, a short-link host counted with its site."""
+    labels = (urlparse(url).hostname or "").lower().rstrip(".").split(".")
+    take = 3 if len(labels) > 2 and ".".join(labels[-2:]) in TWO_PART_ENDINGS else 2
+    domain = ".".join(labels[-take:])
+    return SAME_SITE.get(domain, domain) or url
+
+
+def chips_of(cites):
+    """The sources of one block as the app's chips: the sources of one site share a chip ("youtube +4"), and what
+    is known about the person shares one. Each source once, in the order first named."""
+    chips, at, seen = [], {}, set()
+    for c in cites:
+        if c["kind"] == "link":
+            key, same = "site:" + site_of(c["url"]), "link:" + c["url"]
+        else:
+            key, same = "personal", "personal:" + c.get("title", "")
+        if same in seen:
+            continue
+        seen.add(same)
+        if key not in at:
+            if len(chips) >= CHIPS_MOST:
+                continue
+            at[key] = len(chips)
+            chips.append({"sources": []})
+        if len(chips[at[key]]["sources"]) < CHIP_SOURCES_MOST:
+            chips[at[key]]["sources"].append(c)
+    return chips
+
+
 def media_of(src):
     """A source that is a card (an item of theirs, or a find from outside, with a link) as a MediaPreview."""
     url = src.get("url") if isinstance(src, dict) else None
@@ -134,7 +173,7 @@ def answer_events(entries):
             cites = [c for c in (cite_of(srcs.get(n)) for n in list(b.get("refs") or []) + list(b.get("counted") or []))
                      if c]
             if cites:
-                out.append({"type": "cite", "citations": [{"sources": [c]} for c in cites[:8]]})
+                out.append({"type": "cite", "citations": chips_of(cites)})
     else:
         for m in entries:
             if m.get("dir") == "out" and not m.get("link") and not m.get("meta") and str(m.get("text") or "").strip():
@@ -205,6 +244,7 @@ class AppChannel(WebChannel):
         self.app_busy = set()      # people with a request of the app in hand: the page's own messages are refused
         self.app_asked = {}        # person -> requests of the app begun and not yet over (waiting ones too)
         self.app_session_locks = {}
+        self.app_now = {}          # person -> the chat or scroll session whose request is being answered right now
         self.app_gone = {}         # person -> chats deleted while one of those ran
         self.kept = None           # mvp62: what the app keeps for the person (appstore.service.Service)
         super().__init__(*a, **kw)
@@ -320,6 +360,7 @@ class AppChannel(WebChannel):
                     else:
                         BW.chat_scope(self.bot, h, FEED_CHAT, fresh=True)
                     BW.turn_scope(self.bot, h, dict(page or {}, links=True, outside=outside))
+                    self.app_now[h] = chat
                     tl = self.bot._tl   # what the handler sets for a message it takes (handler.on_message)
                     tl.received, tl.sens_said, tl.norm_of = None, False, None
                     tl.msg_t0, tl.brain_tried, tl.brain_last = time.monotonic(), False, None
@@ -336,6 +377,7 @@ class AppChannel(WebChannel):
                 return {"rows": rows, "out": out} if ref is not None else None
             finally:
                 BW.turn_scope(self.bot, h, None)
+                self.app_now.pop(h, None)
                 self.app_busy.discard(h)
 
     def _app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None):
@@ -352,6 +394,7 @@ class AppChannel(WebChannel):
             try:
                 with self.bot.lock_for(h):
                     BW.chat_scope(self.bot, h, chat, fresh=fresh)
+                    self.app_now[h] = chat
                     BW.turn_scope(self.bot, h, {"links": links, "outside": outside})
                     before = BW.last_run(self.bot, h)
                 with self.lock:
@@ -377,6 +420,7 @@ class AppChannel(WebChannel):
                 return {"rows": rows, "run_id": run if run != before else None}
             finally:
                 BW.turn_scope(self.bot, h, None)
+                self.app_now.pop(h, None)
                 self.app_busy.discard(h)
 
     def app_rate_answer(self, person, response_id, rating):
@@ -413,6 +457,18 @@ class AppChannel(WebChannel):
         if not ref or not n.isdigit():
             return False
         return self.post_feedback(h, ref, int(n), kind)
+
+    def app_progress(self, h, ident, running):
+        """The requests of one chat or scroll session still being answered, each with where it stands: "running"
+        with the step lines so far (the same lines a chat's stream sends), or "waiting" behind an earlier one."""
+        with self.lock:
+            mine = self.app_now.get(h) == ident
+            steps = [r["text"] for r in self.steps.get(h, [])] if mine else []
+        out = []
+        for k, r in enumerate(running):
+            first = mine and k == 0     # one request runs at a time for a person, the oldest first
+            out.append(dict(r, state="running" if first else "waiting", steps=steps if first else []))
+        return out
 
     # ---------- a scroll session's searches (mvp63) ----------
     def session_lock(self, h):
@@ -659,7 +715,8 @@ class AppChannel(WebChannel):
                         if turns is None and not running:
                             return self._app_json(404, {"error": "No turns are kept for that chat."}, origin)
                         # `running`: turns of this chat still being answered (their answers come with a later read)
-                        return self._app_json(200, {"turns": turns or [], "running": running}, origin)
+                        return self._app_json(200, {"turns": turns or [],
+                                                    "running": ch.app_progress(h, ids[0], running)}, origin)
                     if (name, method) == ("turns", "DELETE"):
                         kept.turns_delete(h, ids[0])
                         return self._app_json(200, {"ok": True}, origin)
@@ -731,7 +788,8 @@ class AppChannel(WebChannel):
                     found, running = (ch.kept.searches(h, session), ch.kept.searching(h, session)) if session else ([], [])
                     if not found and not running:
                         return self._app_json(404, {"error": "No searches are kept for that session."}, origin)
-                    return self._app_json(200, {"sessionId": session, "searches": found, "running": running}, origin)
+                    return self._app_json(200, {"sessionId": session, "searches": found,
+                                                "running": ch.app_progress(h, session, running)}, origin)
                 from .. import config
                 self._app_json(200, {"ready": bool(ch.ready), "chat_core": bool(config.brain_on(person["handle"])),
                                      "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
