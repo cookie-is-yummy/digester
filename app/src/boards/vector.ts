@@ -160,14 +160,18 @@ export function pathFromWorld(points: readonly PathPoint[], closed: boolean) {
 
 export type StrokePoint = [number, number, number?];
 
-/** How a stroke is drawn: plain (as the hand went) or smoothed. */
+/**
+ * How a stroke is drawn: plain (as the hand went) or smoothed. Smoothing
+ * only evens out the path; the line keeps its width (only a real pen's
+ * pressure thins it).
+ */
 function strokeOptions(width: number, smoothing: number, pressure: boolean) {
   return {
     size: width,
-    thinning: smoothing ? 0.5 : 0,
+    thinning: pressure ? 0.5 : 0,
     smoothing: smoothing ? 0.5 + smoothing * 0.4 : 0.1,
     streamline: smoothing ? 0.35 + smoothing * 0.3 : 0.1,
-    simulatePressure: !pressure && smoothing > 0,
+    simulatePressure: false,
     last: true,
   };
 }

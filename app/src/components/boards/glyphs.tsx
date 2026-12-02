@@ -99,15 +99,15 @@ export function ArrowToolGlyph() {
   );
 }
 
-/** A vector pen's nib, tip down to the left: the body to its shoulders, the slit and its hole, the holder. */
+/** A vector pen's nib, tip down to the left: curved sides to its shoulders, the slit and its hole, and the grip apart from it. */
 export function PenToolGlyph() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-      <g transform="rotate(45 9 9)">
-        <path d="M9 17.4 4.5 10.1c-.4-.6-.25-1.35.3-1.8L6 7.3h6l1.2 1c.55.45.7 1.2.3 1.8Z" {...S} />
-        <path d="M9 17.2v-4.4" {...S} />
-        <circle cx="9" cy="11.4" r="1.25" {...S} />
-        <rect x="6.1" y="2.8" width="5.8" height="4.5" rx="1.2" {...S} />
+      <g transform="translate(9 9) rotate(45)">
+        <path d="M0 8.4C-1.6 5.6-3.4 2.6-4.1.6-4.4-.4-4-1.3-3.2-1.9L-2.6-2.4H2.6L3.2-1.9C4-1.3 4.4-.4 4.1.6 3.4 2.6 1.6 5.6 0 8.4Z" {...S} />
+        <path d="M0 8.2V4.2" {...S} />
+        <circle cx="0" cy="2.4" r="1.4" {...S} />
+        <rect x="-2.3" y="-7.7" width="4.6" height="3.5" rx="1.1" {...S} />
       </g>
     </svg>
   );
@@ -172,12 +172,12 @@ export function ExpandGlyph() {
   );
 }
 
-export function ArrowEndGlyph({ arrow }: { arrow: 'none' | 'end' | 'both' }) {
+export function ArrowEndGlyph({ arrow }: { arrow: 'none' | 'end' | 'start' | 'both' }) {
   return (
     <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true">
       <path d="M2.5 6h13" {...S} />
-      {arrow !== 'none' && <path d="m12.5 3 3 3-3 3" {...S} />}
-      {arrow === 'both' && <path d="m5.5 3-3 3 3 3" {...S} />}
+      {(arrow === 'end' || arrow === 'both') && <path d="m12.5 3 3 3-3 3" {...S} />}
+      {(arrow === 'start' || arrow === 'both') && <path d="m5.5 3-3 3 3 3" {...S} />}
     </svg>
   );
 }

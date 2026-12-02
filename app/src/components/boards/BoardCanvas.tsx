@@ -38,6 +38,7 @@ import {
   type SnapGuide,
 } from '../../boards/geometry';
 import type { BoardDoc, BoardElement, BoardLink, BoardOp, ElementPatch, ShapeKind } from '../../boards/types';
+import { ARROW_STEPS } from '../../boards/types';
 import type { BoardController, BoardGesture } from '../../boards/useBoard';
 import { embedTarget, parseUrl } from '../embed/platforms';
 import { Menu, MenuDivider, MenuItem, MenuOption } from '../menu/Menu';
@@ -46,7 +47,7 @@ import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE } from '.
 import { BoardElementView, measureText } from './BoardElementView';
 import { useDrawTools } from './useDrawTools';
 import { useComments } from './useComments';
-import { afterRefile, canCollect, closeOps, collectOps, drawnLinks, hiddenIds, openOps, takeOutOps, uncollectOps } from '../../boards/collections';
+import { afterRefile, canCollect, canTurnIntoCollection, closeOps, collectOps, groupToCollectionOps, drawnLinks, hiddenIds, openOps, takeOutOps, uncollectOps } from '../../boards/collections';
 import { BoardLinks, type LinkBox } from './BoardLinks';
 import { BoardOverlay, type HandleId, type Outline } from './BoardOverlay';
 import { BoardStyleBar } from './BoardStyleBar';
@@ -355,17 +356,23 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
 
   const selectTied = useCallback(() => {
     const d = board.read();
-    if (d && selection.length) select(tiedTo(d, selection, entered));
-  }, [board, selection, entered, select]);
+    if (d && selection.length) select(tiedTo(d, selection));
+  }, [board, selection, select]);
 
   /** Tidies the selection (layout.ts), gliding each thing to its new place; kept as one change. */
   const tidyUp = useCallback(() => {
     const d = board.read();
-    if (!d || !canTidy(d, selection, entered)) return;
-    const ops = tidyOps(d, selection, entered);
+    if (!d || !canTidy(d, selection)) return;
+    // Fill a box the shape of the screen.
+    const ops = tidyOps(d, selection, size.w / Math.max(1, size.h));
     if (!ops.length) return;
-    const moves = ops.flatMap((o) => (o.op === 'patch' ? (o.elements ?? []) : [])).filter((p) => 'x' in p.set || 'y' in p.set);
+    // Everything glides from where it was to where it goes (frames grow or shrink as they go).
+    const end = applyOps(d, ops);
     const from = new Map(d.elements.map((e) => [e.id, e]));
+    const moves = end.elements.filter((e) => {
+      const a = from.get(e.id);
+      return a && (a.x !== e.x || a.y !== e.y || a.w !== e.w || a.h !== e.h);
+    });
     const g = board.begin();
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return g.commit(ops);
     const t0 = performance.now();
@@ -373,19 +380,20 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       const t = Math.min(1, (now - t0) / 380);
       if (t >= 1) return g.commit(ops);
       const k = 1 - Math.pow(1 - t, 3);
+      const mix = (a: number, b: number) => a + (b - a) * k;
       g.update([
         {
           op: 'patch',
-          elements: moves.map((p) => {
-            const a = from.get(p.id)!;
-            return { id: p.id, set: { x: a.x + ((p.set.x ?? a.x) - a.x) * k, y: a.y + ((p.set.y ?? a.y) - a.y) * k } };
+          elements: moves.map((e) => {
+            const a = from.get(e.id)!;
+            return { id: e.id, set: { x: mix(a.x, e.x), y: mix(a.y, e.y), w: mix(a.w, e.w), h: mix(a.h, e.h) } };
           }),
         },
       ]);
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
-  }, [board, selection, entered]);
+  }, [board, selection, size]);
 
   // A colour being dragged in the style bar shows as it goes, and is kept (and undone) as one change.
   const styleGesture = useRef<BoardGesture | null>(null);
@@ -1186,8 +1194,8 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     if (!e) return [];
     return e.kind === 'group' ? [...withDescendants(doc, [id])].map((x) => view.els.get(x)!).filter((x) => x.kind !== 'group' && view.frameOf.get(x.id) === view.frameOf.get(id)) : [e];
   });
-  const tied = selection.length > 0 && hasTies(doc, selection, entered);
-  const tidyable = canTidy(doc, selection, entered);
+  const tied = selection.length > 0 && hasTies(doc, selection);
+  const tidyable = canTidy(doc, selection);
   const frameTitles = view.sorted.filter((e) => e.kind === 'frame');
   const showTitle = (id: string) => cam.z < 0.6 || hover === id || selection.includes(id) || labelEdit?.id === id;
   const labelEl = labelFor ? view.els.get(labelFor) : undefined;
@@ -1277,7 +1285,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
             return a && b ? toScreen(curvePoint(linkCurve(linkSel, a, b), 0.5)) : { x: -999, y: -999 };
           })()}
           link={linkSel}
-          onArrow={() => commit([{ op: 'patch', links: [{ id: linkSel.id, set: { arrow: linkSel.arrow === 'none' ? 'end' : linkSel.arrow === 'end' ? 'both' : 'none' } }] }])}
+          onArrow={() => commit([{ op: 'patch', links: [{ id: linkSel.id, set: { arrow: ARROW_STEPS[(ARROW_STEPS.indexOf(linkSel.arrow) + 1) % ARROW_STEPS.length] } }] }])}
           onLabel={() => {
             const a = view.boxes.get(linkSel.from)!;
             const b = view.boxes.get(linkSel.to)!;
@@ -1393,6 +1401,17 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
             <MenuDivider />
             {selection.length > 1 && <MenuItem label={<Keyed label="Group" keys="⌘G" />} onSelect={group} />}
             {selection.some((id) => view.els.get(id)?.kind === 'group') && <MenuItem label={<Keyed label="Ungroup" keys="⇧⌘G" />} onSelect={ungroup} />}
+            {canTurnIntoCollection(doc, selection) && (
+              <MenuItem
+                label="Turn into a collection"
+                icon={<CollectionGlyph />}
+                onSelect={() => {
+                  const made = groupToCollectionOps(doc, selection);
+                  commit(made.ops);
+                  select(made.ids);
+                }}
+              />
+            )}
             {canCollect(doc, selection) && (
               <MenuItem
                 label="Make a collection"
@@ -1431,7 +1450,8 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         {menu?.kind === 'link' && linkSel && (
           <>
             <MenuItem label="Arrow: none" onSelect={() => commit([{ op: 'patch', links: [{ id: linkSel.id, set: { arrow: 'none' } }] }])} />
-            <MenuItem label="Arrow at one end" onSelect={() => commit([{ op: 'patch', links: [{ id: linkSel.id, set: { arrow: 'end' } }] }])} />
+            <MenuItem label="Arrow one way" onSelect={() => commit([{ op: 'patch', links: [{ id: linkSel.id, set: { arrow: 'end' } }] }])} />
+            <MenuItem label="Arrow the other way" onSelect={() => commit([{ op: 'patch', links: [{ id: linkSel.id, set: { arrow: 'start' } }] }])} />
             <MenuItem label="Arrows at both ends" onSelect={() => commit([{ op: 'patch', links: [{ id: linkSel.id, set: { arrow: 'both' } }] }])} />
             <MenuDivider />
             <MenuItem label={linkSel.label ? 'Change label…' : 'Label…'} icon={<LabelGlyph />} onSelect={() => {
@@ -1499,7 +1519,7 @@ function LabelBubble({ at, text }: { at: Point; text: string }) {
 function LinkBar({ at, link, onArrow, onLabel, onDelete }: { at: Point; link: BoardLink; onArrow: () => void; onLabel: () => void; onDelete: () => void }) {
   return (
     <div className="sd-board-linkbar" style={{ left: at.x, top: at.y - 22 }} role="toolbar" aria-label="Tie">
-      <button type="button" className="sd-board-linkbar__button" onClick={onArrow} title={link.arrow === 'none' ? 'Add an arrow' : link.arrow === 'end' ? 'Arrows at both ends' : 'No arrows'} aria-label="Arrow">
+      <button type="button" className="sd-board-linkbar__button" onClick={onArrow} title={link.arrow === 'none' ? 'Add an arrow' : link.arrow === 'end' ? 'Point the other way' : link.arrow === 'start' ? 'Arrows at both ends' : 'No arrows'} aria-label="Arrow">
         <ArrowEndGlyph arrow={link.arrow} />
       </button>
       <button type="button" className="sd-board-linkbar__button" onClick={onLabel} title="Label" aria-label="Label">

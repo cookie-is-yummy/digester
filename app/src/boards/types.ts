@@ -116,6 +116,12 @@ export type BoardElement =
   | GroupElement
   | CommentElement;
 
+/** Where a tie's arrows are: none, at `to` (end), at `from` (start), or both. */
+export type BoardArrow = 'none' | 'end' | 'start' | 'both';
+
+/** The order a tie's arrow button steps through: one way, the other, then both. */
+export const ARROW_STEPS: readonly BoardArrow[] = ['none', 'end', 'start', 'both'];
+
 /**
  * A tie between two elements (frames and groups included): undirected
  * unless it has an arrow, optionally labelled. A side that isn't set is
@@ -127,7 +133,7 @@ export type BoardLink = {
   to: string;
   fromSide?: BoardSide;
   toSide?: BoardSide;
-  arrow: 'none' | 'end' | 'both';
+  arrow: BoardArrow;
   label?: string;
   createdBy: BoardActor;
   createdAt: string;

@@ -11,7 +11,7 @@ export type ShownLink = BoardLink & { count?: number; bundled?: boolean };
  * The ties between elements, in board units, under the cards they join:
  * thin S-curves leaving each element square to the side that faces the
  * other. An arrow, if set, points at `to` (or both ends); a label sits on
- * the curve's middle. Each tie has a wide, invisible line to point at.
+ * the curve's middle (`start` points at `from`). Each tie has a wide, invisible line to point at.
  * A bundle (ties into a closed collection) shows how many it stands for,
  * and isn't picked: its ties are, once the collection is open.
  */
@@ -30,8 +30,8 @@ export const BoardLinks = memo(function BoardLinks({ links, boxes, selected, sti
             <g key={l.id} className="sd-board-link" data-selected={on || undefined} data-bundled={l.bundled || undefined}>
               {!still && !l.bundled && <path className="sd-board-link__hit" d={d} data-link={l.id} />}
               <path className="sd-board-link__line" d={d} />
-              {l.arrow !== 'none' && <Arrowhead at={c.to} angle={curveAngle(c, 1)} />}
-              {l.arrow === 'both' && <Arrowhead at={c.from} angle={curveAngle(c, 0) + 180} />}
+              {(l.arrow === 'end' || l.arrow === 'both') && <Arrowhead at={c.to} angle={curveAngle(c, 1)} />}
+              {(l.arrow === 'start' || l.arrow === 'both') && <Arrowhead at={c.from} angle={curveAngle(c, 0) + 180} />}
               {!l.label && <circle className="sd-board-link__end" cx={c.from.x} cy={c.from.y} r={2.4} />}
               {!l.label && <circle className="sd-board-link__end" cx={c.to.x} cy={c.to.y} r={2.4} />}
             </g>

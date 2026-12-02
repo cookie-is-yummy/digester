@@ -48,6 +48,15 @@ type DrawDrag =
   | { type: 'pen'; index: number; start: Point; moved: boolean }
   | { type: 'node'; mode: 'point' | 'in' | 'out'; index: number; start: Point; el: PathElement; local: PathPoint[]; selected: number[]; gesture: BoardGesture; moved: boolean; inserted: boolean };
 
+/** With Shift, a point lies straight across, up or down, or at 45°, from the one before. */
+function snapAngle(from: Point, p: Point): Point {
+  const dx = p.x - from.x;
+  const dy = p.y - from.y;
+  const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+  const len = Math.hypot(dx, dy);
+  return { x: from.x + Math.cos(angle) * len, y: from.y + Math.sin(angle) * len };
+}
+
 /** A path's points changed in its own frame: its new box and points, as one patch. */
 function patchPath(el: PathElement, local: readonly PathPoint[]): BoardOp {
   const r = reframe(el, local, el.closed);
@@ -138,8 +147,9 @@ export function useDrawTools({ board, doc, tool, K, toScreen, selection, select,
       if (pts.length >= 2 && near(pts[0])) finishPen(true, true);
       else if (pts.length >= 1 && near(pts[pts.length - 1])) finishPen(false, true);
       else {
-        setPen([...pts, { x: p.x, y: p.y }]);
-        drag.current = { type: 'pen', index: pts.length, start: p, moved: false };
+        const at = ev.shiftKey && pts.length ? snapAngle(pts[pts.length - 1], p) : p;
+        setPen([...pts, { x: at.x, y: at.y }]);
+        drag.current = { type: 'pen', index: pts.length, start: at, moved: false };
       }
       return true;
     }
@@ -190,7 +200,8 @@ export function useDrawTools({ board, doc, tool, K, toScreen, selection, select,
   const move = (ev: React.PointerEvent, p: Point): boolean => {
     const g = drag.current;
     if (!g) {
-      if (tool === 'pen' && penRef.current.length) setPenAt(p);
+      const pts = penRef.current;
+      if (tool === 'pen' && pts.length) setPenAt(ev.shiftKey ? snapAngle(pts[pts.length - 1], p) : p);
       return false;
     }
     switch (g.type) {
@@ -204,8 +215,10 @@ export function useDrawTools({ board, doc, tool, K, toScreen, selection, select,
         return true;
       }
       case 'pen': {
-        const dx = p.x - g.start.x;
-        const dy = p.y - g.start.y;
+        // Shift keeps a handle straight across, up or down, or at 45°.
+        const h = ev.shiftKey ? snapAngle(g.start, p) : p;
+        const dx = h.x - g.start.x;
+        const dy = h.y - g.start.y;
         if (!g.moved && Math.hypot(dx * K, dy * K) < 3) return true;
         g.moved = true;
         // Dragging pulls out the point's handles, both ways (Alt: only the way out, a corner coming in).

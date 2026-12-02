@@ -100,6 +100,46 @@ export function collectOps(doc: BoardDoc, ids: readonly string[], name?: string)
   };
 }
 
+/** The groups among `ids` that hold only media (through any groups inside them), with their media. */
+function mediaGroups(doc: BoardDoc, ids: readonly string[]): { group: BoardElement; media: BoardElement[]; inner: string[] }[] {
+  const out: { group: BoardElement; media: BoardElement[]; inner: string[] }[] = [];
+  for (const id of outermost(doc, ids)) {
+    const g = doc.elements.find((e) => e.id === id);
+    if (!g || g.kind !== 'group') continue;
+    const inside = [...withDescendants(doc, [id])].filter((x) => x !== id).map((x) => doc.elements.find((e) => e.id === x)!);
+    const media = inOrder(inside.filter((e) => e.kind === 'media'));
+    const inner = inside.filter((e) => e.kind === 'group').map((e) => e.id);
+    if (media.length && media.length + inner.length === inside.length) out.push({ group: g, media, inner });
+  }
+  return out;
+}
+
+/** Whether any of these is a group of media only, which can become a collection. */
+export const canTurnIntoCollection = (doc: BoardDoc, ids: readonly string[]) => mediaGroups(doc, ids).length > 0;
+
+/**
+ * Groups of media become collections: closed, where the group was, with
+ * its media in it; ties to the group go to the collection. Returns the
+ * new collections' ids.
+ */
+export function groupToCollectionOps(doc: BoardDoc, ids: readonly string[]): { ops: BoardOp[]; ids: string[] } {
+  const ops: BoardOp[] = [];
+  const made: string[] = [];
+  for (const { group: g, media, inner } of mediaGroups(doc, ids)) {
+    const box = selectionBox(doc, [g.id])!;
+    const name = g.label ?? `Collection ${doc.elements.filter((e) => e.kind === 'collection').length + made.length + 1}`;
+    const c = makeElement(doc, { kind: 'collection', name, x: box.x, y: box.y, w: STACK.w, h: STACK.h, parentId: g.parentId }, 'user', g.order) as CollectionElement;
+    const retie = doc.links.flatMap((l) => (l.from === g.id || l.to === g.id ? [{ id: l.id, set: l.from === g.id ? { from: c.id } : { to: c.id } }] : []));
+    ops.push(
+      { op: 'put', elements: [c] },
+      { op: 'patch', elements: media.map((m) => ({ id: m.id, set: { parentId: c.id } })), links: retie },
+      { op: 'remove', elements: [g.id, ...inner] },
+    );
+    made.push(c.id);
+  }
+  return { ops, ids: made };
+}
+
 const membersOf = (doc: Pick<BoardDoc, 'elements'>, id: string) => inOrder(doc.elements.filter((e) => e.parentId === id));
 
 /** Lays what's in a collection out in a grid on its sheet, and opens it. */
