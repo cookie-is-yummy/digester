@@ -45,6 +45,8 @@ export const DEFAULT_FONT_SIZE = 15;
 
 /** The widths a line or a shape's border can take, in board units. */
 export const STROKE_WIDTHS = [1, 2, 3, 5, 8] as const;
+/** A scribble's thicknesses. */
+export const SCRIBBLE_WIDTHS = [2, 4, 8, 14, 24] as const;
 
 /** "None": no fill, or no border. */
 export const NONE = 'none';

@@ -44,6 +44,7 @@ import { Menu, MenuDivider, MenuItem, MenuOption } from '../menu/Menu';
 import { scaled } from '../../styles/scale';
 import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE } from '../../boards/palette';
 import { BoardElementView, measureText } from './BoardElementView';
+import { useDrawTools } from './useDrawTools';
 import { BoardLinks, type LinkBox } from './BoardLinks';
 import { BoardOverlay, type HandleId, type Outline } from './BoardOverlay';
 import { BoardStyleBar } from './BoardStyleBar';
@@ -284,6 +285,8 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     setSelectedLink(null);
   }, []);
 
+  const draw = useDrawTools({ board, doc, tool, K, toScreen, selection, select, setTool, root });
+
   const elementAt = (target: EventTarget | null): string | null => {
     const el = (target as HTMLElement | null)?.closest?.('[data-el]');
     return el?.getAttribute('data-el') ?? null;
@@ -518,6 +521,10 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       return;
     }
     const d = doc;
+    if (draw.down(ev, p, target)) {
+      setSelectedLink(null);
+      return;
+    }
 
     if (tool === 'select') {
       const handle = target.getAttribute('data-handle') as HandleId | null;
@@ -684,6 +691,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       pointer.current = { x: ev.clientX - r.left, y: ev.clientY - r.top };
       setNearTop(ev.clientY - r.top < 64);
     }
+    if (draw.move(ev, toWorld(ev.clientX, ev.clientY))) return;
     const g = drag.current;
     if (!doc) return;
     if (!g) {
@@ -777,6 +785,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   };
 
   const onPointerUp = (ev: React.PointerEvent<HTMLDivElement>) => {
+    if (draw.up()) return;
     const g = drag.current;
     drag.current = null;
     setDragging(false);
@@ -852,9 +861,10 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   };
 
   const onDoubleClick = (ev: React.MouseEvent) => {
-    if (!doc || tool !== 'select' || !root.current?.contains(ev.target as Node)) return;
+    if (!doc || !root.current?.contains(ev.target as Node)) return;
     // The canvas holds the pointer after a press, so the event comes to it: look at what's under the pointer.
     const target = (document.elementFromPoint(ev.clientX, ev.clientY) ?? ev.target) as HTMLElement;
+    if (draw.doubleClick(target) || tool !== 'select') return;
     if (target.closest('[data-board-control], textarea, input')) return;
     const link = target.closest('[data-link]')?.getAttribute('data-link');
     if (link) {
@@ -920,6 +930,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       }
       if (!s.doc || isTyping(e.target) || s.labelEdit || s.menu || document.querySelector('[role="dialog"]')) return;
       if (!root.current?.isConnected) return;
+      if (!mod(e) && draw.keyRef.current(e)) return;
       const k = e.key;
       if (k === ' ' && !e.repeat) {
         space.current = true;
@@ -1122,7 +1133,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   const chromeShown = pinned || nearTop || renamingTitle;
   // The style bar: over the selection (under it, near the top), with what the selection can change.
   const styleAt = (() => {
-    if (!selOutline || editing || labelEdit || dragging || tool !== 'select') return null;
+    if (!selOutline || editing || labelEdit || dragging || tool !== 'select' || draw.editingPoints) return null;
     const pts = corners(selOutline).map(toScreen);
     const top = Math.min(...pts.map((q) => q.y));
     const bottom = Math.max(...pts.map((q) => q.y));
@@ -1198,7 +1209,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
 
       <BoardOverlay
         toScreen={toScreen}
-        selection={selOutline}
+        selection={draw.editingPoints ? null : selOutline}
         handles={handles}
         rotatable={rotatable}
         members={selection.length > 1 ? selection.flatMap((id) => outline(id) ?? []) : []}
@@ -1209,6 +1220,8 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         nodes={nodes}
         draft={draftCurve}
       />
+      {draw.layer}
+      {draw.inkBar}
 
       {labelEl?.label && !drag.current && (
         <LabelBubble at={toScreen({ x: centre(view.boxes.get(labelEl.id)!).x, y: view.boxes.get(labelEl.id)!.y })} text={labelEl.label} />

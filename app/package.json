@@ -16,6 +16,7 @@
     "fractional-indexing": "4.0.0",
     "markdown-it": "14.3.3",
     "motion": "12.16.0",
+    "perfect-freehand": "1.2.3",
     "prosemirror-commands": "1.7.2",
     "prosemirror-history": "1.5.1",
     "prosemirror-inputrules": "1.6.0",

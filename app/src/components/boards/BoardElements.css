@@ -225,3 +225,28 @@
   color: var(--sd-ink-muted);
   font-size: 12Px;
 }
+
+/* Pen paths and freehand strokes: only the line (and a closed path's fill) can be clicked, not the box round it. */
+.sd-board-el--path,
+.sd-board-el--stroke {
+  pointer-events: none;
+}
+
+.sd-board-draw {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.sd-board-draw__hit {
+  fill: none;
+  stroke: transparent;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: stroke;
+}
+
+.sd-board-draw__hit[data-filled] {
+  fill: transparent;
+  pointer-events: all;
+}

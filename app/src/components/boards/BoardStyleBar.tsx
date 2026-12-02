@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE, FONT_SIZES, NONE, PAGE, STROKE_WIDTHS, TEXT_COLOUR } from '../../boards/palette';
+import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE, FONT_SIZES, NONE, PAGE, SCRIBBLE_WIDTHS, STROKE_WIDTHS, TEXT_COLOUR } from '../../boards/palette';
 import { Menu, MenuOption } from '../menu/Menu';
 import type { Point } from '../../boards/geometry';
 import type { BoardElement, BoardOp, BoardStyle } from '../../boards/types';
@@ -30,8 +30,10 @@ export type StyleBarProps = {
 
 type Key = 'fill' | 'stroke' | 'color';
 
-const isLine = (e: BoardElement) => e.kind === 'shape' && (e.shape === 'line' || e.shape === 'arrow');
-const hasFill = (e: BoardElement) => (e.kind === 'shape' && !isLine(e)) || e.kind === 'frame';
+/** What's drawn as a line alone: lines, arrows, open pen paths and scribbles. */
+const isLine = (e: BoardElement) => (e.kind === 'shape' && (e.shape === 'line' || e.shape === 'arrow')) || (e.kind === 'path' && !e.closed) || e.kind === 'stroke';
+const hasFill = (e: BoardElement) => (e.kind === 'shape' && !isLine(e)) || e.kind === 'frame' || (e.kind === 'path' && e.closed);
+const hasStroke = (e: BoardElement) => e.kind === 'shape' || e.kind === 'path' || e.kind === 'stroke';
 const hasText = (e: BoardElement) => e.kind === 'text' || (e.kind === 'shape' && !isLine(e));
 
 /** What an element shows when it has no colour of its own for `key`. */
@@ -39,11 +41,11 @@ function shown(e: BoardElement, key: Key | 'strokeWidth' | 'font' | 'fontSize'):
   const s = e.style ?? {};
   switch (key) {
     case 'fill':
-      return s.fill ?? (e.kind === 'frame' ? PAGE.value : DEFAULT_FILL);
+      return s.fill ?? (e.kind === 'frame' ? PAGE.value : e.kind === 'path' ? NONE : DEFAULT_FILL);
     case 'stroke':
-      return s.stroke ?? (isLine(e) ? DEFAULT_LINE : NONE);
+      return s.stroke ?? (isLine(e) || e.kind === 'path' ? DEFAULT_LINE : NONE);
     case 'strokeWidth':
-      return s.strokeWidth ?? (isLine(e) ? 2 : s.stroke ? 1.5 : 0);
+      return s.strokeWidth ?? (e.kind === 'stroke' ? 4 : isLine(e) || e.kind === 'path' ? 2 : s.stroke ? 1.5 : 0);
     case 'color':
       return s.color ?? TEXT_COLOUR.value;
     case 'font':
@@ -72,7 +74,7 @@ export function BoardStyleBar({ at, elements, onPreview, onCommit, onSelectTied,
   const [sizesOpen, setSizesOpen] = useState(false);
 
   const fills = elements.filter(hasFill);
-  const strokes = elements.filter((e) => e.kind === 'shape');
+  const strokes = elements.filter(hasStroke);
   const texts = elements.filter(hasText);
   const onlyLines = strokes.length > 0 && strokes.every(isLine) && !fills.length && !texts.length;
   const onlyFrames = fills.length > 0 && fills.every((e) => e.kind === 'frame');
@@ -188,7 +190,7 @@ export function BoardStyleBar({ at, elements, onPreview, onCommit, onSelectTied,
           if (open === 'stroke' && v !== NONE && !width) set.strokeWidth = DEFAULT_BORDER;
           onCommit(styleOps(target, set));
         }}
-        widths={open === 'stroke' ? { options: STROKE_WIDTHS, value: width, onPick: (w) => onCommit(styleOps(strokes, { strokeWidth: w, ...(stroke === NONE ? { stroke: DEFAULT_LINE } : {}) })) } : undefined}
+        widths={open === 'stroke' ? { options: strokes.every((e) => e.kind === 'stroke') ? SCRIBBLE_WIDTHS : STROKE_WIDTHS, value: width, onPick: (w) => onCommit(styleOps(strokes, { strokeWidth: w, ...(stroke === NONE ? { stroke: DEFAULT_LINE } : {}) })) } : undefined}
       />
     </div>
   );

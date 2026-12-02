@@ -31,7 +31,9 @@
 
 .sd-board[data-tool='frame'],
 .sd-board[data-tool^='shape'],
-.sd-board[data-tool='link'] {
+.sd-board[data-tool='link'],
+.sd-board[data-tool='pen'],
+.sd-board[data-tool='scribble'] {
   cursor: crosshair;
 }
 

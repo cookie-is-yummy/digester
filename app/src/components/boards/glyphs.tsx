@@ -99,12 +99,26 @@ export function ArrowToolGlyph() {
   );
 }
 
+/** A vector pen's nib, tip down to the left: the body to its shoulders, the slit and its hole, the holder. */
 export function PenToolGlyph() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-      <path d="M10.6 2.8 15.2 7.4l-2 1.2-1.2 4.4-8.6 2.6 2.6-8.6 4.4-1.2Z" {...S} />
-      <circle cx="8.6" cy="9.4" r="1.3" {...S} />
-      <path d="m3.4 14.6 4.3-4.3" {...S} />
+      <g transform="rotate(45 9 9)">
+        <path d="M9 17.4 4.5 10.1c-.4-.6-.25-1.35.3-1.8L6 7.3h6l1.2 1c.55.45.7 1.2.3 1.8Z" {...S} />
+        <path d="M9 17.2v-4.4" {...S} />
+        <circle cx="9" cy="11.4" r="1.25" {...S} />
+        <rect x="6.1" y="2.8" width="5.8" height="4.5" rx="1.2" {...S} />
+      </g>
+    </svg>
+  );
+}
+
+/** Smoothing: a wavering line made smooth. */
+export function SmoothGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M2.8 12.6c1.6-4.4 3.6-6.6 6-6.6s4.2 1.8 6.4 1.8" {...S} />
+      <path d="M2.8 15.2 4 14l.8.9 1.3-1.5.9.8" {...S} opacity=".45" />
     </svg>
   );
 }

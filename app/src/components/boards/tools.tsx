@@ -41,7 +41,7 @@ export const BOARD_TOOLS: readonly BoardToolGroup[] = [
     variants: [
       { id: 'select', label: 'Select', icon: <SelectToolGlyph />, key: 'V' },
       { id: 'hand', label: 'Hand', icon: <HandToolGlyph />, key: 'H' },
-      { id: 'node', label: 'Edit points', icon: <NodeToolGlyph />, key: 'A', ready: false },
+      { id: 'node', label: 'Edit points', icon: <NodeToolGlyph />, key: 'A' },
     ],
   },
   { id: 'link', variants: [{ id: 'link', label: 'Link', icon: <LinkToolGlyph />, key: 'L' }] },
@@ -57,10 +57,10 @@ export const BOARD_TOOLS: readonly BoardToolGroup[] = [
       { id: 'shape:arrow', label: 'Arrow', icon: <ArrowToolGlyph />, key: 'Shift+A' },
     ],
   },
-  { id: 'pen', variants: [{ id: 'pen', label: 'Pen', icon: <PenToolGlyph />, key: 'P', ready: false }] },
+  { id: 'pen', variants: [{ id: 'pen', label: 'Pen', icon: <PenToolGlyph />, key: 'P' }] },
   { id: 'text', variants: [{ id: 'text', label: 'Text', icon: <TextToolGlyph />, key: 'T' }] },
   { id: 'comment', variants: [{ id: 'comment', label: 'Comment', icon: <CommentToolGlyph />, key: 'C', ready: false }] },
-  { id: 'scribble', variants: [{ id: 'scribble', label: 'Scribble', icon: <ScribbleToolGlyph />, key: 'D', ready: false }] },
+  { id: 'scribble', variants: [{ id: 'scribble', label: 'Scribble', icon: <ScribbleToolGlyph />, key: 'D' }] },
 ];
 
 export const ALL_TOOLS = BOARD_TOOLS.flatMap((g) => g.variants);

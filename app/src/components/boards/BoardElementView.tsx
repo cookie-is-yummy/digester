@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import type { BoardElement, FrameElement, MediaElement, ShapeElement, TextElement } from '../../boards/types';
+import type { BoardElement, FrameElement, MediaElement, PathElement, ShapeElement, StrokeElement, TextElement } from '../../boards/types';
+import { pathD, strokeD, toLocal } from '../../boards/vector';
 import { embedTarget, posterFor, PLATFORM_NAMES } from '../embed/platforms';
 import { PlatformMark } from '../embed/platformMarks';
 import { OpenOutGlyph } from '../embed/glyphs';
@@ -55,6 +56,10 @@ export function BoardElementView(props: ElementViewProps) {
         <ShapeView {...props} element={e} />
       ) : e.kind === 'frame' ? (
         <FrameFill element={e} />
+      ) : e.kind === 'path' ? (
+        <PathView element={e} />
+      ) : e.kind === 'stroke' ? (
+        <StrokeView element={e} />
       ) : (
         <div className="sd-board-el__placeholder">{e.kind}</div>
       )}
@@ -193,6 +198,35 @@ function ShapeView({ element: e, editing, onText, onEndEdit }: ElementViewProps 
         </div>
       )}
     </>
+  );
+}
+
+/** Lines are 2 wide unless set; what's drawn is what can be clicked (with a little room round a line). */
+const HIT = 10;
+
+function PathView({ element: e }: { element: PathElement }) {
+  const s = e.style ?? {};
+  const d = pathD(toLocal(e.points, e.w, e.h), e.closed);
+  const sw = s.strokeWidth ?? 2;
+  const fill = e.closed && s.fill && s.fill !== 'none' ? s.fill : 'none';
+  return (
+    <svg className="sd-board-draw" width={e.w} height={e.h} viewBox={`0 0 ${e.w} ${e.h}`} overflow="visible" aria-hidden="true">
+      <path className="sd-board-draw__hit" d={d} strokeWidth={sw + HIT} data-filled={fill !== 'none' || undefined} />
+      <path d={d} fill={fill} stroke={s.stroke && s.stroke !== 'none' ? s.stroke : fill === 'none' ? DEFAULT_LINE : 'none'} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function StrokeView({ element: e }: { element: StrokeElement }) {
+  const s = e.style ?? {};
+  const local = e.points.map((p): [number, number, number?] => (p[2] === undefined ? [p[0] * e.w, p[1] * e.h] : [p[0] * e.w, p[1] * e.h, p[2]]));
+  const sw = s.strokeWidth ?? 4;
+  const centre = local.length ? `M ${local.map((p) => `${p[0]} ${p[1]}`).join(' L ')}` : '';
+  return (
+    <svg className="sd-board-draw" width={e.w} height={e.h} viewBox={`0 0 ${e.w} ${e.h}`} overflow="visible" aria-hidden="true">
+      <path className="sd-board-draw__hit" d={centre} strokeWidth={sw + HIT} />
+      <path d={strokeD(local, sw, e.smoothing)} fill={s.stroke ?? DEFAULT_LINE} />
+    </svg>
   );
 }
 

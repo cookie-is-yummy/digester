@@ -48,6 +48,7 @@ function ToolButton({ group, tool, shownId, onTool, onNotReady }: { group: Board
         ref={button}
         type="button"
         className="sd-board-tool"
+        data-tool-group={group.id}
         data-active={active || undefined}
         aria-pressed={active}
         aria-label={shown.label}

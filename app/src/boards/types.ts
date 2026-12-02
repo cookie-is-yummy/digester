@@ -81,10 +81,14 @@ export type ShapeKind = 'rect' | 'ellipse' | 'triangle' | 'diamond' | 'line' | '
  */
 export type ShapeElement = ElementBase & { kind: 'shape'; shape: ShapeKind; text?: string; flipX?: boolean; flipY?: boolean };
 
-/** A point of a vector path, relative to its box, with its Bézier handles (relative to the point). */
+/**
+ * A point of a vector path as fractions of its box (0 to 1, so resizing
+ * scales it), with its Bézier handles relative to the point, in the same
+ * fractions. A point with no handles is a corner.
+ */
 export type PathPoint = { x: number; y: number; in?: { x: number; y: number }; out?: { x: number; y: number } };
 export type PathElement = ElementBase & { kind: 'path'; points: PathPoint[]; closed: boolean };
-/** A freehand drawing: the points as drawn, relative to its box, and whether it's smoothed. */
+/** A freehand drawing: the points as drawn (fractions of its box, with the pen's pressure if it had one), and how much it's smoothed (0: as drawn). */
 export type StrokeElement = ElementBase & { kind: 'stroke'; points: [number, number, number?][]; smoothing: number };
 
 /** A Figma-style frame: a named container whose children move with it and are clipped to it. */
