@@ -107,6 +107,7 @@ export const BOARD_SEED: BoardDoc[] = [
       shape('q2', 'rect', 420, 40, 220, 90, { fill: '#fdf0c4', radius: 12, fontSize: 15 }, { text: 'Change of basis' }),
       shape('q3', 'rect', 420, 200, 220, 90, { fill: '#fdf0c4', radius: 12, fontSize: 15 }, { text: 'Diagonalisation' }),
       text('q4', 740, 120, 280, 70, 'Still shaky on this one: redo the 2×2 example first.', NOTE),
+      { id: 'q5', kind: 'comment', x: 600, y: 210, w: 0, h: 0, thread: [{ by: 'user', text: 'Find a short video that shows this one with a picture, not just the algebra.', at: AT }] } as Draft,
     ],
     [
       { id: 'ql1', from: 'q1', to: 'q2' },

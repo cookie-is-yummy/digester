@@ -45,6 +45,7 @@ import { scaled } from '../../styles/scale';
 import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE } from '../../boards/palette';
 import { BoardElementView, measureText } from './BoardElementView';
 import { useDrawTools } from './useDrawTools';
+import { useComments } from './useComments';
 import { afterRefile, canCollect, closeOps, collectOps, drawnLinks, hiddenIds, openOps, takeOutOps, uncollectOps } from '../../boards/collections';
 import { BoardLinks, type LinkBox } from './BoardLinks';
 import { BoardOverlay, type HandleId, type Outline } from './BoardOverlay';
@@ -255,7 +256,11 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     [size, ui],
   );
 
-  const allBox = useCallback(() => (doc && doc.elements.length ? unionBox([...view.boxes.values()]) : null), [doc, view]);
+  // Everything drawn (not what's hidden in a closed collection).
+  const allBox = useCallback(() => {
+    const shown = [...view.boxes].filter(([id]) => !view.hidden.has(id)).map(([, b]) => b);
+    return shown.length ? unionBox(shown) : null;
+  }, [view]);
 
   useEffect(() => {
     if (!doc || fitted.current || size.w < 50) return;
@@ -291,6 +296,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   }, []);
 
   const draw = useDrawTools({ board, doc, tool, K, toScreen, selection, select, setTool, root });
+  const notes = useComments({ board, doc, tool, toScreen, setTool, root });
 
   const elementAt = (target: EventTarget | null): string | null => {
     const el = (target as HTMLElement | null)?.closest?.('[data-el]');
@@ -526,6 +532,10 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       return;
     }
     const d = doc;
+    if (notes.down(ev, p, target)) {
+      setSelectedLink(null);
+      return;
+    }
     if (draw.down(ev, p, target)) {
       setSelectedLink(null);
       return;
@@ -696,6 +706,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       pointer.current = { x: ev.clientX - r.left, y: ev.clientY - r.top };
       setNearTop(ev.clientY - r.top < 64);
     }
+    if (notes.move(ev)) return;
     if (draw.move(ev, toWorld(ev.clientX, ev.clientY))) return;
     const g = drag.current;
     if (!doc) return;
@@ -790,7 +801,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   };
 
   const onPointerUp = (ev: React.PointerEvent<HTMLDivElement>) => {
-    if (draw.up()) return;
+    if (notes.up() || draw.up()) return;
     const g = drag.current;
     drag.current = null;
     setDragging(false);
@@ -872,7 +883,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     // The canvas holds the pointer after a press, so the event comes to it: look at what's under the pointer.
     const target = (document.elementFromPoint(ev.clientX, ev.clientY) ?? ev.target) as HTMLElement;
     if (draw.doubleClick(target) || tool !== 'select') return;
-    if (target.closest('[data-board-control], textarea, input')) return;
+    if (target.closest('[data-board-control], [data-comment], textarea, input')) return;
     const link = target.closest('[data-link]')?.getAttribute('data-link');
     if (link) {
       const l = doc.links.find((x) => x.id === link)!;
@@ -943,7 +954,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       }
       if (!s.doc || isTyping(e.target) || s.labelEdit || s.menu || document.querySelector('[role="dialog"]')) return;
       if (!root.current?.isConnected) return;
-      if (!mod(e) && draw.keyRef.current(e)) return;
+      if (!mod(e) && (notes.keyRef.current(e) || draw.keyRef.current(e))) return;
       const k = e.key;
       if (k === ' ' && !e.repeat) {
         space.current = true;
@@ -963,7 +974,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         } else if (lower === 'a') {
           e.preventDefault();
           const top = s.doc.elements.filter((x) => (s.entered ? x.parentId === s.entered : !x.parentId || view.els.get(x.parentId)?.kind === 'frame' && false) && true);
-          select((s.entered ? top : s.doc.elements.filter((x) => !x.parentId)).map((x) => x.id));
+          select((s.entered ? top : s.doc.elements.filter((x) => !x.parentId && x.kind !== 'comment')).map((x) => x.id));
         } else if (lower === 'd') {
           e.preventDefault();
           duplicate();
@@ -1078,7 +1089,9 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   // Selected things that are gone (undone, deleted) drop out of the selection.
   useEffect(() => {
     if (!doc) return;
-    setSelection((s) => (s.every((id) => view.els.has(id) && !view.hidden.has(id)) ? s : s.filter((id) => view.els.has(id) && !view.hidden.has(id))));
+    // Nor do comments (they're pins, not things on the board), or what's hidden in a closed collection.
+    const keep = (id: string) => view.els.has(id) && !view.hidden.has(id) && view.els.get(id)?.kind !== 'comment';
+    setSelection((s) => (s.every(keep) ? s : s.filter(keep)));
     setSelectedLink((l) => (l && !doc.links.some((x) => x.id === l) ? null : l));
   }, [doc, view]);
 
@@ -1250,6 +1263,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       />
       {draw.layer}
       {draw.inkBar}
+      {notes.layer}
 
       {labelEl?.label && !drag.current && (
         <LabelBubble at={toScreen({ x: centre(view.boxes.get(labelEl.id)!).x, y: view.boxes.get(labelEl.id)!.y })} text={labelEl.label} />

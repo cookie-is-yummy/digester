@@ -59,7 +59,7 @@ export const BOARD_TOOLS: readonly BoardToolGroup[] = [
   },
   { id: 'pen', variants: [{ id: 'pen', label: 'Pen', icon: <PenToolGlyph />, key: 'P' }] },
   { id: 'text', variants: [{ id: 'text', label: 'Text', icon: <TextToolGlyph />, key: 'T' }] },
-  { id: 'comment', variants: [{ id: 'comment', label: 'Comment', icon: <CommentToolGlyph />, key: 'C', ready: false }] },
+  { id: 'comment', variants: [{ id: 'comment', label: 'Comment', icon: <CommentToolGlyph />, key: 'C' }] },
   { id: 'scribble', variants: [{ id: 'scribble', label: 'Scribble', icon: <ScribbleToolGlyph />, key: 'D' }] },
 ];
 
