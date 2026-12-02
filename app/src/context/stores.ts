@@ -121,7 +121,8 @@ export function createLocalContextStore({
         history.push({ op: 'remove', lineId: l.id, section: l.section, before: l.text, by: 'task', at: change.at });
       }
     }
-    write({ ...kept, snapshot, history: record(kept, history), made: [...kept.made, change.changeId].slice(-200) });
+    const erase = change.changes.some((c) => c.type === 'history.clear');
+    write({ ...kept, snapshot, history: erase ? [] : record(kept, history), made: [...kept.made, change.changeId].slice(-200) });
     return snapshot;
   };
 

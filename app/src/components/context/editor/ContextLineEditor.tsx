@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { baseKeymap, splitBlock, toggleMark } from 'prosemirror-commands';
 import { history, redo, undo } from 'prosemirror-history';
 import { inputRules } from 'prosemirror-inputrules';
@@ -23,7 +23,14 @@ export type LineMeta = {
   title?: string;
 };
 
+/** What a section's header can ask of its editor. */
+export type ContextLineEditorHandle = {
+  /** A new, empty line at the end (or the empty one there), with the caret in it. */
+  addLine: () => void;
+};
+
 export type ContextLineEditorProps = {
+  ref?: Ref<ContextLineEditorHandle>;
   section: LineSectionKey;
   /** The lines to show, in order. */
   lines: readonly ContextLine[];
@@ -160,7 +167,7 @@ class LineView implements NodeView {
  * Lines added elsewhere (a chat, another device) come in when nothing's
  * waiting to be kept. ⌘Z undoes within the editor.
  */
-export function ContextLineEditor({ section, lines, projectId, placeholder, label, meta, onSave, onMore }: ContextLineEditorProps) {
+export function ContextLineEditor({ ref, section, lines, projectId, placeholder, label, meta, onSave, onMore }: ContextLineEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   // What the editor was last in step with: changes are worked out against it.
@@ -251,6 +258,20 @@ export function ContextLineEditor({ section, lines, projectId, placeholder, labe
       },
     });
 
+    // Rows left empty (a "+" not typed into, a line cleared) go when the editor is left; one stays, to show the placeholder.
+    const dropEmptyRows = () => {
+      const v = view.current;
+      if (!v || v.state.doc.childCount < 2) return;
+      const tr = v.state.tr.setMeta(SYNC, true).setMeta('addToHistory', false);
+      const empty: [number, number][] = [];
+      v.state.doc.forEach((node, offset) => {
+        if (node.content.size === 0) empty.push([offset, offset + node.nodeSize]);
+      });
+      if (empty.length === v.state.doc.childCount) empty.shift();
+      for (const [from, to] of empty.reverse()) tr.delete(from, to);
+      if (tr.docChanged) v.dispatch(tr);
+    };
+
     const moreForCaret = (state: EditorState) => {
       const id = state.selection.$from.node(1)?.attrs.id as string | null | undefined;
       if (!id) return false;
@@ -298,6 +319,7 @@ export function ContextLineEditor({ section, lines, projectId, placeholder, labe
       handleDOMEvents: {
         blur: () => {
           save();
+          dropEmptyRows();
           return false;
         },
       },
@@ -311,6 +333,28 @@ export function ContextLineEditor({ section, lines, projectId, placeholder, labe
     // The editor is made once; what changes reaches it through the refs and the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      addLine: () => {
+        const v = view.current;
+        if (!v) return;
+        const { doc } = v.state;
+        const last = doc.lastChild!;
+        let tr = v.state.tr;
+        let at: number;
+        if (last.content.size === 0) at = doc.content.size - 1;
+        else {
+          tr = tr.insert(doc.content.size, lineSchema.node('line', { id: null }));
+          at = doc.content.size + 1;
+        }
+        v.dispatch(tr.setSelection(TextSelection.create(tr.doc, at)).scrollIntoView());
+        v.focus();
+      },
+    }),
+    [],
+  );
 
   // Lines changed elsewhere (or a save came back): shown, unless the person has changes waiting.
   useEffect(() => {

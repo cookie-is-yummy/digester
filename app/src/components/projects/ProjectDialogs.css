@@ -378,9 +378,6 @@ button.sd-context__row:focus-visible {
 }
 
 /* The project's lines, under the context's sections (ContextLinesView). */
-.sd-memory__lines .sd-ctx-sections {
-  gap: 20px;
-}
 
 .sd-memory__account {
   display: flex;

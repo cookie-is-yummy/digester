@@ -150,6 +150,8 @@ export type ContextChangeBody =
   | { type: 'suggestion.accept'; id: string }
   | { type: 'suggestion.dismiss'; id: string }
   | { type: 'settings.set'; settings: ContextSettings }
+  /** Erases the change history kept so far (offered when history is turned off). */
+  | { type: 'history.clear' }
   /** They looked at the page: updates since now count from here. */
   | { type: 'seen' };
 

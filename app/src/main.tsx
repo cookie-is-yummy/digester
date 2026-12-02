@@ -1062,7 +1062,7 @@ function Playground() {
                 icon={item.icon}
                 label={item.label}
                 active={active === item.id}
-                count={item.id === 'context' && active !== 'context' ? contextUpdates : undefined}
+                updated={item.id === 'context' && active !== 'context' && contextUpdates > 0}
                 onSelect={() => goTo(item.id)}
                 shortcut={item.shortcutKey ? [mod, item.shortcutKey] : undefined}
                 action={

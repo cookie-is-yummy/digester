@@ -5,7 +5,7 @@ import { CONTEXT_SECTIONS } from '../../context/sections';
 import type { ContextEvidence, ContextLine, LineSectionKey } from '../../context/types';
 import type { ContextDoc } from '../../context/useContextDoc';
 import { Menu, MenuDivider, MenuItem, MenuOption, MenuSubmenu } from '../menu/Menu';
-import { ContextLineEditor, type LineMeta } from './editor/ContextLineEditor';
+import { ContextLineEditor, type ContextLineEditorHandle, type LineMeta } from './editor/ContextLineEditor';
 import { MarkdownEditor } from './editor/MarkdownEditor';
 import type { LineDiff } from './editor/lineDiff';
 import { DeleteLineDialog } from './DeleteLineDialog';
@@ -190,21 +190,40 @@ type LineSectionProps = {
   onMore: (lineId: string, anchor: HTMLElement) => void;
 };
 
-/** One fixed section: its heading (which can't be changed), what goes there, and its lines. */
+/** "+" beside a section's header. */
+function AddGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <path d="M7 2.5v9M2.5 7h9" />
+    </svg>
+  );
+}
+
+/**
+ * One fixed section: its heading (which can't be changed), what goes there,
+ * and its lines. Pointing at the header shows a "+" that starts a new line
+ * at the end.
+ */
 function LineSection({ section, heading, hint, placeholder, lines, projectId, over, meta, onSave, onMore }: LineSectionProps) {
+  const editor = useRef<ContextLineEditorHandle>(null);
   // The same lines keep the same array, so the editor isn't told of a change that isn't one.
   const stable = useRef(lines);
   const same = stable.current.length === lines.length && stable.current.every((l, i) => l === lines[i]);
   if (!same) stable.current = lines;
   return (
     <section className="sd-ctx-section" aria-labelledby={`sd-ctx-h-${section}`}>
-      <header className="sd-ctx-section__head">
-        <h2 id={`sd-ctx-h-${section}`} className="sd-ctx-section__heading">
-          {heading}
-        </h2>
-        <p className="sd-ctx-section__hint">{hint}</p>
+      <header className="sd-ctx-section__head sd-ctx-section__head--add">
+        <div className="sd-ctx-section__titles">
+          <h2 id={`sd-ctx-h-${section}`} className="sd-ctx-section__heading">
+            {heading}
+          </h2>
+          <p className="sd-ctx-section__hint">{hint}</p>
+        </div>
+        <button type="button" className="sd-ctx-section__add" aria-label={`Add to ${heading}`} title={`Add to ${heading}`} onClick={() => editor.current?.addLine()}>
+          <AddGlyph />
+        </button>
       </header>
-      <ContextLineEditor section={section} lines={stable.current} projectId={projectId} placeholder={placeholder} label={heading} meta={meta} onSave={onSave} onMore={onMore} />
+      <ContextLineEditor ref={editor} section={section} lines={stable.current} projectId={projectId} placeholder={placeholder} label={heading} meta={meta} onSave={onSave} onMore={onMore} />
       {over && (
         <p className="sd-ctx-over" role="status">
           Your own lines here are past the {SECTION_CAP} every chat reads comfortably. Merging a few keeps answers sharp.

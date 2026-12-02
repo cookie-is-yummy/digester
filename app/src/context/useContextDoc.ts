@@ -113,7 +113,8 @@ export function useContextDoc(store: ContextStore) {
       removeNeverMention: (id: string) => change([{ type: 'never.remove', id }]),
       acceptSuggestion: (id: string) => change([{ type: 'suggestion.accept', id }]),
       dismissSuggestion: (id: string) => change([{ type: 'suggestion.dismiss', id }]),
-      setSettings: (settings: ContextSettings) => change([{ type: 'settings.set', settings }]),
+      /** New settings; `eraseHistory` also erases the history kept so far (turning history off). */
+      setSettings: (settings: ContextSettings, eraseHistory = false) => change([{ type: 'settings.set', settings }, ...(eraseHistory ? [{ type: 'history.clear' } as const] : [])]),
       markSeen: () => change([{ type: 'seen' }]),
       restore,
     }),

@@ -203,6 +203,9 @@ function applyOne(snapshot: ContextSnapshot, body: ContextChangeBody, at: string
       return { snapshot: { ...snapshot, settings: readSettings(body.settings) }, history: [] };
     case 'seen':
       return { snapshot: { ...snapshot, seenAt: at }, history: [] };
+    case 'history.clear':
+      // The history isn't part of the snapshot: the store erases it.
+      return { snapshot, history: [] };
   }
 }
 

@@ -25,8 +25,8 @@ export type SidebarButtonProps = {
    * e.g. [modKey(), 'N']. Display only: the app registers the shortcut.
    */
   shortcut?: string[];
-  /** Something new there (Context's updates): a small count at the right, until the row is pointed at. */
-  count?: number;
+  /** Something's new there (Context, changed by a chat): a small blue dot at the right. */
+  updated?: boolean;
 };
 
 /** "⌘" on Apple platforms, "Ctrl" elsewhere. */
@@ -45,7 +45,7 @@ export function modKey(): string {
  * "hover" variant, so each icon plays its own small animation. Hover and
  * selection are plain background-colour fades, done in CSS.
  */
-export function SidebarButton({ icon: Icon, label, active = false, onSelect, action, shortcut, count }: SidebarButtonProps) {
+export function SidebarButton({ icon: Icon, label, active = false, onSelect, action, shortcut, updated = false }: SidebarButtonProps) {
   const { engaged, rowHandlers, focusHandlers } = useRowEngagement();
 
   return (
@@ -70,11 +70,7 @@ export function SidebarButton({ icon: Icon, label, active = false, onSelect, act
           <Icon />
         </span>
         <SidebarLabel>{label}</SidebarLabel>
-        {count ? (
-          <span className="sd-sidebar-button__count" aria-label={`${count} new`}>
-            {count > 99 ? '99+' : count}
-          </span>
-        ) : null}
+        {updated && <span className="sd-sidebar-button__dot" role="img" aria-label="Updated" />}
       </motion.button>
 
       {(action || shortcut) && (

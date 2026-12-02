@@ -69,7 +69,8 @@ const BACKUP_DAYS = [
 /**
  * Settings: whether changes are kept (and for how long, and how many), how
  * long the daily backups are kept, and the backups there are, each of
- * which can be put back (what's there now is backed up first).
+ * which can be put back (what's there now is backed up first). Turning
+ * history off asks whether to erase what's kept so far.
  */
 export function ContextSettingsDialog({
   open,
@@ -82,11 +83,13 @@ export function ContextSettingsDialog({
   open: boolean;
   onClose: () => void;
   settings: ContextSettings;
-  onChange: (settings: ContextSettings) => void;
+  /** New settings; `eraseHistory` when history is turned off and what's kept is to go too. */
+  onChange: (settings: ContextSettings, eraseHistory?: boolean) => void;
   store: ContextStore;
   onRestore: (backup: ContextBackup) => void;
 }) {
   const [backups, setBackups] = useState<ContextBackup[] | null>(null);
+  const [askingOff, setAskingOff] = useState(false);
   useEffect(() => {
     if (!open) return;
     let live = true;
@@ -100,10 +103,15 @@ export function ContextSettingsDialog({
   }, [open, store, settings.backups.keepDays]);
 
   const h = settings.history;
-  const setHistory = (next: Partial<ContextSettings['history']>) => onChange({ ...settings, history: { ...h, ...next } });
+  const setHistory = (next: Partial<ContextSettings['history']>, erase = false) => onChange({ ...settings, history: { ...h, ...next } }, erase);
+  const turnOff = (erase: boolean) => {
+    setHistory({ on: false }, erase);
+    setAskingOff(false);
+  };
 
   return (
-    <Dialog open={open} onClose={onClose} title="Context settings" width={480} closeIcon={<DialogCloseGlyph />}>
+    <>
+    <Dialog open={open} onClose={onClose} title="Context settings" width={500} closeIcon={<DialogCloseGlyph />}>
       <div className="sd-ctx-settings">
         <div className="sd-ctx-setting">
           <div className="sd-ctx-setting__text">
@@ -112,7 +120,7 @@ export function ContextSettingsDialog({
             </span>
             <span className="sd-ctx-setting__hint">What you and your chats changed, and when. Removed lines can be put back from it.</span>
           </div>
-          <Switch checked={h.on} onChange={(on) => setHistory({ on })} labelledBy="sd-ctx-history-label" />
+          <Switch checked={h.on} onChange={(on) => (on ? setHistory({ on }) : setAskingOff(true))} labelledBy="sd-ctx-history-label" />
         </div>
         {h.on && (
           <>
@@ -126,7 +134,7 @@ export function ContextSettingsDialog({
             </div>
           </>
         )}
-        <div className="sd-ctx-setting">
+        <div className="sd-ctx-setting sd-ctx-setting--group">
           <div className="sd-ctx-setting__text">
             <span className="sd-ctx-setting__title">Daily backups</span>
             <span className="sd-ctx-setting__hint">A copy of your context each day it changes, kept this long.</span>
@@ -158,5 +166,30 @@ export function ContextSettingsDialog({
         )}
       </div>
     </Dialog>
+    <Dialog
+      open={askingOff}
+      onClose={() => setAskingOff(false)}
+      title="Turn off history?"
+      width={420}
+      blurBehind
+      initialFocus="[data-cancel]"
+      closeIcon={<DialogCloseGlyph />}
+      footer={
+        <>
+          <button type="button" className="sd-rule-btn" data-cancel onClick={() => setAskingOff(false)}>
+            Cancel
+          </button>
+          <button type="button" className="sd-rule-btn" onClick={() => turnOff(false)}>
+            Keep what’s there
+          </button>
+          <button type="button" className="sd-rule-btn sd-rule-btn--danger" onClick={() => turnOff(true)}>
+            Erase it
+          </button>
+        </>
+      }
+    >
+      <p className="sd-dialog__text">New changes won’t be kept. The history kept so far can stay, and be deleted when its time is up, or be erased now. Erasing can’t be undone.</p>
+    </Dialog>
+    </>
   );
 }
