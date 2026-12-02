@@ -9,6 +9,10 @@ gives under "Chat backend" and "Self-feed results":
     POST /app/feed-search           a self-feed search; {"total", "items"}                        VITE_FEED_SEARCH_URL
     POST /app/suggestion-feedback   a rating of one self-feed card                    VITE_SUGGESTION_FEEDBACK_URL
     GET  /app/status                which person this server answers for, and what it serves
+    GET  /app/workspace             projects, chats and context items (mvp62; A-029)       VITE_WORKSPACE_URL
+    POST /app/workspace/changes     one change of the app's; the snapshot after it
+    PUT|GET|DELETE /app/workspace/context/<id>/file          a context file, whole
+    GET|DELETE /app/workspace/chats/<id>/turns, PUT .../turns/<turn id>     a chat's turns as the app drew them
 
     MVP_APP_API=1 MVP_APP_HANDLE=<a handle of people.json> python -m mvp.bot --channel web
 
@@ -47,10 +51,16 @@ TURN_WAIT_S = 240.0           # the longest one request waits for its turn's ans
 QUEUE_WAIT_S = 120.0          # the longest it waits for an earlier turn of the same person
 PING_S = 10.0
 POLL_S = 0.1
-RESPONSES_MAX = 500           # the answers a rating can still name (this process only)
 FEED_CHAT = "feed"            # the conversation state of self-feed searches (never a chat's)
 CHAT_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 ROUTES = ("/app/chat", "/app/feedback", "/app/feed-search", "/app/suggestion-feedback", "/app/status")
+# mvp62: the workspace's routes carry ids; each id is checked against this shape before it is used for anything
+_ID = r"([A-Za-z0-9_-]{1,80})"
+WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
+             ("changes", re.compile(r"^/app/workspace/changes$")),
+             ("file", re.compile(rf"^/app/workspace/context/{_ID}/file$")),
+             ("turns", re.compile(rf"^/app/workspace/chats/{_ID}/turns$")),
+             ("turn", re.compile(rf"^/app/workspace/chats/{_ID}/turns/{_ID}$")))
 
 
 def on():
@@ -171,8 +181,33 @@ class AppChannel(WebChannel):
     def __init__(self, *a, **kw):
         self.app_locks = {}
         self.app_busy = set()      # people with a request of the app in hand: the page's own messages are refused
-        self.responses = {}        # response id -> the run it names (this process only)
+        self.kept = None           # mvp62: what the app keeps for the person (appstore.service.Service)
         super().__init__(*a, **kw)
+
+    def attach(self, bot):
+        """mvp62: the app's own records are kept beside the bot's store, behind appstore's interface. The person's
+        "delete my data" clears them too, and a deleted chat takes its conversation state with it."""
+        super().attach(bot)
+        from .. import brainwire as BW
+        from ..appstore import port, service, sqlite
+        base = os.path.splitext(bot.store.path)[0]
+        self.kept = service.Service(port.Router(sqlite.SqliteAdapter(base + "-app.sqlite")),
+                                    on_chats_gone=lambda h, chats: self._chats_gone(BW, h, chats))
+        hooks = getattr(bot.store, "delete_hooks", None)
+        if hooks is None:
+            hooks = bot.store.delete_hooks = []
+        hooks.append(self.kept.forget)
+
+    def _chats_gone(self, BW, h, chats):
+        with self.bot.lock_for(h):
+            BW.chat_forget(self.bot, h, chats)
+
+    def close(self):
+        try:
+            if self.kept is not None:
+                self.kept.store.device.close()
+        finally:
+            super().close()
 
     # ---------- who ----------
     def app_person(self):
@@ -286,7 +321,7 @@ class AppChannel(WebChannel):
     def app_rate_answer(self, person, response_id, rating):
         from .. import brainwire as BW
         kind = {"good": "up", "bad": "down", None: None}.get(rating, "?")
-        got = self.responses.get(response_id) if isinstance(response_id, str) else None
+        got = self.kept.response_get(person["handle"], response_id)
         if kind == "?" or got is None:
             return False
         with self.bot.lock_for(person["handle"]):
@@ -309,7 +344,15 @@ class AppChannel(WebChannel):
         class Handler(Base):
             def _app_path(self):
                 path = self.path.partition("?")[0]
-                return path if path in ROUTES else None
+                return path if path in ROUTES or self._ws_route() is not None else None
+
+            def _ws_route(self):
+                path = self.path.partition("?")[0]
+                for name, pat in WS_ROUTES:
+                    m = pat.match(path)
+                    if m:
+                        return name, m.groups()
+                return None
 
             def _cors(self, origin):
                 self.send_header("Access-Control-Allow-Origin", origin)
@@ -346,19 +389,26 @@ class AppChannel(WebChannel):
                     return None
                 return origin, person
 
-            def _app_body(self, origin):
-                if "application/json" not in (self.headers.get("Content-Type") or "").lower():
-                    self._app_json(415, {"error": "Send JSON."}, origin)
-                    return None
+            def _app_raw(self, origin, most):
+                """The request's body as bytes, or None (the refusal is sent): at most `most` bytes."""
                 try:
                     n = int(self.headers.get("Content-Length") or 0)
                 except ValueError:
                     n = -1
-                if n < 0 or n > MAX_BODY:
+                if n < 0 or n > most:
                     self._app_json(413, {"error": "That is too long."}, origin)
                     return None
+                return self.rfile.read(n)
+
+            def _app_body(self, origin, most=MAX_BODY):
+                if "application/json" not in (self.headers.get("Content-Type") or "").lower():
+                    self._app_json(415, {"error": "Send JSON."}, origin)
+                    return None
+                raw = self._app_raw(origin, most)
+                if raw is None:
+                    return None
                 try:
-                    body = json.loads(self.rfile.read(n) or b"{}")
+                    body = json.loads(raw or b"{}")
                 except ValueError:
                     body = None
                 if not isinstance(body, dict):
@@ -374,13 +424,91 @@ class AppChannel(WebChannel):
                     return self._json(403, {"error": "origin"})
                 self.send_response(204)
                 self._cors(origin)
-                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, Idempotency-Key")
                 self.send_header("Access-Control-Max-Age", "600")
                 self.send_header("Content-Length", "0")
                 self.end_headers()
 
+            # ----- mvp62: the workspace, context files and a chat's turns
+            def _ws(self, method):
+                from ..appstore import service as SV
+                name, ids = self._ws_route()
+                got = self._app_gate()
+                if got is None:
+                    return
+                origin, person = got
+                h, kept = person["handle"], ch.kept
+                try:
+                    if (name, method) == ("snapshot", "GET"):
+                        return self._app_json(200, kept.snapshot(h), origin)
+                    if (name, method) == ("changes", "POST"):
+                        body = self._app_body(origin, SV.CHANGE_BYTES)
+                        if body is None:
+                            return
+                        return self._app_json(200, kept.change(h, body), origin)
+                    if (name, method) == ("turns", "GET"):
+                        turns = kept.turns(h, ids[0])
+                        if turns is None:
+                            return self._app_json(404, {"error": "No turns are kept for that chat."}, origin)
+                        return self._app_json(200, {"turns": turns}, origin)
+                    if (name, method) == ("turns", "DELETE"):
+                        kept.turns_delete(h, ids[0])
+                        return self._app_json(200, {"ok": True}, origin)
+                    if (name, method) == ("turn", "PUT"):
+                        raw = self._app_raw(origin, SV.TURN_BYTES) \
+                            if "application/json" in (self.headers.get("Content-Type") or "").lower() else b""
+                        if raw is None:
+                            return
+                        try:
+                            turn = json.loads(raw or b"null")
+                        except ValueError:
+                            turn = None
+                        kept.turn_put(h, ids[0], ids[1], turn, len(raw))
+                        return self._app_json(200, {"ok": True}, origin)
+                    if (name, method) == ("file", "PUT"):
+                        raw = self._app_raw(origin, SV.FILE_BYTES)
+                        if raw is None:
+                            return
+                        kept.file_put(h, ids[0], raw, self.headers.get("Content-Type"))
+                        return self._app_json(200, {"ok": True}, origin)
+                    if (name, method) == ("file", "GET"):
+                        got = kept.file_get(h, ids[0])
+                        if got is None:
+                            return self._app_json(404, {"error": "No such file."}, origin)
+                        data, mime = got
+                        self.send_response(200)
+                        # their own file, handed back as a download: never drawn by this server's address
+                        self.send_header("Content-Type", mime)
+                        self.send_header("X-Content-Type-Options", "nosniff")
+                        self.send_header("Content-Disposition", "attachment")
+                        self.send_header("Content-Security-Policy", "sandbox; default-src 'none'")
+                        self.send_header("Cache-Control", "no-store")
+                        self._cors(origin)
+                        self.send_header("Content-Length", str(len(data)))
+                        self.end_headers()
+                        self.wfile.write(data)
+                        return
+                    if (name, method) == ("file", "DELETE"):
+                        kept.file_delete(h, ids[0])
+                        return self._app_json(200, {"ok": True}, origin)
+                except SV.Refused as e:
+                    return self._app_json(e.status, {"error": e.reason}, origin)
+                self._app_json(405, {"error": "That is not something this address does."}, origin)
+
+            def do_PUT(self):
+                if self._ws_route() is None:
+                    return self._json(404, {"error": "not found"})
+                self._ws("PUT")
+
+            def do_DELETE(self):
+                if self._ws_route() is None:
+                    return self._json(404, {"error": "not found"})
+                self._ws("DELETE")
+
             def do_GET(self):
+                if self._ws_route() is not None:
+                    return self._ws("GET")
                 if self._app_path() != "/app/status":
                     return super().do_GET()
                 got = self._app_gate()
@@ -389,9 +517,12 @@ class AppChannel(WebChannel):
                 origin, person = got
                 from .. import config
                 self._app_json(200, {"ready": bool(ch.ready), "chat_core": bool(config.brain_on(person["handle"])),
-                                     "serves": ["chat", "feedback", "feed-search", "suggestion-feedback"]}, origin)
+                                     "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
+                                                "workspace", "context-files", "chat-turns"]}, origin)
 
             def do_POST(self):
+                if self._ws_route() is not None:
+                    return self._ws("POST")
                 path = self._app_path()
                 if path is None or path == "/app/status":
                     return super().do_POST()
@@ -477,10 +608,9 @@ class AppChannel(WebChannel):
                 events, _meta = answer_events(got["rows"])
                 if got["run_id"] is not None:
                     rid = f"r{got['run_id']}"
-                    ch.responses[rid] = {"run": got["run_id"], "hidden": bool((_meta or {}).get("unlocked")),
-                                         "ask": prompt}
-                    while len(ch.responses) > RESPONSES_MAX:
-                        ch.responses.pop(next(iter(ch.responses)))
+                    # kept, so a rating still finds its answer after a restart or a change of chat
+                    ch.kept.response_put(person["handle"], chat, rid, got["run_id"],
+                                         bool((_meta or {}).get("unlocked")), prompt)
                     emit({"type": "response", "id": rid})
                 for ev in events:
                     emit(ev)

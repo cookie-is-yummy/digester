@@ -1,0 +1,37 @@
+"""Every kind of record kept for a person, and where it may be kept.
+
+`place`:
+    "device"  kept on the person's own computer only. No cloud adapter is ever handed it (port.Router).
+    "sync"    may also be kept on a server, once there is one.
+
+The founders decide this table (A-029); what is here is the proposal. `held`: where the kind lives today: "appstore"
+(behind this interface), or the module that still keeps it itself and is to move behind it in a later slice."""
+
+DEVICE, SYNC = "device", "sync"
+
+KINDS = {
+    # ---- kept behind this interface now
+    "project":        {"place": SYNC,   "held": "appstore", "what": "a project: name, description, instructions, parent, pinned, order"},
+    "chat":           {"place": SYNC,   "held": "appstore", "what": "a chat or scroll session's record: title, project, times"},
+    "context_item":   {"place": DEVICE, "held": "appstore", "what": "a project's context item: a file's name and size, pasted text"},
+    "context_file":   {"place": DEVICE, "held": "appstore", "what": "an uploaded context file, whole"},
+    "chat_turn":      {"place": DEVICE, "held": "appstore", "what": "one turn of a chat as the app drew it: the prompt and the answer"},
+    "response":       {"place": DEVICE, "held": "appstore", "what": "which run an answer's id names, for its rating"},
+    "change":         {"place": DEVICE, "held": "appstore", "what": "the ids of changes already made (one sent twice is made once)"},
+    # ---- kept by their own modules today (mvp/store.py and the library folders); declared here, moved later
+    "chat_state":     {"place": DEVICE, "held": "brainwire", "what": "a chat's conversation state: thread, window, an opened private topic"},
+    "taste":          {"place": DEVICE, "held": "brain/taste", "what": "thumbs on answers and cards, and the lines written from them"},
+    "context_doc":    {"place": DEVICE, "held": "brain/notes", "what": "the personal context document"},
+    "privacy":        {"place": DEVICE, "held": "brainwire", "what": "the topics and names the person marked private"},
+    "run":            {"place": DEVICE, "held": "store", "what": "each answer's record"},
+    "library":        {"place": DEVICE, "held": "library folder", "what": "their items, interactions, themes and readings"},
+    "platform_login": {"place": DEVICE, "held": "the app", "what": "passwords and platform sessions (never sent to this server at all)"},
+}
+
+
+def place(kind):
+    return KINDS[kind]["place"]
+
+
+def held_here():
+    return sorted(k for k, v in KINDS.items() if v["held"] == "appstore")

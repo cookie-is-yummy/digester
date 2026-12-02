@@ -10978,3 +10978,38 @@ Response ids live in memory; a restart forgets them and the rating answers 404.
 Checked with the real app in a headless browser on a made-up library with a fake model.
 The documented start command was run on a made-up library with no keys: the routes answered.
 No request was made to a live provider from here.
+
+### 37.3y What the app keeps for each person, behind one interface (mvp62, 2 Dec; A-029, Proposed)
+
+Step 1 of the plan agreed on 2 Dec: a per-person store the app's pages can rest on.
+It is local now. A cloud database later is one more adapter behind the same interface.
+
+| Part | How |
+| --- | --- |
+| Interface | `mvp/appstore/port.py`: `rows`, `get`, `write` (all or none), `count`, `scopes`, `trim`, files, `forget`. |
+| A row | (person, kind, scope, id) → a JSON body, in an order. `scope` is a chat's id for its turns. |
+| Local adapter | `sqlite.py`: table `app_rows` in `<store>-app.sqlite`; files under `<store>-app-files/<hash of handle>/`. |
+| Kinds | `kinds.py`: each kind, its place (device only or may sync), and who holds it today. |
+| Router | `port.Router`: a device-only kind never reaches the cloud adapter, whatever the caller asks. |
+| Workspace rules | `workspace.py`: the app's `changes.ts`, ported. `tests/fixtures/workspace_golden.json` is the app's own output. |
+| A change twice | The change's id is kept. The same id again returns the snapshot and changes nothing. |
+| Order | Projects are stored with a position: a new pin goes last, a reorder swaps places. |
+| `GET /app/workspace` | `{projects, chats, context}`. |
+| `POST /app/workspace/changes` | One change. 200 with the snapshot after it; 400 with the app's own reason. |
+| Context files | `PUT`, `GET`, `DELETE /app/workspace/context/<id>/file`. Returned as a download, `nosniff`, sandboxed. |
+| Chat turns | `GET`, `DELETE /app/workspace/chats/<id>/turns`; `PUT …/turns/<turn id>`. Kept as sent, size-capped. |
+| Ids | Every id in a path or a body is checked against one shape before it is a key or a file name. |
+| A deleted chat | Its turns, rating ids and conversation state go (`brainwire.chat_forget`), the one in hand too. |
+| "Delete my data" | `store.delete_hooks` calls the service's `forget`: the person's rows and files. |
+| Rating ids | Kept as `response` rows with the run, the ask and the privacy mark. They survive a restart. |
+| Not read by code | A turn's text, a context file, a project's instructions. None reaches a model, the check or taste. |
+
+Limits to know.
+The older kinds (chat state, taste, the context document, runs, the library) are declared in the table, not moved yet.
+Project instructions and context files are stored only. Using them in answers is a prompt change with an eval.
+The app's personal-context page (its own endpoints, lines and history) is not served yet.
+A reopened scroll session still runs its search again: its watched items belong to the history store (step 2).
+No live events: a change made in one window shows in another on reload.
+Checked with the real app in a headless browser: a chat was kept, the store was reopened, the page reloaded.
+Reopening the chat drew the kept answer and sent no new chat request. A rating after that reached the record.
+

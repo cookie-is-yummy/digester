@@ -19,6 +19,7 @@ VITE_CHAT_URL=http://127.0.0.1:8765/app/chat
 VITE_FEEDBACK_URL=http://127.0.0.1:8765/app/feedback
 VITE_FEED_SEARCH_URL=http://127.0.0.1:8765/app/feed-search
 VITE_SUGGESTION_FEEDBACK_URL=http://127.0.0.1:8765/app/suggestion-feedback
+VITE_WORKSPACE_URL=http://127.0.0.1:8765/app/workspace
 ```
 
 The person must have agreed to the consent text first. A new person meets it, and the setup, in the app's chat.
@@ -33,7 +34,10 @@ The test page at `http://127.0.0.1:8765/chat` still works beside it.
 | Answer ratings | `VITE_FEEDBACK_URL` | Served | Reaches the thumbs record. `null` takes the rating back. |
 | Self-feed results | `VITE_FEED_SEARCH_URL` | Served | The links-only mode for one turn, asked of the chat core directly. |
 | Self-feed ratings | `VITE_SUGGESTION_FEEDBACK_URL` | Served | By the `id` the search returned for the card. |
-| Workspace, context files, chat turns | `VITE_WORKSPACE_URL` and two more | Not built | Stays on the device. The draft needs both founders. |
+| Projects, chats, context items | `VITE_WORKSPACE_URL` | Served (A-029) | Kept in a SQLite file beside the bot's store. No live events. |
+| Context files | defaults to the workspace's | Served (A-029) | Kept whole, on this computer. Not read by the chat core yet. |
+| Chat turns | defaults to the workspace's | Served (A-029) | A reopened chat draws its kept answer and asks nothing again. |
+| Personal context page | `VITE_CONTEXT_URL` | Not built | The backend has its own context document; the two must become one. |
 | Search | `VITE_SEARCH_URL` | Not built | The backend has the search; the draft's shape is not agreed. |
 | History sessions and digests | `VITE_HISTORY_URL` | Not built | Waiting on the contract. |
 | Rules and tasks | `VITE_RULES_URL` | Not built | The backend has rules; the shapes differ. |
@@ -68,12 +72,13 @@ A search for "delete my data" or "stop" is searched for. If the chat core cannot
 | Streaming text | The app can draw text as it comes. The server sends it after the check. | A decision: the app's text cannot be taken back. |
 | Model, effort, permission | Sent by the app, ignored. The backend's own setting stands. | A mapping to the backend's model list. |
 | The app's `history` | Ignored. The server keeps its own thread for each chat. | Nothing, unless chats must survive a new server. |
-| Old chats | A chat set aside over six hours starts fresh. Forty are kept. | Stored chat turns (the workspace draft). |
+| Old chats | The app draws a kept chat. The model's own thread for it starts fresh after six hours. | The chat core reading kept turns: a prompt change. |
+| A reopened scroll session | It runs its search again. | The history store, with what was shown (step 2). |
+| Project instructions and context files | Stored, not read by the chat core. | A prompt change with an eval. |
 | "The second one" across chats | The last answer on record is the last chat's. | Per-chat last answers. |
 | Outside results in the self-feed | Only when the app asks and the person consented to web lookup. | The app shows no consent screen yet. |
 | Panels only the test page has | Privacy, taste, the context document, the links-only switch. | Screens in the app, and endpoints for them. |
 | Thumbnails and durations | The server sends none. The app fills what it can from the link. | An agreed source for them. |
-| Rating ids | Held in memory. A restart forgets which answer an id names. | Stored with the run. |
 | The self-feed's `total` | The number of links returned, not of all matches. `exclude` is applied after the search. | A search that pages. |
 | A message on the test page during an app request | Not taken: it would be joined to the app's. | One front at a time, or a queue. |
 | Things that are the person's, not a chat's | The context document and the thumbs record are read by every chat. | A decision, if chats should differ. |
@@ -89,6 +94,8 @@ A search for "delete my data" or "stop" is searched for. If the chat core cannot
 | The real app in a headless browser, made-up library, fake model | A checked answer, its citation chip, its card, settled status lines. |
 | Ratings from the real app | A thumb on an answer and on a self-feed card each reached the record. |
 | The self-feed from the real app | Three cards from a links-only search. |
+| The workspace from the real app | A chat and its turn were kept. After a reopened store and a reload, no new chat request was sent. |
+| A rating after that restart | It reached the record. |
 | A live model | Not run from here. |
 
 ## Merging

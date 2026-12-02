@@ -1,0 +1,2999 @@
+{
+ "steps": [
+  {
+   "change": {
+    "type": "project.create",
+    "project": {
+     "id": "p_work",
+     "name": "  Work   notes "
+    },
+    "changeId": "change_1",
+    "at": "2026-12-02T10:00:01Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Work notes",
+      "description": "",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:01Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.create",
+    "project": {
+     "id": "p_art",
+     "name": "Art",
+     "description": " paint \n more ",
+     "instructions": "  Be brief.\nUse lists.  ",
+     "pinned": true
+    },
+    "changeId": "change_2",
+    "at": "2026-12-02T10:00:02Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Work notes",
+      "description": "",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:01Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:02Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.create",
+    "project": {
+     "id": "p_sub",
+     "name": "Sketching",
+     "parentId": "p_art"
+    },
+    "changeId": "change_3",
+    "at": "2026-12-02T10:00:03Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Work notes",
+      "description": "",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:01Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:02Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.create",
+    "project": {
+     "id": "p_work",
+     "name": "Again"
+    },
+    "changeId": "change_4",
+    "at": "2026-12-02T10:00:04Z"
+   },
+   "error": "That project already exists."
+  },
+  {
+   "change": {
+    "type": "project.create",
+    "project": {
+     "id": "p_none",
+     "name": "   "
+    },
+    "changeId": "change_5",
+    "at": "2026-12-02T10:00:05Z"
+   },
+   "error": "A project needs a name."
+  },
+  {
+   "change": {
+    "type": "project.create",
+    "project": {
+     "id": "p_orphan",
+     "name": "Orphan",
+     "parentId": "p_missing"
+    },
+    "changeId": "change_6",
+    "at": "2026-12-02T10:00:06Z"
+   },
+   "error": "That project is no longer there."
+  },
+  {
+   "change": {
+    "type": "project.create",
+    "project": {
+     "id": "p_long",
+     "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "changeId": "change_7",
+    "at": "2026-12-02T10:00:07Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Work notes",
+      "description": "",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:01Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:02Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:07Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.rename",
+    "id": "p_work",
+    "name": "Day job",
+    "changeId": "change_8",
+    "at": "2026-12-02T10:00:08Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:08Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:02Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:07Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.rename",
+    "id": "p_missing",
+    "name": "x",
+    "changeId": "change_9",
+    "at": "2026-12-02T10:00:09Z"
+   },
+   "error": "That project is no longer there."
+  },
+  {
+   "change": {
+    "type": "project.rename",
+    "id": "p_work",
+    "name": "",
+    "changeId": "change_10",
+    "at": "2026-12-02T10:00:10Z"
+   },
+   "error": "A project needs a name."
+  },
+  {
+   "change": {
+    "type": "project.describe",
+    "id": "p_work",
+    "description": "what I do  all day",
+    "changeId": "change_11",
+    "at": "2026-12-02T10:00:11Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "what I do all day",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:11Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:02Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:07Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.describe",
+    "id": "p_work",
+    "description": "",
+    "changeId": "change_12",
+    "at": "2026-12-02T10:00:12Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:12Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:02Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:07Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.instruct",
+    "id": "p_work",
+    "instructions": " Line one\n\nLine two ",
+    "changeId": "change_13",
+    "at": "2026-12-02T10:00:13Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:13Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:02Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:07Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.accountMemory",
+    "id": "p_work",
+    "on": false,
+    "changeId": "change_14",
+    "at": "2026-12-02T10:00:14Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:14Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:02Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:07Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.pin",
+    "id": "p_work",
+    "pinned": true,
+    "changeId": "change_15",
+    "at": "2026-12-02T10:00:15Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:02Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:07Z"
+     },
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:15Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.pin",
+    "id": "p_art",
+    "pinned": true,
+    "changeId": "change_16",
+    "at": "2026-12-02T10:00:16Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:07Z"
+     },
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:15Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.pin",
+    "id": "p_long",
+    "pinned": true,
+    "changeId": "change_17",
+    "at": "2026-12-02T10:00:17Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:15Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:17Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.pin",
+    "id": "p_work",
+    "pinned": false,
+    "changeId": "change_18",
+    "at": "2026-12-02T10:00:18Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:18Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:17Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.pin",
+    "id": "p_work",
+    "pinned": true,
+    "changeId": "change_19",
+    "at": "2026-12-02T10:00:19Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:17Z"
+     },
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.reorder",
+    "ids": [
+     "p_long",
+     "p_art"
+    ],
+    "changeId": "change_20",
+    "at": "2026-12-02T10:00:20Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:17Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.reorder",
+    "ids": [
+     "p_art",
+     "p_art"
+    ],
+    "changeId": "change_21",
+    "at": "2026-12-02T10:00:21Z"
+   },
+   "error": "A project is named twice."
+  },
+  {
+   "change": {
+    "type": "project.reorder",
+    "ids": [
+     "p_art",
+     "p_missing"
+    ],
+    "changeId": "change_22",
+    "at": "2026-12-02T10:00:22Z"
+   },
+   "error": "That project is no longer there."
+  },
+  {
+   "change": {
+    "type": "project.reorder",
+    "ids": [
+     "p_work",
+     "p_sub",
+     "p_art",
+     "p_long"
+    ],
+    "changeId": "change_23",
+    "at": "2026-12-02T10:00:23Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:17Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.archive",
+    "id": "p_long",
+    "archived": true,
+    "changeId": "change_24",
+    "at": "2026-12-02T10:00:24Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": "2026-12-02T10:00:24Z",
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:24Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.archive",
+    "id": "p_long",
+    "archived": true,
+    "changeId": "change_25",
+    "at": "2026-12-02T10:00:25Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": "2026-12-02T10:00:24Z",
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:24Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.archive",
+    "id": "p_long",
+    "archived": false,
+    "changeId": "change_26",
+    "at": "2026-12-02T10:00:26Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:26Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.archive",
+    "id": "p_long",
+    "archived": false,
+    "changeId": "change_27",
+    "at": "2026-12-02T10:00:27Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:26Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.move",
+    "id": "p_long",
+    "parentId": "p_sub",
+    "changeId": "change_28",
+    "at": "2026-12-02T10:00:28Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": "p_sub",
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:28Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "project.move",
+    "id": "p_art",
+    "parentId": "p_long",
+    "changeId": "change_29",
+    "at": "2026-12-02T10:00:29Z"
+   },
+   "error": "A project can’t go inside itself."
+  },
+  {
+   "change": {
+    "type": "project.move",
+    "id": "p_art",
+    "parentId": "p_art",
+    "changeId": "change_30",
+    "at": "2026-12-02T10:00:30Z"
+   },
+   "error": "A project can’t go inside itself."
+  },
+  {
+   "change": {
+    "type": "project.move",
+    "id": "p_long",
+    "parentId": null,
+    "changeId": "change_31",
+    "at": "2026-12-02T10:00:31Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "chat.create",
+    "chat": {
+     "id": "chat_1",
+     "title": "Pasta ideas"
+    },
+    "changeId": "change_32",
+    "at": "2026-12-02T10:00:32Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta ideas",
+      "projectId": null,
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:32Z"
+     }
+    ],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "chat.create",
+    "chat": {
+     "id": "chat_2",
+     "title": " quick   reels ",
+     "projectId": "p_art",
+     "kind": "scroll"
+    },
+    "changeId": "change_33",
+    "at": "2026-12-02T10:00:33Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta ideas",
+      "projectId": null,
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:32Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     }
+    ],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "chat.create",
+    "chat": {
+     "id": "chat_3",
+     "title": "In sub",
+     "projectId": "p_sub",
+     "kind": "chat"
+    },
+    "changeId": "change_34",
+    "at": "2026-12-02T10:00:34Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta ideas",
+      "projectId": null,
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:32Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     },
+     {
+      "id": "chat_3",
+      "title": "In sub",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:34Z",
+      "updatedAt": "2026-12-02T10:00:34Z"
+     }
+    ],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "chat.create",
+    "chat": {
+     "id": "chat_1",
+     "title": "Twice"
+    },
+    "changeId": "change_35",
+    "at": "2026-12-02T10:00:35Z"
+   },
+   "error": "That chat already exists."
+  },
+  {
+   "change": {
+    "type": "chat.create",
+    "chat": {
+     "id": "chat_4",
+     "title": ""
+    },
+    "changeId": "change_36",
+    "at": "2026-12-02T10:00:36Z"
+   },
+   "error": "A chat needs a name."
+  },
+  {
+   "change": {
+    "type": "chat.create",
+    "chat": {
+     "id": "chat_5",
+     "title": "Lost",
+     "projectId": "p_missing"
+    },
+    "changeId": "change_37",
+    "at": "2026-12-02T10:00:37Z"
+   },
+   "error": "That project is no longer there."
+  },
+  {
+   "change": {
+    "type": "chat.rename",
+    "id": "chat_1",
+    "title": "Pasta in twenty minutes",
+    "changeId": "change_38",
+    "at": "2026-12-02T10:00:38Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta in twenty minutes",
+      "projectId": null,
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:38Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     },
+     {
+      "id": "chat_3",
+      "title": "In sub",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:34Z",
+      "updatedAt": "2026-12-02T10:00:34Z"
+     }
+    ],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "chat.rename",
+    "id": "chat_9",
+    "title": "x",
+    "changeId": "change_39",
+    "at": "2026-12-02T10:00:39Z"
+   },
+   "error": "That chat is no longer there."
+  },
+  {
+   "change": {
+    "type": "chat.move",
+    "id": "chat_1",
+    "projectId": "p_work",
+    "changeId": "change_40",
+    "at": "2026-12-02T10:00:40Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta in twenty minutes",
+      "projectId": "p_work",
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:40Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     },
+     {
+      "id": "chat_3",
+      "title": "In sub",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:34Z",
+      "updatedAt": "2026-12-02T10:00:34Z"
+     }
+    ],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "chat.move",
+    "id": "chat_1",
+    "projectId": null,
+    "changeId": "change_41",
+    "at": "2026-12-02T10:00:41Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta in twenty minutes",
+      "projectId": null,
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:41Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     },
+     {
+      "id": "chat_3",
+      "title": "In sub",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:34Z",
+      "updatedAt": "2026-12-02T10:00:34Z"
+     }
+    ],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "chat.move",
+    "id": "chat_1",
+    "projectId": "p_sub",
+    "changeId": "change_42",
+    "at": "2026-12-02T10:00:42Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:16Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta in twenty minutes",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:42Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     },
+     {
+      "id": "chat_3",
+      "title": "In sub",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:34Z",
+      "updatedAt": "2026-12-02T10:00:34Z"
+     }
+    ],
+    "context": []
+   }
+  },
+  {
+   "change": {
+    "type": "context.add",
+    "projectId": "p_art",
+    "items": [
+     {
+      "id": "ctx_folder",
+      "parentId": null,
+      "kind": "folder",
+      "name": "Refs",
+      "size": 99
+     },
+     {
+      "id": "ctx_file",
+      "parentId": "ctx_folder",
+      "kind": "file",
+      "name": "plan.md",
+      "size": 1830.5,
+      "mime": "text/markdown",
+      "text": "# Plan"
+     },
+     {
+      "id": "ctx_text",
+      "parentId": null,
+      "kind": "text",
+      "name": "Pasted",
+      "size": 12.4,
+      "text": "some words"
+     },
+     {
+      "id": "ctx_bin",
+      "parentId": "ctx_folder",
+      "kind": "file",
+      "name": "photo.png",
+      "size": -4,
+      "mime": ""
+     }
+    ],
+    "changeId": "change_43",
+    "at": "2026-12-02T10:00:43Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:19Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:43Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta in twenty minutes",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:42Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     },
+     {
+      "id": "chat_3",
+      "title": "In sub",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:34Z",
+      "updatedAt": "2026-12-02T10:00:34Z"
+     }
+    ],
+    "context": [
+     {
+      "id": "ctx_folder",
+      "projectId": "p_art",
+      "parentId": null,
+      "kind": "folder",
+      "name": "Refs",
+      "size": 0,
+      "createdAt": "2026-12-02T10:00:43Z"
+     },
+     {
+      "id": "ctx_file",
+      "projectId": "p_art",
+      "parentId": "ctx_folder",
+      "kind": "file",
+      "name": "plan.md",
+      "size": 1831,
+      "createdAt": "2026-12-02T10:00:43Z",
+      "mime": "text/markdown",
+      "text": "# Plan"
+     },
+     {
+      "id": "ctx_text",
+      "projectId": "p_art",
+      "parentId": null,
+      "kind": "text",
+      "name": "Pasted",
+      "size": 12,
+      "createdAt": "2026-12-02T10:00:43Z",
+      "text": "some words"
+     },
+     {
+      "id": "ctx_bin",
+      "projectId": "p_art",
+      "parentId": "ctx_folder",
+      "kind": "file",
+      "name": "photo.png",
+      "size": 0,
+      "createdAt": "2026-12-02T10:00:43Z"
+     }
+    ]
+   }
+  },
+  {
+   "change": {
+    "type": "context.add",
+    "projectId": "p_art",
+    "items": [
+     {
+      "id": "ctx_file",
+      "parentId": null,
+      "kind": "file",
+      "name": "again.md",
+      "size": 1
+     }
+    ],
+    "changeId": "change_44",
+    "at": "2026-12-02T10:00:44Z"
+   },
+   "error": "That’s already in the context."
+  },
+  {
+   "change": {
+    "type": "context.add",
+    "projectId": "p_work",
+    "items": [
+     {
+      "id": "ctx_w",
+      "parentId": "ctx_folder",
+      "kind": "file",
+      "name": "x.md",
+      "size": 1
+     }
+    ],
+    "changeId": "change_45",
+    "at": "2026-12-02T10:00:45Z"
+   },
+   "error": "That folder is no longer there."
+  },
+  {
+   "change": {
+    "type": "context.add",
+    "projectId": "p_work",
+    "items": [
+     {
+      "id": "ctx_w2",
+      "parentId": null,
+      "kind": "text",
+      "name": "  ",
+      "size": 1
+     }
+    ],
+    "changeId": "change_46",
+    "at": "2026-12-02T10:00:46Z"
+   },
+   "error": "A text needs a name."
+  },
+  {
+   "change": {
+    "type": "context.add",
+    "projectId": "p_work",
+    "items": [
+     {
+      "id": "ctx_w3",
+      "parentId": null,
+      "kind": "text",
+      "name": "Note",
+      "size": 2.5,
+      "text": "hi"
+     }
+    ],
+    "changeId": "change_47",
+    "at": "2026-12-02T10:00:47Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:47Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:43Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta in twenty minutes",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:42Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     },
+     {
+      "id": "chat_3",
+      "title": "In sub",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:34Z",
+      "updatedAt": "2026-12-02T10:00:34Z"
+     }
+    ],
+    "context": [
+     {
+      "id": "ctx_folder",
+      "projectId": "p_art",
+      "parentId": null,
+      "kind": "folder",
+      "name": "Refs",
+      "size": 0,
+      "createdAt": "2026-12-02T10:00:43Z"
+     },
+     {
+      "id": "ctx_file",
+      "projectId": "p_art",
+      "parentId": "ctx_folder",
+      "kind": "file",
+      "name": "plan.md",
+      "size": 1831,
+      "createdAt": "2026-12-02T10:00:43Z",
+      "mime": "text/markdown",
+      "text": "# Plan"
+     },
+     {
+      "id": "ctx_text",
+      "projectId": "p_art",
+      "parentId": null,
+      "kind": "text",
+      "name": "Pasted",
+      "size": 12,
+      "createdAt": "2026-12-02T10:00:43Z",
+      "text": "some words"
+     },
+     {
+      "id": "ctx_bin",
+      "projectId": "p_art",
+      "parentId": "ctx_folder",
+      "kind": "file",
+      "name": "photo.png",
+      "size": 0,
+      "createdAt": "2026-12-02T10:00:43Z"
+     },
+     {
+      "id": "ctx_w3",
+      "projectId": "p_work",
+      "parentId": null,
+      "kind": "text",
+      "name": "Note",
+      "size": 3,
+      "createdAt": "2026-12-02T10:00:47Z",
+      "text": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "change": {
+    "type": "context.add",
+    "projectId": "p_missing",
+    "items": [],
+    "changeId": "change_48",
+    "at": "2026-12-02T10:00:48Z"
+   },
+   "error": "That project is no longer there."
+  },
+  {
+   "change": {
+    "type": "context.remove",
+    "projectId": "p_work",
+    "ids": [
+     "ctx_folder"
+    ],
+    "changeId": "change_49",
+    "at": "2026-12-02T10:00:49Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:49Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:43Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta in twenty minutes",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:42Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     },
+     {
+      "id": "chat_3",
+      "title": "In sub",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:34Z",
+      "updatedAt": "2026-12-02T10:00:34Z"
+     }
+    ],
+    "context": [
+     {
+      "id": "ctx_folder",
+      "projectId": "p_art",
+      "parentId": null,
+      "kind": "folder",
+      "name": "Refs",
+      "size": 0,
+      "createdAt": "2026-12-02T10:00:43Z"
+     },
+     {
+      "id": "ctx_file",
+      "projectId": "p_art",
+      "parentId": "ctx_folder",
+      "kind": "file",
+      "name": "plan.md",
+      "size": 1831,
+      "createdAt": "2026-12-02T10:00:43Z",
+      "mime": "text/markdown",
+      "text": "# Plan"
+     },
+     {
+      "id": "ctx_text",
+      "projectId": "p_art",
+      "parentId": null,
+      "kind": "text",
+      "name": "Pasted",
+      "size": 12,
+      "createdAt": "2026-12-02T10:00:43Z",
+      "text": "some words"
+     },
+     {
+      "id": "ctx_bin",
+      "projectId": "p_art",
+      "parentId": "ctx_folder",
+      "kind": "file",
+      "name": "photo.png",
+      "size": 0,
+      "createdAt": "2026-12-02T10:00:43Z"
+     },
+     {
+      "id": "ctx_w3",
+      "projectId": "p_work",
+      "parentId": null,
+      "kind": "text",
+      "name": "Note",
+      "size": 3,
+      "createdAt": "2026-12-02T10:00:47Z",
+      "text": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "change": {
+    "type": "context.remove",
+    "projectId": "p_art",
+    "ids": [
+     "ctx_folder"
+    ],
+    "changeId": "change_50",
+    "at": "2026-12-02T10:00:50Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:49Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:50Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta in twenty minutes",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:42Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     },
+     {
+      "id": "chat_3",
+      "title": "In sub",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:34Z",
+      "updatedAt": "2026-12-02T10:00:34Z"
+     }
+    ],
+    "context": [
+     {
+      "id": "ctx_text",
+      "projectId": "p_art",
+      "parentId": null,
+      "kind": "text",
+      "name": "Pasted",
+      "size": 12,
+      "createdAt": "2026-12-02T10:00:43Z",
+      "text": "some words"
+     },
+     {
+      "id": "ctx_w3",
+      "projectId": "p_work",
+      "parentId": null,
+      "kind": "text",
+      "name": "Note",
+      "size": 3,
+      "createdAt": "2026-12-02T10:00:47Z",
+      "text": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "change": {
+    "type": "context.remove",
+    "projectId": "p_art",
+    "ids": [
+     "ctx_nothing"
+    ],
+    "changeId": "change_51",
+    "at": "2026-12-02T10:00:51Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:49Z"
+     },
+     {
+      "id": "p_sub",
+      "name": "Sketching",
+      "description": "",
+      "instructions": "",
+      "parentId": "p_art",
+      "pinned": false,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:03Z",
+      "updatedAt": "2026-12-02T10:00:03Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:51Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta in twenty minutes",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:42Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     },
+     {
+      "id": "chat_3",
+      "title": "In sub",
+      "projectId": "p_sub",
+      "createdAt": "2026-12-02T10:00:34Z",
+      "updatedAt": "2026-12-02T10:00:34Z"
+     }
+    ],
+    "context": [
+     {
+      "id": "ctx_text",
+      "projectId": "p_art",
+      "parentId": null,
+      "kind": "text",
+      "name": "Pasted",
+      "size": 12,
+      "createdAt": "2026-12-02T10:00:43Z",
+      "text": "some words"
+     },
+     {
+      "id": "ctx_w3",
+      "projectId": "p_work",
+      "parentId": null,
+      "kind": "text",
+      "name": "Note",
+      "size": 3,
+      "createdAt": "2026-12-02T10:00:47Z",
+      "text": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "change": {
+    "type": "project.delete",
+    "id": "p_sub",
+    "chats": "keep",
+    "changeId": "change_52",
+    "at": "2026-12-02T10:00:52Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:49Z"
+     },
+     {
+      "id": "p_art",
+      "name": "Art",
+      "description": "paint more",
+      "instructions": "Be brief.\nUse lists.",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:02Z",
+      "updatedAt": "2026-12-02T10:00:51Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [
+     {
+      "id": "chat_1",
+      "title": "Pasta in twenty minutes",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:32Z",
+      "updatedAt": "2026-12-02T10:00:52Z"
+     },
+     {
+      "id": "chat_2",
+      "title": "quick reels",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:33Z",
+      "updatedAt": "2026-12-02T10:00:33Z",
+      "kind": "scroll"
+     },
+     {
+      "id": "chat_3",
+      "title": "In sub",
+      "projectId": "p_art",
+      "createdAt": "2026-12-02T10:00:34Z",
+      "updatedAt": "2026-12-02T10:00:52Z"
+     }
+    ],
+    "context": [
+     {
+      "id": "ctx_text",
+      "projectId": "p_art",
+      "parentId": null,
+      "kind": "text",
+      "name": "Pasted",
+      "size": 12,
+      "createdAt": "2026-12-02T10:00:43Z",
+      "text": "some words"
+     },
+     {
+      "id": "ctx_w3",
+      "projectId": "p_work",
+      "parentId": null,
+      "kind": "text",
+      "name": "Note",
+      "size": 3,
+      "createdAt": "2026-12-02T10:00:47Z",
+      "text": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "change": {
+    "type": "project.delete",
+    "id": "p_art",
+    "chats": "delete",
+    "changeId": "change_53",
+    "at": "2026-12-02T10:00:53Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_work",
+      "name": "Day job",
+      "description": "",
+      "instructions": "Line one\n\nLine two",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": false,
+      "createdAt": "2026-12-02T10:00:01Z",
+      "updatedAt": "2026-12-02T10:00:49Z"
+     },
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [],
+    "context": [
+     {
+      "id": "ctx_w3",
+      "projectId": "p_work",
+      "parentId": null,
+      "kind": "text",
+      "name": "Note",
+      "size": 3,
+      "createdAt": "2026-12-02T10:00:47Z",
+      "text": "hi"
+     }
+    ]
+   }
+  },
+  {
+   "change": {
+    "type": "project.delete",
+    "id": "p_art",
+    "chats": "delete",
+    "changeId": "change_54",
+    "at": "2026-12-02T10:00:54Z"
+   },
+   "error": "That project is no longer there."
+  },
+  {
+   "change": {
+    "type": "chat.delete",
+    "id": "chat_1",
+    "changeId": "change_55",
+    "at": "2026-12-02T10:00:55Z"
+   },
+   "error": "That chat is no longer there."
+  },
+  {
+   "change": {
+    "type": "chat.delete",
+    "id": "chat_1",
+    "changeId": "change_56",
+    "at": "2026-12-02T10:00:56Z"
+   },
+   "error": "That chat is no longer there."
+  },
+  {
+   "change": {
+    "type": "project.delete",
+    "id": "p_work",
+    "chats": "keep",
+    "changeId": "change_57",
+    "at": "2026-12-02T10:00:57Z"
+   },
+   "after": {
+    "projects": [
+     {
+      "id": "p_long",
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "description": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "instructions": "",
+      "parentId": null,
+      "pinned": true,
+      "archivedAt": null,
+      "useAccountMemory": true,
+      "createdAt": "2026-12-02T10:00:07Z",
+      "updatedAt": "2026-12-02T10:00:31Z"
+     }
+    ],
+    "chats": [],
+    "context": []
+   }
+  }
+ ]
+}

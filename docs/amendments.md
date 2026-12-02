@@ -56,6 +56,71 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-029 · A per-person store behind one interface, with some records kept on the device only
+- **Date:** 2026-12-02
+- **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.
+- **Status:** **Proposed.** Built as a prototype on `experiments/search-loop` (DESIGN 37.3y). Served only with `MVP_APP_API=1`.
+- **Conflicts with:**
+  - `AGENTS.md` rule 1 and `docs/03-data-contract.md`: projects, chats, chat turns and context items are in no contract. The shapes are the app's drafts (`app/src/workspace/types.ts`, `app/src/chat/messages.ts` on the branch `claude/adoring-mendel-0juis3`).
+  - `docs/02-tech-stack.md`: "Supabase Postgres" is the one database. This keeps rows in a SQLite file on the person's computer, and says some kinds must never be in a server database at all.
+  - `docs/03-data-contract.md` › Ownership: "every user row carries `user_id`; row-level security". A device-only row has no server copy for that rule to guard.
+  - The app branch's `docs/11-app-mvp.md` lists as open: "Which data is device-only and which is on the server, table by table." This proposes an answer.
+
+**What is requested**
+"We will have to construct a database such that for each user, their projects, hierarchy, memory etc. are stored somehow. It can all be local for now, but we have to have the framework there such that we can easily implement it with a cloud database instead." And: "some things that might be more private should always only be stored locally and never put onto the cloud."
+
+**What is built on the branch**
+
+| Part | What it does |
+| --- | --- |
+| One interface | `experiments/mvp/appstore/port.py`: rows by person, kind, scope and id, in an order; and files. |
+| The local adapter | `sqlite.py`: one SQLite file and one folder of files, beside the bot's store. All its SQL is in that file. |
+| The router | Sends each kind to the adapter for its place. A device-only kind is never handed to a cloud adapter. |
+| The kinds table | `kinds.py`: every kind of record a person has, where it may be kept, and who holds it today. |
+| The workspace rules | `workspace.py`: a port of the app's own reducer. Tested against the app's results, made by running its file. |
+| Endpoints | The workspace snapshot and changes, context files, and each chat's turns, in the app's draft shapes. |
+| Deletes | A deleted chat takes its turns, rating ids and conversation state. "Delete my data" clears the rows and files. |
+| Rating ids | Kept, so a rating still finds its answer after a restart. |
+
+**Where each kind may be kept (for the founders to change)**
+
+| Kind | Proposed place | Held today by |
+| --- | --- | --- |
+| Project: name, description, instructions, parent, pinned, order | May sync | This store |
+| Chat or scroll session record: title, project, times | May sync | This store |
+| Context item: a file's name and size, pasted text | Device only | This store |
+| Context file, whole | Device only | This store |
+| Chat turn: the prompt and the answer as drawn | Device only | This store |
+| Which run an answer's id names | Device only | This store |
+| A chat's conversation state | Device only | The chat core's own state rows |
+| Thumbs and the taste lines | Device only | The taste module |
+| The personal context document | Device only | The notes module |
+| Topics and names marked private | Device only | The chat core's own state rows |
+| Each answer's record | Device only | The bot's store |
+| The library: items, interactions, themes, readings | Device only | The library folders |
+| Passwords and platform sessions | Device only | The app. Never sent to this server. |
+
+Two notes on that table. A chat's title is made from the first message, so "may sync" for chats sends some of the person's words to a server. "Device only" is about where a record is stored. The text of a question still goes to the model provider under the person's consent.
+
+**Why this is better than what we do now**
+The app's projects and chats live in the browser's storage today. They are lost with it and cannot be read by the backend. With one interface, a cloud database later is one more adapter, and the privacy rule is enforced in one place.
+
+**Costs and risks**
+
+| Risk | How it is held |
+| --- | --- |
+| A second place for per-person data | The kinds table names every kind and who holds it. The older kinds move behind the interface in later slices. |
+| A generic rows table, not typed tables | It is the local adapter's own layout. A cloud adapter may use typed tables behind the same interface. |
+| A write across both places | Made on the device first. The two are not one transaction. Today there is no cloud adapter, so it cannot happen. |
+| What the app sends is kept as sent | Turns and files are size-capped, kept under the person, and returned only to them. |
+| Stored text reaching a model | It does not. Project instructions and context files are stored, not yet read by the chat core. |
+| Device-only data and scheduled work | A rule that runs on a server cannot read device-only rows. That limits what cloud rules can do. |
+
+**Honest assessment**
+Worth doing: it is the base for no-replay, projects and scroll sessions. The interface is small enough to change. The place of each kind is a product decision and should be made by both founders before any cloud adapter is written.
+
+**Needs to accept:** both founders (data contract, stack, architecture boundaries).
+
 ### A-028 · Serve the app's draft chat, rating and self-feed endpoints from the chat core
 - **Date:** 2026-12-02
 - **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.

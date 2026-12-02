@@ -100,7 +100,7 @@ def test_the_apps_routes_answer_only_the_apps_own_pages_with_json_and_only_when_
     assert code == 204 and head["Access-Control-Allow-Origin"] == ORIGIN and "Origin" in head["Vary"]
     assert call(app, "/app/chat", method="OPTIONS", origin="https://elsewhere.example")[0] == 403
     code, _h, text = call(app, "/app/status")
-    assert code == 200 and json.loads(text)["serves"] == ["chat", "feedback", "feed-search", "suggestion-feedback"]
+    assert code == 200 and json.loads(text)["serves"][:4] == ["chat", "feedback", "feed-search", "suggestion-feedback"]
     assert H not in text                                                          # who it answers for is not said
     monkeypatch.setenv("MVP_APP_ORIGINS", "https://app.example")
     assert call(app, "/app/status", origin="https://app.example")[0] == 200 and call(app, "/app/status")[0] == 403
@@ -292,8 +292,11 @@ def test_a_rating_after_the_chat_changed_still_keeps_no_words_of_a_private_topic
     from mvp.brain import taste as TS
     _c, _h, ev = chat(app)
     rid = next(e["id"] for e in ev if e["type"] == "response")
-    assert app["ch"].responses[rid]["hidden"] is False and app["ch"].responses[rid]["ask"] == SAVES_Q
-    app["ch"].responses[rid]["hidden"] = True          # as the footer of a turn that opened a private topic says
+    kept = app["ch"].kept
+    row = kept.response_get(H, rid)
+    assert row["hidden"] is False and row["ask"] == SAVES_Q
+    # as the footer of a turn that opened a private topic says
+    kept.response_put(H, ev[0]["chatId"], rid, row["run"], True, row["ask"])
     chat(app, prompt=OTHER_Q)                          # another chat is in hand now
     assert call(app, "/app/feedback", {"responseId": rid, "rating": "good"})[0] == 200
     got = TS.load(app["bot"].store, H)["events"]

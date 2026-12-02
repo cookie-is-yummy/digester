@@ -781,6 +781,19 @@ def chat_scope(bot, h, chat, fresh=False):
     return True
 
 
+def chat_forget(bot, h, chats):
+    """mvp62: chats the person deleted: their conversation state goes too (the one in hand, if it is one of them)."""
+    store = bot.store
+    cur = store.get_state(CHAT_CUR.format(h=h))
+    for c in chats or []:
+        if not isinstance(c, str) or not CHAT_NAME.match(c):
+            continue
+        store.x("DELETE FROM state WHERE key=?", (CHAT.format(c=c, h=h),))
+        if cur == c:
+            store.x("DELETE FROM state WHERE key=?", (STATE.format(h=h),))
+            store.x("DELETE FROM state WHERE key=?", (CHAT_CUR.format(h=h),))
+
+
 def last_run(bot, h):
     """The run of the chat core's answer in hand for this person (None: none)."""
     st = bot.store.get_state(STATE.format(h=h))

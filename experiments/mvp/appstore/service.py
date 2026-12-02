@@ -1,0 +1,182 @@
+"""What the app's endpoints ask of the store: the workspace, a chat's turns, context files, rating ids.
+
+Everything is one person's, named by the caller (the channel). What the app sends is kept as the app's own data and
+handed back only to that person: a turn's text, a context file and a project's instructions are never read by code
+here and never reach a model, the check or the thumbs record (using them in answers is a later, measured change)."""
+import json
+import re
+import threading
+import time
+
+from . import workspace as W
+
+ID = W.ID
+TURN_BYTES = 400_000          # one turn as JSON (an answer with its cards and status lines)
+TURNS_A_CHAT = 2_000
+CHATS_WITH_TURNS = 5_000
+FILE_BYTES = 25_000_000       # one context file
+FILES = 2_000
+CHANGE_BYTES = 1_200_000      # one change (a context.add may carry several pasted texts)
+PROJECTS, CHATS, CONTEXT_ITEMS = 2_000, 20_000, 10_000
+CHANGES_KEPT = 5_000
+RESPONSES_KEPT = 5_000
+TURN_STATUS = ("done", "stopped", "error")
+MIME = re.compile(r"^[A-Za-z0-9!#$&^_.+-]{1,60}/[A-Za-z0-9!#$&^_.+-]{1,80}$")
+
+
+class Refused(Exception):
+    """A request that cannot be kept, with the reason to show and the status to answer."""
+    def __init__(self, reason, status=400):
+        super().__init__(reason)
+        self.reason, self.status = reason, status
+
+
+class Service:
+    def __init__(self, store, on_chats_gone=None):
+        self.store = store
+        self.on_chats_gone = on_chats_gone   # (person, [chat ids]): what else is kept under a chat goes with it
+        self._locks = {}
+        self._guard = threading.Lock()
+
+    def lock(self, person):
+        with self._guard:
+            return self._locks.setdefault(person, threading.RLock())
+
+    # ---------- the workspace ----------
+    def snapshot(self, person):
+        st = self.store
+        return {"projects": st.rows(person, "project"), "chats": st.rows(person, "chat"),
+                "context": st.rows(person, "context_item")}
+
+    def change(self, person, change):
+        """One change of the app's. The same change sent again is made once. -> the snapshot after it."""
+        if not isinstance(change, dict) or not isinstance(change.get("changeId"), str) or \
+                not ID.match(change["changeId"]):
+            raise Refused("That change has no usable id.")
+        cid = change["changeId"]
+        with self.lock(person):
+            before = self.snapshot(person)
+            if self.store.get(person, "change", cid) is not None:
+                return before
+            try:
+                after = W.apply_change(before, change)
+            except W.ChangeError as e:
+                raise Refused(str(e))
+            if len(after["projects"]) > PROJECTS or len(after["chats"]) > CHATS or len(after["context"]) > CONTEXT_ITEMS:
+                raise Refused("There is no room for more.", 413)
+            ops = []
+            for key, kind in (("projects", "project"), ("chats", "chat"), ("context", "context_item")):
+                old = {r["id"]: (n, r) for n, r in enumerate(before[key])}
+                for n, r in enumerate(after[key]):
+                    if old.get(r["id"]) != (n, r):
+                        ops.append(("put", kind, "", r["id"], r, n))
+                for rid in old.keys() - {r["id"] for r in after[key]}:
+                    ops.append(("del", kind, "", rid))
+            gone = W.removed(before, after)
+            for chat in gone["chats"]:
+                ops.append(("del_scope", "chat_turn", chat))
+                ops.append(("del_scope", "response", chat))
+            ops.append(("put", "change", "", cid, {"at": change.get("at")}, time.time()))
+            self.store.write(person, ops)
+            # the oldest ids go: a change that old is not sent again
+            self.store.trim(person, "change", CHANGES_KEPT)
+            for item in gone["context"]:
+                self.store.file_del(person, "context_file", item)
+            if gone["chats"] and self.on_chats_gone is not None:
+                self.on_chats_gone(person, gone["chats"])
+            return after
+
+    def _count(self, person, kind, scope=None):
+        return self.store.count(person, kind, scope)
+
+    # ---------- a chat's turns ----------
+    def turns(self, person, chat):
+        """-> the chat's turns, oldest first; None when none is kept."""
+        if not isinstance(chat, str) or not ID.match(chat):
+            return None
+        rows = self.store.rows(person, "chat_turn", chat)
+        return sorted(rows, key=lambda t: str(t.get("at") or "")) if rows else None
+
+    def turn_put(self, person, chat, turn_id, turn, size):
+        if not (isinstance(chat, str) and ID.match(chat) and isinstance(turn_id, str) and ID.match(turn_id)):
+            raise Refused("That turn has no usable id.")
+        if size > TURN_BYTES:
+            raise Refused("That turn is too long to keep.", 413)
+        if not (isinstance(turn, dict) and turn.get("id") == turn_id and isinstance(turn.get("prompt"), str)
+                and isinstance(turn.get("blocks"), list) and turn.get("status") in TURN_STATUS
+                and isinstance(turn.get("at"), str) and len(turn["at"]) <= 40):
+            raise Refused("That isn’t a finished turn.")
+        with self.lock(person):
+            had = self.store.get(person, "chat_turn", turn_id, chat) is not None
+            if not had:
+                if self._count(person, "chat_turn", chat) >= TURNS_A_CHAT:
+                    raise Refused("That chat holds no more turns.", 413)
+                if self._count(person, "chat_turn", chat) == 0 and self._chats_with_turns(person) >= CHATS_WITH_TURNS:
+                    raise Refused("There is no room for more chats.", 413)
+            self.store.write(person, [("put", "chat_turn", chat, turn_id, turn, 0)])
+
+    def _chats_with_turns(self, person):
+        return self.store.scopes(person, "chat_turn")
+
+    def turns_delete(self, person, chat):
+        if not isinstance(chat, str) or not ID.match(chat):
+            return False
+        with self.lock(person):
+            had = self._count(person, "chat_turn", chat) > 0
+            self.store.write(person, [("del_scope", "chat_turn", chat), ("del_scope", "response", chat)])
+        if self.on_chats_gone is not None:
+            self.on_chats_gone(person, [chat])
+        return had
+
+    # ---------- context files ----------
+    def file_put(self, person, item, data, mime):
+        if not isinstance(item, str) or not ID.match(item):
+            raise Refused("That file has no usable id.")
+        if len(data) > FILE_BYTES:
+            raise Refused("That file is too large to keep.", 413)
+        mime = mime.split(";")[0].strip().lower() if isinstance(mime, str) else ""
+        with self.lock(person):
+            if self.store.get(person, "context_file", item) is None and self._count(person, "context_file") >= FILES:
+                raise Refused("There is no room for more files.", 413)
+            self.store.file_put(person, "context_file", item, data)
+            self.store.write(person, [("put", "context_file", "", item,
+                                       {"mime": mime if MIME.match(mime) else "application/octet-stream",
+                                        "size": len(data)}, 0)])
+
+    def file_get(self, person, item):
+        """-> (bytes, media type) or None."""
+        if not isinstance(item, str) or not ID.match(item):
+            return None
+        meta = self.store.get(person, "context_file", item)
+        data = self.store.file_get(person, "context_file", item) if meta else None
+        return (data, meta["mime"]) if data is not None else None
+
+    def file_delete(self, person, item):
+        if not isinstance(item, str) or not ID.match(item):
+            return False
+        with self.lock(person):
+            had = self.store.file_del(person, "context_file", item)
+            self.store.write(person, [("del", "context_file", "", item)])
+        return had
+
+    # ---------- which run an answer's id names ----------
+    def response_put(self, person, chat, response_id, run_id, hidden, ask):
+        chat = chat if isinstance(chat, str) and ID.match(chat) else "none"
+        with self.lock(person):
+            self.store.write(person, [("put", "response", chat, response_id,
+                                       {"id": response_id, "run": run_id, "hidden": bool(hidden),
+                                        "ask": str(ask or "")[:2000]}, time.time())])
+            self.store.trim(person, "response", RESPONSES_KEPT)
+
+    def response_get(self, person, response_id):
+        if not isinstance(response_id, str) or not ID.match(response_id):
+            return None
+        return next((r for r in self.store.rows(person, "response") if r.get("id") == response_id), None)
+
+    def forget(self, person):
+        with self.lock(person):
+            self.store.forget(person)
+
+
+def size_of(obj):
+    return len(json.dumps(obj, ensure_ascii=False).encode())

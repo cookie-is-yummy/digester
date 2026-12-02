@@ -811,6 +811,8 @@ class Store:
                         f"outside_auto:{handle}"):
                 self.db.execute("DELETE FROM state WHERE key=?", (key,))
             self.db.commit()
+        for fn in getattr(self, "delete_hooks", None) or []:   # mvp62: what is kept for them outside this file
+            fn(handle)
         return {"libraries": libraries}
 
     # ---------- round 9, C1 (DESIGN.md section 16.D): the daily cap of an action, read from action_log ----------
