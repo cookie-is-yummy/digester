@@ -160,6 +160,7 @@
 .sd-board-edit {
   display: block;
   width: 100%;
+  min-height: 1lh;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -205,7 +206,13 @@
   height: 100%;
   border: 1Px solid var(--sd-card-border);
   border-radius: 12Px;
-  background: var(--sd-surface);
+  background: var(--sd-bg);
+}
+
+/* No fill: the board's dots show through; a dashed edge keeps it findable. */
+.sd-board-frame[data-unfilled] {
+  border-style: dashed;
+  background: transparent;
 }
 
 .sd-board-el__placeholder {

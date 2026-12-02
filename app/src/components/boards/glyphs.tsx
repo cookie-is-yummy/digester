@@ -192,3 +192,52 @@ export function ChevronGlyph() {
     </svg>
   );
 }
+
+export function PlusGlyph() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M6 2.2v7.6M2.2 6h7.6" {...S} />
+    </svg>
+  );
+}
+
+export function EyedropperGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="m8.1 3.6 2.3 2.3M2.6 11.4l.3-1.8 5.3-5.3 1.5 1.5-5.3 5.3-1.8.3ZM9 2.7l.9-.9a1.2 1.2 0 0 1 1.7 0l.6.6a1.2 1.2 0 0 1 0 1.7l-.9.9" {...S} strokeWidth={1.3} />
+    </svg>
+  );
+}
+
+/** Snapping to other elements: a magnet. */
+export function MagnetGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M3.5 3v5a4.5 4.5 0 0 0 9 0V3M3.5 5.6h2.6M9.9 5.6h2.6M6.1 3v5a1.9 1.9 0 0 0 3.8 0V3" {...S} strokeWidth={1.3} />
+    </svg>
+  );
+}
+
+/** Everything tied to the selection: three dots joined. */
+export function SelectTiedGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="3.6" cy="4.2" r="1.7" {...S} strokeWidth={1.3} />
+      <circle cx="12.4" cy="5" r="1.7" {...S} strokeWidth={1.3} />
+      <circle cx="7.6" cy="12" r="1.7" {...S} strokeWidth={1.3} />
+      <path d="M5.3 4.4c2 .1 3.4.2 5.4.5M4.5 5.8c.8 2.2 1.6 3.7 2.4 4.6M11.6 6.6c-.7 2-1.6 3.4-2.6 4.3" {...S} strokeWidth={1.3} />
+    </svg>
+  );
+}
+
+/** Tidy up: blocks set out with room between them. */
+export function TidyGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="2" y="2.5" width="5" height="4" rx="1" {...S} strokeWidth={1.3} />
+      <rect x="9" y="9.5" width="5" height="4" rx="1" {...S} strokeWidth={1.3} />
+      <path d="M7 4.5c2.6 0 4.5 1.4 4.5 5" {...S} strokeWidth={1.3} />
+      <path d="M2.3 10.6h3.2M2.3 13h4.4M10.5 3.4h3.2" {...S} strokeWidth={1.3} />
+    </svg>
+  );
+}

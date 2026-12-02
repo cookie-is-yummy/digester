@@ -115,7 +115,7 @@
 
 .sd-board-link:hover .sd-board-link__line,
 .sd-board-link:hover .sd-board-link__arrow {
-  stroke: color-mix(in srgb, var(--sd-board-tie) 60%, var(--sd-board-ink));
+  stroke: color-mix(in srgb, var(--sd-board-tie) 60%, var(--sd-ink));
 }
 
 .sd-board-link[data-selected] .sd-board-link__line,
@@ -133,26 +133,28 @@
   max-width: 220Px;
   padding: 3Px 9Px;
   overflow: hidden;
-  border: 1Px solid var(--sd-card-border);
-  border-radius: 999Px;
-  background: var(--sd-surface);
-  color: var(--sd-ink-muted);
+  border-radius: 7Px;
+  background: var(--sd-card-border);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
   font-size: 11.5Px;
+  font-weight: 500;
   line-height: 15Px;
   text-overflow: ellipsis;
   white-space: nowrap;
   transform: translate(-50%, -50%);
   cursor: pointer;
-  transition: color var(--sd-fade), border-color var(--sd-fade);
+  transition: color var(--sd-fade), background-color var(--sd-fade);
 }
 
 .sd-board-link__label:hover {
-  color: var(--sd-ink);
+  background: color-mix(in srgb, var(--sd-card-border) 70%, var(--sd-ink-muted));
+  color: var(--sd-strong);
 }
 
 .sd-board-link__label[data-selected] {
-  border-color: var(--sd-board-select);
-  color: var(--sd-ink);
+  background: color-mix(in srgb, var(--sd-board-select) 16%, var(--sd-card-border));
+  color: var(--sd-strong);
 }
 
 /* ——— At screen scale ——— */
@@ -320,12 +322,6 @@
   transform: translate(-50%, -50%);
 }
 
-.sd-board-label-edit--title {
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
 .sd-board-label-edit__input {
   width: 220px;
   height: 30px;
@@ -407,6 +403,18 @@
   color: var(--sd-ink);
 }
 
+.sd-board-crumbs__input {
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--sd-field-focus);
+  border-radius: 7px;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+  font: inherit;
+  font-weight: 500;
+  outline: none;
+}
+
 .sd-board-crumbs__sep {
   color: var(--sd-guide);
 }
@@ -447,6 +455,39 @@
   right: 16px;
   bottom: 16px;
   z-index: 4;
+  display: flex;
+  gap: 6px;
+}
+
+/* Snapping, on or off, beside the zoom: shaded while on. */
+.sd-board-zoom__snap {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--sd-card-border);
+  border-radius: 10px;
+  background: var(--sd-surface);
+  color: var(--sd-icon);
+  box-shadow: 0 2px 10px rgb(106 79 63 / 0.07);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade), border-color var(--sd-fade);
+}
+
+.sd-board-zoom__snap:hover {
+  color: var(--sd-ink);
+}
+
+.sd-board-zoom__snap[data-on] {
+  border-color: color-mix(in srgb, var(--sd-board-select) 40%, var(--sd-card-border));
+  background: color-mix(in srgb, var(--sd-board-select) 9%, var(--sd-surface));
+  color: var(--sd-board-select);
+}
+
+.sd-board-zoom__snap:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
 }
 
 .sd-board-zoom__button {

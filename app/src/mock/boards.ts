@@ -33,7 +33,7 @@ const text = (id: string, x: number, y: number, w: number, h: number, body: stri
 const shape = (id: string, s: ShapeKind, x: number, y: number, w: number, h: number, style: BoardStyle, more: Partial<Draft> & { text?: string } = {}): Draft =>
   ({ id, kind: 'shape', shape: s, x, y, w, h, style, ...more }) as Draft;
 
-const NOTE: BoardStyle = { font: 'serif', fontSize: 17, stroke: 'var(--sd-board-note-line)' };
+const NOTE: BoardStyle = { font: 'serif', fontSize: 17, stroke: '#d6ccc6' };
 
 export const BOARD_SEED: BoardDoc[] = [
   board(
@@ -65,8 +65,8 @@ export const BOARD_SEED: BoardDoc[] = [
       shape('s3', 'rect', 300, 728, 64, 64, { fill: '#5d4b78' }, { parentId: 'g1' }),
       shape('s4', 'rect', 300, 792, 64, 64, { fill: '#2b3a5c' }, { parentId: 'g1' }),
       media('m5', 1320, 90, 210, 360, { url: 'https://www.youtube.com/shorts/iq3ox_6_KnM', title: 'Cartoon stylized animation testing', image: 'https://i.ytimg.com/vi/iq3ox_6_KnM/oar2.jpg', views: '1.1M' }, { rotation: 2.5 }),
-      shape('s5', 'rect', 520, 640, 250, 120, { fill: 'var(--sd-board-sticky)', radius: 14, fontSize: 15 }, { text: 'Try: one warm lamp by the bed, everything else cool blue' }),
-      shape('s6', 'ellipse', 900, 640, 170, 110, { fill: 'transparent', stroke: 'var(--sd-board-ink)', strokeWidth: 1.5, fontSize: 14 }, { text: 'Render test on Friday' }),
+      shape('s5', 'rect', 520, 640, 250, 120, { fill: '#fdf0c4', radius: 14, fontSize: 15 }, { text: 'Try: one warm lamp by the bed, everything else cool blue' }),
+      shape('s6', 'ellipse', 900, 640, 170, 110, { fill: 'none', stroke: '#58463c', strokeWidth: 1.5, fontSize: 14 }, { text: 'Render test on Friday' }),
     ],
     [
       { id: 'l1', from: 'm2', to: 'm4', label: 'same tools' },
@@ -83,7 +83,7 @@ export const BOARD_SEED: BoardDoc[] = [
       media('d1', 60, 120, 300, 250, { url: 'https://www.instagram.com/reel/example-1/', title: 'One-pan pasta in twelve minutes', image: pastaReel, source: 'Instagram' }, { rotation: -1.5 }),
       media('d2', 410, 130, 300, 250, { url: 'https://www.youtube.com/watch?v=example1', title: 'Crispy mushrooms, three ways', image: mushroomVideo, duration: '9:12' }, { rotation: 1 }),
       media('d3', 760, 110, 300, 250, { url: 'https://cooking.example.com/lemony-pasta', title: 'Lemony white bean pasta', image: pastaBowl, source: 'A recipe site' }),
-      shape('d4', 'diamond', 430, 470, 200, 130, { fill: 'var(--sd-board-sticky)', fontSize: 14 }, { text: 'Cook on Sunday?' }),
+      shape('d4', 'diamond', 430, 470, 200, 130, { fill: '#fdf0c4', fontSize: 14 }, { text: 'Cook on Sunday?' }),
       text('d5', 760, 440, 300, 110, '"Salt the water like the sea" keeps coming up. Try it with the bean pasta.', { ...NOTE, fontSize: 16 }),
     ],
     [
@@ -95,9 +95,9 @@ export const BOARD_SEED: BoardDoc[] = [
   board(
     'brd_study',
     [
-      shape('q1', 'rect', 80, 80, 220, 90, { fill: 'var(--sd-board-sticky)', radius: 12, fontSize: 15 }, { text: 'Eigenvectors' }),
-      shape('q2', 'rect', 420, 40, 220, 90, { fill: 'var(--sd-board-sticky)', radius: 12, fontSize: 15 }, { text: 'Change of basis' }),
-      shape('q3', 'rect', 420, 200, 220, 90, { fill: 'var(--sd-board-sticky)', radius: 12, fontSize: 15 }, { text: 'Diagonalisation' }),
+      shape('q1', 'rect', 80, 80, 220, 90, { fill: '#fdf0c4', radius: 12, fontSize: 15 }, { text: 'Eigenvectors' }),
+      shape('q2', 'rect', 420, 40, 220, 90, { fill: '#fdf0c4', radius: 12, fontSize: 15 }, { text: 'Change of basis' }),
+      shape('q3', 'rect', 420, 200, 220, 90, { fill: '#fdf0c4', radius: 12, fontSize: 15 }, { text: 'Diagonalisation' }),
       text('q4', 740, 120, 280, 70, 'Still shaky on this one: redo the 2×2 example first.', NOTE),
     ],
     [

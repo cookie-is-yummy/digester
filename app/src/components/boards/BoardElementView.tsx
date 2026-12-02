@@ -3,6 +3,7 @@ import type { BoardElement, FrameElement, MediaElement, ShapeElement, TextElemen
 import { embedTarget, posterFor, PLATFORM_NAMES } from '../embed/platforms';
 import { PlatformMark } from '../embed/platformMarks';
 import { OpenOutGlyph } from '../embed/glyphs';
+import { DEFAULT_FILL, DEFAULT_LINE, isDark } from '../../boards/palette';
 import { ExpandGlyph, PlayGlyph } from './glyphs';
 import './BoardElements.css';
 
@@ -38,7 +39,8 @@ export function elementStyle(e: BoardElement, origin = { x: 0, y: 0 }): CSSPrope
   };
 }
 
-const fontFamily = (font?: 'sans' | 'serif') => (font === 'serif' ? 'var(--sd-font-response)' : 'var(--sd-font)');
+/** What's typed on a board is set in the serif unless the person chose the sans; labels and captions stay sans. */
+export const fontFamily = (font?: 'sans' | 'serif') => (font === 'sans' ? 'var(--sd-font)' : 'var(--sd-font-response)');
 
 export function BoardElementView(props: ElementViewProps) {
   const { element: e, origin } = props;
@@ -60,23 +62,31 @@ export function BoardElementView(props: ElementViewProps) {
   );
 }
 
-/** A textarea that sits exactly over the text it edits, and grows with it. */
+/**
+ * A textarea that sits exactly over the text it edits and is always as
+ * tall as what's in it (so earlier lines never scroll out of sight). Each
+ * change reports the text and that height, for the element to grow to.
+ */
 function EditText({ value, style, onText, onEndEdit, centred }: { value: string; style: CSSProperties; onText?: (t: string, h?: number) => void; onEndEdit?: () => void; centred?: boolean }) {
   const area = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    const a = area.current;
-    if (!a) return;
-    a.focus({ preventScroll: true });
-    a.setSelectionRange(a.value.length, a.value.length);
-  }, []);
-  const measure = () => {
+  const fit = () => {
     const a = area.current;
     if (!a) return undefined;
     a.style.height = '0px';
     const h = a.scrollHeight;
-    a.style.height = '';
+    a.style.height = `${h}px`;
     return h;
   };
+  useLayoutEffect(() => {
+    const a = area.current;
+    if (!a) return;
+    fit();
+    a.focus({ preventScroll: true });
+    a.setSelectionRange(a.value.length, a.value.length);
+  }, []);
+  useLayoutEffect(() => {
+    fit();
+  }, [value, style.fontFamily, style.fontSize]);
   return (
     <textarea
       ref={area}
@@ -85,7 +95,7 @@ function EditText({ value, style, onText, onEndEdit, centred }: { value: string;
       value={value}
       spellCheck
       rows={1}
-      onChange={(ev) => onText?.(ev.target.value, measure())}
+      onChange={(ev) => onText?.(ev.target.value, fit())}
       onBlur={onEndEdit}
       onPointerDown={(ev) => ev.stopPropagation()}
       onKeyDown={(ev) => {
@@ -99,7 +109,8 @@ function EditText({ value, style, onText, onEndEdit, centred }: { value: string;
 function textStyle(e: TextElement | ShapeElement): CSSProperties {
   const s = e.style ?? {};
   return {
-    color: s.color ?? 'var(--sd-strong)',
+    // With no colour of its own, text on a dark fill turns light.
+    color: s.color ?? (e.kind === 'shape' && s.fill && isDark(s.fill) ? '#fcfbf9' : 'var(--sd-strong)'),
     fontFamily: fontFamily(s.font),
     fontSize: s.fontSize ?? 15,
     textAlign: s.align ?? (e.kind === 'shape' ? 'center' : 'left'),
@@ -131,7 +142,15 @@ function shapeOutline(e: ShapeElement, sw: number) {
     default: {
       const [x1, x2] = e.flipX ? [w, 0] : [0, w];
       const [y1, y2] = e.flipY ? [h, 0] : [0, h];
-      return <line x1={x1} y1={y1} x2={x2} y2={y2} markerEnd={e.shape === 'arrow' ? 'url(#sd-board-arrowhead)' : undefined} />;
+      // An arrow's head, in the line's own colour, sized to its width.
+      const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+      const k = Math.max(1, sw / 2);
+      return (
+        <>
+          <line x1={x1} y1={y1} x2={x2} y2={y2} />
+          {e.shape === 'arrow' && <path d={`M ${-9 * k} ${-5.5 * k} L 0 0 L ${-9 * k} ${5.5 * k}`} transform={`translate(${x2} ${y2}) rotate(${angle})`} />}
+        </>
+      );
     }
   }
 }
@@ -143,13 +162,13 @@ function ShapeView({ element: e, editing, onText, onEndEdit }: ElementViewProps 
   return (
     <>
       <svg className="sd-board-shape" width={e.w} height={e.h} viewBox={`0 0 ${e.w} ${e.h}`} overflow="visible" aria-hidden="true">
-        <g fill={line ? 'none' : (s.fill ?? 'var(--sd-board-sticky)')} stroke={s.stroke ?? (line ? 'var(--sd-board-ink)' : 'none')} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
+        <g fill={line ? 'none' : (s.fill ?? DEFAULT_FILL)} stroke={s.stroke ?? (line ? DEFAULT_LINE : 'none')} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
           {shapeOutline(e, sw)}
         </g>
       </svg>
       {!line && (editing || e.text) && (
         <div className="sd-board-shape__text" style={textStyle(e)}>
-          {editing ? <EditText value={e.text ?? ''} style={textStyle(e)} onText={(t) => onText?.(t)} onEndEdit={onEndEdit} centred /> : <span>{e.text}</span>}
+          {editing ? <EditText value={e.text ?? ''} style={textStyle(e)} onText={onText} onEndEdit={onEndEdit} centred /> : <span>{e.text}</span>}
         </div>
       )}
     </>
@@ -157,7 +176,8 @@ function ShapeView({ element: e, editing, onText, onEndEdit }: ElementViewProps 
 }
 
 function FrameFill({ element: e }: { element: FrameElement }) {
-  return <div className="sd-board-frame" style={e.style?.fill ? { background: e.style.fill } : undefined} />;
+  const fill = e.style?.fill;
+  return <div className="sd-board-frame" data-unfilled={fill === 'none' || undefined} style={fill && fill !== 'none' ? { background: fill } : undefined} />;
 }
 
 /** A video, reel, post, song or article: its thumbnail and title, as board.svg's cards. */

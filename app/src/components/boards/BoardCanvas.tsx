@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { applyOps, newBoardId, removeOps, withDescendants } from '../../boards/changes';
 import {
   adoptIntoFrame,
@@ -20,6 +20,7 @@ import {
 import {
   boxesMeet,
   centre,
+  corners,
   childIndex,
   curveBetween,
   curvePoint,
@@ -41,11 +42,15 @@ import type { BoardController, BoardGesture } from '../../boards/useBoard';
 import { embedTarget, parseUrl } from '../embed/platforms';
 import { Menu, MenuDivider, MenuItem, MenuOption } from '../menu/Menu';
 import { scaled } from '../../styles/scale';
+import { DEFAULT_FILL, DEFAULT_LINE } from '../../boards/palette';
 import { BoardElementView } from './BoardElementView';
 import { BoardLinks, type LinkBox } from './BoardLinks';
 import { BoardOverlay, type HandleId, type Outline } from './BoardOverlay';
+import { BoardStyleBar } from './BoardStyleBar';
 import { BoardToolbar } from './BoardToolbar';
-import { ArrowEndGlyph, ChevronGlyph, LabelGlyph, TrashGlyph } from './glyphs';
+import { HintButton } from '../tooltip/HintButton';
+import { canTidy, hasTies, tiedTo, tidyOps } from '../../boards/ties';
+import { ArrowEndGlyph, ChevronGlyph, LabelGlyph, MagnetGlyph, SelectTiedGlyph, TidyGlyph, TrashGlyph } from './glyphs';
 import { groupOf, toolForKey, type BoardToolId } from './tools';
 import './BoardCanvas.css';
 
@@ -85,24 +90,22 @@ type Drag =
   | { type: 'create'; tool: 'frame' | 'text' | `shape:${ShapeKind}`; start: Point; gesture: BoardGesture; base: BoardDoc; id: string | null }
   | { type: 'link'; from: string; to: Point; target: string | null };
 
-type Editing = { id: string; gesture: BoardGesture; created: boolean; original: string };
+/** `h0`: the element's height when editing began (each keystroke restates the edit from there). */
+type Editing = { id: string; gesture: BoardGesture; created: boolean; original: string; h0: number };
 type MenuAt = { x: number; y: number; kind: 'selection' | 'canvas' | 'link' };
-type LabelEdit = { kind: 'element' | 'frame' | 'link' | 'title'; id: string; value: string; at: Point };
+type LabelEdit = { kind: 'element' | 'frame' | 'link'; id: string; value: string; at: Point };
 
+/** How much taller than its words a shape must be for them to sit inside its outline. */
+const SHAPE_ROOM: Record<ShapeKind, number> = { rect: 1, ellipse: 1.42, triangle: 2, diamond: 2, line: 1, arrow: 1 };
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 4;
 const MIN_SIZE = 8;
 const CLIP_MARK = 'sd-board-clip:';
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
 const mod = (e: { metaKey: boolean; ctrlKey: boolean }) => e.metaKey || e.ctrlKey;
-const SHAPE_DEFAULT: Record<ShapeKind, [number, number]> = { rect: 180, ellipse: 160, triangle: 160, diamond: 170, line: 160, arrow: 160 } as unknown as Record<ShapeKind, [number, number]>;
-const DEFAULT_SIZE = (tool: string): [number, number] => {
-  if (tool === 'frame') return [480, 320];
-  if (tool === 'text') return [260, 40];
-  const shape = tool.slice(6) as ShapeKind;
-  if (shape === 'line' || shape === 'arrow') return [160, 0];
-  return shape === 'rect' ? [180, 120] : shape === 'ellipse' ? [160, 120] : [Number(SHAPE_DEFAULT[shape]) || 160, 130];
-};
+/** What a click (rather than a drag) makes, in board units. */
+const SHAPE_SIZE: Record<ShapeKind, [number, number]> = { rect: [180, 120], ellipse: [160, 120], triangle: [160, 130], diamond: [170, 130], line: [160, 0], arrow: [160, 0] };
+const DEFAULT_SIZE = (tool: string): [number, number] => (tool === 'frame' ? [480, 320] : tool === 'text' ? [260, 40] : SHAPE_SIZE[tool.slice(6) as ShapeKind]);
 
 export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotice, topInset = 0 }: BoardCanvasProps) {
   const doc = board.doc;
@@ -131,6 +134,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   const [zoomMenu, setZoomMenu] = useState(false);
   const [labelEdit, setLabelEdit] = useState<LabelEdit | null>(null);
   const [pinned, setPinned] = useState(false);
+  const [renamingTitle, setRenamingTitle] = useState(false);
   const [nearTop, setNearTop] = useState(false);
   const [minimap, setMinimap] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -314,6 +318,64 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     [board, commit, selection],
   );
 
+  const selectTied = useCallback(() => {
+    const d = board.read();
+    if (d && selection.length) select(tiedTo(d, selection, entered));
+  }, [board, selection, entered, select]);
+
+  /** Tidies the selection (layout.ts), gliding each thing to its new place; kept as one change. */
+  const tidyUp = useCallback(() => {
+    const d = board.read();
+    if (!d || !canTidy(d, selection, entered)) return;
+    const ops = tidyOps(d, selection, entered);
+    if (!ops.length) return;
+    const moves = ops.flatMap((o) => (o.op === 'patch' ? (o.elements ?? []) : [])).filter((p) => 'x' in p.set || 'y' in p.set);
+    const from = new Map(d.elements.map((e) => [e.id, e]));
+    const g = board.begin();
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return g.commit(ops);
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / 380);
+      if (t >= 1) return g.commit(ops);
+      const k = 1 - Math.pow(1 - t, 3);
+      g.update([
+        {
+          op: 'patch',
+          elements: moves.map((p) => {
+            const a = from.get(p.id)!;
+            return { id: p.id, set: { x: a.x + ((p.set.x ?? a.x) - a.x) * k, y: a.y + ((p.set.y ?? a.y) - a.y) * k } };
+          }),
+        },
+      ]);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, [board, selection, entered]);
+
+  // A colour being dragged in the style bar shows as it goes, and is kept (and undone) as one change.
+  const styleGesture = useRef<BoardGesture | null>(null);
+  const previewStyle = useCallback(
+    (ops: BoardOp[]) => {
+      styleGesture.current ??= board.begin();
+      styleGesture.current.update(ops);
+    },
+    [board],
+  );
+  const commitStyle = useCallback(
+    (ops: BoardOp[]) => {
+      const g = styleGesture.current;
+      styleGesture.current = null;
+      if (g) g.commit(ops);
+      else commit(ops);
+    },
+    [commit],
+  );
+
+  const toggleSnap = useCallback(() => {
+    const d = board.read();
+    if (d) commit([{ op: 'settings', settings: { snap: !d.settings.snap } }]);
+  }, [board, commit]);
+
   const placeAt = useCallback((): Point => {
     const c = camRef.current;
     const k = c.z * ui;
@@ -364,7 +426,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       const e = d?.elements.find((x) => x.id === id);
       if (!e || (e.kind !== 'text' && !(e.kind === 'shape' && e.shape !== 'line' && e.shape !== 'arrow'))) return;
       select([id]);
-      setEditing({ id, gesture: board.begin(), created: false, original: e.kind === 'text' ? e.text : (e.text ?? '') });
+      setEditing({ id, gesture: board.begin(), created: false, original: e.kind === 'text' ? e.text : (e.text ?? ''), h0: e.h });
     },
     [board, select],
   );
@@ -377,6 +439,8 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       if (!e) return;
       const set: ElementPatch['set'] = { text };
       if (e.kind === 'text' && height !== undefined) set.h = Math.max(32, Math.ceil(height + 18));
+      // A shape grows (downwards) to keep its words inside it, and gives the room back, but never below where it began.
+      if (e.kind === 'shape' && height !== undefined) set.h = Math.max(editing.h0, Math.ceil((height + 20) * SHAPE_ROOM[e.shape]));
       if (editing.created) {
         editing.gesture.update([{ op: 'put', elements: [{ ...e, ...set } as BoardElement] }]);
       } else {
@@ -415,6 +479,8 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   // ——— Pointer ———
   const onPointerDown = (ev: React.PointerEvent<HTMLDivElement>) => {
     const target = ev.target as HTMLElement;
+    // Popovers (colours, menus) live outside the canvas but their events still bubble here through React.
+    if (!root.current?.contains(target)) return;
     if (!doc || target.closest('[data-board-control], .sd-board-chrome, .sd-board-tools, .sd-board-zoom, .sd-board-minimap, .sd-board-linkbar, .sd-board-label-edit, textarea, input')) return;
     if (editing) endEditing();
     setMenu(null);
@@ -528,7 +594,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       h: box.h,
       ...(box.flipX ? { flipX: true } : {}),
       ...(box.flipY ? { flipY: true } : {}),
-      style: line ? { stroke: 'var(--sd-board-ink)', strokeWidth: 2 } : { fill: 'var(--sd-board-sticky)', radius: shape === 'rect' ? 12 : undefined, fontSize: 15 },
+      style: line ? { stroke: DEFAULT_LINE, strokeWidth: 2 } : { fill: DEFAULT_FILL, radius: shape === 'rect' ? 12 : undefined, fontSize: 15 },
     });
   };
 
@@ -733,7 +799,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         if (g.tool === 'text') {
           g.gesture.update([{ op: 'put', elements: [made] }]);
           setSelection([made.id]);
-          setEditing({ id: made.id, gesture: g.gesture, created: true, original: '' });
+          setEditing({ id: made.id, gesture: g.gesture, created: true, original: '', h0: made.h });
           setTool('select');
           return;
         }
@@ -763,7 +829,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   };
 
   const onDoubleClick = (ev: React.MouseEvent) => {
-    if (!doc || tool !== 'select') return;
+    if (!doc || tool !== 'select' || !root.current?.contains(ev.target as Node)) return;
     // The canvas holds the pointer after a press, so the event comes to it: look at what's under the pointer.
     const target = (document.elementFromPoint(ev.clientX, ev.clientY) ?? ev.target) as HTMLElement;
     if (target.closest('[data-board-control], textarea, input')) return;
@@ -801,7 +867,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   const onContextMenu = (ev: React.MouseEvent) => {
     if (!doc) return;
     const target = ev.target as HTMLElement;
-    if (target.closest('textarea, input, .sd-board-chrome, .sd-board-tools')) return;
+    if (!root.current?.contains(target) || target.closest('textarea, input, .sd-board-chrome, .sd-board-tools')) return;
     ev.preventDefault();
     const r = root.current!.getBoundingClientRect();
     const link = target.closest('[data-link]')?.getAttribute('data-link');
@@ -875,7 +941,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
           setPinned((x) => !x);
         } else if (k === "'") {
           e.preventDefault();
-          commit([{ op: 'settings', settings: { snap: !s.doc.settings.snap } }]);
+          toggleSnap();
         }
         return;
       }
@@ -960,7 +1026,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       document.removeEventListener('cut', onCopy);
       document.removeEventListener('paste', onPaste);
     };
-  }, [board, commit, deleteSelection, duplicate, group, ungroup, layer, zoomAt, select, setTool, startEditing, putIn, placeAt, view, fitAll]);
+  }, [board, commit, deleteSelection, duplicate, group, ungroup, layer, zoomAt, select, setTool, startEditing, putIn, placeAt, view, fitAll, toggleSnap]);
 
   // Selected things that are gone (undone, deleted) drop out of the selection.
   useEffect(() => {
@@ -1030,7 +1096,23 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       }
     }
   }
-  const chromeShown = pinned || nearTop || !!labelEdit?.kind.match(/title/);
+  const chromeShown = pinned || nearTop || renamingTitle;
+  // The style bar: over the selection (under it, near the top), with what the selection can change.
+  const styleAt = (() => {
+    if (!selOutline || editing || labelEdit || dragging || tool !== 'select') return null;
+    const pts = corners(selOutline).map(toScreen);
+    const top = Math.min(...pts.map((q) => q.y));
+    const bottom = Math.max(...pts.map((q) => q.y));
+    const x = Math.min(size.w - 140, Math.max(140, (Math.min(...pts.map((q) => q.x)) + Math.max(...pts.map((q) => q.x))) / 2));
+    return top < 110 ? { x, y: bottom, below: true } : { x, y: top, below: false };
+  })();
+  const styled = selection.flatMap((id) => {
+    const e = view.els.get(id);
+    if (!e) return [];
+    return e.kind === 'group' ? [...withDescendants(doc, [id])].map((x) => view.els.get(x)!).filter((x) => x.kind !== 'group' && view.frameOf.get(x.id) === view.frameOf.get(id)) : [e];
+  });
+  const tied = selection.length > 0 && hasTies(doc, selection, entered);
+  const tidyable = canTidy(doc, selection, entered);
   const frameTitles = view.sorted.filter((e) => e.kind === 'frame');
   const showTitle = (id: string) => cam.z < 0.6 || hover === id || selection.includes(id) || labelEdit?.id === id;
   const labelEl = labelFor ? view.els.get(labelFor) : undefined;
@@ -1062,7 +1144,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         e.preventDefault();
         putIn(text, toWorld(e.clientX, e.clientY));
       }}
-      style={{ backgroundPosition: `${cam.x}px ${cam.y}px`, backgroundSize: `${22 * K}px ${22 * K}px` }}
+      style={gridStyle(cam, K)}
     >
       <div className="sd-board__world" style={{ transform: `translate(${cam.x}px, ${cam.y}px) scale(${K})` }}>
         <div className="sd-board__frames">
@@ -1072,13 +1154,6 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         </div>
         <BoardLinks links={doc.links} boxes={view.boxes} selected={selectedLink} />
         <div className="sd-board__elements">{renderChildren(null, { x: 0, y: 0 })}</div>
-        <svg width="0" height="0" aria-hidden="true" className="sd-board__defs">
-          <defs>
-            <marker id="sd-board-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-              <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="var(--sd-board-ink)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </marker>
-          </defs>
-        </svg>
       </div>
 
       {frameTitles.map((f) => {
@@ -1137,17 +1212,27 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         />
       )}
 
+      {styleAt && (
+        <BoardStyleBar
+          at={styleAt}
+          elements={styled}
+          onPreview={previewStyle}
+          onCommit={commitStyle}
+          onSelectTied={tied ? selectTied : undefined}
+          onTidy={tidyable ? tidyUp : undefined}
+        />
+      )}
+
       {labelEdit && (
         <LabelEditor
           edit={labelEdit}
-          at={labelEdit.kind === 'title' ? { x: 0, y: 0 } : toScreen(labelEdit.at)}
+          at={toScreen(labelEdit.at)}
           onDone={(value) => {
             const v = value.trim();
             setLabelEdit(null);
             if (labelEdit.kind === 'link') commit([{ op: 'patch', links: [{ id: labelEdit.id, set: { label: v || undefined } }] }]);
             else if (labelEdit.kind === 'frame') commit([{ op: 'patch', elements: [{ id: labelEdit.id, set: { name: v || 'Frame' } }] }]);
             else if (labelEdit.kind === 'element') commit([{ op: 'patch', elements: [{ id: labelEdit.id, set: { label: v || undefined } }] }]);
-            else if (labelEdit.kind === 'title' && v && v !== title) onRename(v);
           }}
           onCancel={() => setLabelEdit(null)}
         />
@@ -1165,9 +1250,20 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
               </span>
             </span>
           ))}
-          <button type="button" className="sd-board-crumbs__title" title="Rename" onClick={() => setLabelEdit({ kind: 'title', id: doc.id, value: title, at: { x: 0, y: 0 } })}>
-            {title}
-          </button>
+          {renamingTitle ? (
+            <TitleInput
+              value={title}
+              onDone={(v) => {
+                setRenamingTitle(false);
+                if (v && v !== title) onRename(v);
+              }}
+              onCancel={() => setRenamingTitle(false)}
+            />
+          ) : (
+            <button type="button" className="sd-board-crumbs__title" title="Double-click to rename" onDoubleClick={() => setRenamingTitle(true)} onKeyDown={(e) => e.key === 'Enter' && setRenamingTitle(true)}>
+              {title}
+            </button>
+          )}
         </nav>
         <button type="button" className="sd-board-chrome__pin" data-on={pinned || undefined} aria-pressed={pinned} onClick={() => setPinned((x) => !x)} title={pinned ? 'Let the top bar hide (⌘.)' : 'Keep the top bar shown (⌘.)'}>
           {pinned ? 'Shown' : 'Keep shown'}
@@ -1181,6 +1277,16 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       {minimap && <Minimap boxes={[...view.boxes.values()]} cam={cam} k={K} size={size} onCentre={(p) => setCam((c) => ({ ...c, x: size.w / 2 - p.x * K, y: size.h / 2 - p.y * K }))} />}
 
       <div className="sd-board-zoom">
+        <HintButton
+          label={doc.settings.snap ? "Snapping on: click to turn off (⌘')" : "Snapping off: click to turn on (⌘')"}
+          placement="above"
+          className="sd-board-zoom__snap"
+          aria-pressed={doc.settings.snap}
+          data-on={doc.settings.snap || undefined}
+          onClick={toggleSnap}
+        >
+          <MagnetGlyph />
+        </HintButton>
         <button ref={zoomButton} type="button" className="sd-board-zoom__button" aria-haspopup="menu" aria-expanded={zoomMenu} onClick={() => setZoomMenu((x) => !x)}>
           {Math.round(cam.z * 100)}%
           <ChevronGlyph />
@@ -1191,7 +1297,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
           <MenuItem label={<Keyed label="Zoom to 100%" keys="⌘0" />} onSelect={() => zoomAt(1)} />
           <MenuItem label={<Keyed label="Zoom to fit" keys="⇧1" />} onSelect={fitAll} />
           <MenuDivider />
-          <MenuOption role="menuitemcheckbox" title={<Keyed label="Snap to elements" keys="⌘'" />} checked={doc.settings.snap} onSelect={() => commit([{ op: 'settings', settings: { snap: !doc.settings.snap } }])} />
+          <MenuOption role="menuitemcheckbox" title={<Keyed label="Snap to elements" keys="⌘'" />} checked={doc.settings.snap} onSelect={toggleSnap} />
           <MenuOption role="menuitemcheckbox" title="Minimap" checked={minimap} onSelect={() => setMinimap((x) => !x)} />
           <MenuOption role="menuitemcheckbox" title={<Keyed label="Keep top bar shown" keys="⌘." />} checked={pinned} onSelect={() => setPinned((x) => !x)} />
         </Menu>
@@ -1203,6 +1309,9 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
           <>
             <MenuItem label={<Keyed label="Copy" keys="⌘C" />} onSelect={() => document.execCommand('copy')} />
             <MenuItem label={<Keyed label="Duplicate" keys="⌘D" />} onSelect={duplicate} />
+            {(tied || tidyable) && <MenuDivider />}
+            {tied && <MenuItem label="Select everything tied" icon={<SelectTiedGlyph />} onSelect={selectTied} />}
+            {tidyable && <MenuItem label="Tidy up" icon={<TidyGlyph />} onSelect={tidyUp} />}
             <MenuDivider />
             {selection.length > 1 && <MenuItem label={<Keyed label="Group" keys="⌘G" />} onSelect={group} />}
             {selection.some((id) => view.els.get(id)?.kind === 'group') && <MenuItem label={<Keyed label="Ungroup" keys="⇧⌘G" />} onSelect={ungroup} />}
@@ -1257,7 +1366,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
             <MenuItem label={<Keyed label="Select all" keys="⌘A" />} onSelect={() => select(doc.elements.filter((e) => !e.parentId).map((e) => e.id))} />
             <MenuDivider />
             <MenuItem label={<Keyed label="Zoom to fit" keys="⇧1" />} onSelect={fitAll} />
-            <MenuOption role="menuitemcheckbox" title="Snap to elements" checked={doc.settings.snap} onSelect={() => commit([{ op: 'settings', settings: { snap: !doc.settings.snap } }])} />
+            <MenuOption role="menuitemcheckbox" title="Snap to elements" checked={doc.settings.snap} onSelect={toggleSnap} />
           </>
         )}
       </Menu>
@@ -1315,14 +1424,14 @@ function LabelEditor({ edit, at, onDone, onCancel }: { edit: LabelEdit; at: Poin
     input.current?.focus();
     input.current?.select();
   }, []);
-  const placeholder = edit.kind === 'link' ? 'Label the tie' : edit.kind === 'frame' ? 'Frame name' : edit.kind === 'title' ? 'Board name' : 'A label, shown on hover';
+  const placeholder = edit.kind === 'link' ? 'Label the tie' : edit.kind === 'frame' ? 'Frame name' : 'A label, shown on hover';
   return (
-    <div className={`sd-board-label-edit${edit.kind === 'title' ? ' sd-board-label-edit--title' : ''}`} style={edit.kind === 'title' ? undefined : { left: at.x, top: at.y - (edit.kind === 'frame' ? 26 : 14) }}>
+    <div className="sd-board-label-edit" style={{ left: at.x, top: at.y - (edit.kind === 'frame' ? 26 : 14) }}>
       <input
         ref={input}
         className="sd-board-label-edit__input"
         value={value}
-        maxLength={edit.kind === 'title' ? 120 : 80}
+        maxLength={80}
         placeholder={placeholder}
         aria-label={placeholder}
         onChange={(e) => setValue(e.target.value)}
@@ -1386,5 +1495,59 @@ function FocusPlayer({ element, onClose }: { element: Extract<BoardElement, { ki
         Close
       </button>
     </div>
+  );
+}
+
+/**
+ * The dot grid. Its spacing doubles or halves with the zoom so the dots
+ * stay 16 to 32 px apart on screen: the finer set fades in as it opens up
+ * and out as it closes, over the coarser set (every other dot), so dots
+ * never jump.
+ */
+function gridStyle(cam: Camera, K: number): CSSProperties {
+  let step = 22;
+  while (step * K < 16) step *= 2;
+  while (step * K >= 32) step /= 2;
+  const s = step * K;
+  const fade = Math.round(Math.min(1, Math.max(0, (s - 16) / 16)) * 100);
+  const dot = (colour: string) => `radial-gradient(circle, ${colour} 1.1px, transparent 1.4px)`;
+  return {
+    backgroundImage: `${dot('var(--sd-board-dot)')}, ${dot(`color-mix(in srgb, var(--sd-board-dot) ${fade}%, transparent)`)}`,
+    backgroundSize: `${s * 2}px ${s * 2}px, ${s}px ${s}px`,
+    backgroundPosition: `${cam.x - s}px ${cam.y - s}px, ${cam.x - s / 2}px ${cam.y - s / 2}px`,
+  };
+}
+
+/** The board's name in the top bar, being renamed: Enter or leaving keeps it, Escape doesn't. */
+function TitleInput({ value, onDone, onCancel }: { value: string; onDone: (v: string) => void; onCancel: () => void }) {
+  const [text, setText] = useState(value);
+  const input = useRef<HTMLInputElement>(null);
+  const done = useRef(false);
+  useLayoutEffect(() => {
+    input.current?.focus();
+    input.current?.select();
+  }, []);
+  const finish = (keep: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    if (keep) onDone(text.trim());
+    else onCancel();
+  };
+  return (
+    <input
+      ref={input}
+      className="sd-board-crumbs__input"
+      value={text}
+      maxLength={120}
+      aria-label="Board name"
+      size={Math.max(8, text.length + 1)}
+      onChange={(e) => setText(e.target.value)}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') finish(true);
+        if (e.key === 'Escape') finish(false);
+      }}
+      onBlur={() => finish(true)}
+    />
   );
 }
