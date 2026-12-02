@@ -99,15 +99,15 @@ export function ArrowToolGlyph() {
   );
 }
 
-/** A vector pen's nib, tip down to the left: curved sides to its shoulders, the slit and its hole, and the grip apart from it. */
+/** A fountain-pen nib, tip down to the left: tapering sides, the slit up to its hole, and the collar above. */
 export function PenToolGlyph() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-      <g transform="translate(9 9) rotate(45)">
-        <path d="M0 8.4C-1.6 5.6-3.4 2.6-4.1.6-4.4-.4-4-1.3-3.2-1.9L-2.6-2.4H2.6L3.2-1.9C4-1.3 4.4-.4 4.1.6 3.4 2.6 1.6 5.6 0 8.4Z" {...S} />
-        <path d="M0 8.2V4.2" {...S} />
-        <circle cx="0" cy="2.4" r="1.4" {...S} />
-        <rect x="-2.3" y="-7.7" width="4.6" height="3.5" rx="1.1" {...S} />
+      <g transform="translate(9 8.4) rotate(45)">
+        <path d="M0 8L-3.4 1.4C-3.9.4-3.8-.8-3.1-1.6L-2.6-2.2H2.6L3.1-1.6C3.8-.8 3.9.4 3.4 1.4Z" {...S} />
+        <path d="M-1.9-2.2V-5.3Q-1.9-6.2-1-6.2H1Q1.9-6.2 1.9-5.3V-2.2" {...S} />
+        <path d="M0 7.6V1.4" {...S} />
+        <circle cx="0" cy="1.2" r="1.15" fill="currentColor" />
       </g>
     </svg>
   );
