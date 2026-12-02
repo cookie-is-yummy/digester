@@ -1,0 +1,256 @@
+/* sd-scale: --sd-chrome-scale */
+/* Search results on the board: a row dropped from the top (pulls into a grid), or a strip above the prompt. */
+
+.sd-board-results {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--sd-card-border);
+  background: color-mix(in srgb, var(--sd-surface) 94%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgb(106 79 63 / 0.14);
+  cursor: default;
+}
+
+.sd-board-results[data-place='top'] {
+  top: 12px;
+  right: 72px;
+  left: 72px;
+  border-radius: 18px;
+}
+
+.sd-board-results[data-place='strip'] {
+  bottom: 16px;
+  left: 50%;
+  width: min(720px, calc(100% - 160px));
+  border-radius: 16px;
+  translate: -50% 0;
+}
+
+.sd-board-results__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 8px 4px 16px;
+  font-family: var(--sd-font);
+  font-size: 13px;
+}
+
+.sd-board-results__query {
+  overflow: hidden;
+  color: var(--sd-strong);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-board-results__count {
+  flex: none;
+  color: var(--sd-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-board-results__spacer {
+  flex: 1;
+}
+
+.sd-board-results__action {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-board-results__action:hover {
+  background: var(--sd-chip-hover);
+}
+
+.sd-board-results__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sd-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
+}
+
+.sd-board-results__icon:hover {
+  background: var(--sd-chip-hover);
+  color: var(--sd-strong);
+}
+
+/* Just above the prompt while it shows. */
+.sd-board-results[data-place='strip'] {
+  transition: bottom 220ms ease;
+}
+
+.sd-board-prompt:is([data-shown], :focus-within, :hover) ~ .sd-board-results[data-place='strip'] {
+  bottom: calc(var(--sd-board-dock, 140px) + 24px);
+}
+
+/* ——— The items: a row that scrolls sideways, or a grid ——— */
+.sd-board-results__items {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin: 0;
+  padding: 8px 16px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  list-style: none;
+  scrollbar-width: thin;
+  scroll-padding: 16px;
+}
+
+.sd-board-results[data-grid] .sd-board-results__items {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  max-height: min(62vh, 640px);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sd-board-results__cell {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: min-content;
+}
+
+.sd-board-results__item {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  cursor: grab;
+  zoom: 0.74;
+  transition: outline-color var(--sd-fade);
+}
+
+.sd-board-results[data-place='strip'] .sd-board-results__item {
+  zoom: 0.5;
+}
+
+.sd-board-results__item:hover .sd-thumb {
+  --sd-thumb-lift: 1.06;
+}
+
+.sd-board-results__item[data-picked] {
+  outline-color: var(--sd-board-select);
+}
+
+.sd-board-results__item:active {
+  cursor: grabbing;
+}
+
+.sd-board-results__check {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgb(255 255 255 / 0.9);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.18);
+  color: transparent;
+  opacity: 0;
+  transition:
+    opacity var(--sd-fade),
+    background-color var(--sd-fade),
+    color var(--sd-fade);
+}
+
+.sd-board-results__item:hover .sd-board-results__check {
+  opacity: 1;
+}
+
+.sd-board-results__item[data-picked] .sd-board-results__check {
+  border-color: var(--sd-board-select);
+  background: var(--sd-board-select);
+  color: #fff;
+  opacity: 1;
+}
+
+.sd-board-results__badge {
+  position: absolute;
+  z-index: 4;
+  bottom: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgb(20 14 10 / 0.62);
+  color: #fff;
+  font-family: var(--sd-font);
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.sd-board-results__title {
+  display: -webkit-box;
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 12px;
+  line-height: 16px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.sd-board-results[data-place='strip'] .sd-board-results__title {
+  display: none;
+}
+
+/* ——— The handle that pulls the row down into a grid ——— */
+.sd-board-results__pull {
+  display: grid;
+  place-items: center;
+  height: 16px;
+  margin-top: -4px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.sd-board-results__grip {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sd-card-border);
+  transition:
+    background-color var(--sd-fade),
+    width 160ms ease;
+}
+
+.sd-board-results__pull:hover .sd-board-results__grip,
+.sd-board-results__pull[data-pulling] .sd-board-results__grip {
+  background: var(--sd-ink-muted);
+}

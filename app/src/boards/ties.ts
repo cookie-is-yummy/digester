@@ -200,8 +200,8 @@ function crossings(doc: BoardDoc, units: readonly string[]): number {
 /** Room kept between what's tidied and what's around it. */
 const CLEAR = 32;
 
-/** Moves `units` together the least way that keeps them off the other things in `container` (nothing, if they're clear). */
-function clearOf(doc: BoardDoc, units: readonly string[], container: string | null): BoardOp[] {
+/** Moves `units` together the least way that keeps them off the other things in `container` (nothing, if they're clear). Also places what's added to a board. */
+export function clearOf(doc: BoardDoc, units: readonly string[], container: string | null): BoardOp[] {
   const set = new Set(units);
   const hidden = hiddenIds(doc);
   const boxes = units.map((id) => boxed(doc, id));

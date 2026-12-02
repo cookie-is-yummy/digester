@@ -33,6 +33,8 @@ export type ElementViewProps = {
   members?: readonly BoardElement[];
   /** Opens or closes a collection. */
   onToggle?: () => void;
+  /** Faded back: not among what's being found. */
+  dimmed?: boolean;
 };
 
 export function elementStyle(e: BoardElement, origin = { x: 0, y: 0 }): CSSProperties {
@@ -52,7 +54,7 @@ export function BoardElementView(props: ElementViewProps) {
   const { element: e, origin } = props;
   if (e.kind === 'group') return null;
   return (
-    <div className={`sd-board-el sd-board-el--${e.kind}`} data-el={e.id} style={elementStyle(e, origin)}>
+    <div className={`sd-board-el sd-board-el--${e.kind}`} data-el={e.id} data-dimmed={props.dimmed || undefined} style={elementStyle(e, origin)}>
       {e.kind === 'media' ? (
         <MediaCard {...props} element={e} />
       ) : e.kind === 'text' ? (

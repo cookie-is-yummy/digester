@@ -45,7 +45,7 @@ export function queryBoards(snapshot: WorkspaceSnapshot | null, docs: ReadonlyMa
 }
 
 /** The words on an element, for the search: its text, its title, its label. */
-function textOf(e: BoardDoc['elements'][number]): string {
+export function textOf(e: BoardDoc['elements'][number]): string {
   const parts = [e.label ?? ''];
   if (e.kind === 'text') parts.push(e.text);
   if (e.kind === 'shape' && e.text) parts.push(e.text);

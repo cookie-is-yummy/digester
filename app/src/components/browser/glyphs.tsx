@@ -33,3 +33,21 @@ export function ReloadGlyph({ size = 13 }: GlyphProps) {
     </svg>
   );
 }
+
+/** A tab's close: a small cross. */
+export function CloseTabGlyph({ size = 9 }: GlyphProps) {
+  return (
+    <svg width={rem(size)} height={rem(size)} viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={56} strokeLinecap="round" aria-hidden="true">
+      <path d="M112,112L400,400M400,112L112,400" />
+    </svg>
+  );
+}
+
+/** A new tab: a plus. */
+export function NewTabGlyph({ size = 12 }: GlyphProps) {
+  return (
+    <svg width={rem(size)} height={rem(size)} viewBox="0 0 512 512" fill="none" stroke="currentColor" strokeWidth={40} strokeLinecap="round" aria-hidden="true">
+      <path d="M256,96L256,416M96,256L416,256" />
+    </svg>
+  );
+}

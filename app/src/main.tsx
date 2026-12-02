@@ -71,11 +71,13 @@ import { useFeedSearch } from './components/selffeed/useFeedSearch';
 import { BlurSwap } from './components/swap/BlurSwap';
 import { Reveal } from './components/swap/Reveal';
 import { BoardCanvas } from './components/boards/BoardCanvas';
+import { BoardPage } from './components/boards/BoardPage';
+import { enrichItem } from './selffeed/enrich';
 import { BoardCard } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRANSPORT, WORKSPACE } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRANSPORT, WORKSPACE } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -315,6 +317,9 @@ function Playground() {
   // The side panels' widths, as dragged at their edges (kept on this device).
   const sidebarWidth = usePanelWidth({ key: 'sd.sidebar.width', initial: 236, min: 200, max: 400 });
   const browserWidth = usePanelWidth({ key: 'sd.browser.width', initial: 334.4, min: 280, max: 720 });
+  // Boards have a browser of their own, with tabs, kept open across boards.
+  const boardBrowser = useInAppBrowser();
+  const boardBrowserWidth = usePanelWidth({ key: 'sd.board-browser.width', initial: 420, min: 300, max: 820 });
   const feed = useFeedSearch(FEED_SEARCH);
   const history = useScrollHistory(HISTORY);
   const rules = useRules(RULES);
@@ -1807,23 +1812,60 @@ function Playground() {
             const b = activeSession;
             const parent = b.projectId ? workspace.snapshot?.projects.find((p) => p.id === b.projectId) : undefined;
             return openBoard.doc ? (
-              <BoardCanvas
-                key={b.id}
-                board={openBoard}
-                title={b.title}
-                trail={[
-                  { id: 'boards', name: 'Boards', onOpen: () => setActive('boards') },
-                  ...(parent ? [{ id: parent.id, name: parent.name, onOpen: () => showProject(parent.id) }] : []),
-                ]}
-                onRename={(title) => {
-                  workspace.renameChat(b.id, title);
-                  toasts.show('Renamed');
-                }}
-                onOpenLink={(url) => {
-                  window.open(url, '_blank', 'noopener,noreferrer');
-                  setLog(`Opened ${url}`);
-                }}
-                onNotice={(message) => toasts.show(message)}
+              <BoardPage
+                board={
+                  <BoardCanvas
+                    key={b.id}
+                    board={openBoard}
+                    title={b.title}
+                    trail={[
+                      { id: 'boards', name: 'Boards', onOpen: () => setActive('boards') },
+                      ...(parent ? [{ id: parent.id, name: parent.name, onOpen: () => showProject(parent.id) }] : []),
+                    ]}
+                    onRename={(title) => {
+                      workspace.renameChat(b.id, title);
+                      toasts.show('Renamed');
+                    }}
+                    onOpenLink={(url) => {
+                      boardBrowser.newTab(url);
+                      setLog(`Opened ${url} in the board's browser`);
+                    }}
+                    end={<BrowserToggle open={boardBrowser.open} onToggle={boardBrowser.toggle} controls="sd-board-browser" />}
+                    onNotice={(message) => toasts.show(message)}
+                    agents={BOARD_AGENTS}
+                    describeLink={async (url) => {
+                      const found = await enrichItem({ id: url, url, title: '' }, true);
+                      return { title: found.title || undefined, image: found.image, duration: found.duration };
+                    }}
+                    renderComposer={(submit) => (
+                      <>
+                        <PromptBox
+                          placeholder="Find media, ask about the board, or ask for a change"
+                          onSubmit={(text) => {
+                            submit(text, { model, effort });
+                            setLog(`Board prompt: “${text}”`);
+                          }}
+                          onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
+                          onDictate={() => setLog('Dictation')}
+                          onVoiceMode={() => setLog('Voice mode')}
+                        />
+                        <PromptOptions
+                          end={
+                            <>
+                              <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={EFFORTS} effort={effort} onEffortChange={setEffort} />
+                              <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
+                            </>
+                          }
+                        />
+                      </>
+                    )}
+                  />
+                }
+                aside={<BrowserPanel browser={boardBrowser} id="sd-board-browser" tabbed empty="Pages open here. Type an address, or open a link from the board; drag a tab, or a link in the page, onto the board to add it." />}
+                asideOpen={boardBrowser.open}
+                asideWidth={boardBrowserWidth.width}
+                asideResizing={boardBrowserWidth.resizing}
+                asideHandle={<ResizeHandle panel={boardBrowserWidth} grow="left" label="Resize the browser" controls="sd-board-browser" />}
               />
             ) : openBoard.error ? (
               <p className="sd-projects__note" role="alert">Couldn’t open the board: {openBoard.error}</p>

@@ -37,7 +37,7 @@ import {
   type Point,
   type SnapGuide,
 } from '../../boards/geometry';
-import type { BoardDoc, BoardElement, BoardLink, BoardOp, ElementPatch, ShapeKind } from '../../boards/types';
+import type { BoardDoc, BoardElement, BoardLink, BoardMedia, BoardOp, ElementPatch, ShapeKind } from '../../boards/types';
 import { ARROW_STEPS } from '../../boards/types';
 import type { BoardController, BoardGesture } from '../../boards/useBoard';
 import { embedTarget, parseUrl } from '../embed/platforms';
@@ -47,15 +47,22 @@ import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE } from '.
 import { BoardElementView, measureText } from './BoardElementView';
 import { useDrawTools } from './useDrawTools';
 import { useComments } from './useComments';
-import { afterRefile, canCollect, canTurnIntoCollection, closeOps, collectOps, groupToCollectionOps, drawnLinks, hiddenIds, openOps, takeOutOps, uncollectOps } from '../../boards/collections';
+import { afterRefile, canCollect, canTurnIntoCollection, closeOps, collectOps, groupToCollectionOps, drawnLinks, hiddenIds, openOps, STACK, takeOutOps, uncollectOps } from '../../boards/collections';
 import { BoardLinks, type LinkBox } from './BoardLinks';
 import { BoardOverlay, type HandleId, type Outline } from './BoardOverlay';
 import { BoardStyleBar } from './BoardStyleBar';
 import { BoardToolbar } from './BoardToolbar';
 import { HintButton } from '../tooltip/HintButton';
-import { canTidy, hasTies, tiedTo, tidyOps } from '../../boards/ties';
+import { canTidy, clearOf, hasTies, tiedTo, tidyOps } from '../../boards/ties';
 import { ArrowEndGlyph, ChevronGlyph, CollectionGlyph, LabelGlyph, MagnetGlyph, SelectTiedGlyph, TidyGlyph, TrashGlyph } from './glyphs';
 import { groupOf, toolForKey, type BoardToolId } from './tools';
+import { AnimatePresence } from 'motion/react';
+import type { EmbedItem } from '../embed/types';
+import { BoardPrompt } from './BoardPrompt';
+import { BoardFind } from './BoardFind';
+import { EMPTY_FIND, findFacets, findOn, isFinding, type FindQuery } from '../../boards/find';
+import { BoardResults, MEDIA_DRAG, readMediaDrag, type ResultsPlace } from './BoardResults';
+import { useBoardAgent, type BoardAgents, type BoardPromptOptions } from './useBoardAgent';
 import './BoardCanvas.css';
 
 /*
@@ -81,7 +88,30 @@ export type BoardCanvasProps = {
   onNotice: (message: string) => void;
   /** Room at the left of the top bar for the app's own buttons (sidebar toggle, back). */
   topInset?: number;
+  /** At the right of the top bar: the side browser's toggle. */
+  end?: ReactNode;
+  /** The router and the agents it hands the prompt to. Without them there's no prompt. */
+  agents?: BoardAgents;
+  /** What a link dropped or pasted on the board is (its title and picture), from its site, as a share would have; null if it can't say. */
+  describeLink?: (url: string) => Promise<Partial<Pick<BoardMedia, 'title' | 'image' | 'duration'>> | null>;
+  /** The prompt box (with the model and Auto pickers), given what to do with what's sent. */
+  renderComposer?: (submit: (text: string, options?: BoardPromptOptions) => void) => ReactNode;
 };
+
+const PLACE_KEY = 'sd.board.results';
+function storedPlace(): ResultsPlace {
+  try {
+    return localStorage.getItem(PLACE_KEY) === 'strip' ? 'strip' : 'top';
+  } catch {
+    return 'top';
+  }
+}
+
+/** A media card's size on the board, by the shape of what it shows. */
+function mediaSize(url: string): { w: number; h: number } {
+  const shape = embedTarget(url).shape;
+  return shape === 'portrait' ? { w: 210, h: 360 } : shape === 'article' ? { w: 320, h: 260 } : { w: 320, h: 240 };
+}
 
 type Camera = { x: number; y: number; z: number };
 
@@ -132,7 +162,7 @@ const mod = (e: { metaKey: boolean; ctrlKey: boolean }) => e.metaKey || e.ctrlKe
 const SHAPE_SIZE: Record<ShapeKind, [number, number]> = { rect: [180, 120], ellipse: [160, 120], triangle: [160, 130], diamond: [170, 130], line: [160, 0], arrow: [160, 0] };
 const DEFAULT_SIZE = (tool: string): [number, number] => (tool === 'frame' ? [480, 320] : tool === 'text' ? [260, 40] : SHAPE_SIZE[tool.slice(6) as ShapeKind]);
 
-export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotice, topInset = 0 }: BoardCanvasProps) {
+export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotice, topInset = 0, end, agents, renderComposer, describeLink }: BoardCanvasProps) {
   const doc = board.doc;
   const root = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1000, h: 700 });
@@ -161,6 +191,14 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   const [pinned, setPinned] = useState(false);
   const [renamingTitle, setRenamingTitle] = useState(false);
   const [nearTop, setNearTop] = useState(false);
+  const [nearBottom, setNearBottom] = useState(false);
+  const agent = useBoardAgent(agents);
+  const [resultsPlace, setResultsPlace] = useState<ResultsPlace>(storedPlace);
+  const dock = useRef<HTMLDivElement>(null);
+  // Find on the board: closed (null), or what's being looked for; which hit the view is on; a nudge to refocus its box.
+  const [find, setFind] = useState<FindQuery | null>(null);
+  const [findAt, setFindAt] = useState(-1);
+  const [findFocus, setFindFocus] = useState(0);
   const [minimap, setMinimap] = useState(false);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<Drag | null>(null);
@@ -449,11 +487,17 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       }
       const url = parseUrl(text.trim());
       if (url && /^https?:$/.test(url.protocol) && !/\s/.test(text.trim())) {
-        const shape = embedTarget(url.href).shape;
-        const [w, h] = shape === 'portrait' ? [210, 360] : shape === 'article' ? [320, 260] : [320, 240];
+        const { w, h } = mediaSize(url.href);
         const e = makeElement(d, { kind: 'media', x: at.x - w / 2, y: at.y - h / 2, w, h, media: { url: url.href, title: url.hostname.replace(/^www\./, '') + url.pathname.replace(/\/$/, '') } });
         commit([{ op: 'put', elements: [e] }]);
         select([e.id]);
+        // Its title and picture, once its site says, if it's still there and still the stand-in.
+        describeLink?.(url.href).then((info) => {
+          const found = info && Object.fromEntries(Object.entries(info).filter(([, v]) => v));
+          if (!found || !Object.keys(found).length) return;
+          const now = board.read()?.elements.find((x) => x.id === e.id);
+          if (now?.kind === 'media' && now.media.url === url.href) commit([{ op: 'patch', elements: [{ id: e.id, set: { media: { ...now.media, ...found } } }] }]);
+        });
         return;
       }
       if (!text.trim()) return;
@@ -461,8 +505,60 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       commit([{ op: 'put', elements: [e] }]);
       select([e.id]);
     },
-    [board, commit, select, onNotice],
+    [board, commit, select, onNotice, describeLink],
   );
+
+  /**
+   * Media from the results or the browser, put on the board at a point:
+   * one as itself, several as a collection (named for the search, if any).
+   * Dropped, it goes where it was dropped; added with a button (`clear`),
+   * it moves to the nearest spot clear of what's there.
+   */
+  const putMedia = useCallback(
+    (items: readonly EmbedItem[], at: Point, query?: string, clear = false) => {
+      const d = board.read();
+      if (!d || !items.length) return;
+      let cur = d;
+      const made: BoardElement[] = [];
+      const GAP = 24;
+      const sizes = items.map((i) => mediaSize(i.url));
+      const width = sizes.reduce((a, b) => a + b.w, 0) + GAP * (items.length - 1);
+      let x = at.x - width / 2;
+      items.forEach((item, i) => {
+        const { w, h } = sizes[i];
+        const e = makeElement(cur, {
+          kind: 'media',
+          x,
+          y: at.y - h / 2,
+          w,
+          h,
+          media: { url: item.url, title: item.title, image: item.image, source: item.source, duration: item.duration, views: item.views },
+        });
+        x += w + GAP;
+        made.push(e);
+        cur = { ...cur, elements: [...cur.elements, e] };
+      });
+      const put: BoardOp = { op: 'put', elements: made };
+      const place = (ops: BoardOp[], ids: string[]) => {
+        const moved = clear ? clearOf(applyOps(d, ops), ids, null) : [];
+        commit([...ops, ...moved]);
+        select(ids);
+      };
+      const c = made.length > 1 ? collectOps(cur, made.map((e) => e.id), query ? query.slice(0, 60) : undefined) : null;
+      if (!c) {
+        place([put], made.map((e) => e.id));
+        return;
+      }
+      place([put, ...c.ops, { op: 'patch', elements: [{ id: c.id, set: { x: at.x - STACK.w / 2, y: at.y - STACK.h / 2, ...(query && { query }) } }] }], [c.id]);
+    },
+    [board, commit, select],
+  );
+
+  const viewCentre = useCallback((): Point => {
+    const c = camRef.current;
+    const k = c.z * ui;
+    return { x: (size.w / 2 - c.x) / k, y: (size.h / 2 - c.y) / k };
+  }, [size, ui]);
 
   // ——— Text editing ———
   const startEditing = useCallback(
@@ -713,6 +809,8 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     if (r) {
       pointer.current = { x: ev.clientX - r.left, y: ev.clientY - r.top };
       setNearTop(ev.clientY - r.top < 64);
+      // Not while dragging: the prompt mustn't come up under a drop.
+      setNearBottom(ev.buttons === 0 && r.bottom - ev.clientY < 56);
     }
     if (notes.move(ev)) return;
     if (draw.move(ev, toWorld(ev.clientX, ev.clientY))) return;
@@ -947,9 +1045,32 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     setMenu({ x: ev.clientX - r.left, y: ev.clientY - r.top, kind: link ? 'link' : hit ? 'selection' : 'canvas' });
   };
 
+  // ——— Find ———
+  const openFind = useCallback(() => {
+    setFind((f) => f ?? EMPTY_FIND);
+    setFindFocus((n) => n + 1);
+  }, []);
+  const sourceOf = useCallback((url: string) => embedTarget(url).platform, []);
+  const found = useMemo(() => (doc && find && isFinding(find) ? findOn(doc, find, sourceOf) : null), [doc, find, sourceOf]);
+  const facets = useMemo(() => (doc && find ? findFacets(doc, sourceOf) : { kinds: [], sources: [] }), [doc, find, sourceOf]);
+  // A new query starts before the first hit.
+  useEffect(() => setFindAt(-1), [find]);
+  const stepFind = useCallback(
+    (by: 1 | -1) => {
+      const hits = found?.hits ?? [];
+      if (!hits.length) return;
+      const n = hits.length;
+      const next = findAt < 0 ? (by === 1 ? 0 : n - 1) : (findAt + by + n) % n;
+      setFindAt(next);
+      // The view moves to it, keeping the zoom unless it doesn't fit.
+      fitTo(view.boxes.get(hits[next]) ?? null, camRef.current.z);
+    },
+    [found, findAt, fitTo, view],
+  );
+
   // ——— Keys, clipboard ———
-  const latest = useRef({ selection, selectedLink, editing, tool, doc, entered, labelEdit, menu, focusPlay, playing });
-  latest.current = { selection, selectedLink, editing, tool, doc, entered, labelEdit, menu, focusPlay, playing };
+  const latest = useRef({ selection, selectedLink, editing, tool, doc, entered, labelEdit, menu, focusPlay, playing, agent, find });
+  latest.current = { selection, selectedLink, editing, tool, doc, entered, labelEdit, menu, focusPlay, playing, agent, find };
 
   const fitAll = useCallback(() => fitTo(allBox(), 2), [fitTo, allBox]);
 
@@ -1008,6 +1129,9 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         } else if (k === "'") {
           e.preventDefault();
           toggleSnap();
+        } else if (lower === 'f') {
+          e.preventDefault();
+          openFind();
         }
         return;
       }
@@ -1018,8 +1142,19 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         else if (s.entered) {
           select([s.entered]);
           setEntered(null);
-        } else select([]);
+        } else if (s.find) setFind(null);
+        else if (s.selection.length || s.agent.state.status === 'idle') select([]);
+        else s.agent.dismiss(); // then the results, or what the prompt said
         return;
+      }
+      // "/" goes to the prompt.
+      if (k === '/' && dock.current) {
+        const box = dock.current.querySelector('textarea');
+        if (box) {
+          e.preventDefault();
+          box.focus();
+          return;
+        }
       }
       if (k === 'Delete' || k === 'Backspace') {
         e.preventDefault();
@@ -1092,7 +1227,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       document.removeEventListener('cut', onCopy);
       document.removeEventListener('paste', onPaste);
     };
-  }, [board, commit, deleteSelection, duplicate, group, ungroup, layer, zoomAt, select, setTool, startEditing, putIn, placeAt, view, fitAll, toggleSnap]);
+  }, [board, commit, deleteSelection, duplicate, group, ungroup, layer, zoomAt, select, setTool, startEditing, putIn, placeAt, view, fitAll, toggleSnap, openFind]);
 
   // Selected things that are gone (undone, deleted) drop out of the selection.
   useEffect(() => {
@@ -1121,6 +1256,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       onOpenLink={onOpenLink}
       members={e.kind === 'collection' ? view.index.get(e.id) : undefined}
       onToggle={e.kind === 'collection' ? () => commit(e.open ? closeOps(doc, e.id) : openOps(doc, e.id)) : undefined}
+      dimmed={!!found && !found.lit.has(e.id)}
     />
   );
   const renderChildren = (frameId: string | null, origin: Point): ReactNode =>
@@ -1199,6 +1335,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   const frameTitles = view.sorted.filter((e) => e.kind === 'frame');
   const showTitle = (id: string) => cam.z < 0.6 || hover === id || selection.includes(id) || labelEdit?.id === id;
   const labelEl = labelFor ? view.els.get(labelFor) : undefined;
+  const onBoardUrls = new Set(doc.elements.flatMap((x) => (x.kind === 'media' ? [x.media.url] : [])));
   const focusEl = focusPlay ? view.els.get(focusPlay) : undefined;
 
   return (
@@ -1208,20 +1345,32 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       tabIndex={-1}
       data-tool={tool}
       data-dragging={dragging || undefined}
+      data-finding={found ? '' : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onPointerLeave={() => {
         setNearTop(false);
+        setNearBottom(false);
         if (!drag.current) setHover(null);
       }}
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
       onDragOver={(e) => {
-        if (e.dataTransfer.types.includes('text/uri-list') || e.dataTransfer.types.includes('text/plain')) e.preventDefault();
+        const t = e.dataTransfer.types;
+        if (t.includes(MEDIA_DRAG) || t.includes('text/uri-list') || t.includes('text/plain')) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+        }
       }}
       onDrop={(e) => {
+        const media = readMediaDrag(e.dataTransfer);
+        if (media) {
+          e.preventDefault();
+          putMedia(media.items, toWorld(e.clientX, e.clientY), media.query);
+          return;
+        }
         const text = e.dataTransfer.getData('text/uri-list').split('\n').find((l) => l && !l.startsWith('#')) || e.dataTransfer.getData('text/plain');
         if (!text) return;
         e.preventDefault();
@@ -1232,7 +1381,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       <div className="sd-board__world" style={{ transform: `translate(${cam.x}px, ${cam.y}px) scale(${K})` }}>
         <div className="sd-board__frames">
           {topFrames.map((f) => (
-            <BoardElementView key={f.id} element={f} />
+            <BoardElementView key={f.id} element={f} dimmed={!!found && !found.lit.has(f.id)} />
           ))}
         </div>
         <BoardLinks links={view.links} boxes={view.boxes} selected={selectedLink} />
@@ -1354,7 +1503,68 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         <button type="button" className="sd-board-chrome__pin" data-on={pinned || undefined} aria-pressed={pinned} onClick={() => setPinned((x) => !x)} title={pinned ? 'Let the top bar hide (⌘.)' : 'Keep the top bar shown (⌘.)'}>
           {pinned ? 'Shown' : 'Keep shown'}
         </button>
+        {end}
       </header>
+
+      {found?.hits.map((id, i) => {
+        const b = view.boxes.get(id);
+        if (!b) return null;
+        const p = toScreen({ x: b.x, y: b.y });
+        return <span key={id} className="sd-board-find-hit" data-current={i === findAt || undefined} style={{ left: p.x - 6, top: p.y - 6, width: b.w * K + 12, height: b.h * K + 12 }} />;
+      })}
+      <AnimatePresence>
+        {find && (
+          <BoardFind
+            query={find}
+            onChange={setFind}
+            facets={facets}
+            hits={found?.hits.length ?? 0}
+            at={findAt}
+            onStep={stepFind}
+            onSelectAll={() => found && select(found.hits)}
+            onClose={() => {
+              setFind(null);
+              root.current?.focus({ preventScroll: true });
+            }}
+            focusKey={findFocus}
+          />
+        )}
+      </AnimatePresence>
+
+      {agents && renderComposer && (
+        <BoardPrompt
+          dock={dock}
+          shown={pinned || nearBottom}
+          state={agent.state}
+          onDismiss={agent.dismiss}
+          composer={renderComposer((text, options) =>
+            agent.submit(text, { board: title, elements: doc.elements.filter((x) => x.kind !== 'comment').length, selected: selection.length }, options),
+          )}
+        />
+      )}
+
+      <AnimatePresence>
+        {agent.state.status === 'results' && (
+          <BoardResults
+            key={`${resultsPlace}`}
+            place={resultsPlace}
+            query={agent.state.query}
+            total={agent.state.total}
+            items={agent.state.items}
+            onBoard={onBoardUrls}
+            onAdd={(items) => putMedia(items, viewCentre(), items.length > 1 && agent.state.status === 'results' ? agent.state.query : undefined, true)}
+            onPlace={(place) => {
+              setResultsPlace(place);
+              try {
+                localStorage.setItem(PLACE_KEY, place);
+              } catch {
+                // kept for this visit only
+              }
+            }}
+            onClose={agent.dismiss}
+          />
+        )}
+      </AnimatePresence>
 
       <div className="sd-board__tools">
         <BoardToolbar tool={tool} onTool={setTool} shown={shown} onNotReady={(label) => onNotice(`${label} is coming next.`)} />
@@ -1382,6 +1592,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
           <MenuItem label={<Keyed label="Zoom out" keys="⌘−" />} onSelect={() => zoomAt(cam.z / 1.25)} />
           <MenuItem label={<Keyed label="Zoom to 100%" keys="⌘0" />} onSelect={() => zoomAt(1)} />
           <MenuItem label={<Keyed label="Zoom to fit" keys="⇧1" />} onSelect={fitAll} />
+          <MenuItem label={<Keyed label="Find on the board" keys="⌘F" />} onSelect={openFind} />
           <MenuDivider />
           <MenuOption role="menuitemcheckbox" title={<Keyed label="Snap to elements" keys="⌘'" />} checked={doc.settings.snap} onSelect={toggleSnap} />
           <MenuOption role="menuitemcheckbox" title="Minimap" checked={minimap} onSelect={() => setMinimap((x) => !x)} />

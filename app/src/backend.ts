@@ -1,3 +1,4 @@
+import { createHttpRouter, createMockRouter } from './boards/router';
 import { createLocalBoardStore } from './boards/stores';
 import { createLocalChatMessagesStore, createHttpChatMessagesStore } from './chat/messages';
 import { createHttpContextStore, createLocalContextStore } from './context/stores';
@@ -87,6 +88,14 @@ export const PLUGINS = PLUGINS_URL
 // Self-feed searches (selffeed/search.ts), answering with a list of links; else a mock that finds the stand-in results.
 const FEED_SEARCH_URL = url(env.VITE_FEED_SEARCH_URL);
 export const FEED_SEARCH = FEED_SEARCH_URL ? createHttpFeedSearch({ url: FEED_SEARCH_URL, enrich: true }) : createMockFeedSearch();
+
+// The board's prompt (boards/router.ts): a router that says which agent takes it; else a few rules on its first words.
+// Searches from a board go where self-feed searches go; the mock answers sooner there.
+const BOARD_ROUTER_URL = url(env.VITE_BOARD_ROUTER_URL);
+export const BOARD_AGENTS = {
+  router: BOARD_ROUTER_URL ? createHttpRouter({ url: BOARD_ROUTER_URL }) : createMockRouter(),
+  search: FEED_SEARCH_URL ? FEED_SEARCH : createMockFeedSearch({ minMs: 1400, maxMs: 2400 }),
+};
 
 // Where chats are answered: a backend that streams ResponseEvents (chat/protocol.ts); else a mock that answers every prompt with the design's recipe answer.
 const CHAT_URL = url(env.VITE_CHAT_URL);
