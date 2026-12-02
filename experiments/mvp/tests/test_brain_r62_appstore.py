@@ -298,7 +298,7 @@ def test_a_chats_turns_and_a_context_file_go_in_and_come_back_whole(app):
     assert req(app, "PUT", "/app/workspace/chats/chat_1/turns/turn_b", turn)[0] == 400       # not the turn it names
     assert req(app, "PUT", "/app/workspace/chats/chat_1/turns/turn_a", raw=b"x", ctype="text/plain")[0] == 400
     code, _h, body = req(app, "GET", "/app/workspace/chats/chat_1/turns")
-    assert code == 200 and json.loads(body) == {"turns": [turn]}
+    assert code == 200 and json.loads(body) == {"turns": [turn], "running": []}
     assert req(app, "DELETE", "/app/workspace/chats/chat_1/turns")[0] == 200
     assert req(app, "GET", "/app/workspace/chats/chat_1/turns")[0] == 404
     data = b"<script>alert(1)</script>"

@@ -37,6 +37,8 @@ class Service:
         self.on_chats_gone = on_chats_gone   # (person, [chat ids]): what else is kept under a chat goes with it
         self._locks = {}
         self._guard = threading.Lock()
+        self._open = {}      # person -> {key: a turn this server is still answering} (turn_open)
+        self._keys = 0
 
     def lock(self, person):
         with self._guard:
@@ -75,7 +77,9 @@ class Service:
             gone = W.removed(before, after)
             for chat in gone["chats"]:
                 ops.append(("del_scope", "chat_turn", chat))
+                ops.append(("del_scope", "server_turn", chat))
                 ops.append(("del_scope", "response", chat))
+                self._open_drop(person, chat)
             ops.append(("put", "change", "", cid, {"at": change.get("at")}, time.time()))
             self.store.write(person, ops)
             # the oldest ids go: a change that old is not sent again
@@ -94,11 +98,67 @@ class Service:
 
     # ---------- a chat's turns ----------
     def turns(self, person, chat):
-        """-> the chat's turns, oldest first; None when none is kept."""
+        """-> the chat's turns, oldest first; None when none is kept. A turn this server finished after the app
+        had left the chat (turn_close) is among them until the app keeps its own copy."""
         if not isinstance(chat, str) or not ID.match(chat):
             return None
-        rows = self.store.rows(person, "chat_turn", chat)
+        with self.lock(person):
+            rows = self.store.rows(person, "chat_turn", chat)
+            have = {t.get("id") for t in rows}
+            rows += [t for t in self.store.rows(person, "server_turn", chat) if t.get("id") not in have]
         return sorted(rows, key=lambda t: str(t.get("at") or "")) if rows else None
+
+    # ---------- a turn this server is answering (the app may leave before the answer comes) ----------
+    def turn_open(self, person, chat, prompt, at):
+        """A turn has begun. -> its key, for turn_close."""
+        with self.lock(person):
+            self._keys += 1
+            self._open.setdefault(person, {})[self._keys] = {"chat": chat, "prompt": prompt, "at": at, "taken": False}
+            return self._keys
+
+    def turn_close(self, person, key, turn=None, response=None):
+        """The turn has ended. `turn`: the finished answer in the app's own shape, kept here unless the app has
+        answered for the turn itself (it kept a stopped or failed one). `response`: (id, run, hidden, ask) for
+        its rating. Nothing is kept when the chat was deleted meanwhile. -> True when the turn was kept."""
+        with self.lock(person):
+            entry = self._open.get(person, {}).pop(key, None)
+            if entry is None:
+                return False     # the chat went while the turn ran: nothing of it is written after
+            if response is not None:
+                self.response_put(person, entry["chat"], *response)
+            if turn is None or entry["taken"] or self._count(person, "server_turn", entry["chat"]) >= TURNS_A_CHAT:
+                return False
+            self.store.write(person, [("put", "server_turn", entry["chat"], turn["id"], turn, time.time())])
+            return True
+
+    def running(self, person, chat):
+        """-> the turns of this chat still being answered, oldest first: [{"prompt", "at"}]."""
+        with self.lock(person):
+            return [{"prompt": e["prompt"], "at": e["at"]} for _, e in sorted(self._open.get(person, {}).items())
+                    if e["chat"] == chat and not e["taken"]]
+
+    def _open_drop(self, person, chat):
+        for key in [k for k, e in self._open.get(person, {}).items() if e["chat"] == chat]:
+            del self._open[person][key]
+
+    def _settle_server_turn(self, person, chat, turn_id, turn, had):
+        """The app keeps a turn: this server's own copy of the same turn goes. -> ops."""
+        mine = self.store.rows(person, "server_turn", chat)
+        if any(t.get("id") == turn_id for t in mine):
+            return [("del", "server_turn", chat, turn_id)]       # the app took this server's copy over (a rating)
+        rid = turn.get("responseId")
+        if isinstance(rid, str):
+            return [("del", "server_turn", chat, t["id"]) for t in mine if t.get("responseId") == rid]
+        if had:
+            return []
+        # no answer id: the app's turn ended before the answer did (stopped, failed) or the answer had none
+        entries = [e for _, e in sorted(self._open.get(person, {}).items(), reverse=True)
+                   if e["chat"] == chat and e["prompt"] == turn["prompt"] and not e["taken"]]
+        if entries:
+            entries[0]["taken"] = True     # the newest: a turn they stopped is the one in hand
+            return []
+        same = [t for t in mine if t.get("prompt") == turn["prompt"] and not t.get("responseId")]
+        return [("del", "server_turn", chat, same[0]["id"])] if same else []
 
     def turn_put(self, person, chat, turn_id, turn, size):
         if not (isinstance(chat, str) and ID.match(chat) and isinstance(turn_id, str) and ID.match(turn_id)):
@@ -117,6 +177,7 @@ class Service:
                 if self._count(person, "chat_turn", chat) == 0 and self._chats_with_turns(person) >= CHATS_WITH_TURNS:
                     raise Refused("There is no room for more chats.", 413)
             ops = [("put", "chat_turn", chat, turn_id, turn, 0)]
+            ops += self._settle_server_turn(person, chat, turn_id, turn, had)
             if not had:   # a new turn: the chat's record says when it last changed (the app sorts recent chats by it)
                 chats = self.store.rows(person, "chat")
                 at = next((n for n, c in enumerate(chats) if c["id"] == chat), None)
@@ -131,8 +192,10 @@ class Service:
         if not isinstance(chat, str) or not ID.match(chat):
             return False
         with self.lock(person):
-            had = self._count(person, "chat_turn", chat) > 0
-            self.store.write(person, [("del_scope", "chat_turn", chat), ("del_scope", "response", chat)])
+            had = self._count(person, "chat_turn", chat) + self._count(person, "server_turn", chat) > 0
+            self.store.write(person, [("del_scope", "chat_turn", chat), ("del_scope", "server_turn", chat),
+                                      ("del_scope", "response", chat)])
+            self._open_drop(person, chat)
         if self.on_chats_gone is not None:
             self.on_chats_gone(person, [chat])
         return had
@@ -185,6 +248,7 @@ class Service:
     def forget(self, person):
         with self.lock(person):
             self.store.forget(person)
+            self._open.pop(person, None)
 
 
 def size_of(obj):

@@ -81,6 +81,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 | Endpoints | The workspace snapshot and changes, context files, and each chat's turns, in the app's draft shapes. |
 | Deletes | A deleted chat takes its turns, rating ids and conversation state. "Delete my data" clears the rows and files. |
 | Answer rating ids | Kept, so a rating still finds its answer after a restart. Card rating ids are not kept yet. |
+| An answer after the person left | Added 2 Dec (DESIGN 37.3z). The server keeps its own finished copy of a turn until the app keeps one. `GET …/turns` gains a `running` list. |
 
 **Where each kind may be kept (for the founders to change)**
 
@@ -91,6 +92,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 | Context item: a file's name and size, pasted text | Device only | This store |
 | Context file, whole | Device only | This store |
 | Chat turn: the prompt and the answer as drawn | Device only | This store |
+| A turn the server finished after the app left its chat | Device only | This store |
 | Which run an answer's id names | Device only | This store |
 | A chat's conversation state | Device only | The chat core's own state rows |
 | Thumbs and the taste lines | Device only | The taste module |

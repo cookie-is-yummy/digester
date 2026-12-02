@@ -11019,3 +11019,36 @@ The server was also stopped and started as a process: a project, a chat, a turn 
 In the browser only the chat's own path was driven. Projects, pins, order and files were tested over HTTP.
 The goldens were made from the app branch at commit `d64362b`.
 
+### 37.3z An answer finishes when the person has left its chat (mvp63a, 2 Dec; A-029, Proposed)
+
+The founder: "if i exit the chat or the session while the agent is still searching it should continue searching
+in the background until the response is received and everything is loaded."
+
+What the app does today, seen in a headless browser (app branch at `eee13ad`).
+Leaving a chat, or reloading the page, cancels its request and keeps nothing of the turn.
+A new prompt sent over an answer still arriving keeps that turn as stopped. The chat has no Stop button.
+The server's turn always ran to its end, but its answer was sent to a closed connection and lost.
+
+| Part | How |
+| --- | --- |
+| The answer, drawn here | `appstore/blocks.py`: the app's `applyResponseEvent` and `settleStatuses`, ported. Golden: `blocks_golden.json`. |
+| A turn begins | `Service.turn_open` notes the chat, the prompt and the time, in memory. |
+| A turn ends | `turn_close` keeps the finished turn as a `server_turn` row, in the app's `StoredTurn` shape, id `srv_…`. |
+| Kept before it is sent | The server never reads "the app has left" from the socket. It always keeps its copy first. |
+| The app was there | Its own `PUT` of the turn carries the same answer id. The server's copy is deleted then. |
+| The app took the copy | A reopened chat shows the `srv_…` turn. A rating makes the app `PUT` it: it becomes the app's row. |
+| A stopped or failed turn | The app's `PUT` has no answer id. The newest running turn with the same prompt is marked taken. Nothing is filled in. |
+| `GET …/turns` | The app's turns and the server's copies, by time. New field `running`: `[{prompt, at}]` still being answered. |
+| A chat deleted mid-answer | The running turn's note goes with the chat. `turn_close` then writes nothing, the rating id included. |
+| Its conversation state | The delete is held until the person's running turns end, then `chat_forget` runs (`_turn_over`). |
+| Place | `server_turn` is device only, like `chat_turn`. It goes with its chat and with "delete my data". |
+
+Limits to know.
+A reopened chat shows nothing of an answer still on its way: the app reads the turns once.
+It can use `running` to read again; that is a change in the app.
+A request made while a left-behind turn runs waits for it, up to two minutes.
+A server stopped mid-answer loses that answer: running turns are notes in memory.
+The self-feed's search is a plain request. Its results are kept once scroll sessions are stored (step 2).
+Checked with the real app: left by "New" and by a reload mid-answer; the app kept nothing either time.
+The answer was there on return with no new chat request, and a thumb on it reached the record.
+

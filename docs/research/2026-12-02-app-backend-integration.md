@@ -73,6 +73,7 @@ A search for "delete my data" or "stop" is searched for. If the chat core cannot
 | Model, effort, permission | Sent by the app, ignored. The backend's own setting stands. | A mapping to the backend's model list. |
 | The app's `history` | Ignored. The server keeps its own thread for each chat. | Nothing, unless chats must survive a new server. |
 | Old chats | The app draws a kept chat. The model's own thread for it starts fresh after six hours. | The chat core reading kept turns: a prompt change. |
+| A chat reopened while its answer is still coming | Shows nothing until it is opened again. `GET …/turns` lists it under `running`. | The app reading the turns again. |
 | A reopened scroll session | It runs its search again. | The history store, with what was shown (step 2). |
 | Project instructions and context files | Stored, not read by the chat core. | A prompt change with an eval. |
 | "The second one" across chats | The last answer on record is the last chat's. | Per-chat last answers. |
@@ -97,6 +98,7 @@ A search for "delete my data" or "stop" is searched for. If the chat core cannot
 | The self-feed from the real app | Three cards from a links-only search. |
 | The workspace from the real app | A chat and its turn were kept. After a reopened store and a reload, no new chat request was sent. |
 | A rating after that restart | It reached the record. |
+| Leaving a chat, or reloading, while its answer is on the way | The app kept nothing. The server kept the answer; it was drawn on return with no new request. |
 | The server stopped and started as a process | A project, a chat, a turn and a file were read back. |
 | Projects, pins, order, files from the real app | Not driven in the browser. Tested over HTTP against the app's own rules. |
 | A live model | Not run from here. |

@@ -39,8 +39,10 @@ What it keeps:
 import json
 import os
 import re
+import secrets
 import threading
 import time
+from datetime import datetime, timezone
 
 from .web import WebChannel
 
@@ -181,6 +183,8 @@ class AppChannel(WebChannel):
     def __init__(self, *a, **kw):
         self.app_locks = {}
         self.app_busy = set()      # people with a request of the app in hand: the page's own messages are refused
+        self.app_asked = {}        # person -> requests of the app begun and not yet over (waiting ones too)
+        self.app_gone = {}         # person -> chats deleted while one of those ran
         self.kept = None           # mvp62: what the app keeps for the person (appstore.service.Service)
         super().__init__(*a, **kw)
 
@@ -195,8 +199,23 @@ class AppChannel(WebChannel):
                                     on_chats_gone=lambda h, chats: self._chats_gone(BW, h, chats))
 
     def _chats_gone(self, BW, h, chats):
+        with self.lock:
+            if self.app_asked.get(h, 0):
+                # a turn of theirs is running or waiting, and writes the state of the chat in hand when it ends:
+                # the chats are forgotten once it is over (_turn_over), while which chat is in hand is still known
+                self.app_gone.setdefault(h, set()).update(chats)
+                return
         with self.bot.lock_for(h):
             BW.chat_forget(self.bot, h, chats)
+
+    def _turn_over(self, BW, h):
+        """The app's turn has ended: the chats deleted while it ran are forgotten again, now that nothing writes."""
+        with self.lock:
+            self.app_asked[h] = max(0, self.app_asked.get(h, 0) - 1)
+            gone = self.app_gone.pop(h, None) if not self.app_asked[h] else set(self.app_gone.get(h, ()))
+        if gone:
+            with self.bot.lock_for(h):
+                BW.chat_forget(self.bot, h, sorted(gone))
 
     def close(self):
         try:
@@ -239,6 +258,23 @@ class AppChannel(WebChannel):
 
     # ---------- one turn for the app ----------
     def app_search(self, person, text, outside=None):
+        return self._asked(person, self._app_search, person, text, outside)
+
+    def app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None):
+        return self._asked(person, self._app_turn, person, text, chat, links, outside, fresh, tick)
+
+    def _asked(self, person, run, *args):
+        """Runs one request of the app, counted from before it waits its turn until it is over (_turn_over)."""
+        from .. import brainwire as BW
+        h = person["handle"]
+        with self.lock:
+            self.app_asked[h] = self.app_asked.get(h, 0) + 1
+        try:
+            return run(*args)
+        finally:
+            self._turn_over(BW, h)
+
+    def _app_search(self, person, text, outside=None):
         """One self-feed search: the links-only mode of the chat core, asked directly. The words of a search box never
         reach the handler, so none of them is read as a command ("stop", "delete my data", a yes to something open).
         -> {"rows": this server's thread rows of the answer} or None (the chat core did not take it, or was busy)."""
@@ -273,7 +309,7 @@ class AppChannel(WebChannel):
                 BW.turn_scope(self.bot, h, None)
                 self.app_busy.discard(h)
 
-    def app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None):
+    def _app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None):
         """Runs one message of the app through the handler and returns this server's thread rows of its answer
         (None when the person's earlier turn never ended). `chat`: the conversation state it runs in; `links`:
         the links-only mode for this turn; `outside` False: no search outside their history in this turn;
@@ -444,10 +480,11 @@ class AppChannel(WebChannel):
                             return
                         return self._app_json(200, kept.change(h, body), origin)
                     if (name, method) == ("turns", "GET"):
-                        turns = kept.turns(h, ids[0])
-                        if turns is None:
+                        turns, running = kept.turns(h, ids[0]), kept.running(h, ids[0])
+                        if turns is None and not running:
                             return self._app_json(404, {"error": "No turns are kept for that chat."}, origin)
-                        return self._app_json(200, {"turns": turns}, origin)
+                        # `running`: turns of this chat still being answered (their answers come with a later read)
+                        return self._app_json(200, {"turns": turns or [], "running": running}, origin)
                     if (name, method) == ("turns", "DELETE"):
                         kept.turns_delete(h, ids[0])
                         return self._app_json(200, {"ok": True}, origin)
@@ -552,7 +589,6 @@ class AppChannel(WebChannel):
                 chat = chat_id_of(body.get("chatId"))
                 new = chat is None
                 if new:
-                    import secrets
                     chat = "c_" + secrets.token_urlsafe(9).replace("-", "a").replace("_", "b")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
@@ -560,11 +596,20 @@ class AppChannel(WebChannel):
                 self.send_header("X-Accel-Buffering", "no")
                 self._cors(origin)
                 self.end_headers()
+                from ..appstore import blocks as BL
                 alive = [True]
                 t0 = time.monotonic()
                 last = [t0]
+                h = person["handle"]
+                at = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+                # the answer as the app would draw it, built here too: kept by this server if the app has left
+                drawn = [[]]
+                key = ch.kept.turn_open(h, chat, prompt, at)
 
-                def emit(ev):
+                def draw(ev):
+                    drawn[0] = BL.apply(drawn[0], ev, time.time() * 1000)
+
+                def send(ev):
                     if not alive[0]:
                         return
                     try:
@@ -572,7 +617,11 @@ class AppChannel(WebChannel):
                         self.wfile.flush()
                         last[0] = time.monotonic()
                     except OSError:
-                        alive[0] = False   # they closed the page: the turn still ends and is kept
+                        alive[0] = False   # they closed the page or left the chat: the turn still ends and is kept
+
+                def emit(ev):
+                    draw(ev)
+                    send(ev)
 
                 emit({"type": "chat", "chatId": chat, **({"title": " ".join(prompt.split())[:60]} if new else {})})
                 emit({"type": "status", "id": "run", "label": "Thinking"})
@@ -594,25 +643,37 @@ class AppChannel(WebChannel):
                 try:
                     got = ch.app_turn(person, prompt, chat, links=False, tick=tick)
                 except Exception as e:  # noqa: BLE001 - the type only: a message can hold anything
+                    ch.kept.turn_close(h, key)
                     emit({"type": "error", "message": "Something went wrong on the server (" + type(e).__name__ + ")."})
                     return
                 if shown:
                     emit({"type": "status", "id": f"s{len(shown)}", "label": shown[-1], "done": True})
                 if got is None or not got["rows"]:
+                    ch.kept.turn_close(h, key)
                     emit({"type": "error", "message": "No answer came back in time. Try again."})
                     return
                 events, _meta = answer_events(got["rows"])
+                tail, rid, response = [], None, None
                 if got["run_id"] is not None:
                     rid = f"r{got['run_id']}"
                     # kept, so a rating still finds its answer after a restart or a change of chat
-                    ch.kept.response_put(person["handle"], chat, rid, got["run_id"],
-                                         bool((_meta or {}).get("unlocked")), prompt)
-                    emit({"type": "response", "id": rid})
-                for ev in events:
-                    emit(ev)
-                emit({"type": "status", "id": "run", "label": "Finished", "done": True,
-                      "seconds": round(time.monotonic() - t0)})
-                emit({"type": "done"})
+                    response = (rid, got["run_id"], bool((_meta or {}).get("unlocked")), prompt)
+                    tail.append({"type": "response", "id": rid})
+                tail += events
+                tail.append({"type": "status", "id": "run", "label": "Finished", "done": True,
+                             "seconds": round(time.monotonic() - t0)})
+                for ev in tail:
+                    draw(ev)
+                # Kept before it is sent: the app's own copy of the turn, when it comes, takes this one's place.
+                # Whether the app is still there is not read from the socket (a write to a closed one can succeed).
+                turn = {"id": "srv_" + secrets.token_hex(12), "prompt": prompt,
+                        "blocks": BL.settle(drawn[0], time.time() * 1000), "status": "done", "at": at}
+                if rid:
+                    turn["responseId"] = rid
+                ch.kept.turn_close(h, key, turn, response)
+                for ev in tail:
+                    send(ev)
+                send({"type": "done"})
 
             # ----- a self-feed search: the links-only mode's cards
             def _feed(self, origin, person, body):
