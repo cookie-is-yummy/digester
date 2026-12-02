@@ -1,8 +1,10 @@
+import { createLocalBoardStore } from './boards/stores';
 import { createLocalChatMessagesStore, createHttpChatMessagesStore } from './chat/messages';
 import { createHttpContextStore, createLocalContextStore } from './context/stores';
 import { createHttpFeedback, createHttpTransport, createMockFeedback, createMockTransport } from './chat/transports';
 import { createHttpHistoryStore, createLocalHistoryStore } from './history/stores';
 import { createMockFeedSearch } from './mock/feedSearch';
+import { BOARD_SEED } from './mock/boards';
 import { CHAT_TURNS_SEED } from './mock/chatTurns';
 import { CONTEXT_SEED } from './mock/context';
 import { pluginConnection, pluginDetail } from './mock/pluginDetails';
@@ -39,7 +41,10 @@ const url = (value: string | undefined) => (value ? value : undefined);
 const WORKSPACE_URL = url(env.VITE_WORKSPACE_URL);
 export const WORKSPACE = WORKSPACE_URL
   ? createHttpWorkspaceStore({ url: WORKSPACE_URL, live: env.VITE_WORKSPACE_LIVE === '1' })
-  : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v4', seed: WORKSPACE_SEED });
+  : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v5', seed: WORKSPACE_SEED });
+
+// What's on each board (boards/stores.ts, A-010): on this device for now; its name and project are in the workspace, under the same id.
+export const BOARDS = createLocalBoardStore({ key: 'sd.playground.boards.v1', seed: BOARD_SEED });
 
 // Files added to a project's context, kept whole (workspace/files.ts): IndexedDB on this device.
 const CONTEXT_FILES_URL = url(env.VITE_CONTEXT_FILES_URL) ?? WORKSPACE_URL;

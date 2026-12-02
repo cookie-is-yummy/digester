@@ -18,7 +18,7 @@ export function sessionEntries(snapshot: WorkspaceSnapshot | null, texts: Readon
   const names = new Map(snapshot.projects.map((p) => [p.id, p.name]));
   return snapshot.chats.map((c) => ({
     id: c.id,
-    kind: c.kind === 'scroll' ? 'scroll' : 'chat',
+    kind: c.kind ?? 'chat',
     title: c.title,
     ...(c.projectId && names.has(c.projectId) ? { context: names.get(c.projectId) } : {}),
     ...(texts.has(c.id) ? { body: texts.get(c.id) } : {}),

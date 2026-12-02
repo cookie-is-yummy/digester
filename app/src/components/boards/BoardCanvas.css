@@ -1,0 +1,576 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * The open board: the canvas fills the window under a dot grid; the tools
+ * sit at the left, zoom at the bottom right, and the top bar slides in
+ * when the pointer nears the top. Board-world lengths (ties, labels on
+ * the board) are written `Px`: the world is scaled as a whole.
+ */
+.sd-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+  background-color: var(--sd-board-bg);
+  background-image: radial-gradient(circle, var(--sd-board-dot) 1.1Px, transparent 1.3Px);
+  cursor: default;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sd-board[data-tool='hand'],
+.sd-board[data-space] {
+  cursor: grab;
+}
+
+.sd-board[data-tool='hand'][data-dragging],
+.sd-board[data-space][data-dragging] {
+  cursor: grabbing;
+}
+
+.sd-board[data-tool='frame'],
+.sd-board[data-tool^='shape'],
+.sd-board[data-tool='link'] {
+  cursor: crosshair;
+}
+
+.sd-board[data-tool='text'] {
+  cursor: text;
+}
+
+.sd-board[data-dragging] .sd-board-card__player,
+.sd-board[data-dragging] iframe {
+  pointer-events: none;
+}
+
+.sd-board__world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.sd-board__frames,
+.sd-board__elements {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* What's in a frame, cut to its edges. The clip itself lets the pointer through to the frame's sheet. */
+.sd-board-clip {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 12Px;
+  pointer-events: none;
+}
+
+.sd-board-clip > * {
+  pointer-events: auto;
+}
+
+/* Frames take the pointer only through what the canvas lets them (their empty space). */
+.sd-board__elements .sd-board-el--frame {
+  background: transparent;
+}
+
+.sd-board__defs {
+  position: absolute;
+}
+
+/* ——— Ties ——— */
+.sd-board-links {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sd-board-link__hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14Px;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.sd-board-link__line,
+.sd-board-link__arrow {
+  fill: none;
+  stroke: var(--sd-board-tie);
+  stroke-width: 1.4Px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke var(--sd-fade);
+}
+
+.sd-board-link__end {
+  fill: var(--sd-board-tie);
+  transition: fill var(--sd-fade);
+}
+
+.sd-board-link:hover .sd-board-link__line,
+.sd-board-link:hover .sd-board-link__arrow {
+  stroke: color-mix(in srgb, var(--sd-board-tie) 60%, var(--sd-board-ink));
+}
+
+.sd-board-link[data-selected] .sd-board-link__line,
+.sd-board-link[data-selected] .sd-board-link__arrow {
+  stroke: var(--sd-board-select);
+}
+
+.sd-board-link[data-selected] .sd-board-link__end {
+  fill: var(--sd-board-select);
+}
+
+.sd-board-link__label {
+  position: absolute;
+  z-index: 0;
+  max-width: 220Px;
+  padding: 3Px 9Px;
+  overflow: hidden;
+  border: 1Px solid var(--sd-card-border);
+  border-radius: 999Px;
+  background: var(--sd-surface);
+  color: var(--sd-ink-muted);
+  font-size: 11.5Px;
+  line-height: 15Px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: color var(--sd-fade), border-color var(--sd-fade);
+}
+
+.sd-board-link__label:hover {
+  color: var(--sd-ink);
+}
+
+.sd-board-link__label[data-selected] {
+  border-color: var(--sd-board-select);
+  color: var(--sd-ink);
+}
+
+/* ——— At screen scale ——— */
+.sd-board-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sd-board-overlay__hover,
+.sd-board-overlay__target {
+  fill: none;
+  stroke: var(--sd-board-select);
+  stroke-width: 1Px;
+}
+
+.sd-board-overlay__target {
+  stroke-width: 2Px;
+}
+
+.sd-board-overlay__member {
+  fill: none;
+  stroke: color-mix(in srgb, var(--sd-board-select) 55%, transparent);
+  stroke-width: 1Px;
+}
+
+.sd-board-overlay__selection {
+  fill: none;
+  stroke: var(--sd-board-select);
+  stroke-width: 1.25Px;
+}
+
+.sd-board-overlay__stick {
+  stroke: var(--sd-board-select);
+  stroke-width: 1Px;
+}
+
+.sd-board-overlay__handle,
+.sd-board-overlay__knob {
+  fill: #fff;
+  stroke: var(--sd-board-select);
+  stroke-width: 1.25Px;
+  pointer-events: all;
+}
+
+.sd-board-overlay__knob {
+  cursor: grab;
+}
+
+.sd-board-overlay__marquee {
+  fill: color-mix(in srgb, var(--sd-board-select) 7%, transparent);
+  stroke: color-mix(in srgb, var(--sd-board-select) 70%, transparent);
+  stroke-width: 1Px;
+}
+
+.sd-board-overlay__guide {
+  stroke: var(--sd-board-guide);
+  stroke-width: 1Px;
+}
+
+.sd-board-overlay__draft {
+  fill: none;
+  stroke: var(--sd-board-select);
+  stroke-width: 1.5Px;
+  stroke-dasharray: 4Px 4Px;
+}
+
+.sd-board-overlay__node {
+  fill: #fff;
+  stroke: var(--sd-board-select);
+  stroke-width: 1.5Px;
+}
+
+/* A frame's name: over its top-left corner, only while it's wanted. */
+.sd-board-frame-title {
+  position: absolute;
+  height: 20px;
+  padding: 0 2px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: var(--sd-ink-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  cursor: default;
+  transition: opacity var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-board-frame-title[data-shown] {
+  opacity: 1;
+}
+
+.sd-board-frame-title:hover {
+  color: var(--sd-ink);
+}
+
+.sd-board-label {
+  position: absolute;
+  z-index: 3;
+  max-width: 260px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--sd-strong);
+  color: var(--sd-on-strong);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  animation: sd-board-fade 160ms ease;
+}
+
+@keyframes sd-board-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.sd-board-linkbar {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--sd-card-border);
+  border-radius: 10px;
+  background: var(--sd-surface);
+  box-shadow: 0 2px 10px rgb(106 79 63 / 0.1);
+  transform: translate(-50%, -100%);
+}
+
+.sd-board-linkbar__button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-board-linkbar__button:hover {
+  background: var(--sd-hover);
+  color: var(--sd-ink);
+}
+
+.sd-board-label-edit {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+}
+
+.sd-board-label-edit--title {
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.sd-board-label-edit__input {
+  width: 220px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--sd-field-focus);
+  border-radius: 8px;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+  box-shadow: 0 2px 10px rgb(106 79 63 / 0.1);
+}
+
+/* ——— Chrome ——— */
+.sd-board-chrome {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 50px;
+  padding-right: 14px;
+  background: color-mix(in srgb, var(--sd-board-bg) 88%, transparent);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transform: translateY(-100%);
+  transition: opacity var(--sd-fade), transform 220ms ease;
+  pointer-events: none;
+}
+
+.sd-board-chrome[data-shown] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.sd-board-crumbs {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.sd-board-crumbs__item {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.sd-board-crumbs__link,
+.sd-board-crumbs__title {
+  height: 28px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-ink-muted);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-board-crumbs__title {
+  overflow: hidden;
+  color: var(--sd-ink);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sd-board-crumbs__link:hover,
+.sd-board-crumbs__title:hover {
+  background: var(--sd-hover);
+  color: var(--sd-ink);
+}
+
+.sd-board-crumbs__sep {
+  color: var(--sd-guide);
+}
+
+.sd-board-chrome__pin {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--sd-card-border);
+  border-radius: 8px;
+  background: var(--sd-surface);
+  color: var(--sd-ink-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-board-chrome__pin:hover,
+.sd-board-chrome__pin[data-on] {
+  color: var(--sd-ink);
+}
+
+.sd-board-chrome__pin[data-on] {
+  background: var(--sd-chip);
+}
+
+.sd-board__tools {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  z-index: 4;
+  transform: translateY(-50%);
+}
+
+.sd-board-zoom {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 4;
+}
+
+.sd-board-zoom__button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--sd-card-border);
+  border-radius: 10px;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 10px rgb(106 79 63 / 0.07);
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-board-zoom__button:hover {
+  background: color-mix(in srgb, var(--sd-chip) 60%, var(--sd-surface));
+}
+
+.sd-board-keyed {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.sd-board-keyed__keys {
+  color: var(--sd-ink-muted);
+}
+
+.sd-board-minimap {
+  position: absolute;
+  right: 16px;
+  bottom: 58px;
+  z-index: 4;
+  border: 1px solid var(--sd-card-border);
+  border-radius: 10px;
+  background: var(--sd-surface);
+  box-shadow: 0 2px 10px rgb(106 79 63 / 0.07);
+  cursor: pointer;
+}
+
+.sd-board-minimap__el {
+  fill: color-mix(in srgb, var(--sd-icon) 35%, var(--sd-surface));
+}
+
+.sd-board-minimap__view {
+  fill: color-mix(in srgb, var(--sd-board-select) 8%, transparent);
+  stroke: var(--sd-board-select);
+  stroke-width: 1;
+}
+
+.sd-board__menu-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* A video enlarged over the board. */
+.sd-board-focus {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgb(30 22 18 / 0.55);
+  backdrop-filter: blur(4px);
+  animation: sd-board-fade 180ms ease;
+}
+
+.sd-board-focus__frame {
+  width: min(82%, 1100px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #000;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.3);
+}
+
+.sd-board-focus__frame[data-portrait] {
+  width: auto;
+  height: min(84%, 860px);
+  aspect-ratio: 9 / 16;
+}
+
+.sd-board-focus__frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.sd-board-focus__title {
+  max-width: min(82%, 1100px);
+  margin: 0;
+  color: #fff;
+  font-size: 13px;
+}
+
+.sd-board-focus__close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.9);
+  color: var(--sd-strong);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-board-focus__close:hover {
+  background: #fff;
+}

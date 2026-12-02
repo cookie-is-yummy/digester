@@ -46,6 +46,8 @@ const chat = (id: string, title: string, projectId: string | null, age: number, 
 
 /** A scroll session started in a project: what was searched for. */
 const scroll = (id: string, title: string, projectId: string, age: number): ChatRecord => ({ ...chat(id, title, projectId, age), kind: 'scroll' });
+/** A board: its name and project; what's on it is mock/boards.ts. */
+const board = (id: string, title: string, projectId: string | null, age: number): ChatRecord => ({ ...chat(id, title, projectId, age), kind: 'board' });
 
 export const WORKSPACE_SEED: WorkspaceSnapshot = {
   projects: [
@@ -77,8 +79,11 @@ export const WORKSPACE_SEED: WorkspaceSnapshot = {
     chat('c2', 'Instagram trends search', 'work', 9),
     chat('c3', 'Learning projects', 'art', 4),
     chat('c4', 'Finding inspiration for art', 'art', 41),
+    board('brd_room', 'Cosy low-poly room', 'art', 2),
+    board('brd_study', 'Midterm study map', 'learning', 6),
     // Recents: not in a project. Flags put a rule or board icon on the row.
     chat('r1', 'Opportunities on LinkedIn', null, 0, ['rule']),
+    board('brd_dinners', 'Weeknight dinners', null, 1),
     chat('r2', 'Videos to prepare for Linear Algebra midterm', null, 1, ['board']),
     chat('r3', 'Easy Blender tutorials', null, 3, ['board']),
     chat('r4', 'Physics problems', null, 5),

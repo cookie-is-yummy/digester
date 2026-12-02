@@ -1,0 +1,194 @@
+/*
+ * The board's icons: its tools (drawn as in board.svg: 1.5 strokes in the
+ * icon colour, rounded) and the small glyphs on its cards and menus.
+ */
+
+const S = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+export function SelectToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M3.6 2.9 14.4 7.4c.5.2.5.9 0 1.1l-4.3 1.6a1 1 0 0 0-.6.6l-1.6 4.3c-.2.5-.9.5-1.1 0L2.9 3.6c-.2-.5.3-.9.7-.7Z" {...S} />
+    </svg>
+  );
+}
+
+export function NodeToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M3.5 13.5C5 7 9 4.5 14.5 4.5" {...S} />
+      <rect x="1.8" y="11.8" width="3.4" height="3.4" rx=".6" {...S} />
+      <rect x="12.8" y="2.8" width="3.4" height="3.4" rx=".6" {...S} />
+      <path d="M8.6 6.2 6 3.6" {...S} />
+      <circle cx="5.4" cy="3" r="1.1" {...S} />
+    </svg>
+  );
+}
+
+export function HandToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M6 9.5V4.2a1.1 1.1 0 0 1 2.2 0V8m0-4.8V2.9a1.1 1.1 0 0 1 2.2 0V8m0-4.3a1.1 1.1 0 0 1 2.2 0V8.6m0-2.6a1.1 1.1 0 0 1 2.2 0v4.3c0 3-2 5.2-4.9 5.2H9c-1.6 0-2.7-.7-3.6-2L3.3 10.6a1.1 1.1 0 0 1 1.7-1.4L6 10.2" {...S} />
+    </svg>
+  );
+}
+
+export function LinkToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <circle cx="4" cy="13.5" r="1.9" {...S} />
+      <circle cx="14" cy="4.5" r="1.9" {...S} />
+      <path d="M5.8 12.6c3.8-.4 2.6-6.8 6.4-7.2" {...S} />
+    </svg>
+  );
+}
+
+export function FrameToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M6 2.5v13M12 2.5v13M2.5 6h13M2.5 12h13" {...S} />
+    </svg>
+  );
+}
+
+export function RectToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <rect x="3" y="3" width="12" height="12" rx="2.6" {...S} />
+    </svg>
+  );
+}
+
+export function EllipseToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <circle cx="9" cy="9" r="6.2" {...S} />
+    </svg>
+  );
+}
+
+export function TriangleToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M9 3.2 15.2 14.4H2.8Z" {...S} />
+    </svg>
+  );
+}
+
+export function DiamondToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M9 2.6 15.4 9 9 15.4 2.6 9Z" {...S} />
+    </svg>
+  );
+}
+
+export function LineToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M3.5 14.5 14.5 3.5" {...S} />
+    </svg>
+  );
+}
+
+export function ArrowToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M3.5 14.5 14.5 3.5M8.5 3.5h6v6" {...S} />
+    </svg>
+  );
+}
+
+export function PenToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M10.6 2.8 15.2 7.4l-2 1.2-1.2 4.4-8.6 2.6 2.6-8.6 4.4-1.2Z" {...S} />
+      <circle cx="8.6" cy="9.4" r="1.3" {...S} />
+      <path d="m3.4 14.6 4.3-4.3" {...S} />
+    </svg>
+  );
+}
+
+export function TextToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M3.5 4.4V3h11v1.4M9 3v12M7 15h4" {...S} />
+    </svg>
+  );
+}
+
+export function CommentToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M3 9a6 6 0 1 1 3.1 5.3L3 15l.8-2.9A6 6 0 0 1 3 9Z" {...S} />
+    </svg>
+  );
+}
+
+export function ScribbleToolGlyph() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M3 9.6c2-3 4.7-5.5 5.6-4.7.9.8-4.7 6.3-3.6 7.2 1 .9 5.5-5.2 6.6-4.3 1.1.9-3 5.4-1.9 6 .9.5 2.6-1.3 4.3-2.6" {...S} />
+    </svg>
+  );
+}
+
+/** The small corner mark on a tool with variants (a flyout). */
+export function VariantMark() {
+  return (
+    <svg className="sd-board-tool__mark" width="6" height="6" viewBox="0 0 6 6" aria-hidden="true">
+      <path d="M5 1v3a1 1 0 0 1-1 1H1" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function PlayGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M4 2.6v8.8c0 .5.5.8.9.5l6.6-4.4a.6.6 0 0 0 0-1L4.9 2.1c-.4-.3-.9 0-.9.5Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function ExpandGlyph() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M7.5 1.5h3v3M4.5 10.5h-3v-3M10.5 1.5 7 5M1.5 10.5 5 7" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function ArrowEndGlyph({ arrow }: { arrow: 'none' | 'end' | 'both' }) {
+  return (
+    <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true">
+      <path d="M2.5 6h13" {...S} />
+      {arrow !== 'none' && <path d="m12.5 3 3 3-3 3" {...S} />}
+      {arrow === 'both' && <path d="m5.5 3-3 3 3 3" {...S} />}
+    </svg>
+  );
+}
+
+export function TrashGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M2.5 3.8h9M5.6 3.8V2.6h2.8v1.2M3.7 3.8l.6 7.2c0 .5.4.8.9.8h3.6c.5 0 .9-.3.9-.8l.6-7.2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function LabelGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+      <path d="M2 3.2v3.3c0 .3.1.5.3.7l4.6 4.6c.4.4 1 .4 1.4 0l3.3-3.3c.4-.4.4-1 0-1.4L7 2.5a1 1 0 0 0-.7-.3H3a1 1 0 0 0-1 1Z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+      <circle cx="4.7" cy="4.9" r=".9" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function ChevronGlyph() {
+  return (
+    <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true">
+      <path d="m2.2 3.4 2.3 2.3 2.3-2.3" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}

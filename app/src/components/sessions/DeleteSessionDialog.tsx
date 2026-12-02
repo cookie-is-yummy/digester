@@ -8,7 +8,7 @@ export type DeleteSessionDialogProps = {
   /** Its title; kept while the dialog fades out. */
   title: string;
   /** A scroll session (what was watched stays in History) or a chat (its messages go). */
-  kind: 'chat' | 'scroll';
+  kind: 'chat' | 'scroll' | 'board';
   onDelete: () => void;
 };
 
@@ -36,7 +36,9 @@ export function DeleteSessionDialog({ open, onClose, title, kind, onDelete }: De
       <p className="sd-dialog__text">
         {kind === 'scroll'
           ? 'The scroll session is deleted. What you watched in it stays in History.'
-          : 'The chat and everything said in it are deleted. This can’t be undone.'}
+          : kind === 'board'
+            ? 'The board and everything on it are deleted. What you saved stays where it was. This can’t be undone.'
+            : 'The chat and everything said in it are deleted. This can’t be undone.'}
       </p>
     </Dialog>
   );

@@ -1,0 +1,65 @@
+/* sd-scale: --sd-chrome-scale */
+/* The tools down the board's left edge (board.svg): a white column with a soft shadow. */
+.sd-board-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px;
+  border: 1px solid var(--sd-card-border);
+  border-radius: 17px;
+  background: var(--sd-surface);
+  box-shadow: 0 2px 10px rgb(106 79 63 / 0.07);
+}
+
+.sd-board-tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade), border-color var(--sd-fade);
+}
+
+.sd-board-tool:hover {
+  background: var(--sd-hover);
+  color: var(--sd-ink);
+}
+
+.sd-board-tool[data-active] {
+  border-color: var(--sd-card-border);
+  background: color-mix(in srgb, var(--sd-chip) 70%, var(--sd-surface));
+  color: var(--sd-ink);
+}
+
+.sd-board-tool[data-soon] {
+  color: color-mix(in srgb, var(--sd-icon) 55%, var(--sd-surface));
+}
+
+.sd-board-tool:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-board-tool__mark {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+}
+
+.sd-board-tool-option {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 120px;
+}
+
+.sd-board-tool-option__key {
+  color: var(--sd-ink-muted);
+}

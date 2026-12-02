@@ -84,6 +84,15 @@ src/
 ├─ mock/feedSearch.ts           a stand-in self-feed search: 6–10 seconds, then a count and the stand-in results
 ├─ settings/useStoredSetting.ts  the person's own settings (autoplay), each with its key and default in one list; kept in this browser, in step across tabs
 ├─ search/                      what the search (⌘K) finds, with no UI: entries made from chats, scroll sessions, projects, rules and the personal context's lines (entries.ts, with the suggestions shown before anything's typed), matching and ranking (match.ts), and chats' kept turns loaded as text to look in (useChatTexts.ts); see "Search" below
+├─ boards/                      boards (A-010), and where they're kept (no UI); see "Boards" below
+│  ├─ types.ts                  elements (media, files, text, shapes, paths, strokes, frames, collections, groups, comments), ties, a board's contents, the changes made to it, and the store
+│  ├─ changes.ts                what each change does (put, patch, remove, settings), its inverse (for undo), and reading a board from outside
+│  ├─ geometry.ts               boxes, turning, hit tests, where a tie leaves an element and the S-curve it takes, and snapping to other elements
+│  ├─ edit.ts                   the edits as changes: make, move (in and out of frames), group, ungroup, layer order, copy and paste
+│  ├─ query.ts                  the Boards page's filter (all, no project, a project), search and sort
+│  ├─ stores.ts                 boards kept on this device (synced to the server later)
+│  ├─ useBoard.ts               one board: changes shown at once and kept in order, gestures kept as one change, undo and redo
+│  └─ useBoardDocs.ts           every board's contents, for the Boards page
 ├─ context/                     the personal context (A-009), and where it's kept (no UI); see "Personal context" below
 │  ├─ types.ts                  the AI's lines and the person's (kept apart), User input, never-mention entries, suggestions, settings, history and backups, the changes the person makes, the proposals the AI sends, and the store
 │  ├─ sections.ts               the fixed sections: their order, headings, what belongs in each, and an empty one's placeholder
@@ -224,6 +233,15 @@ src/
 ├─ components/dialog/RenameDialog.tsx  one name to change (a chat's, a scroll session's): the field starts selected; Save waits for a name
 ├─ components/dialog/DiscardDialog.tsx  "Discard unsaved changes?" over a dialog closing with changes: "Keep editing" (focused) or "Discard" in red
 ├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items (`danger` for red ones: "Delete", "Uninstall"), flyout submenus (with an icon if wanted)
+├─ components/boards/           the Boards page's cards and an open board (board.svg)
+│  ├─ BoardCanvas.tsx           the canvas: pan and zoom, the tools, selecting, moving, resizing, turning, making shapes, text and frames, ties, groups, layers, labels, copy and paste, the context menu, the zoom menu (snapping, minimap) and the top bar that hides
+│  ├─ BoardToolbar.tsx          the tools down the left; a tool with variants (shapes, select) opens them when held, clicked again or right-clicked
+│  ├─ tools.tsx                 the tools, their variants and keys, as data
+│  ├─ BoardElementView.tsx      how each element looks, at board scale: media cards (play on the board, play larger, open), text, shapes, frames
+│  ├─ BoardLinks.tsx            the ties: S-curves between elements, arrows, labels
+│  ├─ BoardOverlay.tsx          at screen scale: selection and handles, hover, marquee, snapping guides, the link tool's dots, a tie being drawn
+│  ├─ BoardCard.tsx             a board on the Boards page, with a live preview drawn by the same views
+│  └─ glyphs.tsx                the tools' and toolbar's icons
 ├─ components/context/          the Context page (designed from the Projects and Rules pages) and what a project's Memory tab shares with it
 │  ├─ ContextPage.tsx           the page: "Context" in the serif, tabs (Context, Never mention, History) with a filter (everything, general, one project), "As agents see it" and "History and backups" at the right. Leaving it marks what's new as seen. In the playground it is the sidebar's Context, with a blue dot when chats changed it since the last visit
 │  ├─ ContextLinesView.tsx      the fixed sections, each a heading (that can't be changed) and what goes there over its lines; a line's "…" confirms an inferred line, moves it to a project, shows why it's there (the chats and sessions it came from) or deletes it. Deleting asks first, offers "Don't bring this back", and leaves a note with Undo; lines deleted by typing get the same note
@@ -391,6 +409,14 @@ DELETE {url}/chats/{chatId}/turns        a deleted chat's turns
 A turn's `blocks` are the answer as the chat shows it (paragraphs, status lines, media: `components/chat/types.ts`). A new chat's id is made by the app and sent as the `chatId` of its first `ChatRequest`, so the chat, its turns and its record share one id. Sending from the New page in Chat mode makes a chat record (in the picked project, if any), as sending from a project's page does; opening a chat from the sidebar or a project loads its turns.
 
 This format is a draft too: projects and sessions are among the contract changes still to be made (`docs/11-app-mvp.md`), and these shapes should follow `docs/03-data-contract.md` once they're in it.
+
+### Boards
+
+Whiteboards to lay out what inspires the person and tie it together (A-010, still **Proposed**; `docs/03-data-contract.md` › Boards gains what's below once it's accepted). The sidebar's **Boards** lists them with a live preview of each, filtered (all, not in a project, one project's), searched (names and the words on them) and sorted (last edited, created, name); "New board" starts an empty one. A board's name and project are kept with the chats (a `chat` of kind `board`, id `brd_…`), so it shows in Recents and in its project like a chat; what's on it is kept by the board store under the same id.
+
+An open board fills the window. Tools down the left: select (V), hand (H), link (L), frame (F), shapes (R rectangle, O ellipse, triangle, diamond, ⇧L line, ⇧A arrow), text (T); the pen, node, comment and scribble tools are shown and come next. Shift keeps proportions (and lines at 45°), Alt draws from the centre; a frame takes in what it's drawn round, and what's moved into or out of one goes with it. Double-click edits text, enters a group, renames a frame or a tie's label, or plays a video larger. The link tool ties two things with an S-curve that leaves each square to the side facing the other; a tie has no direction until an arrow is added (its small bar, or right-click), and can be labelled. ⌘G groups, ⇧⌘G ungroups, ⌘] / ⌘[ (with ⌥: to front, to back) layer, ⌘D duplicates, ⌘C / ⌘X / ⌘V copy and paste (a link pasted or dropped becomes a media card, text a text box), arrows nudge, ⌘Z / ⇧⌘Z undo and redo. ⌘' turns snapping to other elements on or off (also in the zoom menu, with the minimap); ⇧1 fits everything, ⌘0 is 100%. A label set from the right-click menu shows after the pointer rests on the element for 0.6 s. The top bar (the board's project and name, to rename it) slides in when the pointer nears the top, or stays with ⌘.
+
+Each edit is a change (`put`, `patch`, `remove`, `settings`), shown at once and kept in order; a drag or resize shows as it goes and is kept as one change. For now boards are kept in this browser (`sd.playground.boards.v1`); the backend store takes the same changes later.
 
 ### Personal context
 

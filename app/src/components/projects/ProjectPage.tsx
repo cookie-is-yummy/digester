@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { BoardsIcon } from '../icons';
 import { ScrollModeGlyph, SideGlyph } from './glyphs';
 import type { ProjectSessionData, ProjectSideItemData } from './types';
 import './ProjectPage.css';
@@ -115,6 +116,12 @@ export function ProjectPage({
                             <span className="sd-project-session__kind">
                               <ScrollModeGlyph />
                               Scroll session
+                            </span>
+                          )}
+                          {s.kind === 'board' && (
+                            <span className="sd-project-session__kind">
+                              <BoardsIcon size={12} />
+                              Board
                             </span>
                           )}
                           <time className="sd-project-session__date" dateTime={s.dateTime}>

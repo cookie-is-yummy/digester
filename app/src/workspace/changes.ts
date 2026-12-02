@@ -201,11 +201,11 @@ export function applyChange(snapshot: WorkspaceSnapshot, change: WorkspaceChange
       if (snapshot.chats.some((c) => c.id === id)) throw new WorkspaceChangeError('That chat already exists.');
       const record: ChatRecord = {
         id,
-        title: cleanName(change.chat.title, change.chat.kind === 'scroll' ? 'scroll session' : 'chat'),
+        title: cleanName(change.chat.title, change.chat.kind === 'scroll' ? 'scroll session' : change.chat.kind === 'board' ? 'board' : 'chat'),
         projectId: parent(snapshot, change.chat.projectId),
         createdAt: at,
         updatedAt: at,
-        ...(change.chat.kind === 'scroll' ? { kind: 'scroll' as const } : {}),
+        ...(change.chat.kind === 'scroll' || change.chat.kind === 'board' ? { kind: change.chat.kind } : {}),
       };
       return { ...snapshot, chats: [...snapshot.chats, record] };
     }
@@ -255,7 +255,7 @@ function toChat(row: unknown): ChatRecord | null {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
-  if (row.kind === 'scroll') record.kind = 'scroll';
+  if (row.kind === 'scroll' || row.kind === 'board') record.kind = row.kind;
   const flags = Array.isArray(row.flags) ? row.flags.filter((f): f is NonNullable<ChatRecord['flags']>[number] => typeof f === 'string' && FLAGS.has(f)) : [];
   if (flags.length) record.flags = flags;
   return record;

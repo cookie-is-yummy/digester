@@ -70,7 +70,12 @@ import { createHttpSuggestionFeedback, createMockSuggestionFeedback } from './se
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
 import { BlurSwap } from './components/swap/BlurSwap';
 import { Reveal } from './components/swap/Reveal';
-import { CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRANSPORT, WORKSPACE } from './backend';
+import { BoardCanvas } from './components/boards/BoardCanvas';
+import { BoardCard } from './components/boards/BoardCard';
+import { useBoard } from './boards/useBoard';
+import { useBoardDocs } from './boards/useBoardDocs';
+import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
+import { BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRANSPORT, WORKSPACE } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -160,6 +165,12 @@ const PROJECT_TABS = [
   { id: 'archived', label: 'Archived' },
 ];
 
+const BOARD_SORTS = [
+  { id: 'edited', label: 'Last edited' },
+  { id: 'created', label: 'Date created' },
+  { id: 'name', label: 'Name' },
+];
+
 const PROJECT_SORTS = [
   { id: 'updated', label: 'Last updated' },
   { id: 'created', label: 'Date created' },
@@ -188,6 +199,7 @@ const SEARCH_TABS: { id: SearchKind | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'chat', label: 'Chats' },
   { id: 'scroll', label: 'Scroll sessions' },
+  { id: 'board', label: 'Boards' },
   { id: 'project', label: 'Projects' },
   { id: 'rule', label: 'Rules' },
 ];
@@ -195,13 +207,14 @@ const SEARCH_PAGES: SearchEntry[] = NAV.filter((n) => n.id !== 'new' && n.id !==
 const SEARCH_ACTIONS: SearchEntry[] = [
   { id: 'new-chat', kind: 'action', title: 'New chat', tabs: ['chat'] },
   { id: 'new-scroll', kind: 'action', title: 'New scroll session', tabs: ['scroll'] },
+  { id: 'new-board', kind: 'action', title: 'New board', tabs: ['board'] },
   { id: 'new-project', kind: 'action', title: 'New project', tabs: ['project'] },
   { id: 'new-task', kind: 'action', title: 'New scheduled task', tabs: ['rule'] },
 ];
 /** Under All, before anything's typed: always a way to start a session. */
 const SESSION_ACTIONS = SEARCH_ACTIONS.filter((a) => a.id === 'new-chat' || a.id === 'new-scroll');
 /** What has a "…" menu (its sidebar row's, or its card's). */
-const HAS_MENU = new Set<SearchKind>(['chat', 'scroll', 'project', 'rule']);
+const HAS_MENU = new Set<SearchKind>(['chat', 'scroll', 'board', 'project', 'rule']);
 
 // How much a rule may do without asking (A-004), as its page and editor name it.
 const RULE_PERMISSIONS: PermissionModeChoice[] = [
@@ -614,6 +627,23 @@ function Playground() {
     feed.search(text, scrollOptions());
     return id;
   };
+  // Boards (A-010): the Boards page lists them; one opens on its canvas. Its name and project are in the workspace, what's on it in BOARDS.
+  const [boardsQuery, setBoardsQuery] = useState<BoardsQuery>(DEFAULT_BOARDS_QUERY);
+  const { docs: boardDocs, reload: reloadBoards } = useBoardDocs(BOARDS, active === 'boards');
+  const openBoard = useBoard(BOARDS, activeSession?.kind === 'board' ? activeSession.id : null);
+  const newBoard = (projectId: string | null) => {
+    const id = workspace.createChat('Untitled board', projectId, 'board');
+    setActive(id);
+    setLog('A new board. Pick a tool on the left, or paste a link.');
+    return id;
+  };
+  const duplicateBoard = (id: string) => {
+    const b = workspace.snapshot?.chats.find((c) => c.id === id);
+    if (!b) return;
+    const copy = workspace.createChat(`${b.title} (copy)`, b.projectId, 'board');
+    void BOARDS.copy?.(id, copy).then(reloadBoards);
+    toasts.show('Board duplicated');
+  };
   /** A prompt sent from a project's page: a new chat, or a new scroll session, filed under it (and in the sidebar, if it's pinned). */
   const startInProject = (p: ProjectRecord, text: string) => {
     if (projectMode === 'scroll') {
@@ -634,6 +664,10 @@ function Playground() {
     const s = workspace.snapshot?.chats.find((c) => c.id === id);
     if (!s) return;
     setActive(id);
+    if (s.kind === 'board') {
+      setLog(`Opened the board “${s.title}”.`);
+      return;
+    }
     if (s.kind === 'scroll') {
       feed.search(s.title, scrollOptions());
       setLog(`Opened the scroll session “${s.title}” (here its search runs again).`);
@@ -724,7 +758,7 @@ function Playground() {
   const deletingSession = workspace.snapshot?.chats.find((c) => c.id === deleteSessionId);
 
   // What the search looks in: chats' kept turns are loaded each time it opens.
-  const chatIds = useMemo(() => (workspace.snapshot?.chats ?? []).filter((c) => c.kind !== 'scroll').map((c) => c.id), [workspace.snapshot]);
+  const chatIds = useMemo(() => (workspace.snapshot?.chats ?? []).filter((c) => !c.kind).map((c) => c.id), [workspace.snapshot]);
   // With a backend search, it looks in their text itself (search/remote.ts).
   const chatTexts = useChatTexts(MESSAGES, chatIds, searchOpen && !SEARCH);
   const searchEntries = useMemo(() => {
@@ -743,8 +777,8 @@ function Playground() {
       const Icon = NAV.find((n) => n.id === e.id)?.icon ?? SearchIcon;
       return <Icon />;
     }
-    if (e.kind === 'action') return e.id === 'new-scroll' ? <FeedIcon /> : e.id === 'new-project' ? <ProjectsIcon /> : e.id === 'new-task' ? <RulesIcon /> : <NewIcon />;
-    return e.kind === 'chat' ? <ChatModeGlyph /> : e.kind === 'scroll' ? <FeedIcon /> : e.kind === 'project' ? <ProjectsIcon /> : e.kind === 'context' ? <ContextIcon /> : <RulesIcon />;
+    if (e.kind === 'action') return e.id === 'new-scroll' ? <FeedIcon /> : e.id === 'new-board' ? <BoardsIcon /> : e.id === 'new-project' ? <ProjectsIcon /> : e.id === 'new-task' ? <RulesIcon /> : <NewIcon />;
+    return e.kind === 'chat' ? <ChatModeGlyph /> : e.kind === 'scroll' ? <FeedIcon /> : e.kind === 'board' ? <BoardsIcon /> : e.kind === 'project' ? <ProjectsIcon /> : e.kind === 'context' ? <ContextIcon /> : <RulesIcon />;
   };
   const searchRow = (e: SearchEntry, extra: Partial<SearchRowData> = {}): SearchRowData => ({
     key: `${e.kind}:${e.id}`,
@@ -760,7 +794,7 @@ function Playground() {
       return searchSuggestions(searchEntries, {
         tab: searchTab,
         active: [
-          ...(activeSession ? [{ kind: (activeSession.kind === 'scroll' ? 'scroll' : 'chat') as SearchKind, id: activeSession.id, note: chat.busy ? 'Answering' : 'Open' }] : []),
+          ...(activeSession ? [{ kind: (activeSession.kind ?? 'chat') as SearchKind, id: activeSession.id, note: chat.busy ? 'Answering' : 'Open' }] : []),
           ...(openProject ? [{ kind: 'project' as const, id: openProject.id, note: 'Open' }] : []),
           ...(openRuleId ? [{ kind: 'rule' as const, id: openRuleId, note: 'Open' }] : []),
         ],
@@ -801,7 +835,7 @@ function Playground() {
     const id = key.slice(at + 1);
     const q = searchQuery.trim();
     setSearchOpen(false);
-    if (kind === 'chat' || kind === 'scroll') openSession(id);
+    if (kind === 'chat' || kind === 'scroll' || kind === 'board') openSession(id);
     else if (kind === 'project') showProject(id);
     else if (kind === 'rule') {
       setActive('rules');
@@ -815,6 +849,7 @@ function Playground() {
       goTo('new');
       setNewMode(id === 'new-scroll' ? 'scroll' : 'chat');
     } else if (id === 'new-project') newProject();
+    else if (id === 'new-board') newBoard(null);
     else if (id === 'new-task') startRule('task');
   };
   /** Tab in the search: what's typed starts a chat; with nothing typed, the New page. */
@@ -832,7 +867,7 @@ function Playground() {
    */
   const itemMenu = (kind: SearchKind, id: string, leave: () => void = () => {}): ReactNode => {
     const snapshot = workspace.snapshot;
-    if (kind === 'chat' || kind === 'scroll') {
+    if (kind === 'chat' || kind === 'scroll' || kind === 'board') {
       const c = snapshot?.chats.find((x) => x.id === id);
       if (!c) return null;
       const projects = (snapshot?.projects ?? []).filter((p) => p.archivedAt === null);
@@ -905,7 +940,7 @@ function Playground() {
     const c = workspace.snapshot?.chats.find((x) => x.id === id);
     sidebarMenuAnchor.current = button;
     setMenuFor(id); // keeps the row's "…" showing while its menu is open
-    setSidebarMenu({ kind: c ? (c.kind === 'scroll' ? 'scroll' : 'chat') : 'project', id });
+    setSidebarMenu({ kind: c ? (c.kind ?? 'chat') : 'project', id });
   };
   const closeSidebarMenu = () => {
     setMenuFor(null);
@@ -1069,7 +1104,7 @@ function Playground() {
                   item.action
                     ? {
                         label: item.action,
-                        onClick: item.id === 'projects' ? newProject : item.id === 'rules' ? () => startRule('task') : () => setLog(`"${item.action}" clicked.`),
+                        onClick: item.id === 'projects' ? newProject : item.id === 'rules' ? () => startRule('task') : item.id === 'boards' ? () => newBoard(null) : () => setLog(`"${item.action}" clicked.`),
                       }
                     : undefined
                 }
@@ -1506,6 +1541,82 @@ function Playground() {
                 }}
               />
             );
+          })() : active === 'boards' ? (() => {
+            const projects = workspace.snapshot?.projects ?? [];
+            const names = new Map(projects.map((p) => [p.id, p.name]));
+            const list = queryBoards(workspace.snapshot, boardDocs, boardsQuery);
+            const filters = [
+              { id: 'all', label: 'All boards' },
+              { id: 'none', label: 'Not in a project' },
+              ...projects.filter((p) => p.archivedAt === null).map((p) => ({ id: p.id, label: p.name })),
+            ];
+            return (
+              <ProjectsScreen
+                heading="Boards"
+                actions={
+                  <RulesActions
+                    search={{ label: 'Search boards', value: boardsQuery.search, onChange: (search) => setBoardsQuery((q) => ({ ...q, search })) }}
+                    menus={[
+                      {
+                        id: 'filter',
+                        label: 'Filter boards',
+                        icon: <FilterToolGlyph />,
+                        width: 200,
+                        active: boardsQuery.project !== 'all',
+                        groups: [{ id: 'project', title: 'Project', value: boardsQuery.project, onChange: (project) => setBoardsQuery((q) => ({ ...q, project })), options: filters }],
+                      },
+                      {
+                        id: 'sort',
+                        label: 'Sort boards',
+                        icon: <SortToolGlyph />,
+                        width: 160,
+                        groups: [{ id: 'sort', value: boardsQuery.sort, onChange: (sort) => setBoardsQuery((q) => ({ ...q, sort: sort as BoardsQuery['sort'] })), options: BOARD_SORTS }],
+                      },
+                    ]}
+                    newLabel="New board"
+                    newChoices={[
+                      { id: 'empty', label: 'Empty board', description: 'Start with nothing on it.', onSelect: () => newBoard(boardsQuery.project === 'all' || boardsQuery.project === 'none' ? null : boardsQuery.project) },
+                      { id: 'scroll', label: 'From a scroll session', description: 'What you found, laid out to work with.', onSelect: () => toasts.show('Boards from a scroll session come with the side browser.') },
+                    ]}
+                  />
+                }
+              >
+                {!workspace.snapshot ? null : list.length === 0 ? (
+                  <p className="sd-projects__note">
+                    {boardsQuery.search || boardsQuery.project !== 'all' ? (
+                      <>
+                        Nothing matches.{' '}
+                        <button type="button" className="sd-projects__clear" onClick={() => setBoardsQuery((q) => ({ ...q, search: '', project: 'all' }))}>
+                          Show all boards
+                        </button>
+                      </>
+                    ) : (
+                      'No boards yet. A board is somewhere to lay out what inspires you and tie it together. Start one with “New board”.'
+                    )}
+                  </p>
+                ) : (
+                  <ul className="sd-board-grid" aria-label="Boards">
+                    {list.map(({ board: b, doc, editedAt }) => (
+                      <BoardCard
+                        key={b.id}
+                        board={{ id: b.id, name: b.title, project: b.projectId ? names.get(b.projectId) : undefined, date: relativeDay(new Date(editedAt)), dateTime: editedAt }}
+                        doc={doc}
+                        onOpen={() => openSession(b.id)}
+                        onRename={() => {
+                          setRenameId(b.id);
+                          setRenameOpen(true);
+                        }}
+                        onDuplicate={() => duplicateBoard(b.id)}
+                        onDelete={() => {
+                          setDeleteSessionId(b.id);
+                          setDeleteSessionOpen(true);
+                        }}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </ProjectsScreen>
+            );
           })() : active === 'projects' ? (() => {
             const list = queryProjects(workspace.snapshot, projectsQuery);
             const chats = workspace.snapshot?.chats ?? [];
@@ -1692,7 +1803,32 @@ function Playground() {
               }}
               onOpenChat={(chat) => setLog(`Open the chat “${chat.title}” (opening chats from here comes later).`)}
             />
-          ) : activeSession?.kind === 'scroll' ? (
+          ) : activeSession?.kind === 'board' ? (() => {
+            const b = activeSession;
+            const parent = b.projectId ? workspace.snapshot?.projects.find((p) => p.id === b.projectId) : undefined;
+            return openBoard.doc ? (
+              <BoardCanvas
+                key={b.id}
+                board={openBoard}
+                title={b.title}
+                trail={[
+                  { id: 'boards', name: 'Boards', onOpen: () => setActive('boards') },
+                  ...(parent ? [{ id: parent.id, name: parent.name, onOpen: () => showProject(parent.id) }] : []),
+                ]}
+                onRename={(title) => {
+                  workspace.renameChat(b.id, title);
+                  toasts.show('Renamed');
+                }}
+                onOpenLink={(url) => {
+                  window.open(url, '_blank', 'noopener,noreferrer');
+                  setLog(`Opened ${url}`);
+                }}
+                onNotice={(message) => toasts.show(message)}
+              />
+            ) : openBoard.error ? (
+              <p className="sd-projects__note" role="alert">Couldn’t open the board: {openBoard.error}</p>
+            ) : null;
+          })() : activeSession?.kind === 'scroll' ? (
             <SelfFeedScreen
               search={feed.current}
               hero={<AskHero heading="Find it in what you've already seen." />}
@@ -1914,7 +2050,7 @@ function Playground() {
           <RenameDialog
             open={renameOpen && !!renaming}
             onClose={() => setRenameOpen(false)}
-            title={renaming?.kind === 'scroll' ? 'Rename scroll session' : 'Rename chat'}
+            title={renaming?.kind === 'scroll' ? 'Rename scroll session' : renaming?.kind === 'board' ? 'Rename board' : 'Rename chat'}
             value={renaming?.title ?? ''}
             onSave={(title) => {
               if (renaming) {
@@ -1928,17 +2064,19 @@ function Playground() {
             open={deleteSessionOpen && !!deletingSession}
             onClose={() => setDeleteSessionOpen(false)}
             title={deletingSession?.title ?? ''}
-            kind={deletingSession?.kind === 'scroll' ? 'scroll' : 'chat'}
+            kind={deletingSession?.kind ?? 'chat'}
             onDelete={() => {
               if (deletingSession) {
                 const { id, kind } = deletingSession;
                 workspace.deleteChat(id);
-                void MESSAGES.remove([id]); // its kept turns go with it
+                if (kind === 'board') void BOARDS.remove(id); // what's on it goes with it
+                else void MESSAGES.remove([id]); // its kept turns go with it
                 if (active === id) {
-                  if (kind !== 'scroll') chat.reset();
-                  setActive(null);
+                  if (!kind) chat.reset();
+                  setActive(kind === 'board' ? 'boards' : null);
                 }
-                toasts.show(kind === 'scroll' ? 'Scroll session deleted' : 'Chat deleted');
+                if (kind === 'board') reloadBoards();
+                toasts.show(kind === 'scroll' ? 'Scroll session deleted' : kind === 'board' ? 'Board deleted' : 'Chat deleted');
               }
               setDeleteSessionOpen(false);
             }}

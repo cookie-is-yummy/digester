@@ -34,7 +34,7 @@ export type ProjectTemplateData = {
 export type ProjectSessionData = {
   id: string;
   title: string;
-  kind: 'chat' | 'scroll';
+  kind: 'chat' | 'scroll' | 'board';
   date: string;
   dateTime: string;
 };

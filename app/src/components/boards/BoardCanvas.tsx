@@ -1,0 +1,1390 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { applyOps, newBoardId, removeOps, withDescendants } from '../../boards/changes';
+import {
+  adoptIntoFrame,
+  copyOf,
+  groupOps,
+  inOrder,
+  layerOps,
+  makeElement,
+  moveOps,
+  outermost,
+  pasteOps,
+  refileOps,
+  selectable,
+  selectionBox,
+  ungroupOps,
+  type BoardClip,
+  type LayerMove,
+} from '../../boards/edit';
+import {
+  boxesMeet,
+  centre,
+  childIndex,
+  curveBetween,
+  curvePoint,
+  elementBounds,
+  facingSides,
+  linkCurve,
+  rotate,
+  sideAnchor,
+  SIDES,
+  snapBox,
+  unionBox,
+  type Box,
+  type Curve,
+  type Point,
+  type SnapGuide,
+} from '../../boards/geometry';
+import type { BoardDoc, BoardElement, BoardLink, BoardOp, ElementPatch, ShapeKind } from '../../boards/types';
+import type { BoardController, BoardGesture } from '../../boards/useBoard';
+import { embedTarget, parseUrl } from '../embed/platforms';
+import { Menu, MenuDivider, MenuItem, MenuOption } from '../menu/Menu';
+import { scaled } from '../../styles/scale';
+import { BoardElementView } from './BoardElementView';
+import { BoardLinks, type LinkBox } from './BoardLinks';
+import { BoardOverlay, type HandleId, type Outline } from './BoardOverlay';
+import { BoardToolbar } from './BoardToolbar';
+import { ArrowEndGlyph, ChevronGlyph, LabelGlyph, TrashGlyph } from './glyphs';
+import { groupOf, toolForKey, type BoardToolId } from './tools';
+import './BoardCanvas.css';
+
+/*
+ * A board, open: the canvas and its tools (A-010). Board units are
+ * pixels at 100%; the camera maps them to the screen (`cam`: where board
+ * 0,0 is on screen, and the zoom). Every edit is a change through the
+ * board's controller (useBoard), so it shows at once, is kept, and can be
+ * undone; drags and resizes show as they go and are kept as one change.
+ *
+ * The top bar slides in when the pointer nears the top edge (or stays,
+ * when pinned with ⌘.), so the board has the whole window.
+ */
+
+export type BoardCanvasProps = {
+  board: BoardController;
+  title: string;
+  /** What's before the title in the top bar: the project and its parents, each opening it. */
+  trail: readonly { id: string; name: string; onOpen: () => void }[];
+  onRename: (title: string) => void;
+  /** Opens a link in the in-app browser. */
+  onOpenLink: (url: string) => void;
+  /** A short note for the person (a toast). */
+  onNotice: (message: string) => void;
+  /** Room at the left of the top bar for the app's own buttons (sidebar toggle, back). */
+  topInset?: number;
+};
+
+type Camera = { x: number; y: number; z: number };
+
+type Drag =
+  | { type: 'pan'; start: Point; cam: Camera }
+  | { type: 'marquee'; start: Point; base: string[]; additive: boolean; frame?: string }
+  | { type: 'move'; start: Point; ids: string[]; gesture: BoardGesture; base: BoardDoc; moved: boolean; clickSelect?: string }
+  | { type: 'resize'; handle: Exclude<HandleId, 'rotate'>; ids: string[]; gesture: BoardGesture; base: BoardDoc }
+  | { type: 'rotate'; id: string; gesture: BoardGesture; base: BoardDoc; start: number; rotation: number }
+  | { type: 'create'; tool: 'frame' | 'text' | `shape:${ShapeKind}`; start: Point; gesture: BoardGesture; base: BoardDoc; id: string | null }
+  | { type: 'link'; from: string; to: Point; target: string | null };
+
+type Editing = { id: string; gesture: BoardGesture; created: boolean; original: string };
+type MenuAt = { x: number; y: number; kind: 'selection' | 'canvas' | 'link' };
+type LabelEdit = { kind: 'element' | 'frame' | 'link' | 'title'; id: string; value: string; at: Point };
+
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 4;
+const MIN_SIZE = 8;
+const CLIP_MARK = 'sd-board-clip:';
+const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
+const mod = (e: { metaKey: boolean; ctrlKey: boolean }) => e.metaKey || e.ctrlKey;
+const SHAPE_DEFAULT: Record<ShapeKind, [number, number]> = { rect: 180, ellipse: 160, triangle: 160, diamond: 170, line: 160, arrow: 160 } as unknown as Record<ShapeKind, [number, number]>;
+const DEFAULT_SIZE = (tool: string): [number, number] => {
+  if (tool === 'frame') return [480, 320];
+  if (tool === 'text') return [260, 40];
+  const shape = tool.slice(6) as ShapeKind;
+  if (shape === 'line' || shape === 'arrow') return [160, 0];
+  return shape === 'rect' ? [180, 120] : shape === 'ellipse' ? [160, 120] : [Number(SHAPE_DEFAULT[shape]) || 160, 130];
+};
+
+export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotice, topInset = 0 }: BoardCanvasProps) {
+  const doc = board.doc;
+  const root = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 1000, h: 700 });
+  const [ui] = useState(() => scaled(1));
+  const [cam, setCam] = useState<Camera>({ x: 0, y: 0, z: 1 });
+  const camRef = useRef(cam);
+  camRef.current = cam;
+  const K = cam.z * ui;
+
+  const [tool, setToolState] = useState<BoardToolId>('select');
+  const [shown, setShown] = useState<Record<string, BoardToolId>>({});
+  const [selection, setSelection] = useState<string[]>([]);
+  const [selectedLink, setSelectedLink] = useState<string | null>(null);
+  const [entered, setEntered] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
+  const [labelFor, setLabelFor] = useState<string | null>(null);
+  const [marquee, setMarquee] = useState<Box | null>(null);
+  const [guides, setGuides] = useState<SnapGuide[]>([]);
+  const [draft, setDraft] = useState<{ from: string; to: Point; target: string | null } | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [focusPlay, setFocusPlay] = useState<string | null>(null);
+  const [menu, setMenu] = useState<MenuAt | null>(null);
+  const [zoomMenu, setZoomMenu] = useState(false);
+  const [labelEdit, setLabelEdit] = useState<LabelEdit | null>(null);
+  const [pinned, setPinned] = useState(false);
+  const [nearTop, setNearTop] = useState(false);
+  const [minimap, setMinimap] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<Drag | null>(null);
+  const space = useRef(false);
+  const clip = useRef<BoardClip | null>(null);
+  const pointer = useRef<Point>({ x: 0, y: 0 });
+  const menuAnchor = useRef<HTMLSpanElement>(null);
+  const zoomButton = useRef<HTMLButtonElement>(null);
+  const labelTimer = useRef<number | null>(null);
+  const fitted = useRef(false);
+
+  const setTool = useCallback((t: BoardToolId) => {
+    setToolState(t);
+    setShown((s) => ({ ...s, [groupOf(t).id]: t }));
+    if (t !== 'select') setSelectedLink(null);
+  }, []);
+
+  // ——— Lookups ———
+  const view = useMemo(() => {
+    const elements = doc?.elements ?? [];
+    const els = new Map(elements.map((e) => [e.id, e]));
+    const index = childIndex(elements);
+    // The frame each element is drawn inside (through any groups), or null.
+    const frameOf = new Map<string, string | null>();
+    for (const e of elements) {
+      let p = e.parentId ? els.get(e.parentId) : undefined;
+      while (p && p.kind !== 'frame') p = p.parentId ? els.get(p.parentId) : undefined;
+      frameOf.set(e.id, p?.id ?? null);
+    }
+    const boxes = new Map<string, LinkBox>();
+    for (const e of elements) boxes.set(e.id, e.kind === 'group' ? elementBounds({ elements }, e, index) : { x: e.x, y: e.y, w: e.w, h: e.h, rotation: e.rotation });
+    return { els, index, frameOf, boxes, sorted: inOrder(elements) };
+  }, [doc]);
+
+  const outline = useCallback(
+    (id: string): Outline | null => {
+      const e = view.els.get(id);
+      if (!e) return null;
+      return e.kind === 'group' ? elementBounds({ elements: doc?.elements ?? [] }, e, view.index) : { x: e.x, y: e.y, w: e.w, h: e.h, rotation: e.rotation };
+    },
+    [view, doc],
+  );
+
+  // ——— Camera ———
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const toWorld = useCallback(
+    (clientX: number, clientY: number): Point => {
+      const r = root.current!.getBoundingClientRect();
+      const c = camRef.current;
+      const k = c.z * ui;
+      return { x: (clientX - r.left - c.x) / k, y: (clientY - r.top - c.y) / k };
+    },
+    [ui],
+  );
+  const toScreen = useCallback((p: Point): Point => ({ x: p.x * K + cam.x, y: p.y * K + cam.y }), [K, cam.x, cam.y]);
+
+  const zoomAt = useCallback(
+    (z: number, at: Point = { x: size.w / 2, y: size.h / 2 }) => {
+      setCam((c) => {
+        const nz = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+        const wx = (at.x - c.x) / (c.z * ui);
+        const wy = (at.y - c.y) / (c.z * ui);
+        return { z: nz, x: at.x - wx * nz * ui, y: at.y - wy * nz * ui };
+      });
+    },
+    [size, ui],
+  );
+
+  const fitTo = useCallback(
+    (box: Box | null, maxZoom = 1) => {
+      if (!box || box.w <= 0 || size.w < 50) {
+        setCam({ x: size.w / 2, y: size.h / 2, z: 1 });
+        return;
+      }
+      const padX = 120;
+      const padY = 110;
+      const z = Math.min(maxZoom, Math.max(MIN_ZOOM, Math.min((size.w - padX * 2) / (box.w * ui), (size.h - padY * 2) / (box.h * ui))));
+      const k = z * ui;
+      setCam({ z, x: size.w / 2 - (box.x + box.w / 2) * k + 24, y: size.h / 2 - (box.y + box.h / 2) * k });
+    },
+    [size, ui],
+  );
+
+  const allBox = useCallback(() => (doc && doc.elements.length ? unionBox([...view.boxes.values()]) : null), [doc, view]);
+
+  useEffect(() => {
+    if (!doc || fitted.current || size.w < 50) return;
+    fitted.current = true;
+    fitTo(allBox());
+  }, [doc, size, fitTo, allBox]);
+
+  // Wheel: pinch or ⌘/Ctrl to zoom at the pointer; otherwise pan, as trackpads expect.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if ((e.target as HTMLElement).closest('.sd-board-focus, .sd-board-minimap')) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      if (e.ctrlKey || e.metaKey) {
+        const c = camRef.current;
+        zoomAt(c.z * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0105)), { x: e.clientX - r.left, y: e.clientY - r.top });
+      } else {
+        const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+        const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
+        setCam((c) => ({ ...c, x: c.x - dx, y: c.y - dy }));
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomAt]);
+
+  // ——— Selection helpers ———
+  const select = useCallback((ids: string[]) => {
+    setSelection(ids);
+    setSelectedLink(null);
+  }, []);
+
+  const elementAt = (target: EventTarget | null): string | null => {
+    const el = (target as HTMLElement | null)?.closest?.('[data-el]');
+    return el?.getAttribute('data-el') ?? null;
+  };
+
+  // ——— Changes ———
+  const commit = board.commit;
+
+  const deleteSelection = useCallback(() => {
+    const d = board.read();
+    if (!d) return;
+    if (selectedLink) {
+      commit([{ op: 'remove', links: [selectedLink] }]);
+      setSelectedLink(null);
+      return;
+    }
+    if (!selection.length) return;
+    commit(removeOps(d, selection));
+    setSelection([]);
+  }, [board, commit, selection, selectedLink]);
+
+  const duplicate = useCallback(() => {
+    const d = board.read();
+    if (!d || !selection.length) return;
+    const { ops, ids } = pasteOps(d, copyOf(d, selection), 24, 24);
+    commit(ops);
+    select(ids);
+  }, [board, commit, selection, select]);
+
+  const group = useCallback(() => {
+    const d = board.read();
+    if (!d) return;
+    const made = groupOps(d, selection);
+    if (!made) return;
+    commit(made.ops);
+    select([made.groupId]);
+  }, [board, commit, selection, select]);
+
+  const ungroup = useCallback(() => {
+    const d = board.read();
+    if (!d) return;
+    const made = ungroupOps(d, selection);
+    if (!made) return;
+    commit(made.ops);
+    select(made.freed);
+  }, [board, commit, selection, select]);
+
+  const layer = useCallback(
+    (move: LayerMove) => {
+      const d = board.read();
+      if (d && selection.length) commit(layerOps(d, selection, move));
+    },
+    [board, commit, selection],
+  );
+
+  const placeAt = useCallback((): Point => {
+    const c = camRef.current;
+    const k = c.z * ui;
+    const p = pointer.current;
+    const inside = p.x > 0 && p.y > 0 && p.x < size.w && p.y < size.h;
+    const s = inside ? p : { x: size.w / 2, y: size.h / 2 };
+    return { x: (s.x - c.x) / k, y: (s.y - c.y) / k };
+  }, [size, ui]);
+
+  /** Something pasted or dropped: a board copy, a link (as media), or text. */
+  const putIn = useCallback(
+    (text: string, at: Point) => {
+      const d = board.read();
+      if (!d) return;
+      if (text.startsWith(CLIP_MARK)) {
+        try {
+          const data = JSON.parse(text.slice(CLIP_MARK.length)) as BoardClip;
+          const box = unionBox(data.elements.filter((e) => !e.parentId).map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h })));
+          const { ops, ids } = pasteOps(d, data, at.x - box.x - box.w / 2, at.y - box.y - box.h / 2);
+          commit(ops);
+          select(ids);
+        } catch {
+          onNotice('That couldn’t be pasted.');
+        }
+        return;
+      }
+      const url = parseUrl(text.trim());
+      if (url && /^https?:$/.test(url.protocol) && !/\s/.test(text.trim())) {
+        const shape = embedTarget(url.href).shape;
+        const [w, h] = shape === 'portrait' ? [210, 360] : shape === 'article' ? [320, 260] : [320, 240];
+        const e = makeElement(d, { kind: 'media', x: at.x - w / 2, y: at.y - h / 2, w, h, media: { url: url.href, title: url.hostname.replace(/^www\./, '') + url.pathname.replace(/\/$/, '') } });
+        commit([{ op: 'put', elements: [e] }]);
+        select([e.id]);
+        return;
+      }
+      if (!text.trim()) return;
+      const e = makeElement(d, { kind: 'text', x: at.x - 130, y: at.y - 20, w: 260, h: 40, text: text.trim(), style: { fontSize: 15 } });
+      commit([{ op: 'put', elements: [e] }]);
+      select([e.id]);
+    },
+    [board, commit, select, onNotice],
+  );
+
+  // ——— Text editing ———
+  const startEditing = useCallback(
+    (id: string) => {
+      const d = board.read();
+      const e = d?.elements.find((x) => x.id === id);
+      if (!e || (e.kind !== 'text' && !(e.kind === 'shape' && e.shape !== 'line' && e.shape !== 'arrow'))) return;
+      select([id]);
+      setEditing({ id, gesture: board.begin(), created: false, original: e.kind === 'text' ? e.text : (e.text ?? '') });
+    },
+    [board, select],
+  );
+
+  const onText = useCallback(
+    (text: string, height?: number) => {
+      if (!editing) return;
+      const d = board.read();
+      const e = d?.elements.find((x) => x.id === editing.id);
+      if (!e) return;
+      const set: ElementPatch['set'] = { text };
+      if (e.kind === 'text' && height !== undefined) set.h = Math.max(32, Math.ceil(height + 18));
+      if (editing.created) {
+        editing.gesture.update([{ op: 'put', elements: [{ ...e, ...set } as BoardElement] }]);
+      } else {
+        // Patch from the start: the whole edit is one change.
+        editing.gesture.update([{ op: 'patch', elements: [{ id: e.id, set: { ...set } }] }]);
+      }
+    },
+    [board, editing],
+  );
+
+  const endEditing = useCallback(() => {
+    if (!editing) return;
+    const d = board.read();
+    const e = d?.elements.find((x) => x.id === editing.id);
+    setEditing(null);
+    if (!e) return editing.gesture.cancel();
+    const text = e.kind === 'text' || e.kind === 'shape' ? (e.text ?? '') : '';
+    if (editing.created) {
+      if (!text.trim()) {
+        editing.gesture.cancel();
+        setSelection([]);
+      } else editing.gesture.commit([{ op: 'put', elements: [e] }]);
+      return;
+    }
+    if (text === editing.original) return editing.gesture.cancel();
+    if (e.kind === 'text' && !text.trim()) {
+      editing.gesture.cancel();
+      const now = board.read();
+      if (now) commit(removeOps(now, [e.id]));
+      setSelection([]);
+      return;
+    }
+    editing.gesture.commit([{ op: 'patch', elements: [{ id: e.id, set: { text, h: e.h } }] }]);
+  }, [board, editing, commit]);
+
+  // ——— Pointer ———
+  const onPointerDown = (ev: React.PointerEvent<HTMLDivElement>) => {
+    const target = ev.target as HTMLElement;
+    if (!doc || target.closest('[data-board-control], .sd-board-chrome, .sd-board-tools, .sd-board-zoom, .sd-board-minimap, .sd-board-linkbar, .sd-board-label-edit, textarea, input')) return;
+    if (editing) endEditing();
+    setMenu(null);
+    const p = toWorld(ev.clientX, ev.clientY);
+    const panning = ev.button === 1 || tool === 'hand' || space.current;
+    if (ev.button !== 0 && !panning) return;
+    root.current?.focus({ preventScroll: true });
+    root.current?.setPointerCapture(ev.pointerId);
+    if (panning) {
+      drag.current = { type: 'pan', start: { x: ev.clientX, y: ev.clientY }, cam: camRef.current };
+      setDragging(true);
+      return;
+    }
+    const d = doc;
+
+    if (tool === 'select') {
+      const handle = target.getAttribute('data-handle') as HandleId | null;
+      if (handle && selection.length) {
+        if (handle === 'rotate') {
+          const o = outline(selection[0])!;
+          const c = centre(o);
+          drag.current = { type: 'rotate', id: selection[0], gesture: board.begin(), base: d, start: Math.atan2(p.y - c.y, p.x - c.x), rotation: o.rotation ?? 0 };
+        } else drag.current = { type: 'resize', handle, ids: selection, gesture: board.begin(), base: d };
+        setDragging(true);
+        return;
+      }
+      const link = target.closest('[data-link]')?.getAttribute('data-link');
+      if (link) {
+        setSelection([]);
+        setSelectedLink(link);
+        return;
+      }
+      const titled = target.closest('[data-frame-title]')?.getAttribute('data-frame-title');
+      const hit = titled ?? elementAt(target);
+      if (hit) {
+        const pick = selectable(d, hit, entered);
+        const e = view.els.get(pick)!;
+        // A frame's empty space: drag to select what's in it; a click selects the frame.
+        if (!titled && e.kind === 'frame' && view.index.get(e.id)?.length && !selection.includes(e.id)) {
+          drag.current = { type: 'marquee', start: p, base: ev.shiftKey ? selection : [], additive: ev.shiftKey, frame: e.id };
+          setSelectedLink(null);
+          return;
+        }
+        let next = selection;
+        if (ev.shiftKey) next = selection.includes(pick) ? selection.filter((x) => x !== pick) : [...selection, pick];
+        else if (!selection.includes(pick)) next = [pick];
+        select(next);
+        if (entered && !withDescendants(d, [entered]).has(pick)) setEntered(null);
+        if (!next.includes(pick)) return;
+        drag.current = { type: 'move', start: p, ids: next, gesture: board.begin(), base: d, moved: false, clickSelect: !ev.shiftKey && selection.includes(pick) && selection.length > 1 ? pick : undefined };
+        return;
+      }
+      if (!ev.shiftKey) select([]);
+      setEntered(null);
+      drag.current = { type: 'marquee', start: p, base: ev.shiftKey ? selection : [], additive: ev.shiftKey };
+      return;
+    }
+
+    if (tool === 'link') {
+      const hit = elementAt(target);
+      if (!hit) return;
+      const from = selectable(d, hit, entered);
+      drag.current = { type: 'link', from, to: p, target: null };
+      setDraft({ from, to: p, target: null });
+      return;
+    }
+
+    if (tool === 'frame' || tool === 'text' || tool.startsWith('shape:')) {
+      drag.current = { type: 'create', tool: tool as 'frame', start: p, gesture: board.begin(), base: d, id: null };
+      setDragging(true);
+    }
+  };
+
+  const createdBox = (start: Point, p: Point, toolId: string, shift: boolean, alt: boolean): Box & { flipX?: boolean; flipY?: boolean } => {
+    let dx = p.x - start.x;
+    let dy = p.y - start.y;
+    const line = toolId === 'shape:line' || toolId === 'shape:arrow';
+    if (shift) {
+      if (line) {
+        // Lines snap to the nearest 45°.
+        const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+        const len = Math.hypot(dx, dy);
+        dx = Math.round(Math.cos(angle) * len);
+        dy = Math.round(Math.sin(angle) * len);
+      } else {
+        const s = Math.max(Math.abs(dx), Math.abs(dy));
+        dx = Math.sign(dx || 1) * s;
+        dy = Math.sign(dy || 1) * s;
+      }
+    }
+    if (alt) {
+      return { x: start.x - Math.abs(dx), y: start.y - Math.abs(dy), w: Math.abs(dx) * 2, h: Math.abs(dy) * 2, flipX: dx < 0 !== dy < 0 ? true : undefined };
+    }
+    return { x: Math.min(start.x, start.x + dx), y: Math.min(start.y, start.y + dy), w: Math.abs(dx), h: Math.abs(dy), flipX: line && dx < 0 ? true : undefined, flipY: line && dy < 0 ? true : undefined };
+  };
+
+  const newElementFor = (d: BoardDoc, toolId: string, box: Box & { flipX?: boolean; flipY?: boolean }): BoardElement => {
+    if (toolId === 'frame') {
+      const n = d.elements.filter((e) => e.kind === 'frame').length + 1;
+      return makeElement(d, { kind: 'frame', name: `Frame ${n}`, ...box });
+    }
+    if (toolId === 'text') return makeElement(d, { kind: 'text', ...box, text: '', style: { fontSize: 15 } });
+    const shape = toolId.slice(6) as ShapeKind;
+    const line = shape === 'line' || shape === 'arrow';
+    return makeElement(d, {
+      kind: 'shape',
+      shape,
+      x: box.x,
+      y: box.y,
+      w: box.w,
+      h: box.h,
+      ...(box.flipX ? { flipX: true } : {}),
+      ...(box.flipY ? { flipY: true } : {}),
+      style: line ? { stroke: 'var(--sd-board-ink)', strokeWidth: 2 } : { fill: 'var(--sd-board-sticky)', radius: shape === 'rect' ? 12 : undefined, fontSize: 15 },
+    });
+  };
+
+  const resizeOps = (base: BoardDoc, ids: string[], handle: Exclude<HandleId, 'rotate'>, p: Point, shift: boolean, alt: boolean): BoardOp[] => {
+    const hx = handle.includes('e') ? 1 : handle.includes('w') ? -1 : 0;
+    const hy = handle.includes('s') ? 1 : handle.includes('n') ? -1 : 0;
+    const single = ids.length === 1 ? base.elements.find((e) => e.id === ids[0]) : undefined;
+    const box: Box & { rotation: number } = single && single.kind !== 'group' ? { x: single.x, y: single.y, w: single.w, h: single.h, rotation: single.rotation } : { ...selectionBox(base, ids)!, rotation: 0 };
+    const lockDefault = single?.kind === 'media';
+    const lock = (shift !== lockDefault) && box.w >= 1 && box.h >= 1;
+    const c0 = centre(box);
+    const lp = rotate(p, c0, -box.rotation);
+    const ax = alt ? c0.x : c0.x - (hx * box.w) / 2;
+    const ay = alt ? c0.y : c0.y - (hy * box.h) / 2;
+    const k = alt ? 2 : 1;
+    let w = hx ? (lp.x - ax) * hx * k : box.w;
+    let h = hy ? (lp.y - ay) * hy * k : box.h;
+    if (lock) {
+      if (hx && hy) {
+        const s = Math.max(Math.abs(w) / box.w, Math.abs(h) / box.h);
+        w = Math.sign(w || 1) * box.w * s;
+        h = Math.sign(h || 1) * box.h * s;
+      } else if (hx) h = (box.h * Math.abs(w)) / box.w;
+      else w = (box.w * Math.abs(h)) / box.h;
+    }
+    const line = single?.kind === 'shape' && (single.shape === 'line' || single.shape === 'arrow');
+    if (!line) {
+      w = hx && w < MIN_SIZE ? MIN_SIZE : w;
+      h = hy && h < MIN_SIZE ? MIN_SIZE : h;
+    }
+    const ncx = hx && !alt ? ax + (hx * w) / 2 : c0.x;
+    const ncy = hy && !alt ? ay + (hy * h) / 2 : c0.y;
+    const wc = rotate({ x: ncx, y: ncy }, c0, box.rotation);
+    const nb = { x: wc.x - Math.abs(w) / 2, y: wc.y - Math.abs(h) / 2, w: Math.abs(w), h: Math.abs(h) };
+    if (single && single.kind !== 'group') {
+      const set: ElementPatch['set'] = { ...nb };
+      if (line) {
+        if (w < 0) set.flipX = !(single.kind === 'shape' && single.flipX);
+        if (h < 0) set.flipY = !(single.kind === 'shape' && single.flipY);
+      }
+      return [{ op: 'patch', elements: [{ id: single.id, set }] }];
+    }
+    // Several, or a group: everything in them scales with the box.
+    const sx = box.w ? nb.w / box.w : 1;
+    const sy = box.h ? nb.h / box.h : 1;
+    const leaves = base.elements.filter((e) => withDescendants(base, outermost(base, ids)).has(e.id) && e.kind !== 'group');
+    return [
+      {
+        op: 'patch',
+        elements: leaves.map((e) => {
+          const c = centre(e);
+          const nc = { x: nb.x + (c.x - box.x) * sx, y: nb.y + (c.y - box.y) * sy };
+          const nw = Math.max(1, e.w * sx);
+          const nh = Math.max(e.kind === 'shape' && (e.shape === 'line' || e.shape === 'arrow') ? 0 : 1, e.h * sy);
+          return { id: e.id, set: { x: nc.x - nw / 2, y: nc.y - nh / 2, w: nw, h: nh } };
+        }),
+      },
+    ];
+  };
+
+  const onPointerMove = (ev: React.PointerEvent<HTMLDivElement>) => {
+    const r = root.current?.getBoundingClientRect();
+    if (r) {
+      pointer.current = { x: ev.clientX - r.left, y: ev.clientY - r.top };
+      setNearTop(ev.clientY - r.top < 64);
+    }
+    const g = drag.current;
+    if (!doc) return;
+    if (!g) {
+      // What's under the pointer: outlined, and its label after a moment.
+      if (tool === 'select' || tool === 'link') {
+        const hit = elementAt(ev.target) ?? (ev.target as HTMLElement).closest?.('[data-frame-title]')?.getAttribute('data-frame-title') ?? null;
+        const pick = hit ? selectable(doc, hit, entered) : null;
+        if (pick !== hover) {
+          setHover(pick);
+          setLabelFor(null);
+          if (labelTimer.current) clearTimeout(labelTimer.current);
+          if (pick && view.els.get(pick)?.label) labelTimer.current = window.setTimeout(() => setLabelFor(pick), 600);
+        }
+      }
+      return;
+    }
+    const p = toWorld(ev.clientX, ev.clientY);
+    switch (g.type) {
+      case 'pan':
+        setCam({ ...g.cam, x: g.cam.x + ev.clientX - g.start.x, y: g.cam.y + ev.clientY - g.start.y });
+        return;
+      case 'marquee': {
+        const box = { x: Math.min(g.start.x, p.x), y: Math.min(g.start.y, p.y), w: Math.abs(p.x - g.start.x), h: Math.abs(p.y - g.start.y) };
+        setMarquee(box);
+        // Things wholly or partly in the box, at the level a click picks (inside the frame it started in, if any).
+        const picked = new Set(g.base);
+        for (const e of doc.elements) {
+          if (e.kind === 'group') continue;
+          if ((view.frameOf.get(e.id) ?? null) !== (g.frame ?? null) && !(g.frame && withDescendants(doc, [g.frame]).has(e.id))) continue;
+          if (e.id === g.frame) continue;
+          if (boxesMeet(box, view.boxes.get(e.id)!)) picked.add(selectable(doc, e.id, entered));
+        }
+        if (g.frame) picked.delete(g.frame);
+        setSelection([...picked]);
+        return;
+      }
+      case 'move': {
+        let dx = p.x - g.start.x;
+        let dy = p.y - g.start.y;
+        if (!g.moved && Math.hypot(dx * K, dy * K) < 3) return;
+        g.moved = true;
+        setDragging(true);
+        if (g.base.settings.snap && !mod(ev)) {
+          const moving = withDescendants(g.base, outermost(g.base, g.ids));
+          const sel = selectionBox(g.base, g.ids)!;
+          const others = g.base.elements.filter((e) => !moving.has(e.id) && e.kind !== 'group').map((e) => view.boxes.get(e.id) ?? e);
+          const s = snapBox({ ...sel, x: sel.x + dx, y: sel.y + dy }, others, 6 / K);
+          dx += s.dx;
+          dy += s.dy;
+          setGuides(s.guides);
+        }
+        g.gesture.update(moveOps(g.base, g.ids, dx, dy));
+        return;
+      }
+      case 'resize':
+        g.gesture.update(resizeOps(g.base, g.ids, g.handle, p, ev.shiftKey, ev.altKey));
+        return;
+      case 'rotate': {
+        const o = outline(g.id)!;
+        const c = centre(o);
+        let deg = g.rotation + ((Math.atan2(p.y - c.y, p.x - c.x) - g.start) * 180) / Math.PI;
+        deg = ((deg % 360) + 540) % 360 - 180;
+        if (ev.shiftKey) deg = Math.round(deg / 15) * 15;
+        g.gesture.update([{ op: 'patch', elements: [{ id: g.id, set: { rotation: Math.round(deg * 10) / 10 } }] }]);
+        return;
+      }
+      case 'create': {
+        if (!g.id && Math.hypot((p.x - g.start.x) * K, (p.y - g.start.y) * K) < 4) return;
+        const box = createdBox(g.start, p, g.tool, ev.shiftKey, ev.altKey);
+        if (!g.id) {
+          const e = newElementFor(g.base, g.tool, box);
+          g.id = e.id;
+          g.gesture.update([{ op: 'put', elements: [e] }]);
+          (g as { made?: BoardElement }).made = e;
+        } else {
+          const made = (g as { made?: BoardElement }).made!;
+          g.gesture.update([{ op: 'put', elements: [{ ...made, ...box, h: g.tool === 'text' ? Math.max(40, box.h) : box.h } as BoardElement] }]);
+        }
+        return;
+      }
+      case 'link': {
+        // The pointer is held by the canvas while drawing: look at what's under it.
+        const hit = elementAt(document.elementFromPoint(ev.clientX, ev.clientY));
+        const t = hit ? selectable(doc, hit, entered) : null;
+        g.to = p;
+        g.target = t && t !== g.from ? t : null;
+        setDraft({ from: g.from, to: p, target: g.target });
+        return;
+      }
+    }
+  };
+
+  const onPointerUp = (ev: React.PointerEvent<HTMLDivElement>) => {
+    const g = drag.current;
+    drag.current = null;
+    setDragging(false);
+    setGuides([]);
+    if (!g || !doc) return;
+    const p = toWorld(ev.clientX, ev.clientY);
+    switch (g.type) {
+      case 'marquee':
+        if (!marquee && g.frame) select([g.frame]);
+        setMarquee(null);
+        return;
+      case 'move': {
+        if (!g.moved) {
+          g.gesture.cancel();
+          if (g.clickSelect) select([g.clickSelect]);
+          return;
+        }
+        const now = board.read()!;
+        const moved = moveOpsFrom(g.base, now, g.ids);
+        g.gesture.commit([...moved, ...refileOps(applyOps(g.base, moved), g.ids)]);
+        return;
+      }
+      case 'resize':
+      case 'rotate': {
+        const now = board.read()!;
+        const ids = g.type === 'rotate' ? [g.id] : withDescendants(g.base, outermost(g.base, g.ids));
+        const patches = [...ids].flatMap((id) => {
+          const a = g.base.elements.find((e) => e.id === id);
+          const b = now.elements.find((e) => e.id === id);
+          if (!a || !b || a === b) return [];
+          return [{ id, set: { x: b.x, y: b.y, w: b.w, h: b.h, rotation: b.rotation, ...(b.kind === 'shape' ? { flipX: b.flipX, flipY: b.flipY } : {}) } }];
+        });
+        if (patches.length) g.gesture.commit([{ op: 'patch', elements: patches }]);
+        else g.gesture.cancel();
+        return;
+      }
+      case 'create': {
+        let made = (g as { made?: BoardElement }).made;
+        if (!made) {
+          const [w, h] = DEFAULT_SIZE(g.tool);
+          made = newElementFor(g.base, g.tool, { x: p.x - (g.tool === 'text' ? 12 : w / 2), y: p.y - (g.tool === 'text' ? 20 : h / 2), w, h });
+        } else made = board.read()!.elements.find((e) => e.id === made!.id) ?? made;
+        if (g.tool === 'text') {
+          g.gesture.update([{ op: 'put', elements: [made] }]);
+          setSelection([made.id]);
+          setEditing({ id: made.id, gesture: g.gesture, created: true, original: '' });
+          setTool('select');
+          return;
+        }
+        const ops: BoardOp[] = [{ op: 'put', elements: [made] }];
+        if (made.kind === 'frame') ops.push(...adoptIntoFrame(applyOps(g.base, ops), made));
+        g.gesture.commit(ops);
+        select([made.id]);
+        setTool('select');
+        return;
+      }
+      case 'link': {
+        setDraft(null);
+        if (!g.target) return;
+        if (doc.links.some((l) => (l.from === g.from && l.to === g.target) || (l.from === g.target && l.to === g.from))) {
+          onNotice('Those two are already tied.');
+          return;
+        }
+        const link: BoardLink = { id: newBoardId('bln'), from: g.from, to: g.target, arrow: 'none', createdBy: 'user', createdAt: new Date().toISOString() };
+        commit([{ op: 'put', links: [link] }]);
+        setSelectedLink(link.id);
+        setSelection([]);
+        return;
+      }
+      default:
+        return;
+    }
+  };
+
+  const onDoubleClick = (ev: React.MouseEvent) => {
+    if (!doc || tool !== 'select') return;
+    // The canvas holds the pointer after a press, so the event comes to it: look at what's under the pointer.
+    const target = (document.elementFromPoint(ev.clientX, ev.clientY) ?? ev.target) as HTMLElement;
+    if (target.closest('[data-board-control], textarea, input')) return;
+    const link = target.closest('[data-link]')?.getAttribute('data-link');
+    if (link) {
+      const l = doc.links.find((x) => x.id === link)!;
+      const a = view.boxes.get(l.from);
+      const b = view.boxes.get(l.to);
+      if (a && b) setLabelEdit({ kind: 'link', id: link, value: l.label ?? '', at: curvePoint(linkCurve(l, a, b), 0.5) });
+      return;
+    }
+    const titled = target.closest('[data-frame-title]')?.getAttribute('data-frame-title');
+    if (titled) {
+      const f = view.els.get(titled);
+      if (f?.kind === 'frame') setLabelEdit({ kind: 'frame', id: f.id, value: f.name, at: { x: f.x, y: f.y } });
+      return;
+    }
+    const hit = elementAt(target);
+    if (!hit) return;
+    const pick = selectable(doc, hit, entered);
+    const e = view.els.get(pick)!;
+    if (e.kind === 'group') {
+      // Into the group: what's under the pointer is picked inside it.
+      setEntered(e.id);
+      select([selectable(doc, hit, e.id)]);
+      return;
+    }
+    if (e.kind === 'media' && embedTarget(e.media.url).player) {
+      setFocusPlay(e.id);
+      return;
+    }
+    startEditing(e.id);
+  };
+
+  const onContextMenu = (ev: React.MouseEvent) => {
+    if (!doc) return;
+    const target = ev.target as HTMLElement;
+    if (target.closest('textarea, input, .sd-board-chrome, .sd-board-tools')) return;
+    ev.preventDefault();
+    const r = root.current!.getBoundingClientRect();
+    const link = target.closest('[data-link]')?.getAttribute('data-link');
+    const hit = elementAt(target);
+    if (link) {
+      setSelectedLink(link);
+      setSelection([]);
+    } else if (hit) {
+      const pick = selectable(doc, hit, entered);
+      if (!selection.includes(pick)) select([pick]);
+    }
+    setMenu({ x: ev.clientX - r.left, y: ev.clientY - r.top, kind: link ? 'link' : hit ? 'selection' : 'canvas' });
+  };
+
+  // ——— Keys, clipboard ———
+  const latest = useRef({ selection, selectedLink, editing, tool, doc, entered, labelEdit, menu, focusPlay, playing });
+  latest.current = { selection, selectedLink, editing, tool, doc, entered, labelEdit, menu, focusPlay, playing };
+
+  const fitAll = useCallback(() => fitTo(allBox(), 2), [fitTo, allBox]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const s = latest.current;
+      if (s.focusPlay && e.key === 'Escape') {
+        setFocusPlay(null);
+        return;
+      }
+      if (!s.doc || isTyping(e.target) || s.labelEdit || s.menu || document.querySelector('[role="dialog"]')) return;
+      if (!root.current?.isConnected) return;
+      const k = e.key;
+      if (k === ' ' && !e.repeat) {
+        space.current = true;
+        root.current.dataset.space = '';
+        e.preventDefault();
+        return;
+      }
+      if (mod(e)) {
+        const lower = k.toLowerCase();
+        if (lower === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) board.redo();
+          else board.undo();
+        } else if (lower === 'y') {
+          e.preventDefault();
+          board.redo();
+        } else if (lower === 'a') {
+          e.preventDefault();
+          const top = s.doc.elements.filter((x) => (s.entered ? x.parentId === s.entered : !x.parentId || view.els.get(x.parentId)?.kind === 'frame' && false) && true);
+          select((s.entered ? top : s.doc.elements.filter((x) => !x.parentId)).map((x) => x.id));
+        } else if (lower === 'd') {
+          e.preventDefault();
+          duplicate();
+        } else if (lower === 'g') {
+          e.preventDefault();
+          if (e.shiftKey) ungroup();
+          else group();
+        } else if (k === ']' || k === '[') {
+          e.preventDefault();
+          layer(k === ']' ? (e.altKey ? 'front' : 'forward') : e.altKey ? 'back' : 'backward');
+        } else if (k === '=' || k === '+') {
+          e.preventDefault();
+          zoomAt(camRef.current.z * 1.25);
+        } else if (k === '-') {
+          e.preventDefault();
+          zoomAt(camRef.current.z / 1.25);
+        } else if (k === '0') {
+          e.preventDefault();
+          zoomAt(1);
+        } else if (k === '.') {
+          e.preventDefault();
+          setPinned((x) => !x);
+        } else if (k === "'") {
+          e.preventDefault();
+          commit([{ op: 'settings', settings: { snap: !s.doc.settings.snap } }]);
+        }
+        return;
+      }
+      if (k === 'Escape') {
+        if (s.focusPlay) setFocusPlay(null);
+        else if (s.playing) setPlaying(null);
+        else if (s.tool !== 'select') setTool('select');
+        else if (s.entered) {
+          select([s.entered]);
+          setEntered(null);
+        } else select([]);
+        return;
+      }
+      if (k === 'Delete' || k === 'Backspace') {
+        e.preventDefault();
+        deleteSelection();
+        return;
+      }
+      if (k === 'Enter' && s.selection.length === 1) {
+        const el = view.els.get(s.selection[0]);
+        if (el?.kind === 'group') {
+          setEntered(el.id);
+          select(view.index.get(el.id)?.map((c) => c.id) ?? []);
+        } else if (el) startEditing(el.id);
+        e.preventDefault();
+        return;
+      }
+      if (k.startsWith('Arrow') && s.selection.length) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        const dx = k === 'ArrowLeft' ? -step : k === 'ArrowRight' ? step : 0;
+        const dy = k === 'ArrowUp' ? -step : k === 'ArrowDown' ? step : 0;
+        commit(moveOps(s.doc, s.selection, dx, dy));
+        return;
+      }
+      if (e.shiftKey && k === '!') {
+        fitAll();
+        return;
+      }
+      if (e.shiftKey && (k === ')' || k === '0')) {
+        zoomAt(1);
+        return;
+      }
+      if (e.altKey) return;
+      const t = toolForKey(k.length === 1 ? k : '', e.shiftKey);
+      if (t) setTool(t.id);
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === ' ') {
+        space.current = false;
+        if (root.current) delete root.current.dataset.space;
+      }
+    };
+    const onCopy = (e: ClipboardEvent) => {
+      const s = latest.current;
+      if (!s.doc || isTyping(e.target) || !s.selection.length || !root.current?.isConnected) return;
+      const data = copyOf(s.doc, s.selection);
+      clip.current = data;
+      e.clipboardData?.setData('text/plain', CLIP_MARK + JSON.stringify(data));
+      e.preventDefault();
+      if (e.type === 'cut') {
+        commit(removeOps(s.doc, s.selection));
+        setSelection([]);
+      }
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const s = latest.current;
+      if (!s.doc || isTyping(e.target) || !root.current?.isConnected || document.querySelector('[role="dialog"]')) return;
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      e.preventDefault();
+      putIn(text, placeAt());
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKeyUp);
+    document.addEventListener('copy', onCopy);
+    document.addEventListener('cut', onCopy);
+    document.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+      document.removeEventListener('copy', onCopy);
+      document.removeEventListener('cut', onCopy);
+      document.removeEventListener('paste', onPaste);
+    };
+  }, [board, commit, deleteSelection, duplicate, group, ungroup, layer, zoomAt, select, setTool, startEditing, putIn, placeAt, view, fitAll]);
+
+  // Selected things that are gone (undone, deleted) drop out of the selection.
+  useEffect(() => {
+    if (!doc) return;
+    setSelection((s) => (s.every((id) => view.els.has(id)) ? s : s.filter((id) => view.els.has(id))));
+    setSelectedLink((l) => (l && !doc.links.some((x) => x.id === l) ? null : l));
+  }, [doc, view]);
+
+  // ——— Drawing ———
+  if (!doc) return <div className="sd-board" ref={root} aria-busy="true" />;
+
+  const renderChildren = (frameId: string | null, origin: Point): ReactNode =>
+    view.sorted
+      .filter((e) => (view.frameOf.get(e.id) ?? null) === frameId && e.kind !== 'group')
+      .map((e) => {
+        const el = (
+          <BoardElementView
+            key={e.id}
+            element={e}
+            origin={origin}
+            editing={editing?.id === e.id}
+            onText={onText}
+            onEndEdit={endEditing}
+            playing={playing === e.id}
+            onPlay={() => setPlaying(e.id)}
+            onFocusPlay={() => setFocusPlay(e.id)}
+            onOpenLink={onOpenLink}
+          />
+        );
+        if (e.kind !== 'frame') return el;
+        // A frame's own sheet, then what's in it, clipped to it.
+        return frameId === null ? (
+          <div key={e.id} className="sd-board-clip" style={{ left: e.x - origin.x, top: e.y - origin.y, width: e.w, height: e.h }}>
+            {renderChildren(e.id, { x: e.x, y: e.y })}
+          </div>
+        ) : (
+          <div key={e.id} className="sd-board-nested">
+            {el}
+            <div className="sd-board-clip" style={{ left: e.x - origin.x, top: e.y - origin.y, width: e.w, height: e.h }}>
+              {renderChildren(e.id, { x: e.x, y: e.y })}
+            </div>
+          </div>
+        );
+      });
+
+  const topFrames = view.sorted.filter((e) => e.kind === 'frame' && view.frameOf.get(e.id) === null);
+  const one = selection.length === 1 ? view.els.get(selection[0]) : undefined;
+  const selOutline: Outline | null = one ? outline(one.id) : selection.length > 1 ? selectionBox(doc, selection) : null;
+  const handles = editing || !selOutline ? 'none' : one?.kind === 'text' ? 'width' : 'all';
+  const rotatable = !!one && !editing && one.kind !== 'frame' && one.kind !== 'group';
+  const linkSel = selectedLink ? doc.links.find((l) => l.id === selectedLink) : undefined;
+  const nodes =
+    tool === 'link' && !draft && hover
+      ? SIDES.map((side) => sideAnchor(view.boxes.get(hover)!, side).at)
+      : [];
+  let draftCurve: Curve | null = null;
+  if (draft) {
+    const a = view.boxes.get(draft.from);
+    if (a) {
+      const t = draft.target ? view.boxes.get(draft.target) : undefined;
+      if (t) {
+        const [fs, ts] = facingSides(a, t);
+        draftCurve = curveBetween(sideAnchor(a, fs), sideAnchor(t, ts));
+      } else {
+        const [fs] = facingSides(a, { x: draft.to.x, y: draft.to.y, w: 0, h: 0 });
+        draftCurve = curveBetween(sideAnchor(a, fs), { at: draft.to });
+      }
+    }
+  }
+  const chromeShown = pinned || nearTop || !!labelEdit?.kind.match(/title/);
+  const frameTitles = view.sorted.filter((e) => e.kind === 'frame');
+  const showTitle = (id: string) => cam.z < 0.6 || hover === id || selection.includes(id) || labelEdit?.id === id;
+  const labelEl = labelFor ? view.els.get(labelFor) : undefined;
+  const focusEl = focusPlay ? view.els.get(focusPlay) : undefined;
+
+  return (
+    <div
+      ref={root}
+      className="sd-board"
+      tabIndex={-1}
+      data-tool={tool}
+      data-dragging={dragging || undefined}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onPointerLeave={() => {
+        setNearTop(false);
+        if (!drag.current) setHover(null);
+      }}
+      onDoubleClick={onDoubleClick}
+      onContextMenu={onContextMenu}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('text/uri-list') || e.dataTransfer.types.includes('text/plain')) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const text = e.dataTransfer.getData('text/uri-list').split('\n').find((l) => l && !l.startsWith('#')) || e.dataTransfer.getData('text/plain');
+        if (!text) return;
+        e.preventDefault();
+        putIn(text, toWorld(e.clientX, e.clientY));
+      }}
+      style={{ backgroundPosition: `${cam.x}px ${cam.y}px`, backgroundSize: `${22 * K}px ${22 * K}px` }}
+    >
+      <div className="sd-board__world" style={{ transform: `translate(${cam.x}px, ${cam.y}px) scale(${K})` }}>
+        <div className="sd-board__frames">
+          {topFrames.map((f) => (
+            <BoardElementView key={f.id} element={f} />
+          ))}
+        </div>
+        <BoardLinks links={doc.links} boxes={view.boxes} selected={selectedLink} />
+        <div className="sd-board__elements">{renderChildren(null, { x: 0, y: 0 })}</div>
+        <svg width="0" height="0" aria-hidden="true" className="sd-board__defs">
+          <defs>
+            <marker id="sd-board-arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="var(--sd-board-ink)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </marker>
+          </defs>
+        </svg>
+      </div>
+
+      {frameTitles.map((f) => {
+        const p = toScreen({ x: f.x, y: f.y });
+        return (
+          <button
+            key={f.id}
+            type="button"
+            className="sd-board-frame-title"
+            data-frame-title={f.id}
+            data-shown={showTitle(f.id) || undefined}
+            style={{ left: p.x, top: p.y - 22, maxWidth: Math.max(40, f.w * K) }}
+            tabIndex={-1}
+          >
+            {f.kind === 'frame' ? f.name : ''}
+          </button>
+        );
+      })}
+
+      <BoardOverlay
+        toScreen={toScreen}
+        selection={selOutline}
+        handles={handles}
+        rotatable={rotatable}
+        members={selection.length > 1 ? selection.flatMap((id) => outline(id) ?? []) : []}
+        hover={hover && !selection.includes(hover) && !drag.current && tool === 'select' ? outline(hover) : tool === 'link' && hover && !draft ? outline(hover) : null}
+        target={draft?.target ? outline(draft.target) : null}
+        marquee={marquee}
+        guides={guides}
+        nodes={nodes}
+        draft={draftCurve}
+      />
+
+      {labelEl?.label && !drag.current && (
+        <LabelBubble at={toScreen({ x: centre(view.boxes.get(labelEl.id)!).x, y: view.boxes.get(labelEl.id)!.y })} text={labelEl.label} />
+      )}
+
+      {linkSel && !labelEdit && (
+        <LinkBar
+          at={(() => {
+            const a = view.boxes.get(linkSel.from);
+            const b = view.boxes.get(linkSel.to);
+            return a && b ? toScreen(curvePoint(linkCurve(linkSel, a, b), 0.5)) : { x: -999, y: -999 };
+          })()}
+          link={linkSel}
+          onArrow={() => commit([{ op: 'patch', links: [{ id: linkSel.id, set: { arrow: linkSel.arrow === 'none' ? 'end' : linkSel.arrow === 'end' ? 'both' : 'none' } }] }])}
+          onLabel={() => {
+            const a = view.boxes.get(linkSel.from)!;
+            const b = view.boxes.get(linkSel.to)!;
+            setLabelEdit({ kind: 'link', id: linkSel.id, value: linkSel.label ?? '', at: curvePoint(linkCurve(linkSel, a, b), 0.5) });
+          }}
+          onDelete={() => {
+            commit([{ op: 'remove', links: [linkSel.id] }]);
+            setSelectedLink(null);
+          }}
+        />
+      )}
+
+      {labelEdit && (
+        <LabelEditor
+          edit={labelEdit}
+          at={labelEdit.kind === 'title' ? { x: 0, y: 0 } : toScreen(labelEdit.at)}
+          onDone={(value) => {
+            const v = value.trim();
+            setLabelEdit(null);
+            if (labelEdit.kind === 'link') commit([{ op: 'patch', links: [{ id: labelEdit.id, set: { label: v || undefined } }] }]);
+            else if (labelEdit.kind === 'frame') commit([{ op: 'patch', elements: [{ id: labelEdit.id, set: { name: v || 'Frame' } }] }]);
+            else if (labelEdit.kind === 'element') commit([{ op: 'patch', elements: [{ id: labelEdit.id, set: { label: v || undefined } }] }]);
+            else if (labelEdit.kind === 'title' && v && v !== title) onRename(v);
+          }}
+          onCancel={() => setLabelEdit(null)}
+        />
+      )}
+
+      <header className="sd-board-chrome" data-shown={chromeShown || undefined} style={{ paddingLeft: topInset + 16 }}>
+        <nav className="sd-board-crumbs" aria-label="Board">
+          {trail.map((t) => (
+            <span key={t.id} className="sd-board-crumbs__item">
+              <button type="button" className="sd-board-crumbs__link" onClick={t.onOpen}>
+                {t.name}
+              </button>
+              <span className="sd-board-crumbs__sep" aria-hidden="true">
+                /
+              </span>
+            </span>
+          ))}
+          <button type="button" className="sd-board-crumbs__title" title="Rename" onClick={() => setLabelEdit({ kind: 'title', id: doc.id, value: title, at: { x: 0, y: 0 } })}>
+            {title}
+          </button>
+        </nav>
+        <button type="button" className="sd-board-chrome__pin" data-on={pinned || undefined} aria-pressed={pinned} onClick={() => setPinned((x) => !x)} title={pinned ? 'Let the top bar hide (⌘.)' : 'Keep the top bar shown (⌘.)'}>
+          {pinned ? 'Shown' : 'Keep shown'}
+        </button>
+      </header>
+
+      <div className="sd-board__tools">
+        <BoardToolbar tool={tool} onTool={setTool} shown={shown} onNotReady={(label) => onNotice(`${label} is coming next.`)} />
+      </div>
+
+      {minimap && <Minimap boxes={[...view.boxes.values()]} cam={cam} k={K} size={size} onCentre={(p) => setCam((c) => ({ ...c, x: size.w / 2 - p.x * K, y: size.h / 2 - p.y * K }))} />}
+
+      <div className="sd-board-zoom">
+        <button ref={zoomButton} type="button" className="sd-board-zoom__button" aria-haspopup="menu" aria-expanded={zoomMenu} onClick={() => setZoomMenu((x) => !x)}>
+          {Math.round(cam.z * 100)}%
+          <ChevronGlyph />
+        </button>
+        <Menu open={zoomMenu} onClose={() => setZoomMenu(false)} anchorRef={zoomButton} placement="bottom-end" offset={8} width={220}>
+          <MenuItem label={<Keyed label="Zoom in" keys="⌘+" />} onSelect={() => zoomAt(cam.z * 1.25)} />
+          <MenuItem label={<Keyed label="Zoom out" keys="⌘−" />} onSelect={() => zoomAt(cam.z / 1.25)} />
+          <MenuItem label={<Keyed label="Zoom to 100%" keys="⌘0" />} onSelect={() => zoomAt(1)} />
+          <MenuItem label={<Keyed label="Zoom to fit" keys="⇧1" />} onSelect={fitAll} />
+          <MenuDivider />
+          <MenuOption role="menuitemcheckbox" title={<Keyed label="Snap to elements" keys="⌘'" />} checked={doc.settings.snap} onSelect={() => commit([{ op: 'settings', settings: { snap: !doc.settings.snap } }])} />
+          <MenuOption role="menuitemcheckbox" title="Minimap" checked={minimap} onSelect={() => setMinimap((x) => !x)} />
+          <MenuOption role="menuitemcheckbox" title={<Keyed label="Keep top bar shown" keys="⌘." />} checked={pinned} onSelect={() => setPinned((x) => !x)} />
+        </Menu>
+      </div>
+
+      <span ref={menuAnchor} className="sd-board__menu-anchor" style={{ left: menu?.x ?? 0, top: menu?.y ?? 0 }} />
+      <Menu open={!!menu} onClose={() => setMenu(null)} anchorRef={menuAnchor} placement="bottom-start" offset={2} width={230}>
+        {menu?.kind === 'selection' && (
+          <>
+            <MenuItem label={<Keyed label="Copy" keys="⌘C" />} onSelect={() => document.execCommand('copy')} />
+            <MenuItem label={<Keyed label="Duplicate" keys="⌘D" />} onSelect={duplicate} />
+            <MenuDivider />
+            {selection.length > 1 && <MenuItem label={<Keyed label="Group" keys="⌘G" />} onSelect={group} />}
+            {selection.some((id) => view.els.get(id)?.kind === 'group') && <MenuItem label={<Keyed label="Ungroup" keys="⇧⌘G" />} onSelect={ungroup} />}
+            <MenuItem label={<Keyed label="Bring to front" keys="⌥⌘]" />} onSelect={() => layer('front')} />
+            <MenuItem label={<Keyed label="Bring forward" keys="⌘]" />} onSelect={() => layer('forward')} />
+            <MenuItem label={<Keyed label="Send backward" keys="⌘[" />} onSelect={() => layer('backward')} />
+            <MenuItem label={<Keyed label="Send to back" keys="⌥⌘[" />} onSelect={() => layer('back')} />
+            <MenuDivider />
+            {one && (
+              <MenuItem
+                label={one.label ? 'Change label…' : 'Label…'}
+                icon={<LabelGlyph />}
+                onSelect={() => {
+                  const b = view.boxes.get(one.id)!;
+                  setLabelEdit({ kind: 'element', id: one.id, value: one.label ?? '', at: { x: b.x + b.w / 2, y: b.y } });
+                }}
+              />
+            )}
+            <MenuItem label={<Keyed label="Delete" keys="⌫" />} icon={<TrashGlyph />} danger onSelect={deleteSelection} />
+          </>
+        )}
+        {menu?.kind === 'link' && linkSel && (
+          <>
+            <MenuItem label="Arrow: none" onSelect={() => commit([{ op: 'patch', links: [{ id: linkSel.id, set: { arrow: 'none' } }] }])} />
+            <MenuItem label="Arrow at one end" onSelect={() => commit([{ op: 'patch', links: [{ id: linkSel.id, set: { arrow: 'end' } }] }])} />
+            <MenuItem label="Arrows at both ends" onSelect={() => commit([{ op: 'patch', links: [{ id: linkSel.id, set: { arrow: 'both' } }] }])} />
+            <MenuDivider />
+            <MenuItem label={linkSel.label ? 'Change label…' : 'Label…'} icon={<LabelGlyph />} onSelect={() => {
+              const a = view.boxes.get(linkSel.from)!;
+              const b = view.boxes.get(linkSel.to)!;
+              setLabelEdit({ kind: 'link', id: linkSel.id, value: linkSel.label ?? '', at: curvePoint(linkCurve(linkSel, a, b), 0.5) });
+            }} />
+            <MenuItem label="Delete" icon={<TrashGlyph />} danger onSelect={deleteSelection} />
+          </>
+        )}
+        {menu?.kind === 'canvas' && (
+          <>
+            <MenuItem
+              label={<Keyed label="Paste here" keys="⌘V" />}
+              onSelect={() => {
+                const at = { x: (menu.x - cam.x) / K, y: (menu.y - cam.y) / K };
+                if (clip.current) {
+                  const d = board.read()!;
+                  const roots = clip.current.elements.filter((e) => !e.parentId);
+                  const box = unionBox(roots.map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h })));
+                  const { ops, ids } = pasteOps(d, clip.current, at.x - box.x - box.w / 2, at.y - box.y - box.h / 2);
+                  commit(ops);
+                  select(ids);
+                } else onNotice('Nothing copied from a board yet. ⌘V pastes links and text.');
+              }}
+            />
+            <MenuItem label={<Keyed label="Select all" keys="⌘A" />} onSelect={() => select(doc.elements.filter((e) => !e.parentId).map((e) => e.id))} />
+            <MenuDivider />
+            <MenuItem label={<Keyed label="Zoom to fit" keys="⇧1" />} onSelect={fitAll} />
+            <MenuOption role="menuitemcheckbox" title="Snap to elements" checked={doc.settings.snap} onSelect={() => commit([{ op: 'settings', settings: { snap: !doc.settings.snap } }])} />
+          </>
+        )}
+      </Menu>
+
+      {focusEl?.kind === 'media' && <FocusPlayer element={focusEl} onClose={() => setFocusPlay(null)} />}
+    </div>
+  );
+}
+
+/** The ops that move `ids` from where they were in `base` to where they are in `now`. */
+function moveOpsFrom(base: BoardDoc, now: BoardDoc, ids: string[]): BoardOp[] {
+  const a = base.elements.find((e) => e.id === outermost(base, ids)[0]);
+  const b = a && now.elements.find((e) => e.id === a.id);
+  if (!a || !b) return [];
+  return moveOps(base, ids, b.x - a.x, b.y - a.y);
+}
+
+function Keyed({ label, keys }: { label: string; keys: string }) {
+  return (
+    <span className="sd-board-keyed">
+      <span>{label}</span>
+      <span className="sd-board-keyed__keys">{keys}</span>
+    </span>
+  );
+}
+
+function LabelBubble({ at, text }: { at: Point; text: string }) {
+  return (
+    <span className="sd-board-label" role="tooltip" style={{ left: at.x, top: at.y - 10 }}>
+      {text}
+    </span>
+  );
+}
+
+function LinkBar({ at, link, onArrow, onLabel, onDelete }: { at: Point; link: BoardLink; onArrow: () => void; onLabel: () => void; onDelete: () => void }) {
+  return (
+    <div className="sd-board-linkbar" style={{ left: at.x, top: at.y - 22 }} role="toolbar" aria-label="Tie">
+      <button type="button" className="sd-board-linkbar__button" onClick={onArrow} title={link.arrow === 'none' ? 'Add an arrow' : link.arrow === 'end' ? 'Arrows at both ends' : 'No arrows'} aria-label="Arrow">
+        <ArrowEndGlyph arrow={link.arrow} />
+      </button>
+      <button type="button" className="sd-board-linkbar__button" onClick={onLabel} title="Label" aria-label="Label">
+        <LabelGlyph />
+      </button>
+      <button type="button" className="sd-board-linkbar__button" onClick={onDelete} title="Delete the tie" aria-label="Delete">
+        <TrashGlyph />
+      </button>
+    </div>
+  );
+}
+
+function LabelEditor({ edit, at, onDone, onCancel }: { edit: LabelEdit; at: Point; onDone: (v: string) => void; onCancel: () => void }) {
+  const [value, setValue] = useState(edit.value);
+  const input = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    input.current?.focus();
+    input.current?.select();
+  }, []);
+  const placeholder = edit.kind === 'link' ? 'Label the tie' : edit.kind === 'frame' ? 'Frame name' : edit.kind === 'title' ? 'Board name' : 'A label, shown on hover';
+  return (
+    <div className={`sd-board-label-edit${edit.kind === 'title' ? ' sd-board-label-edit--title' : ''}`} style={edit.kind === 'title' ? undefined : { left: at.x, top: at.y - (edit.kind === 'frame' ? 26 : 14) }}>
+      <input
+        ref={input}
+        className="sd-board-label-edit__input"
+        value={value}
+        maxLength={edit.kind === 'title' ? 120 : 80}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') onDone(value);
+          if (e.key === 'Escape') onCancel();
+        }}
+        onBlur={() => onDone(value)}
+      />
+    </div>
+  );
+}
+
+/** The minimap: every element as a block, the view as a frame; click or drag to move there. */
+function Minimap({ boxes, cam, k, size, onCentre }: { boxes: Box[]; cam: Camera; k: number; size: { w: number; h: number }; onCentre: (p: Point) => void }) {
+  const viewBox = { x: -cam.x / k, y: -cam.y / k, w: size.w / k, h: size.h / k };
+  const all = unionBox([...boxes, viewBox]);
+  const W = 184;
+  const H = 120;
+  const s = Math.min(W / (all.w || 1), H / (all.h || 1));
+  const ox = (W - all.w * s) / 2 - all.x * s;
+  const oy = (H - all.h * s) / 2 - all.y * s;
+  const move = (e: React.PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    onCentre({ x: (e.clientX - r.left - ox) / s, y: (e.clientY - r.top - oy) / s });
+  };
+  return (
+    <svg
+      className="sd-board-minimap"
+      width={W}
+      height={H}
+      role="img"
+      aria-label="Minimap"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        move(e);
+      }}
+      onPointerMove={(e) => e.buttons === 1 && move(e)}
+    >
+      {boxes.map((b, i) => (
+        <rect key={i} x={b.x * s + ox} y={b.y * s + oy} width={Math.max(1, b.w * s)} height={Math.max(1, b.h * s)} rx={1} className="sd-board-minimap__el" />
+      ))}
+      <rect x={viewBox.x * s + ox} y={viewBox.y * s + oy} width={viewBox.w * s} height={viewBox.h * s} rx={2} className="sd-board-minimap__view" />
+    </svg>
+  );
+}
+
+/** A video enlarged over the board, playing. */
+function FocusPlayer({ element, onClose }: { element: Extract<BoardElement, { kind: 'media' }>; onClose: () => void }) {
+  const target = embedTarget(element.media.url);
+  const portrait = target.shape === 'portrait';
+  if (!target.player) return null;
+  return (
+    <div className="sd-board-focus" role="dialog" aria-label={element.media.title} onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="sd-board-focus__frame" data-portrait={portrait || undefined}>
+        <iframe src={target.player.autoplay ?? target.player.src} title={element.media.title} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+      </div>
+      <p className="sd-board-focus__title">{element.media.title}</p>
+      <button type="button" className="sd-board-focus__close" onClick={onClose} aria-label="Close">
+        Close
+      </button>
+    </div>
+  );
+}

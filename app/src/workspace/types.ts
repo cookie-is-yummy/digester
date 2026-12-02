@@ -44,14 +44,19 @@ export type ProjectRecord = {
   updatedAt: string;
 };
 
-/** A chat, or a scroll session (a self-feed search) started in a project (A-005). */
-export type SessionKind = 'chat' | 'scroll';
+/** A chat, a scroll session (a self-feed search, A-005), or a board (A-010, Proposed: what's on it is kept by a BoardStore, boards/). */
+export type SessionKind = 'chat' | 'scroll' | 'board';
 
 export type ChatRecord = {
   id: string;
   title: string;
-  /** Absent for a chat. A scroll session's title is what was searched for; what was watched is kept in the history (history/types.ts), under the same id. */
-  kind?: 'scroll';
+  /**
+   * Absent for a chat. A scroll session's title is what was searched for;
+   * what was watched is kept in the history (history/types.ts), under the
+   * same id. A board's title is its name; what's on it is kept by the
+   * board store (boards/), under the same id.
+   */
+  kind?: 'scroll' | 'board';
   /** The project it's filed under, or null. */
   projectId: string | null;
   createdAt: string;

@@ -104,7 +104,7 @@ export function useWorkspace(store: WorkspaceStore) {
       moveProject: (id: string, parentId: string | null) => change({ type: 'project.move', id, parentId }),
       deleteProject: (id: string, chats: 'keep' | 'delete' = 'keep') => change({ type: 'project.delete', id, chats }),
       createChat: (title: string, projectId: string | null = null, kind: SessionKind = 'chat') => {
-        const id = newId(kind === 'scroll' ? 'scroll' : 'chat');
+        const id = newId(kind === 'scroll' ? 'scroll' : kind === 'board' ? 'brd' : 'chat');
         change({ type: 'chat.create', chat: { id, title, projectId, kind } });
         return id;
       },

@@ -172,6 +172,16 @@
   --sd-danger: rgb(196 58 42);          /* what can't be undone: "Discard" */
   --sd-danger-fill: color-mix(in srgb, var(--sd-danger) 9%, var(--sd-surface));
   --sd-danger-fill-hover: color-mix(in srgb, var(--sd-danger) 15%, var(--sd-surface));
+
+  /* Boards (board.svg). */
+  --sd-board-bg: rgb(250 248 246);        /* the canvas, under its dot grid */
+  --sd-board-dot: rgb(222 214 209);       /* the grid's dots */
+  --sd-board-ink: rgb(88 70 60);          /* lines and arrows drawn on a board */
+  --sd-board-tie: rgb(181 166 156);       /* the curves that tie things together */
+  --sd-board-sticky: rgb(253 240 196);    /* a new shape's fill: a soft yellow */
+  --sd-board-note-line: rgb(214 204 198); /* the thin box round a note */
+  --sd-board-select: rgb(62 136 230);     /* selection, handles, guides */
+  --sd-board-guide: rgb(236 92 120);      /* snapping guides */
 }
 
 *,
