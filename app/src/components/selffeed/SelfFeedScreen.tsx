@@ -311,7 +311,7 @@ export function SelfFeedScreen({
           <div ref={headRef} className="sd-feed__top">
             <div className="sd-feed__column sd-feed__head">
               <div ref={barRef} className="sd-feed__bar">
-                <FeedQuery query={search.query} status={search.status} arriving={arriving} onSubmit={(query) => onSearch(query, { includeOutside })} />
+                <FeedQuery query={search.query} status={search.status} arriving={arriving} onSubmit={(query) => onSearch(query, { ...search.options, includeOutside })} />
               </div>
               <div className="sd-feed__options" data-hidden={!options$.shown || undefined} {...options$.rowHandlers}>
                 <Switch checked={includeOutside} onChange={onIncludeOutsideChange} label="Include results outside of my watches and saves" />

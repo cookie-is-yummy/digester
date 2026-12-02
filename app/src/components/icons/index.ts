@@ -7,3 +7,4 @@ export { HistoryIcon } from './HistoryIcon';
 export { TrackerIcon } from './TrackerIcon';
 export { RulesIcon } from './RulesIcon';
 export { PluginsIcon } from './PluginsIcon';
+export { FeedIcon } from './FeedIcon';

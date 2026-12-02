@@ -14,6 +14,8 @@ export type ChatTurn = {
   responseId?: string;
   /** How the person rated the answer, if they did. */
   feedback?: ResponseFeedback | null;
+  /** When the prompt was sent (ISO 8601). */
+  sentAt?: string;
 };
 
 export type Chat = {
@@ -28,6 +30,11 @@ export type Chat = {
   /** Forgets this chat (e.g. "New"). */
   reset: () => void;
   /**
+   * Shows a chat: its id (one the app made, for a new chat) and the turns
+   * kept for it (chat/messages.ts). What's sent next goes to that chat.
+   */
+  open: (chatId: string | null, turns?: ChatTurn[]) => void;
+  /**
    * Rates an answer (or takes the rating back). Shown at once and sent
    * through `feedback`; put back as it was if sending fails.
    */
@@ -39,7 +46,9 @@ export type UseChatOptions = {
   feedback?: FeedbackTransport;
 };
 
-let turnCount = 0;
+/** Unique across reloads, since turns are kept (chat/messages.ts). */
+const newTurnId = () =>
+  `turn_${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`}`;
 
 /** One chat: the turns so far, and sending a new prompt through `transport`. */
 export function useChat(transport: ChatTransport, { feedback: sendFeedback }: UseChatOptions = {}): Chat {
@@ -64,13 +73,13 @@ export function useChat(transport: ChatTransport, { feedback: sendFeedback }: Us
       stop(); // a new prompt replaces an answer still arriving
       const controller = new AbortController();
       abortRef.current = controller;
-      const id = `turn-${++turnCount}`;
+      const id = newTurnId();
       const { chatId: currentId, turns: earlier } = stateRef.current;
       const history = earlier.flatMap((t) => [
         { role: 'user' as const, text: t.prompt },
         { role: 'assistant' as const, text: responseText(t.blocks) },
       ]);
-      setTurns((all) => [...all, { id, prompt, blocks: [], status: 'waiting' }]);
+      setTurns((all) => [...all, { id, prompt, blocks: [], status: 'waiting', sentAt: new Date().toISOString() }]);
 
       void (async () => {
         try {
@@ -102,14 +111,18 @@ export function useChat(transport: ChatTransport, { feedback: sendFeedback }: Us
     [transport, stop],
   );
 
-  const reset = useCallback(() => {
-    stop();
-    // So a prompt sent straight after (a new chat in a project) starts afresh.
-    stateRef.current = { chatId: null, turns: [] };
-    setChatId(null);
-    setTitle(null);
-    setTurns([]);
-  }, [stop]);
+  const open = useCallback(
+    (id: string | null, kept: ChatTurn[] = []) => {
+      stop();
+      // So a prompt sent straight after (a new chat in a project) goes to this chat.
+      stateRef.current = { chatId: id, turns: kept };
+      setChatId(id);
+      setTitle(null);
+      setTurns(kept);
+    },
+    [stop],
+  );
+  const reset = useCallback(() => open(null), [open]);
 
   const rate = useCallback(
     (turnId: string, feedback: ResponseFeedback | null) => {
@@ -135,5 +148,5 @@ export function useChat(transport: ChatTransport, { feedback: sendFeedback }: Us
 
   const last = turns[turns.length - 1];
   const busy = last?.status === 'waiting' || last?.status === 'streaming';
-  return { chatId, title, turns, busy, send, stop, reset, rate };
+  return { chatId, title, turns, busy, send, stop, reset, open, rate };
 }

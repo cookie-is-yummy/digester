@@ -78,8 +78,8 @@ const PLAN: readonly Plan[] = [
           id: 'deep-dive',
           heading: 'Deep Dive',
           paragraphs: [
-            para('Sprite Fright and Agent 327 both come from the Blender Studio, which shares its production files alongside the films.', chip('blender', item('r1'))),
-            para('You asked how the shading in the animation test was done, and ', cite('that chat', chat('d1')), ' has a short breakdown of toon shaders you can follow along with.'),
+            para(cite('Sprite Fright', item('r1')), ' and ', cite('Agent 327', item('o1')), ' both come from the Blender Studio, which shares its production files alongside the films.', chip('blender', item('r1'))),
+            para('You asked how the shading in the ', cite('animation test', item('r6')), ' was done, and ', cite('that chat', chat('d1')), ' has a short breakdown of toon shaders you can follow along with.'),
             para('If you want to try it yourself, your ', cite('Easy Blender tutorials', chat('r3')), ' board already has two beginner walkthroughs of the same technique.'),
           ],
         },

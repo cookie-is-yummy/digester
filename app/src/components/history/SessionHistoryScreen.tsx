@@ -86,6 +86,11 @@ export function SessionHistoryScreen({
     setOwn(i);
     onIndexChange?.(i);
   };
+  // The carousel's item in focus: it follows the carousel, and a citation pointed at in the digest moves it. Back to the first for each session.
+  const [shown, setShown] = useState({ sessionId: session?.id, index: 0 });
+  if (shown.sessionId !== session?.id) setShown({ sessionId: session?.id, index: 0 });
+  const shownIndex = shown.sessionId === session?.id ? shown.index : 0;
+  const showItem = (index: number) => setShown({ sessionId: session?.id, index });
 
   // The session in focus wants its digest; near the end of what's loaded, older sessions are wanted.
   useEffect(() => {
@@ -122,6 +127,10 @@ export function SessionHistoryScreen({
                 onRetry={onRetryDigest && (() => onRetryDigest(session))}
                 onOpenChat={(chat) => onOpenChat?.(chat, session)}
                 onOpenItem={(item) => onOpenItem?.(item, session)}
+                onShowItem={(item) => {
+                  const i = session.items.findIndex((it) => it.id === item.id);
+                  if (i >= 0) showItem(i);
+                }}
               />
             )}
           </motion.div>
@@ -136,7 +145,15 @@ export function SessionHistoryScreen({
             animate={{ opacity: 1, transition: { ...SWAP, delay: 0.1 } }}
             exit={{ opacity: 0, transition: SWAP }}
           >
-            <MediaCarousel items={session.items} label="What you watched" resting narrow onOpen={(item) => onOpenItem?.(item, session)} />
+            <MediaCarousel
+              items={session.items}
+              label="What you watched"
+              resting
+              narrow
+              index={shownIndex}
+              onIndexChange={showItem}
+              onOpen={(item) => onOpenItem?.(item, session)}
+            />
           </motion.div>
         </AnimatePresence>
       </div>

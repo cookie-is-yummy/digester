@@ -60,9 +60,9 @@ export type ChatRecord = {
   /**
    * What hangs off it (a rule or scheduled task, a board), for the icons on
    * its row. Worked out by whoever keeps the rules and boards; the changes
-   * below never set it.
+   * below never set it. A scroll session's feed icon comes from `kind`, not from here.
    */
-  flags?: SidebarChatFlag[];
+  flags?: Exclude<SidebarChatFlag, 'scroll'>[];
 };
 
 /**

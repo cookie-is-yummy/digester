@@ -1,4 +1,5 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import './ModeToggle.css';
 
 export type ModeChoice = { id: string; label: string; icon?: ReactNode };
@@ -11,13 +12,18 @@ export type ModeToggleProps = {
   onChange: (id: string) => void;
 };
 
+/** The chip's slide: one smooth move, no bounce. */
+const SLIDE = { type: 'tween', duration: 0.32, ease: [0.32, 0.72, 0, 1] } as const;
+
 /**
  * A small two-way switch under a prompt box (Chat · Scroll session): the
- * chosen one sits on a chip, the other fades in its colour when pointed at.
- * The arrow keys move between them, as in any radio group.
+ * chosen one sits on a chip, which slides across when the choice changes; the
+ * labels fade between their colours, and the other one fades in its colour
+ * when pointed at. The arrow keys move between them, as in any radio group.
  */
 export function ModeToggle({ label, choices, value, onChange }: ModeToggleProps) {
   const group = useRef<HTMLDivElement>(null);
+  const chip = `sd-mode-chip-${useId()}`;
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
@@ -38,8 +44,9 @@ export function ModeToggle({ label, choices, value, onChange }: ModeToggleProps)
           className="sd-mode-toggle__choice"
           onClick={() => onChange(c.id)}
         >
+          {c.id === value && <motion.span layoutId={chip} className="sd-mode-toggle__chip" transition={SLIDE} aria-hidden="true" />}
           {c.icon && <span className="sd-mode-toggle__icon">{c.icon}</span>}
-          {c.label}
+          <span className="sd-mode-toggle__label">{c.label}</span>
         </button>
       ))}
     </div>

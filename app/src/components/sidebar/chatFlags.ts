@@ -1,4 +1,4 @@
-import { BoardsIcon, RulesIcon, type AnimatedIcon } from '../icons';
+import { BoardsIcon, FeedIcon, RulesIcon, type AnimatedIcon } from '../icons';
 import type { SidebarChatFlag } from './types';
 
 /**
@@ -6,6 +6,7 @@ import type { SidebarChatFlag } from './types';
  * words a screen reader hears. Flags show in this order.
  */
 export const CHAT_FLAGS: Record<SidebarChatFlag, { icon: AnimatedIcon; label: string }> = {
+  scroll: { icon: FeedIcon, label: 'Scroll session' },
   rule: { icon: RulesIcon, label: 'Has a rule or scheduled task' },
   board: { icon: BoardsIcon, label: 'Saved to a board' },
 };

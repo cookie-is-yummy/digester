@@ -5,6 +5,7 @@ Frontend components for MVP 2, the app (`../docs/11-app-mvp.md`). React + TypeSc
 ```bash
 npm install
 npm run dev        # playground at http://localhost:5173 (chat components at /chat.html, self-feed at /selffeed.html, session history at /history.html)
+npm run dev:api    # the same, with the projects section kept by a stand-in backend (dev/api.ts) instead of this browser
 npm run build      # type-check + production build into dist/
 ```
 
@@ -73,7 +74,12 @@ src/
 ├─ chat/                        talking to whatever answers (no UI)
 │  ├─ protocol.ts               ChatRequest out, a stream of ResponseEvents back; builds the response from events
 │  ├─ transports.ts             HTTP backend (SSE or newline-delimited JSON) and a local mock
-│  └─ useChat.ts                one chat's turns, send, stop, reset, rate
+│  ├─ useChat.ts                one chat's turns, send, stop, reset, open (a kept chat, or a new one under the app's id), rate
+│  ├─ messages.ts               each chat's turns as kept (a finished prompt and answer, and its rating): on this device, or the backend; see "Projects and chats" below
+│  └─ useKeptChat.ts            keeps a chat's turns as they finish (and when rated), and opens a kept chat with its turns
+├─ backend.ts                   where everything is read from and kept: each store from the backend when its VITE_* URL is set, else on this device; see "Backend" below
+├─ storage.ts                   what a local store keeps its JSON in: localStorage, or anything that answers getItem and setItem (the desktop app's database, the dev API's file)
+├─ mock/chatTurns.ts            kept turns for one seeded chat, so opening it shows a conversation
 ├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
 ├─ mock/feedSearch.ts           a stand-in self-feed search: 6–10 seconds, then a count and the stand-in results
 ├─ settings/useStoredSetting.ts  the person's own settings (autoplay), each with its key and default in one list; kept in this browser, in step across tabs
@@ -81,6 +87,7 @@ src/
 │  ├─ types.ts                  the records (projects with their description, instructions and account-memory setting, sub-projects, chats and scroll sessions, a project's context items and memory notes), the changes that can be made to them, and the store they're kept in
 │  ├─ changes.ts                what each change does (one function, used by the local store and to show changes before they're kept), and reading a snapshot from outside
 │  ├─ stores.ts                 kept in this browser (localStorage; the desktop app's database later), or on the backend over HTTP
+│  ├─ files.ts                  the files in projects' context, kept whole: in this browser's IndexedDB, or on the backend
 │  ├─ useWorkspace.ts           the hook: the snapshot, and create, rename, describe, instruct, pin, archive, move and delete for projects (and whether one shares account memory), adding and removing its context, and the same for chats and scroll sessions; each shows at once and is taken back if the store refuses it
 │  ├─ context.ts                a project's context and memory as its dialogs show them: items for picked files (a folder picked whole keeps its folders; small text files are read) or pasted text, the file count, sizes ("10 kB"), tags ("MD"), how full it is, and the rows for the Context and Memory dialogs
 │  ├─ projects.ts               the Projects page's search, sort and tab (archived projects only on "Archived"; pinned first; last updated, date created or name), when a project was last worked on (its newest chat), a project's sessions, "5 days ago", and a title from a prompt
@@ -127,10 +134,11 @@ src/
 │  ├─ CarouselThumb.tsx         a thumbnail labelled with its site's mark, a video's length and watched bar, or a short video's views; the title on a plain card when there's no picture
 │  ├─ useSnapScroll.ts          the same scrolling for any list drawn from the scroll position: snapped one step per item, the item in focus as it passes and the one it rests on, steering, dragging, the keys, staying on the same item when the list changes (the session wheel uses it)
 │  └─ useDragToScroll.ts        dragging with the mouse, as touch can; says while a drag is under way, so nothing it passes counts as at rest
+├─ components/swap/              content that changes with a switch: BlurSwap (the old copy blurs out as the new one blurs in, in one grid cell: the New page's heading and recent sessions, the prompt box's placeholder) and Reveal (a picker that folds away, blurring, as the permission picker does for a scroll session)
 ├─ components/history/           the session history (session.svg): past scroll sessions
 │  ├─ SessionHistoryScreen.tsx  the History screen: the wheel at the left, the session's digest in the middle (SessionDigest, or what `digest` returns), and what was watched in it on the media carousel at the right edge, where the self-feed has it, on its own (no player beside it, so it scrolls only under the pointer, and it rests out of focus until the pointer or the keyboard is on it; clicking the item in focus opens its link). Turning the wheel crossfades to the next session's digest and carousel, from its first item. It asks for the digest of each session that comes into focus and for older sessions as the wheel nears the last one loaded (`useScrollHistory` answers both). The carousel is `narrow` here. In the playground it is the sidebar's History
 │  ├─ SessionWheel.tsx          the sessions on a wheel: a line curving round a centre off to the left, a dot and the day ("Today", "Yesterday", "Nov 23") for each, along its spoke, and its pile beyond; the one in focus at the middle, its day and dot darker and the time it began just inside the circle, the others out of focus the further they are (dates, dots, piles and the line itself, drawn in layers that soften towards its ends; the piles also smaller and fainter). Scrolls like the media carousel and reports the session it rests on; click another to turn to it, the one in focus to reopen it. `pictures`: the session in focus shows its thumbnails ('focused', as drawn), or none do ('never'), or all ('always')
-│  ├─ SessionDigest.tsx         what the agent took from a session: a heading saying what it was about (Petrona for FS Brabo); chips for when it began, how long it lasted ("~" when estimated, and on hover what from) and what was watched (a count and the sites' marks, "+1" for more); its sections ("Summary", "Deep Dive") whose words can cite a linked chat, something watched or personal context (in the icon colour) or end in a chip (a site's mark and a handle); and the session's linked chats at the foot, each a chip that opens it. The session's own facts show at once; while the digest loads its heading is a quiet "Session digest", and it says so if the digest isn't written yet or couldn't be loaded (with "Try again")
+│  ├─ SessionDigest.tsx         what the agent took from a session: a heading saying what it was about (Petrona for FS Brabo); chips for when it began, how long it lasted ("~" when estimated, and on hover what from) and what was watched (a count and the sites' marks, "+1" for more); its sections ("Summary", "Deep Dive") whose words can cite a linked chat, something watched or personal context (in the icon colour) or end in a chip (a site's mark and a handle); and the session's linked chats at the foot, each a chip that opens it. Pointing at (or focusing) a citation of something watched moves the History page's carousel to it. The session's own facts show at once; while the digest loads its heading is a quiet "Session digest", and it says so if the digest isn't written yet or couldn't be loaded (with "Try again")
 │  ├─ SessionStack.tsx          a session drawn as a pile of what was watched: a translucent card per item, shaped by its kind (wide videos, tall short videos, near-square posts), so how much and what kind show at a glance; or the items' own thumbnails: the cards fan out to where the thumbnails go and the pictures fade in over them, and back the other way; a thumbnail further down is more out of focus the more lie on it
 │  ├─ stackLayout.ts            the pile's layout: grouped by kind, each kind fanned out; one card per item for small sessions, growing more slowly to at most 15 (stackCardCount); the turns come from the session's id, so a session always looks the same
 │  ├─ sessionDates.ts           "Today", "Yesterday", "Nov 23" ("Nov 23, 2025" another year), the time ("9:15 PM"), both in full ("Nov 26, 2026, 9:40 PM") and how long ("48m", "1h 5m", "~48m")
@@ -175,7 +183,7 @@ src/
 │  ├─ ProjectsScreen.tsx        the page: "Projects" in the serif; the tabs ("Your projects", and "Archived" only while a project is archived; tab, search and sort start afresh each time the page is opened) with search, sort and the dark "New project" at their right; the templates (not on "Archived") under a line, each with its drawing, in the page's colour inside a hairline border, its faint shadow growing when pointed at; then `ProjectGrid`, two to a row (one when narrow)
 │  ├─ ProjectCard.tsx           a project: its icon on a tile, its name and when it was last worked on; pinned, a dark pin. Pointed at, it fills a shade deeper, the icon's lids lift, and "…" (Pin or Unpin, Edit details, Archive, Delete in red) and the pin (turns it on or off) show. Archived, it has no pin and "…" offers Unarchive. Pinned or unpinned, it glides to its new place, and the pin fills in or empties as a fade
 │  ├─ ProjectPage.tsx           a project's page under the top bar ("Projects / Learning ⌄", search and the pin): its name and description, edited where they stand; the prompt box; its Recents (chats and scroll sessions); at the right Instructions, Context, Memory and Rules and tasks: a row each, nothing under it, a small count beside the label ("5 files", "2 rules, 3 tasks"). The whole row opens it and fills when pointed at; its button ("Edit", "Add", "View") fills only when pointed at itself, and can do something else (Context's "Add" opens the ways to add)
-│  ├─ ModeToggle.tsx            under a project's prompt box: Chat or Scroll session (what sending starts)
+│  ├─ ModeToggle.tsx            under a prompt box (a project's, and the New page's): Chat or Scroll session (what sending starts); the chip slides across, the labels fade
 │  ├─ DeleteProjectDialog.tsx   "Delete “Learning”?": its chats move to Recents, its rules and tasks keep running; "Delete" in red
 │  ├─ EditProjectDialog.tsx     "Edit details": a project's name and description; Save waits for a name; closed with changes, it asks "Discard unsaved changes?" first
 │  ├─ CreateProjectDialog.tsx   "Create a project" ("New project", or the sidebar's "+" by Projects): what you're working on (its name), what you're trying to achieve (its description), optional context files; "Create project" waits for a name. Closed with anything in it, it asks "Discard unsaved changes?" over itself first
@@ -214,7 +222,7 @@ src/
    ├─ SidebarAccount.tsx        avatar, name, plan and chevron; opens account settings
    ├─ SidebarLabel.tsx          a row's label: fades out at the right only when it doesn't fit
    ├─ types.ts                  the data the sidebar is drawn from: nav items, projects, chats, chat flags
-   ├─ chatFlags.ts              icon and wording for each chat flag (rule, board)
+   ├─ chatFlags.ts              icon and wording for each chat flag (scroll session, rule, board); a scroll session's feed icon comes from its kind
    ├─ row.css                   shared row styling: hover/selected fades, label fade, trailing slot
    ├─ useRowEngagement.ts       hover + keyboard-focus state for a row: "+" and "…" show while it's hovered or reached from the keyboard, not just because it's selected
    ├─ SidebarButton.tsx         top-section row: icon, label, optional "+" or shortcut hint
@@ -228,6 +236,23 @@ src/
    ├─ SidebarViewAll.tsx        the muted "View all" row
    └─ SidebarTooltip.tsx        that card, rendered beside the sidebar (`data-sd-sidebar`)
 ```
+
+## Backend
+
+`src/backend.ts` makes every store the app reads from and keeps to: each from the backend when its URL is set (in `app/.env.local`, say), else on this device, starting from the design's stand-ins. Nothing else in the app knows which.
+
+| Variable | Store | Without it |
+| --- | --- | --- |
+| `VITE_WORKSPACE_URL` (`VITE_WORKSPACE_LIVE=1` for events) | projects, chats, context, memory | localStorage |
+| `VITE_CONTEXT_FILES_URL` (defaults to the workspace's) | context files, kept whole | IndexedDB |
+| `VITE_MESSAGES_URL` (defaults to the workspace's) | each chat's turns | localStorage |
+| `VITE_RULES_URL` (`VITE_RULES_LIVE=1`) | rules and scheduled tasks, a project's among them | localStorage |
+| `VITE_HISTORY_URL` (`VITE_HISTORY_LIVE=1`) | scroll sessions and digests | memory |
+| `VITE_PLUGINS_URL` (`VITE_PLUGINS_LIVE=1`) | plugins | memory |
+| `VITE_FEED_SEARCH_URL` | self-feed searches | a mock |
+| `VITE_CHAT_URL`, `VITE_FEEDBACK_URL`, `VITE_SUGGESTION_FEEDBACK_URL` | answers and ratings | mocks |
+
+`npm run dev:api` starts the playground with `.env.api`, which points the projects section (workspace, context files, chat turns, rules) at `/api`. `dev/api.ts` answers there, a Vite plugin for `vite` and `vite preview` only (never in the build): it runs the app's own local stores on the server, kept in `app/.dev-data/` (ignored by git), so the HTTP stores can be tried end to end before the real backend exists. It is not the backend: no sign-in, one person, stand-in data. The endpoints each store expects are under its heading below.
 
 ## Chat backend
 
@@ -270,10 +295,10 @@ The thumbs on a media embed card work the same way: the rating shows at once and
 
 ### Self-feed results
 
-A self-feed search is posted as JSON to `VITE_FEED_SEARCH_URL`, which answers with the results to show, in order: links, bare or with what's already known about them. Only `url` is needed.
+A self-feed search is posted as JSON to `VITE_FEED_SEARCH_URL`, which answers with the results to show, in order: links, bare or with what's already known about them. Only `url` is needed. `model` and `effort` are the model picked under the prompt box, which runs the scroll session (either may be absent, for the backend's default).
 
 ```
-POST {"query":"things that might inspire my next project","options":{"includeOutside":false}}
+POST {"query":"things that might inspire my next project","options":{"includeOutside":false,"model":"haiku-5.5","effort":"low"}}
 200  {"total":1307,"items":[
        "https://www.youtube.com/watch?v=…",
        {"url":"https://www.tiktok.com/@…/video/…","title":"…","views":35200},
@@ -316,11 +341,26 @@ POST {url}/changes   {"type":"chat.move","id":"…","projectId":"…","changeId"
 GET  {url}/events    optional (live: true): the snapshot again, as server-sent events, when it changes elsewhere
 ```
 
-The changes are `project.create` (with an optional description and instructions, as a template gives), `project.rename`, `project.describe`, `project.instruct`, `project.pin`, `project.archive` (`archived: true` sets the project's `archivedAt`; `false` clears it), `project.accountMemory` (`on`: whether it shares memory with chats outside projects), `project.move` (into another project, as a sub-project), `project.delete` (its chats move up, or go with it), `chat.create` (`kind: "scroll"` for a scroll session), `chat.rename`, `chat.move`, `chat.delete`, `context.add` (items, each a `file`, `text` or `folder`, with its `parentId` folder) and `context.remove` (`ids`; a folder goes with what's in it); `changes.ts` says what each does, and a backend should do the same. Ids are made by the app, so a change shows at once and can be sent again safely (`changeId`). Chat flags (rule, board) come from the store and no change sets them; nor does any change write memory, which the agent keeps. In this browser, a file's bytes aren't kept: only its name, size and type, and the text of text files up to 200 kB. The desktop app's own database can answer the same interface (`load`, `apply`, `subscribe`) when it comes.
+The changes are `project.create` (with an optional description and instructions, as a template gives), `project.rename`, `project.describe`, `project.instruct`, `project.pin`, `project.archive` (`archived: true` sets the project's `archivedAt`; `false` clears it), `project.accountMemory` (`on`: whether it shares memory with chats outside projects), `project.move` (into another project, as a sub-project), `project.delete` (its chats move up, or go with it), `chat.create` (`kind: "scroll"` for a scroll session), `chat.rename`, `chat.move`, `chat.delete`, `context.add` (items, each a `file`, `text` or `folder`, with its `parentId` folder) and `context.remove` (`ids`; a folder goes with what's in it); `changes.ts` says what each does, and a backend should do the same. Ids are made by the app, so a change shows at once and can be sent again safely (`changeId`). Chat flags (rule, board) come from the store and no change sets them; nor does any change write memory, which the agent keeps. The workspace keeps a file's name, size and type, and the text of text files up to 200 kB; the file itself is kept by a `ContextFileStore` (`workspace/files.ts`), in IndexedDB on this device or on the backend (below). The desktop app's own database can answer the same interfaces (`load`, `apply`, `subscribe`; or just `getItem` and `setItem`, `storage.ts`) when it comes.
 
 A scroll session started from a project's page is listed with its chats (A-005: projects group chats and self-scrolls): its title is what was searched for, and what was watched is kept in the history under the same id. A project's instructions are what every chat started in it is told first; its context is the personal context (always attached) and the files and texts the person adds, and its memory is what its chats have learned, shared with chats outside projects unless that's turned off.
 
+The New page and a project's page both have a Chat · Scroll session toggle under the prompt box. Switching it crossfades, with a blur, what depends on it: the heading and the recent sessions on the New page, the prompt box's placeholder on both; the permission picker folds away for a scroll session, while the model picker stays, since a model runs the session too. Sending in Scroll session mode makes a scroll session (in the picked project, if any) and opens its search. In the sidebar, a scroll session's row carries a feed icon.
+
 On the Projects page, pinned projects come first, then the rest, each in the chosen order; a project's "last updated" is its newest chat's, if that's later than its own change. Sending from a project's page makes a chat (or a scroll session) in it and opens it; it shows under the project in the sidebar if the project is pinned, and in Recents if not.
+
+With `VITE_WORKSPACE_URL` set, a project's files and its chats' turns go to the same backend (or to `VITE_CONTEXT_FILES_URL` and `VITE_MESSAGES_URL`, if set):
+
+```
+PUT    {url}/context/{itemId}/file       the file as the body, its type as Content-Type (may arrive before the context.add that names it)
+GET    {url}/context/{itemId}/file       the file; 404 if none is kept
+DELETE {url}/context/{itemId}/file       after a context.remove (the app works out which files were inside a removed folder)
+GET    {url}/chats/{chatId}/turns        200 {"turns":[{"id":"turn_…","prompt":"…","blocks":[…],"status":"done","responseId":"…","feedback":"good","at":"…"}]}; 404 for none
+PUT    {url}/chats/{chatId}/turns/{id}   one finished turn (done, stopped or error); the same id again replaces it (a new rating)
+DELETE {url}/chats/{chatId}/turns        a deleted chat's turns
+```
+
+A turn's `blocks` are the answer as the chat shows it (paragraphs, status lines, media: `components/chat/types.ts`). A new chat's id is made by the app and sent as the `chatId` of its first `ChatRequest`, so the chat, its turns and its record share one id. Sending from the New page in Chat mode makes a chat record (in the picked project, if any), as sending from a project's page does; opening a chat from the sidebar or a project loads its turns.
 
 This format is a draft too: projects and sessions are among the contract changes still to be made (`docs/11-app-mvp.md`), and these shapes should follow `docs/03-data-contract.md` once they're in it.
 

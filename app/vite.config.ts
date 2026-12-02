@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { devApi } from './dev/api';
 import type { Plugin as PostcssPlugin } from 'postcss'; // Vite's own PostCSS
 
 /**
@@ -35,7 +36,8 @@ function pxToRem(): PostcssPlugin {
 }
 
 export default defineConfig({
-  plugins: [react()],
+  // devApi: a stand-in backend under /api, for `npm run dev:api` (dev/api.ts).
+  plugins: [react(), devApi()],
   css: { postcss: { plugins: [pxToRem()] } },
   // Relative asset paths so the built playground works from any folder.
   base: './',

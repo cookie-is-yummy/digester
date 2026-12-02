@@ -1,3 +1,4 @@
+import { browserStorage, type KeyValueStorage } from '../storage';
 import { applyChange, EMPTY_WORKSPACE, toSnapshot } from './changes';
 import type { WorkspaceSnapshot, WorkspaceStore } from './types';
 
@@ -16,8 +17,11 @@ export function createLocalWorkspaceStore({
   key = 'sd.workspace.v1',
   seed = EMPTY_WORKSPACE,
   delayMs = 0,
+  storage = browserStorage(),
 }: {
   key?: string;
+  /** Where it's kept under `key`: this browser's localStorage unless given (storage.ts). */
+  storage?: KeyValueStorage | null;
   /** What a device that has nothing kept yet starts with. */
   seed?: WorkspaceSnapshot;
   /** A pause before each answer, to try the app as it would be with a slower store. */
@@ -28,7 +32,7 @@ export function createLocalWorkspaceStore({
 
   const read = (): WorkspaceSnapshot => {
     try {
-      const stored = window.localStorage.getItem(key);
+      const stored = storage?.getItem(key) ?? null;
       if (stored !== null) return toSnapshot(JSON.parse(stored));
     } catch {
       // Unreadable or unavailable: what's in memory, or the seed.
@@ -39,7 +43,7 @@ export function createLocalWorkspaceStore({
   const write = (snapshot: WorkspaceSnapshot) => {
     memory = snapshot;
     try {
-      window.localStorage.setItem(key, JSON.stringify(snapshot));
+      storage?.setItem(key, JSON.stringify(snapshot));
     } catch {
       // Not kept past this session.
     }
@@ -54,7 +58,7 @@ export function createLocalWorkspaceStore({
           reject(error instanceof Error ? error : new Error(String(error)));
         }
       };
-      if (delayMs > 0) window.setTimeout(run, delayMs);
+      if (delayMs > 0) setTimeout(run, delayMs);
       else queueMicrotask(run);
     });
 
@@ -68,6 +72,7 @@ export function createLocalWorkspaceStore({
       }),
     // Another tab or window of the app changed them.
     subscribe: (onChange) => {
+      if (typeof window === 'undefined' || storage !== browserStorage()) return () => {};
       const onStorage = (e: StorageEvent) => {
         if (e.key === key) onChange(read());
       };

@@ -58,8 +58,10 @@
      out over its last 17.6px. */
   --sd-label-end: 7.33px;
   --sd-label-fade: 17.6px;
-  --sd-trail-inset: 4.4px;      /* trailing button to the row's right edge */
-  --sd-trail-space: 19.07px;     /* extra room the label gives up while the trailing button shows */
+  --sd-trail-button: 19.07px;   /* the trailing "+" or "…" button's square */
+  /* Trailing button to the row's right edge: the same as above and below it, so it sits square in the row. */
+  --sd-trail-inset: calc((var(--sd-row-height) - var(--sd-trail-button)) / 2);
+  --sd-trail-space: var(--sd-trail-button); /* extra room the label gives up while the trailing button shows */
   /* Section headings ("Pinned"): 18 design units, lined up with the icons'
      left edge as drawn, with the design's chevron 7.33px after the text. The
      heading row is as tall as a normal row; the space above it puts its

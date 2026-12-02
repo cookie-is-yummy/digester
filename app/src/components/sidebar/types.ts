@@ -23,14 +23,14 @@ export type SidebarNavItemData = {
  * the chat's row. The icon and wording for each live in chatFlags.ts; to add
  * a flag, add its name here and an entry there.
  */
-export type SidebarChatFlag = 'rule' | 'board';
+export type SidebarChatFlag = 'scroll' | 'rule' | 'board';
 
 export type SidebarChatData = {
   id: string;
   title: string;
   /** Shown in the hover card. */
   updatedAt?: Date;
-  /** E.g. ['rule'] when the chat has a rule or scheduled task, ['board'] when it's on a board. */
+  /** E.g. ['scroll'] for a scroll session, ['rule'] when the chat has a rule or scheduled task, ['board'] when it's on a board. */
   flags?: SidebarChatFlag[];
 };
 

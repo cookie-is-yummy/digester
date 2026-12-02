@@ -1,3 +1,4 @@
+import { browserStorage, type KeyValueStorage } from '../storage';
 import { toList, toRuleRecord, toRuleRun, toRuleTemplate, toRulesEvent, toRunsPage } from './records';
 import { nextRunOf } from './schedule';
 import type { NewRule, RuleChange, RuleRecord, RuleRun, RuleTemplate, RulesEvent, RulesStore, RunRequest } from './types';
@@ -90,8 +91,11 @@ export function createLocalRulesStore({
   delayMs = 0,
   runMs = 1800,
   outcome = () => ({ status: 'succeeded' }),
+  storage = browserStorage(),
 }: {
   key?: string;
+  /** Where it's kept under `key`: this browser's localStorage unless given (storage.ts). */
+  storage?: KeyValueStorage | null;
   /** What a device that has nothing kept yet starts with. */
   seed?: RuleRecord[];
   runs?: RuleRun[];
@@ -107,9 +111,9 @@ export function createLocalRulesStore({
   const listeners = new Set<(event: RulesEvent) => void>();
 
   const read = (): Kept => {
-    if (!key) return memory;
+    if (!key || !storage) return memory;
     try {
-      const stored = window.localStorage.getItem(key);
+      const stored = storage.getItem(key);
       if (stored !== null) {
         const v: unknown = JSON.parse(stored);
         return { rules: readRules(v), runs: toList(v, 'runs', toRuleRun) };
@@ -122,9 +126,9 @@ export function createLocalRulesStore({
 
   const write = (kept: Kept, events: RulesEvent[]) => {
     memory = kept;
-    if (key) {
+    if (key && storage) {
       try {
-        window.localStorage.setItem(key, JSON.stringify(kept));
+        storage.setItem(key, JSON.stringify(kept));
       } catch {
         // Not kept past this session.
       }
@@ -141,7 +145,7 @@ export function createLocalRulesStore({
           reject(error instanceof Error ? error : new Error(String(error)));
         }
       };
-      if (delayMs > 0) window.setTimeout(run, delayMs);
+      if (delayMs > 0) setTimeout(run, delayMs);
       else queueMicrotask(run);
     });
 
@@ -232,7 +236,7 @@ export function createLocalRulesStore({
         const now = new Date().toISOString();
         const run: RuleRun = { id: newId('run'), ruleId: id, firedAt: now, status: 'running', seen: false };
         save({ runs: [run], rules: [{ ...rule, lastRunAt: now }] });
-        window.setTimeout(() => finish(id, run.id), runMs);
+        setTimeout(() => finish(id, run.id), runMs);
         return run;
       }),
     answerRequest: (ruleId, runId, requestId, answer) =>
@@ -275,10 +279,11 @@ export function createLocalRulesStore({
         if (!key || e.key !== key) return;
         read().rules.forEach((rule) => onEvent({ type: 'rule', rule }));
       };
-      window.addEventListener('storage', onStorage);
+      const tabs = typeof window !== 'undefined' && storage === browserStorage();
+      if (tabs) window.addEventListener('storage', onStorage);
       return () => {
         listeners.delete(onEvent);
-        window.removeEventListener('storage', onStorage);
+        if (tabs) window.removeEventListener('storage', onStorage);
       };
     },
   };

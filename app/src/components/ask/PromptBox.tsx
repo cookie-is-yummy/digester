@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { AnimatePresence, motion } from 'motion/react';
 import { MicIcon, PlusIcon, SendArrowIcon, VoiceBarsIcon } from './glyphs';
 import { PromptIconButton } from './PromptIconButton';
+import { BlurSwap } from '../swap/BlurSwap';
 import './PromptBox.css';
 
 export type PromptBoxProps = {
@@ -77,16 +78,24 @@ export function PromptBox({
 
   return (
     <div className="sd-prompt" onMouseDown={focusInput}>
-      <textarea
-        ref={inputRef}
-        className="sd-prompt__input sd-scroll"
-        rows={1}
-        value={text}
-        placeholder={placeholder}
-        aria-label="Message"
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={onKeyDown}
-      />
+      <div className="sd-prompt__field">
+        <textarea
+          ref={inputRef}
+          className="sd-prompt__input sd-scroll"
+          rows={1}
+          value={text}
+          placeholder={placeholder}
+          aria-label="Message"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={onKeyDown}
+        />
+        {/* The placeholder as seen: drawn over the empty box so a new one (Chat → Scroll session) blurs in over the old. The textarea's own stays for screen readers. */}
+        {!text && (
+          <BlurSwap swapKey={placeholder} as="span" className="sd-prompt__placeholder">
+            {placeholder}
+          </BlurSwap>
+        )}
+      </div>
       <div className="sd-prompt__toolbar">
         <PromptIconButton label="Add files, plugins, and more" icon={<PlusIcon />} onClick={onAdd} className="sd-prompt__add" />
         <div className="sd-prompt__spacer" />

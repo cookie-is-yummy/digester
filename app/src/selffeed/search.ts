@@ -6,7 +6,7 @@ import { toFeedResults } from './results';
  * Where self-feed searches go, as chats do (chat/transports.ts): posted as
  * JSON to the backend, which answers with the results to show.
  *
- *   POST { "query": "…", "options": { "includeOutside": false } }
+ *   POST { "query": "…", "options": { "includeOutside": false, "model": "haiku-5.5", "effort": "low" } }
  *   200  { "total": 1307, "items": ["https://…", { "url": "https://…", "title": "…" }, …] }
  *
  * Asking for more to add to what's shown (e.g. once the person says yes to
@@ -14,6 +14,9 @@ import { toFeedResults } from './results';
  * the answer need only hold what's new:
  *
  *   POST { "query": "…", "options": { "includeOutside": true }, "exclude": ["https://…", …] }
+ *
+ * `model` and `effort` are the model picked under the prompt box, which runs
+ * the session; either may be absent, for the backend's default.
  *
  * The answer is a FeedResultsRequest (selffeed/results.ts): bare links or
  * links with what's known about them. It is checked here, so a bad entry is

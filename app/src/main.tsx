@@ -19,18 +19,14 @@ import { BrowserPanel } from './components/browser/BrowserPanel';
 import { BrowserToggle } from './components/browser/BrowserToggle';
 import { LinkOpenerProvider } from './components/browser/links';
 import { useInAppBrowser } from './components/browser/useInAppBrowser';
-import { createHttpFeedback, createHttpTransport, createMockFeedback, createMockTransport } from './chat/transports';
 import { useChat } from './chat/useChat';
-import { RECIPE_ANSWER } from './mock/recipeAnswer';
 import { PromptBox } from './components/ask/PromptBox';
 import { SearchGlyph } from './components/ask/glyphs';
 import { FeedViewer } from './components/selffeed/FeedViewer';
 import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
 import { SessionHistoryScreen } from './components/history/SessionHistoryScreen';
-import { createHttpHistoryStore, createLocalHistoryStore } from './history/stores';
 import { useScrollHistory } from './history/useScrollHistory';
-import { mockHistory } from './mock/scrollSessions';
 import { RulesScreen } from './components/rules/RulesScreen';
 import { RulesActions } from './components/rules/RulesActions';
 import { RuleGrid, TemplateGrid } from './components/rules/RuleGrid';
@@ -39,13 +35,12 @@ import { RuleDetail, type RuleEditSection } from './components/rules/RuleDetail'
 import { RuleTopBar } from './components/rules/RuleTopBar';
 import { RuleEditor, draftChanges, type RuleDraft } from './components/rules/RuleEditor';
 import { RunRequestDialog } from './components/rules/RunRequestDialog';
-import { createHttpRulesStore, createLocalRulesStore, newRuleId } from './rules/stores';
+import { newRuleId } from './rules/stores';
 import { useRuleRuns, useRules } from './rules/useRules';
 import { toRuleCard, toRuleDetail, toRunRow, toTemplateCard } from './rules/view';
 import { describeTrigger } from './rules/describe';
 import { DEFAULT_RULES_QUERY, isFiltered, queryRules, queryTemplates, type RulesQuery } from './rules/query';
 import { DEFAULT_ACCESS, DEFAULT_NOTIFY, type RuleKind, type RulePermission, type RuleTemplate } from './rules/types';
-import { RULE_RUNS, RULE_TEMPLATES, RULES_SEED, mockRunOutcome } from './mock/rules';
 import { INTEGRATIONS } from './mock/integrations';
 import { PluginCard } from './components/plugins/PluginCard';
 import { PluginList, moreLine } from './components/plugins/PluginList';
@@ -60,13 +55,10 @@ import { PluginShelf } from './components/plugins/PluginShelf';
 import { CategoryCatalog, PluginCategories } from './components/plugins/PluginCategories';
 import { UninstallDialog } from './components/plugins/UninstallDialog';
 import { OverrideDialog } from './components/plugins/OverrideDialog';
-import { createHttpPluginsStore, createLocalPluginsStore } from './plugins/stores';
 import { usePlugins } from './plugins/usePlugins';
 import {
   PERMISSION_CHOICES, availablePlugins, categoryGroups, categoryPlugins, featuredCategories, installedPlugins, relatedPlugins, sectionPlugins, toPluginCard, toPluginPage,
 } from './plugins/view';
-import { PLUGIN_CATALOG, PLUGINS_SEED } from './mock/plugins';
-import { pluginConnection, pluginDetail } from './mock/pluginDetails';
 import { PluginDetail } from './components/plugins/PluginDetail';
 import { PluginHeader } from './components/plugins/PluginHeader';
 import { usePluginDetail } from './plugins/usePluginDetail';
@@ -76,8 +68,10 @@ import { useStoredSetting } from './settings/useStoredSetting';
 import { useSuggestionFeedback } from './components/selffeed/useSuggestionFeedback';
 import { createHttpSuggestionFeedback, createMockSuggestionFeedback } from './selffeed/feedback';
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
-import { createMockFeedSearch } from './mock/feedSearch';
-import { createHttpFeedSearch } from './selffeed/search';
+import { BlurSwap } from './components/swap/BlurSwap';
+import { Reveal } from './components/swap/Reveal';
+import { CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SUGGESTION_FEEDBACK_URL, TRANSPORT, WORKSPACE } from './backend';
+import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
 import { PromptOptions } from './components/ask/PromptOptions';
@@ -96,9 +90,7 @@ import { SidebarSection } from './components/sidebar/SidebarSection';
 import { SidebarAppear } from './components/sidebar/SidebarCollapse';
 import { FilterGlyph } from './components/sidebar/icons';
 import type { SidebarNavItemData } from './components/sidebar/types';
-import { WORKSPACE_SEED } from './mock/workspace';
 import { sidebarData, type SidebarDataOptions } from './workspace/sidebar';
-import { createHttpWorkspaceStore, createLocalWorkspaceStore } from './workspace/stores';
 import { useWorkspace } from './workspace/useWorkspace';
 import { DEFAULT_PROJECTS_QUERY, lastActivity, queryProjects, relativeDay, searchSessions, sessionsIn, titleFrom, type ProjectsQuery } from './workspace/projects';
 import type { ProjectRecord } from './workspace/types';
@@ -117,7 +109,7 @@ import { AddTextDialog } from './components/projects/AddTextDialog';
 import { ContextDialog } from './components/projects/ContextDialog';
 import { MemoryDialog } from './components/projects/MemoryDialog';
 import { ScheduledDialog } from './components/projects/ScheduledDialog';
-import { CONTEXT_CAPACITY, contextEntries, contextItemsFrom, contextOf, fileCount, filesLabel, memoryEntries, textItem, totalSize } from './workspace/context';
+import { CONTEXT_CAPACITY, contextEntries, contextItemsFrom, contextOf, fileCount, filesLabel, memoryEntries, textItem, totalSize, withInside } from './workspace/context';
 import { rulesCountLabel, scheduledItem } from './rules/view';
 import { ChatModeGlyph, PinGlyph, ScrollModeGlyph } from './components/projects/glyphs';
 import type { ProjectSideItemData } from './components/projects/types';
@@ -175,35 +167,6 @@ const NAV: SidebarNavItemData[] = [
   { id: 'plugins', label: 'Plugins', icon: PluginsIcon },
 ];
 
-// Where projects and chats are kept: the backend (VITE_WORKSPACE_URL:
-// workspace/stores.ts), or else this browser, starting from the design's
-// sample ones. The sidebar and the project picker are drawn from them
-// (workspace/sidebar.ts).
-const WORKSPACE_URL: string | undefined = import.meta.env.VITE_WORKSPACE_URL;
-const WORKSPACE = WORKSPACE_URL
-  ? createHttpWorkspaceStore({ url: WORKSPACE_URL })
-  : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v4', seed: WORKSPACE_SEED });
-// Where the session history is kept: the backend (VITE_HISTORY_URL, with
-// VITE_HISTORY_LIVE=1 if it sends events: history/stores.ts), or else this
-// tab's memory, with stand-in sessions dated from now.
-const HISTORY_URL: string | undefined = import.meta.env.VITE_HISTORY_URL;
-const HISTORY = HISTORY_URL
-  ? createHttpHistoryStore({ url: HISTORY_URL, live: import.meta.env.VITE_HISTORY_LIVE === '1' })
-  : createLocalHistoryStore({ seed: mockHistory() });
-// Where rules and scheduled tasks are kept: the backend (VITE_RULES_URL, with
-// VITE_RULES_LIVE=1 if it sends events: rules/stores.ts), or else this
-// browser, starting from the design's stand-in tasks.
-const RULES_URL: string | undefined = import.meta.env.VITE_RULES_URL;
-const RULES = RULES_URL
-  ? createHttpRulesStore({ url: RULES_URL, live: import.meta.env.VITE_RULES_LIVE === '1' })
-  : createLocalRulesStore({ key: 'sd.playground.rules.v1', seed: RULES_SEED, runs: RULE_RUNS, templates: RULE_TEMPLATES, outcome: mockRunOutcome });
-// Where plugins are kept: the backend (VITE_PLUGINS_URL, with
-// VITE_PLUGINS_LIVE=1 if it sends events: plugins/stores.ts), or else this
-// tab's memory, starting from stand-in platforms and integrations.
-const PLUGINS_URL: string | undefined = import.meta.env.VITE_PLUGINS_URL;
-const PLUGINS = PLUGINS_URL
-  ? createHttpPluginsStore({ url: PLUGINS_URL, live: import.meta.env.VITE_PLUGINS_LIVE === '1' })
-  : createLocalPluginsStore({ seed: PLUGINS_SEED, catalog: PLUGIN_CATALOG, details: pluginDetail, connection: pluginConnection });
 // How much a rule may do without asking (A-004), as its page and editor name it.
 const RULE_PERMISSIONS: PermissionModeChoice[] = [
   { id: 'manual', name: 'Manual', description: 'Asks before anything that isn’t always allowed.' },
@@ -280,24 +243,6 @@ const SCROLL_SESSIONS: SessionCardData[] = [
   { id: 'f2', title: 'Late-night design reels', updatedAt: new Date(2026, 10, 25), flags: ['scroll'] },
 ];
 
-// Where self-feed searches go (VITE_FEED_SEARCH_URL, answering with a list of
-// links: selffeed/search.ts); without it, a mock that finds the stand-in results.
-const FEED_SEARCH_URL: string | undefined = import.meta.env.VITE_FEED_SEARCH_URL;
-const FEED_SEARCH = FEED_SEARCH_URL ? createHttpFeedSearch({ url: FEED_SEARCH_URL, enrich: true }) : createMockFeedSearch();
-
-// Where chats are answered. Set VITE_CHAT_URL (e.g. in .env.local) to a
-// backend that streams ResponseEvents (src/chat/protocol.ts); without it, a
-// mock answers every prompt with the design's recipe answer.
-const CHAT_URL: string | undefined = import.meta.env.VITE_CHAT_URL;
-const TRANSPORT = CHAT_URL
-  ? createHttpTransport({ url: CHAT_URL })
-  : createMockTransport({ answer: () => RECIPE_ANSWER });
-// Where ratings go (VITE_FEEDBACK_URL); without it, a mock that logs them.
-const FEEDBACK_URL: string | undefined = import.meta.env.VITE_FEEDBACK_URL;
-const FEEDBACK = FEEDBACK_URL ? createHttpFeedback({ url: FEEDBACK_URL }) : createMockFeedback();
-// Where ratings of self-feed suggestions go (VITE_SUGGESTION_FEEDBACK_URL); without it, a mock that logs them.
-const SUGGESTION_FEEDBACK_URL: string | undefined = import.meta.env.VITE_SUGGESTION_FEEDBACK_URL;
-
 /** Component playground. Not the app shell; just somewhere to see the parts. */
 function Playground() {
   // One selection and one open menu for the whole sidebar.
@@ -311,7 +256,11 @@ function Playground() {
   const [permission, setPermission] = useState('auto');
   const mod = modKey();
   const chat = useChat(TRANSPORT, { feedback: FEEDBACK });
+  // Its turns are kept as they finish, and a chat opened again shows them (chat/messages.ts).
+  const kept = useKeptChat(chat, MESSAGES);
   const mode = chat.turns.length > 0 ? 'chat' : 'ask';
+  // What the New page's prompt box starts: a chat, or a scroll session.
+  const [newMode, setNewMode] = useState<'chat' | 'scroll'>('chat');
   const [tab, setTab] = useState('answer');
   const browser = useInAppBrowser();
   const feed = useFeedSearch(FEED_SEARCH);
@@ -560,11 +509,19 @@ function Playground() {
   /** Files picked on this device, into a project's context (a folder picked whole keeps its folders). */
   const addFilesTo = async (projectId: string, files: readonly File[], folderId: string | null = null) => {
     if (files.length === 0) return;
-    const items = await contextItemsFrom(files, folderId);
+    const { items, files: whole } = await contextItemsFrom(files, folderId);
     workspace.addContext(projectId, items);
     const n = fileCount(items);
     toasts.show(n === 1 ? `“${files[0].name}” added to context` : `${filesLabel(n)} added to context`);
-    setLog(`Added ${filesLabel(n)} to the project’s context (here their names and sizes are kept, and the text of small text files).`);
+    setLog(`Added ${filesLabel(n)} to the project’s context.`);
+    // The files themselves, for chats to read (workspace/files.ts): on this device, or the backend.
+    Promise.all([...whole].map(([id, file]) => CONTEXT_FILES.put(id, file))).catch((e: unknown) =>
+      setLog(`Couldn’t keep the files themselves: ${e instanceof Error ? e.message : String(e)}`),
+    );
+  };
+  /** Forgets the files kept for context items that were taken out. */
+  const forgetFiles = (ids: string[]) => {
+    if (ids.length) CONTEXT_FILES.remove(ids).catch(() => setLog('Couldn’t forget the removed files; they’ll be cleared later.'));
   };
   // Making a rule or task ("New scheduled task"): its kind and what it starts from, kept while its dialog fades out.
   const [newRule, setNewRule] = useState<{ kind: RuleKind; draft: RuleDraft; templateId?: string } | null>(null);
@@ -603,17 +560,24 @@ function Playground() {
     workspace.pinProject(p.id, pinned);
     setLog(pinned ? `Pinned “${p.name}”: it shows in the sidebar.` : `Unpinned “${p.name}”.`);
   };
+  /** What a scroll session's search sends besides the query: where to look, and the model that runs it. */
+  const scrollOptions = (includeOutside = feedOutside) => ({ includeOutside, model, effort });
+  /** A new scroll session: saved as a chat of kind 'scroll' (in a project, or not), opened, and its search started. */
+  const startScroll = (text: string, projectId: string | null) => {
+    const id = workspace.createChat(titleFrom(text), projectId, 'scroll');
+    setActive(id);
+    feed.search(text, scrollOptions());
+    return id;
+  };
   /** A prompt sent from a project's page: a new chat, or a new scroll session, filed under it (and in the sidebar, if it's pinned). */
   const startInProject = (p: ProjectRecord, text: string) => {
     if (projectMode === 'scroll') {
-      const id = workspace.createChat(titleFrom(text), p.id, 'scroll');
-      setActive(id);
-      feed.search(text, { includeOutside: feedOutside });
+      startScroll(text, p.id);
       setLog(`Started a scroll session in “${p.name}”: “${text}”.`);
       return;
     }
     const id = workspace.createChat(titleFrom(text), p.id);
-    chat.reset(); // a new chat starts empty, with the browser closed
+    chat.open(id); // a new chat starts empty, with the browser closed
     browser.setOpen(false);
     setProject(p.id); // its follow-ups stay in the project
     setActive(id);
@@ -626,9 +590,20 @@ function Playground() {
     if (!s) return;
     setActive(id);
     if (s.kind === 'scroll') {
-      feed.search(s.title, { includeOutside: feedOutside });
+      feed.search(s.title, scrollOptions());
       setLog(`Opened the scroll session “${s.title}” (here its search runs again).`);
-    } else setLog(`Opened “${s.title}” (its messages load here later).`);
+      return;
+    }
+    browser.setOpen(false);
+    setProject(s.projectId); // follow-ups stay in its project
+    setTab('answer');
+    void kept.openChat(id);
+    setLog(`Opened “${s.title}”, with its turns as they were kept.`);
+  };
+  /** A sidebar row: a chat or scroll session opens, a project shows. */
+  const selectInSidebar = (id: string) => {
+    if (workspace.snapshot?.chats.some((c) => c.id === id)) openSession(id);
+    else setActive(id);
   };
   const projectRules = (id: string) => rules.rules.filter((r) => r.projectId === id);
   const projectSide = (p: ProjectRecord): ProjectSideItemData[] => {
@@ -662,6 +637,9 @@ function Playground() {
   useEffect(() => {
     if (workspace.error) setLog(`Couldn’t save that: ${workspace.error}`);
   }, [workspace.error]);
+  useEffect(() => {
+    if (kept.error) setLog(`Couldn’t keep or load the chat’s turns: ${kept.error}`);
+  }, [kept.error]);
   const sourceGroups = useMemo(
     () => chat.turns.map((t) => ({ id: t.id, title: t.prompt, sources: collectSources(t.blocks) })),
     [chat.turns],
@@ -684,7 +662,16 @@ function Playground() {
   }, [mod, feed.reset]);
 
   // The prompt box with its options, on the ask screen and the self-feed's start screen.
-  const composerFor = (box: { placeholder?: string; onSubmit: (text: string) => void; submitIcon?: ReactNode; submitLabel?: string }) => (
+  const composerFor = (box: {
+    placeholder?: string;
+    onSubmit: (text: string) => void;
+    submitIcon?: ReactNode;
+    submitLabel?: string;
+    /** The Chat · Scroll session toggle, before the project picker. */
+    toggle?: ReactNode;
+    /** A scroll session: its model picker stays (a model runs it), the permission picker folds away. */
+    scroll?: boolean;
+  }) => (
     <>
       <PromptBox
         placeholder={box.placeholder}
@@ -697,14 +684,17 @@ function Playground() {
       />
       <PromptOptions
         start={
-          <ProjectPicker
-            groups={side.projectGroups}
-            value={project}
-            onChange={setProject}
-            onNewProject={newProject}
-            onAddFolder={() => setLog('Add folder')}
-            onFilter={() => setLog('Filter projects (the menu comes later).')}
-          />
+          <>
+            {box.toggle}
+            <ProjectPicker
+              groups={side.projectGroups}
+              value={project}
+              onChange={setProject}
+              onNewProject={newProject}
+              onAddFolder={() => setLog('Add folder')}
+              onFilter={() => setLog('Filter projects (the menu comes later).')}
+            />
+          </>
         }
         end={
           <>
@@ -717,7 +707,9 @@ function Playground() {
               effort={effort}
               onEffortChange={setEffort}
             />
-            <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
+            <Reveal show={!box.scroll}>
+              <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
+            </Reveal>
           </>
         }
       />
@@ -776,6 +768,7 @@ function Playground() {
                   }
                   if (item.id === 'new') {
                     chat.reset(); // back to the ask screen
+                    setProject(null); // a new chat isn't in the project of the one before
                     setTab('answer');
                   }
                   if (item.id === 'search') feed.reset(); // the self-feed's start screen
@@ -801,7 +794,7 @@ function Playground() {
                   <SidebarProject
                     project={project}
                     activeId={active}
-                    onSelect={setActive}
+                    onSelect={selectInSidebar}
                     menuOpenId={menuFor}
                     onMore={(id) => {
                       setMenuFor(menuFor === id ? null : id);
@@ -830,7 +823,7 @@ function Playground() {
               aria-label="Recent chats"
               chats={side.recents}
               activeId={active}
-              onSelect={setActive}
+              onSelect={selectInSidebar}
               menuOpenId={menuFor}
               onMore={(id) => {
                 setMenuFor(menuFor === id ? null : id);
@@ -1368,12 +1361,13 @@ function Playground() {
                     <PromptOptions
                       start={<ModeToggle label="What the prompt box starts" choices={SESSION_MODES} value={projectMode} onChange={(m) => setProjectMode(m as 'chat' | 'scroll')} />}
                       end={
-                        projectMode === 'chat' ? (
-                          <>
-                            <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={EFFORTS} effort={effort} onEffortChange={setEffort} />
+                        <>
+                          {/* A model runs a scroll session too; only a chat asks about permissions. */}
+                          <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={EFFORTS} effort={effort} onEffortChange={setEffort} />
+                          <Reveal show={projectMode === 'chat'}>
                             <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
-                          </>
-                        ) : undefined
+                          </Reveal>
+                        </>
                       }
                     />
                   </>
@@ -1414,7 +1408,7 @@ function Playground() {
                 submitIcon: <SearchGlyph />,
                 submitLabel: 'Search',
                 onSubmit: (text) => {
-                  feed.search(text, { includeOutside: feedOutside });
+                  feed.search(text, scrollOptions());
                   setLog(`Searched: “${text}”`);
                 },
               })}
@@ -1432,7 +1426,7 @@ function Playground() {
               options={<Switch checked={autoplay} onChange={setAutoplay} label="Autoplay videos and audio" />}
               onIncludeOutsideChange={(value) => {
                 setFeedOutside(value);
-                if (feed.current) feed.search(feed.current.query, { includeOutside: value });
+                if (feed.current) feed.search(feed.current.query, { ...feed.current.options, includeOutside: value });
               }}
               resultsLayout="fill"
               results={
@@ -1455,22 +1449,57 @@ function Playground() {
           ) : (
             <HomeScreen
               mode={mode}
-              hero={<AskHero heading="What you want, when you want it." />}
+              hero={
+                <AskHero
+                  heading={
+                    <BlurSwap as="span" swapKey={newMode}>
+                      {newMode === 'scroll' ? 'Find it in what you’ve already seen.' : 'What you want, when you want it.'}
+                    </BlurSwap>
+                  }
+                />
+              }
               composer={composerFor({
-                placeholder: mode === 'chat' ? 'Ask a follow up' : undefined,
+                placeholder: mode === 'chat' ? 'Ask a follow up' : newMode === 'scroll' ? 'Search what you’ve watched and saved' : undefined,
+                ...(mode === 'ask' && {
+                  toggle: <ModeToggle label="What the prompt box starts" choices={SESSION_MODES} value={newMode} onChange={(m) => setNewMode(m as 'chat' | 'scroll')} />,
+                  ...(newMode === 'scroll' && { scroll: true, submitIcon: <SearchGlyph />, submitLabel: 'Search' }),
+                }),
                 onSubmit: (text) => {
-                  if (mode === 'ask') browser.setOpen(false); // a new chat starts with the browser closed
+                  if (mode === 'ask' && newMode === 'scroll') {
+                    startScroll(text, project);
+                    setLog(`Started a scroll session: “${text}”.`);
+                    return;
+                  }
+                  if (mode === 'ask') {
+                    // A new chat: kept with the person's chats (in the picked project, if any), and shown in the sidebar.
+                    // (A chat opened with nothing kept in it yet takes the prompt itself.)
+                    const id = chat.chatId ?? workspace.createChat(titleFrom(text), project);
+                    if (id !== chat.chatId) chat.open(id);
+                    setActive(id);
+                    browser.setOpen(false); // a new chat starts with the browser closed
+                  }
                   chat.send(text, { projectId: project, model, effort, permission });
                   setTab('answer'); // a new prompt shows its answer
                   setLog(`Sent: “${text}”`);
                 },
               })}
               below={
-                <RecentSessions
-                  sessions={SESSIONS}
-                  onOpen={(id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`)}
-                  onViewAll={() => setLog('View all sessions')}
-                />
+                <BlurSwap swapKey={newMode}>
+                  {newMode === 'scroll' ? (
+                    <RecentSessions
+                      title="Scroll sessions"
+                      sessions={SCROLL_SESSIONS}
+                      onOpen={(id) => setLog(`Open scroll session ${SCROLL_SESSIONS.find((s) => s.id === id)?.title}`)}
+                      onViewAll={() => setLog('View all scroll sessions')}
+                    />
+                  ) : (
+                    <RecentSessions
+                      sessions={SESSIONS}
+                      onOpen={(id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`)}
+                      onViewAll={() => setLog('View all sessions')}
+                    />
+                  )}
+                </BlurSwap>
               }
               top={
                 <ChatTopBar
@@ -1530,6 +1559,8 @@ function Playground() {
             rules={deletingProject ? projectRules(deletingProject.id).length : 0}
             onDelete={() => {
               if (deletingProject) {
+                // Its context goes with it, so the files kept for it do too.
+                forgetFiles(contextOf(workspace.snapshot, deletingProject.id).filter((c) => c.kind === 'file').map((c) => c.id));
                 workspace.deleteProject(deletingProject.id, 'keep');
                 toasts.show('Project deleted');
                 setLog(`Deleted “${deletingProject.name}”; what was in it moved to Recents.`);
@@ -1580,7 +1611,10 @@ function Playground() {
             onAdd={(anchor, folderId) => panelProjectId && openContextMenu(panelProjectId, anchor, folderId)}
             onRemove={(ids) => {
               if (!panelProjectId) return;
+              const items = contextOf(workspace.snapshot, panelProjectId);
+              const gone = new Set(withInside(items, ids));
               workspace.removeContext(panelProjectId, ids);
+              forgetFiles(items.filter((c) => c.kind === 'file' && gone.has(c.id)).map((c) => c.id));
               toasts.show(ids.length === 1 ? 'Removed from context' : `${ids.length} items removed from context`);
               setLog(`Removed ${ids.length === 1 ? 'an item' : `${ids.length} items`} from the project’s context.`);
             }}

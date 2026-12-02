@@ -13,11 +13,18 @@
   margin-top: 11.87px;
   padding: 0 10.98px 0 11.57px;
 }
+.sd-prompt-options__start {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 .sd-prompt-options__spacer {
   flex: 1;
 }
 /* "Low" ends 23.99px before "Auto" starts: 10.47px between the buttons. */
 .sd-prompt-options__end {
+  --sd-reveal-gap: 10.47px; /* what a folded-away picker gives back (swap/Reveal.css) */
   display: flex;
   align-items: center;
   gap: 10.47px;

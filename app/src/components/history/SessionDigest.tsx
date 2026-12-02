@@ -75,6 +75,8 @@ export type SessionDigestProps = {
   onOpenChat?: (chat: LinkedChat) => void;
   /** Words or a chip citing something watched in the session were clicked: open it. */
   onOpenItem?: (item: EmbedItem) => void;
+  /** Words or a chip citing something watched were pointed at or focused: show it (the History page moves its carousel there). */
+  onShowItem?: (item: EmbedItem) => void;
   /** The session's digest, or where it is (src/history/useScrollHistory.ts fetches it). */
   digest: DigestView;
   /** Fetching the digest failed and the person asked to try again. */
@@ -98,6 +100,7 @@ export function SessionDigest({
   digest: view,
   onOpenChat,
   onOpenItem,
+  onShowItem,
   onRetry,
   pending = 'The digest of this session isn’t written yet. It comes shortly after a session ends.',
 }: SessionDigestProps) {
@@ -123,9 +126,16 @@ export function SessionDigest({
     return null;
   };
 
+  /** Pointing at or focusing a citation of something watched shows it. */
+  const showing = (ref: DigestRef) => {
+    const item = ref.kind === 'item' && onShowItem ? itemById.get(ref.itemId) : undefined;
+    return item ? { onMouseEnter: () => onShowItem?.(item), onFocus: () => onShowItem?.(item) } : {};
+  };
+
   const inline = (part: DigestInline, k: number): ReactNode => {
     if (part.type === 'text') return <Fragment key={k}>{part.text}</Fragment>;
     const to = target(part.ref);
+    const show = showing(part.ref);
     if (part.type === 'cite') {
       // Not a <button>: a button can't break across lines, and cited words run on like the rest.
       return to ? (
@@ -136,6 +146,7 @@ export function SessionDigest({
           className="sd-digest__cite sd-digest__cite--link"
           title={to.name}
           onClick={to.open}
+          {...show}
           onKeyDown={(e) => {
             if (e.key !== 'Enter' && e.key !== ' ') return;
             e.preventDefault();
@@ -145,7 +156,7 @@ export function SessionDigest({
           {part.text}
         </span>
       ) : (
-        <span key={k} className="sd-digest__cite">
+        <span key={k} className="sd-digest__cite" {...show}>
           {part.text}
         </span>
       );
@@ -172,11 +183,13 @@ export function SessionDigest({
       <Fragment key={k}>
         {' '}
         {to ? (
-          <button type="button" className="sd-digest__chip" aria-label={to.name} onClick={to.open}>
+          <button type="button" className="sd-digest__chip" aria-label={to.name} onClick={to.open} {...show}>
             {body}
           </button>
         ) : (
-          <span className="sd-digest__chip">{body}</span>
+          <span className="sd-digest__chip" {...show}>
+            {body}
+          </span>
         )}
       </Fragment>
     );

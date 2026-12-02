@@ -30,6 +30,9 @@ export type FeedSearchStatus =
 export type FeedSearchOptions = {
   /** Also look beyond what the person has watched and saved. */
   includeOutside: boolean;
+  /** The model that runs the session (the prompt box's model picker), and how hard it thinks. Absent: the backend's default. */
+  model?: string;
+  effort?: string;
 };
 
 /** One search: the query as sent, what it looks through, and where it is. */

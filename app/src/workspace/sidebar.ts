@@ -1,5 +1,5 @@
 import type { ProjectGroup } from '../components/ask/pickers';
-import type { SidebarChatData, SidebarProjectData } from '../components/sidebar/types';
+import type { SidebarChatData, SidebarChatFlag, SidebarProjectData } from '../components/sidebar/types';
 import type { ChatRecord, ProjectRecord, WorkspaceSnapshot } from './types';
 
 /*
@@ -13,7 +13,9 @@ const newestFirst = (a: { updatedAt: string }, b: { updatedAt: string }) => b.up
 const topFirst = (a: ProjectRecord, b: ProjectRecord) => Number(a.parentId !== null) - Number(b.parentId !== null);
 
 function toChatData(chat: ChatRecord): SidebarChatData {
-  return { id: chat.id, title: chat.title, updatedAt: new Date(chat.updatedAt), ...(chat.flags?.length ? { flags: chat.flags } : {}) };
+  // A scroll session wears the feed icon, before any other flags.
+  const flags: SidebarChatFlag[] = [...(chat.kind === 'scroll' ? (['scroll'] as const) : []), ...(chat.flags ?? [])];
+  return { id: chat.id, title: chat.title, updatedAt: new Date(chat.updatedAt), ...(flags.length ? { flags } : {}) };
 }
 
 export type SidebarDataOptions = {

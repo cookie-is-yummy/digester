@@ -46,9 +46,25 @@
 .sd-prompt__input[data-scrolling] {
   overflow-y: auto;
 }
+/* The native placeholder is hidden; .sd-prompt__placeholder draws it, in the same place. */
 .sd-prompt__input::placeholder {
-  color: var(--sd-ink-muted);
+  color: transparent;
   opacity: 1;
+}
+.sd-prompt__field {
+  position: relative;
+}
+.sd-prompt__placeholder {
+  position: absolute;
+  inset: 0;
+  width: calc(100% - 5.07px);
+  margin: 5.07px 5.07px 0 0;
+  padding: 8.66px 12.42px 0 17.48px;
+  color: var(--sd-ink-muted);
+  font-size: calc(var(--sd-prompt-text-size) * var(--sd-chrome-scale));
+  line-height: 18.58px;
+  pointer-events: none;
+  user-select: none;
 }
 
 /* Button centres sit 25.34px above the outer bottom edge, "+" 23.65px in from the

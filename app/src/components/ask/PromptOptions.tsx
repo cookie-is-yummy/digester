@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react';
 import './PromptOptions.css';
 
 export type PromptOptionsProps = {
-  /** Left side: the project picker. */
+  /** Left side: the project picker, and the Chat · Scroll session toggle where there is one. */
   start?: ReactNode;
   /** Right side: model and permission mode. */
   end?: ReactNode;
@@ -12,7 +12,7 @@ export type PromptOptionsProps = {
 export function PromptOptions({ start, end }: PromptOptionsProps) {
   return (
     <div className="sd-prompt-options">
-      {start}
+      <div className="sd-prompt-options__start">{start}</div>
       <div className="sd-prompt-options__spacer" />
       <div className="sd-prompt-options__end">{end}</div>
     </div>

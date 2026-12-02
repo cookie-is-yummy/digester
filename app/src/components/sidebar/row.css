@@ -104,8 +104,9 @@
 .sd-row__icon-button {
   display: grid;
   place-items: center;
-  width: 19.07px;
-  height: 19.07px;
+  width: var(--sd-trail-button);
+  height: var(--sd-trail-button);
+  padding: 0;
   border: 0;
   border-radius: 5.13px;
   background: none;

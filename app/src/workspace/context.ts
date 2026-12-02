@@ -21,9 +21,14 @@ const isText = (file: File) => TEXT_TYPES.test(file.type) || TEXT_EXTENSIONS.tes
 /**
  * The items to add for picked files: each file, and a folder for each
  * folder in their paths (a folder picked whole), folders first. Text files
- * small enough are read, so their text is kept with them.
+ * small enough are read, so their text is kept with them. `files` gives each
+ * file's item id, for keeping the file itself (files.ts).
  */
-export async function contextItemsFrom(files: readonly File[], parentId: string | null = null): Promise<NewItem[]> {
+export async function contextItemsFrom(
+  files: readonly File[],
+  parentId: string | null = null,
+): Promise<{ items: NewItem[]; files: Map<string, File> }> {
+  const kept = new Map<string, File>();
   const folders = new Map<string, NewItem>();
   const items: NewItem[] = [];
   const folderFor = (path: string[]): string | null => {
@@ -44,9 +49,27 @@ export async function contextItemsFrom(files: readonly File[], parentId: string 
     const path = (file.webkitRelativePath || file.name).split('/').filter(Boolean);
     const name = path.pop() ?? file.name;
     const text = isText(file) && file.size <= MAX_CONTEXT_TEXT ? await file.text().catch(() => undefined) : undefined;
-    items.push({ id: newId('ctx'), parentId: folderFor(path), kind: 'file', name, size: file.size, mime: file.type, ...(text !== undefined ? { text } : {}) });
+    const id = newId('ctx');
+    kept.set(id, file);
+    items.push({ id, parentId: folderFor(path), kind: 'file', name, size: file.size, mime: file.type, ...(text !== undefined ? { text } : {}) });
   }
-  return [...folders.values(), ...items];
+  return { items: [...folders.values(), ...items], files: kept };
+}
+
+/** The ids given and everything inside them (a folder's files and folders, however deep). */
+export function withInside(items: readonly ContextItem[], ids: readonly string[]): string[] {
+  const all = new Set(ids);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const c of items) {
+      if (c.parentId !== null && all.has(c.parentId) && !all.has(c.id)) {
+        all.add(c.id);
+        grew = true;
+      }
+    }
+  }
+  return [...all];
 }
 
 /** The item to add for pasted text. */
