@@ -70,7 +70,7 @@ import { createHttpSuggestionFeedback, createMockSuggestionFeedback } from './se
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
 import { BlurSwap } from './components/swap/BlurSwap';
 import { Reveal } from './components/swap/Reveal';
-import { CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SUGGESTION_FEEDBACK_URL, TRANSPORT, WORKSPACE } from './backend';
+import { CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRANSPORT, WORKSPACE } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -103,7 +103,8 @@ import { RenameDialog } from './components/dialog/RenameDialog';
 import { DeleteSessionDialog } from './components/sessions/DeleteSessionDialog';
 import { Menu, MenuDivider, MenuItem, MenuOption, MenuSubmenu } from './components/menu/Menu';
 import { projectEntries, ruleEntries, sessionEntries, suggestions as searchSuggestions } from './search/entries';
-import { search, sinceLabel } from './search/match';
+import { sinceLabel } from './search/match';
+import { useSearchHits } from './search/useSearchHits';
 import type { SearchEntry, SearchKind } from './search/types';
 import { useChatTexts } from './search/useChatTexts';
 import { usePanelWidth } from './components/resize/usePanelWidth';
@@ -697,7 +698,8 @@ function Playground() {
 
   // What the search looks in: chats' kept turns are loaded each time it opens.
   const chatIds = useMemo(() => (workspace.snapshot?.chats ?? []).filter((c) => c.kind !== 'scroll').map((c) => c.id), [workspace.snapshot]);
-  const chatTexts = useChatTexts(MESSAGES, chatIds, searchOpen);
+  // With a backend search, it looks in their text itself (search/remote.ts).
+  const chatTexts = useChatTexts(MESSAGES, chatIds, searchOpen && !SEARCH);
   const searchEntries = useMemo(() => {
     const names = new Map((workspace.snapshot?.projects ?? []).map((p) => [p.id, p.name]));
     return [
@@ -706,6 +708,8 @@ function Playground() {
       ...ruleEntries(rules.rules, (id) => names.get(id)),
     ];
   }, [workspace.snapshot, chatTexts, rules.rules]);
+  const searchFound = useMemo(() => [...searchEntries, ...SEARCH_PAGES, ...SEARCH_ACTIONS], [searchEntries]);
+  const searchHits = useSearchHits({ entries: searchFound, query: searchQuery, tab: searchTab, remote: SEARCH });
   const searchIcon = (e: SearchEntry): ReactNode => {
     if (e.kind === 'page') {
       const Icon = NAV.find((n) => n.id === e.id)?.icon ?? SearchIcon;
@@ -733,9 +737,18 @@ function Playground() {
           ...(openRuleId ? [{ kind: 'rule' as const, id: openRuleId, note: 'Open' }] : []),
         ],
         actions: searchTab === 'all' ? SESSION_ACTIONS : SEARCH_ACTIONS,
-      }).map((g) => ({ id: g.id, title: g.title, rows: g.entries.map((e) => searchRow(e, e.note ? { meta: e.note } : {})) }));
+        // Under one kind's tab, more of it: most of what's there, newest first.
+        recents: searchTab === 'all' ? 5 : 20,
+      }).map((g) => ({
+        id: g.id,
+        title: g.title,
+        rows: g.entries.map((e) => {
+          const meta = e.note ?? sinceLabel(e.updatedAt);
+          return searchRow(e, meta ? { meta } : {});
+        }),
+      }));
     }
-    const hits = search([...searchEntries, ...SEARCH_PAGES, ...SEARCH_ACTIONS], q, searchTab).map((h) =>
+    const hits = searchHits.map((h) =>
       searchRow(h.entry, {
         ...(h.titleMatch ? { titleMatch: h.titleMatch } : {}),
         ...(h.snippet ? { snippet: h.snippet } : {}),
@@ -752,7 +765,7 @@ function Playground() {
       { id: 'start', title: 'Actions', rows: starts },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery, searchTab, searchEntries, activeSession, openProject, openRuleId, chat.busy]);
+  }, [searchQuery, searchTab, searchEntries, searchHits, activeSession, openProject, openRuleId, chat.busy]);
   /** A row chosen in the search: it opens, as it would from anywhere else. */
   const chooseInSearch = (key: string) => {
     const at = key.indexOf(':');

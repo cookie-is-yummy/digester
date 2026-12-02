@@ -11,6 +11,7 @@ import { mockHistory } from './mock/scrollSessions';
 import { WORKSPACE_SEED } from './mock/workspace';
 import { createHttpPluginsStore, createLocalPluginsStore } from './plugins/stores';
 import { createHttpRulesStore, createLocalRulesStore } from './rules/stores';
+import { createHttpSearch } from './search/remote';
 import { createHttpFeedSearch } from './selffeed/search';
 import { createHttpContextFileStore, createLocalContextFileStore } from './workspace/files';
 import { createHttpWorkspaceStore, createLocalWorkspaceStore } from './workspace/stores';
@@ -59,6 +60,10 @@ const RULES_URL = url(env.VITE_RULES_URL);
 export const RULES = RULES_URL
   ? createHttpRulesStore({ url: RULES_URL, live: env.VITE_RULES_LIVE === '1' })
   : createLocalRulesStore({ key: 'sd.playground.rules.v1', seed: RULES_SEED, runs: RULE_RUNS, templates: RULE_TEMPLATES, outcome: mockRunOutcome });
+
+// The search (⌘K) looking in the records' text (search/remote.ts); else it looks on this device, loading chats' turns as it opens.
+const SEARCH_URL = url(env.VITE_SEARCH_URL);
+export const SEARCH = SEARCH_URL ? createHttpSearch({ url: SEARCH_URL }) : null;
 
 // Plugins (plugins/stores.ts), with VITE_PLUGINS_LIVE=1 if the backend sends events; else this tab's memory.
 const PLUGINS_URL = url(env.VITE_PLUGINS_URL);

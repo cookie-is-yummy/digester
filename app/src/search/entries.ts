@@ -2,6 +2,7 @@ import type { RuleRecord } from '../rules/types';
 import type { WorkspaceSnapshot } from '../workspace/types';
 import type { SearchEntry, SearchKind } from './types';
 import { inTab } from './match';
+import { lastActivity } from '../workspace/projects';
 
 /*
  * The search's entries, from the records they come from. The components
@@ -22,7 +23,11 @@ export function sessionEntries(snapshot: WorkspaceSnapshot | null, texts: Readon
   }));
 }
 
-/** Projects (archived ones too: they can still be opened), with their descriptions and instructions as body. */
+/**
+ * Projects (archived ones too: they can still be opened), with their
+ * descriptions and instructions as body. Dated by when they were last
+ * worked on: their own last change, or their newest chat's.
+ */
 export function projectEntries(snapshot: WorkspaceSnapshot | null): SearchEntry[] {
   if (!snapshot) return [];
   return snapshot.projects.map((p) => ({
@@ -31,7 +36,7 @@ export function projectEntries(snapshot: WorkspaceSnapshot | null): SearchEntry[
     title: p.name,
     ...(p.archivedAt ? { context: 'Archived' } : {}),
     body: [p.description, p.instructions].filter(Boolean).join(' '),
-    updatedAt: p.updatedAt,
+    updatedAt: lastActivity(p, snapshot.chats),
   }));
 }
 

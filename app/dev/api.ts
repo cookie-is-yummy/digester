@@ -7,13 +7,16 @@ import { CHAT_TURNS_SEED } from '../src/mock/chatTurns';
 import { RULE_RUNS, RULE_TEMPLATES, RULES_SEED, mockRunOutcome } from '../src/mock/rules';
 import { WORKSPACE_SEED } from '../src/mock/workspace';
 import { createLocalRulesStore } from '../src/rules/stores';
+import { projectEntries, ruleEntries, sessionEntries, turnsText } from '../src/search/entries';
+import { search } from '../src/search/match';
+import { isRemoteKind, type RemoteSearchHit } from '../src/search/remote';
 import type { KeyValueStorage } from '../src/storage';
 import { createLocalWorkspaceStore } from '../src/workspace/stores';
 import type { WorkspaceChange } from '../src/workspace/types';
 
 /*
  * A stand-in backend for trying the app's HTTP stores end to end: the
- * projects section's endpoints (README, "Backend"), answered by the same
+ * projects section's endpoints and the search (README, "Backend"), answered by the same
  * local stores the app uses on its own, kept in a JSON file (and a folder of
  * context files) under app/.dev-data/, which git ignores. Start the app with
  * `npm run dev:api` (or build with `--mode api` and preview): .env.api
@@ -153,6 +156,26 @@ function handler(): Connect.NextHandleFunction {
       },
     ],
     ['DELETE', /^\/rules\/([^/]+)\/allowed\/([^/]+)$/, async ([ruleId, allowedId]) => ({ rule: await rules.removeAllowed(ruleId, allowedId) })],
+    // The search (search/remote.ts): the app's own matching, over every record and every chat's kept turns.
+    [
+      'GET',
+      /^\/search$/,
+      async (_, __, ___, q) => {
+        const snapshot = await workspace.load();
+        const texts = new Map<string, string>();
+        for (const c of snapshot.chats) {
+          const turns = await messages.load(c.id);
+          if (turns.length) texts.set(c.id, turnsText(turns));
+        }
+        const names = new Map(snapshot.projects.map((p) => [p.id, p.name]));
+        const entries = [...sessionEntries(snapshot, texts), ...projectEntries(snapshot), ...ruleEntries(await rules.listRules(), (id) => names.get(id))];
+        const kind = q.get('kind') ?? '';
+        const hits = search(entries, q.get('q') ?? '', isRemoteKind(kind) ? kind : 'all', Number(q.get('limit') ?? 60));
+        return {
+          hits: hits.map((h): RemoteSearchHit => ({ kind: h.entry.kind as RemoteSearchHit['kind'], id: h.entry.id, ...(h.snippet ? { snippet: h.snippet } : {}) })),
+        };
+      },
+    ],
   ];
 
   return (req, res, next) => {

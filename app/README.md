@@ -255,10 +255,11 @@ src/
 | `VITE_RULES_URL` (`VITE_RULES_LIVE=1`) | rules and scheduled tasks, a project's among them | localStorage |
 | `VITE_HISTORY_URL` (`VITE_HISTORY_LIVE=1`) | scroll sessions and digests | memory |
 | `VITE_PLUGINS_URL` (`VITE_PLUGINS_LIVE=1`) | plugins | memory |
+| `VITE_SEARCH_URL` | the search (⌘K) looking in chats' and records' text | on this device, loading chats' turns as it opens |
 | `VITE_FEED_SEARCH_URL` | self-feed searches | a mock |
 | `VITE_CHAT_URL`, `VITE_FEEDBACK_URL`, `VITE_SUGGESTION_FEEDBACK_URL` | answers and ratings | mocks |
 
-`npm run dev:api` starts the playground with `.env.api`, which points the projects section (workspace, context files, chat turns, rules) at `/api`. `dev/api.ts` answers there, a Vite plugin for `vite` and `vite preview` only (never in the build): it runs the app's own local stores on the server, kept in `app/.dev-data/` (ignored by git), so the HTTP stores can be tried end to end before the real backend exists. It is not the backend: no sign-in, one person, stand-in data. The endpoints each store expects are under its heading below.
+`npm run dev:api` starts the playground with `.env.api`, which points the projects section (workspace, context files, chat turns, rules) and the search at `/api`. `dev/api.ts` answers there, a Vite plugin for `vite` and `vite preview` only (never in the build): it runs the app's own local stores on the server, kept in `app/.dev-data/` (ignored by git), so the HTTP stores can be tried end to end before the real backend exists. It is not the backend: no sign-in, one person, stand-in data. The endpoints each store expects are under its heading below.
 
 ## Chat backend
 
@@ -378,7 +379,17 @@ Before anything's typed it suggests: **Needs attention** (rules on hold, or with
 
 One row is highlighted at a time, by pointing or the arrow keys; it shows its "…" and ↵ in place of its date. Enter opens it; ⌥Enter opens its "…" menu, which is the same menu its "…" in the sidebar shows (`itemMenu` in main.tsx): a chat or scroll session can be opened, renamed, moved to a project or deleted (its kept turns go too); a project opened, pinned, edited, archived or deleted; a rule opened, edited, paused or resumed. ← and → change the tab at either end of the text, Tab starts a chat with what's typed, Escape closes.
 
-Everything the search knows is a `SearchEntry` (search/types.ts), made from records in entries.ts; a new kind of thing to find is a new kind of entry and a tab. Chats' text comes from wherever their turns are kept (on this device, or the backend's `GET …/chats/{id}/turns`), loaded each time the search opens. A backend with a search of its own can stand in for that loading later, without the matching or the dialog changing.
+Everything the search knows is a `SearchEntry` (search/types.ts), made from records in entries.ts; a new kind of thing to find is a new kind of entry and a tab. A project is dated by when it was last worked on: its own last change or its newest chat's, whichever is later (as on the Projects page). Before anything's typed, rows show their note or else how long ago; under one kind's tab, up to 20 of it are listed, newest first.
+
+On its own, the search looks on this device: titles, projects' and rules' text, and chats' kept turns, loaded each time it opens (one request per chat once they're on a backend). With `VITE_SEARCH_URL` set, the backend looks in the text instead, and the app no longer loads every chat's turns:
+
+```
+GET {url}?q=pasta&kind=chat&limit=60
+200 {"hits":[{"kind":"chat","id":"…","snippet":{"text":"…a quick pasta for…","match":{"start":9,"end":14}}},
+             {"kind":"project","id":"…"}]}
+```
+
+`kind` is `chat`, `scroll`, `project` or `rule`, and left out under All; hits are best first. `snippet` is a little of the text around the match (the app shortens it to fit) and is left out when the match was in the title. The app asks once typing pauses (150 ms), only for what's typed last, and still matches titles itself at once: titles, dates and projects come from the records' own stores, so they're always current, and a hit the app has no record of is left out. What the backend finds is listed after the app's own matches; if it can't answer, those stay. Only the person's own words and the assistant's answers are searched, never anyone else's messages. `dev/api.ts` answers this with the app's own matching (`npm run dev:api`).
 
 ### Session history
 
