@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-009 · The personal context is stored line by line under fixed sections, and shown as Markdown
 - **Date:** 2026-12-02
 - **Requested by:** Derrick
-- **Status:** Proposed. Derrick agreed on 2 Dec, with the changes recorded below, and answered the open questions. The size of the contract is fine with both founders, on Derrick's word. Eason still needs to accept the whole design, because it changes the contract. Nothing is built yet.
+- **Status:** Proposed. Derrick agreed on 2 Dec, with the changes recorded below, answered the open questions and chose the project-memory design. The size of the contract is fine with both founders, on Derrick's word. Eason still needs to accept the whole design, because it changes the contract. Nothing is built yet.
 - **Conflicts with:**
   - A-005 and `11-app-mvp.md` › Personal context: "The **personal context** is a Markdown document the AI writes … It is derived and rebuildable."
   - `glossary.md` › Personal context: "Markdown document … Derived".
@@ -72,7 +72,8 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 - One section, **User input**, belongs to the person alone, to write in freely.
 - Every chat reads the document and may add to it, so answers improve over time.
 - The person opens it from the sidebar.
-- It is never rebuilt from scratch. What the AI wrote is kept the way the person's own data is.
+- It is never rebuilt from scratch. What the AI wrote is kept the way the person's own data is, with undo, a change history and backups the person controls.
+- Lines can be tagged with a project. A project's memory is its tagged lines; there is no second document per project.
 - A small model makes the final call on the never-mention check.
 
 **Why the requester wants it**
@@ -113,7 +114,7 @@ Agents still get one Markdown document. Code builds it from the lines, with the 
 - **No rebuild means the AI's lines are kept, not derived.** This departs from A-005 ("derived and rebuildable") and from the letter of rule 2. Rule 2's other half still holds: what the person wrote is never touched by the AI.
   - If a prompt or model change writes poor lines, they can't be regenerated wholesale.
   - Instead, every AI line records the `prompt_version` and `ai_run_id` that wrote it. Lines from a bad version can then be found and corrected or removed, and the context manager can write better ones from then on.
-  - Recovering from a failure depends on backups. The database needs point-in-time recovery, and a stated backup expiry: a line the person deletes is still in backups until they expire. The privacy page should say so, because `07` promises real deletion.
+  - Recovering from a failure depends on backups, which the person controls (see *Backups*). Backups of the whole database can't be expired one person at a time, so they keep a short, fixed window that is the same for everyone and stated on the privacy page, because `07` promises real deletion.
 - **The never-mention check costs a model call** for each line the code step flags as possibly covered (see *Never-mention check*). Only flagged lines go to the model, so the cost grows with what's flagged, not with every line written.
 - **Fixed sections may not fit everything.** User input covers what doesn't fit. Adding a section later is a contract change like any other: code defines sections, not the person.
 - **Change history holds deleted text.** While history is on, a deleted line's text stays in the log for as long as the person has chosen to keep it. They control this in Settings and can erase the log (see *History*).
@@ -123,7 +124,7 @@ Agree, with notes. The design keeps everything A-005 asked for: a readable Markd
 
 - **No rebuild:** I agree. A full rebuild would re-read every chat at real cost, and Derrick's two cases are the realistic ones. Two notes on how the risk is covered:
   - **Undo is easier on the person than repeated confirmation.** For accidental deletion, an undo after deleting plus the history log (when it's on) guards better than a second dialog. Confirming once before a deletion is still kept, as asked.
-  - **Backups need an expiry, stated to the person.** Without one, "deleted" would never fully mean deleted.
+  - **Backups need an expiry, stated to the person.** Without one, "deleted" would never fully mean deleted. Derrick wants the person to set it; see *Backups* for what that can and can't cover.
 - **The small model:** I agree that it decides. It is a classifier with no tools, and it only takes something out; it never sends, writes elsewhere or calls an integration. So rule 6 ("the LLM fills forms; code acts") isn't stretched: code still applies whatever is kept.
   - If the model can't be reached, a flagged line is held back rather than written.
   - The check is measured on an eval set (`08`), like any other prompt.
@@ -133,7 +134,7 @@ Agree, with notes. The design keeps everything A-005 asked for: a readable Markd
 - **Code:**
   - `scrolldigest/schema/`, `scrolldigest/db/` and migrations;
   - later, the query API and MCP (`context.read`, `context.propose`);
-  - the app: the context page, the sidebar row, and the history settings.
+  - the app: the context page, the sidebar row, the history and backup settings, and each project's Memory tab. The tab replaces the app draft's per-project memory notes (`MemoryNote` in `app/src/workspace/types.ts`, `MemoryDialog.tsx`).
 - **Contract change:** yes. **Needs both founders:** yes.
 
 #### Draft contract entries
@@ -162,8 +163,8 @@ Agree, with notes. The design keeps everything A-005 asked for: a readable Markd
 | `confidence` | float? | 0–1, for `inferred`. |
 | `evidence` | ContextEvidence[] | At least one; see below. |
 | `written_by` | str | `chat`, `task` (e.g. the context manager) or `mcp`. |
-| `project_id` | str? | Set when a line only matters inside one project. See open question 1. |
-| `goal_id`, `theme_id` | str? | Optional links to `goals` and `themes`. See open question 2. |
+| `project_id` | str? | Set when a line is about one project rather than the person; null for a general line. See *Project memory*. |
+| `goal_id`, `theme_id` | str? | Optional links to `goals` and `themes`. See *Links to goals and themes*. |
 | `expires_at` | timestamp? | For `right_now` lines. After it, the line is no longer rendered. |
 | `version` | int | Raised by each change. A change names the version it was based on. |
 | `prompt_version`, `ai_run_id` | | What wrote it, so the lines from one prompt version or run can be found again. |
@@ -235,7 +236,7 @@ Both steps are measured on an eval set of lines that should and shouldn't be cau
 Code builds the document; nothing stores it as one Markdown file.
 - Every section heading appears in the fixed order, even when empty ("Nothing yet"), so an agent always finds the same structure.
 - Each line is one bullet. The person's lines and the AI's are listed together, in `position` order.
-- Inferred lines end in "(inferred)".
+- Inferred lines end in "(inferred)". In a project's chats, that project's lines end in "(this project)", so an agent knows which is which.
 - Each line carries its id in an HTML comment (`<!-- ctx_… -->`), so an agent can name the line it wants to change.
 - Expired `right_now` lines are left out.
 - User input is placed under its heading as written, with its own headings moved one level down so they can't break the structure.
@@ -245,7 +246,8 @@ The query API and MCP serve the document as `context.read` (Markdown, or the lin
 **Budget.** Every chat reads the whole document, so it stays short:
 - about 15 lines per section, and about 1,500 tokens overall;
 - past the cap, the context manager task (A-004) merges or drops the oldest AI-written lines, as changes that are logged like any other;
-- the person's lines and User input count toward the cap but are never dropped. If they alone pass the cap, the page says so.
+- the person's lines and User input count toward the cap but are never dropped. If they alone pass the cap, the page says so;
+- each project's lines have a cap of their own (about 30), since they're only read in that project's chats.
 
 **History**
 
@@ -256,24 +258,63 @@ Every applied change is appended to `context_changes` (Core): `{ id: "ccg_…", 
 
 Changes past either limit are deleted by a job. Deleting the account deletes the log.
 
+**Backups**
+
+Two kinds, because they can't be controlled the same way:
+
+- **Backups of the person's context**, which they control. A job keeps a snapshot of their context each day: the lines, User input and never-mention entries. In Settings, next to History, the person chooses how long snapshots are kept (off, 7 days, 30 days, 90 days or a year) and can restore one, which comes back as changes, so it can be undone too. Turning them off, or shortening the time, deletes the snapshots past it at once. Deleting the account deletes them all.
+- **Backups of the whole database**, for failures. These hold everyone's data together, so they can't be expired for one person. They are kept for a short, fixed window, the same for everyone (to be set; 7 days is typical). The privacy page states the window: after deleting something, it's gone from these backups once the window has passed.
+
+**Links to goals and themes**
+
+Links must never break the person's content when goals or themes change. So:
+
+- **Nothing the person sees depends on the link.** A line's text and section are its own; rendering never reads a theme's or goal's name. Renaming, describing or re-clustering a theme changes no line.
+- **Ids are stable.** Theme ids are stable across runs (`03`), so a re-cluster keeps links.
+- **Every change to a theme or goal keeps the links whole, in the same transaction (in `scrolldigest/db/`):**
+  - *merged*: links to the merged-away theme move to the one that remains;
+  - *split*: links stay on the original theme, and the context manager reviews the AI lines linked to it, relinking them where a new theme fits better;
+  - *archived*, or a goal *achieved* or *dropped*: the link stays. The context manager may propose that the line be updated or moved ("Working toward" → done); a person's line only ever gets a suggestion;
+  - *deleted*: the link is cleared (`ON DELETE SET NULL`), and the line stays.
+- **Privacy follows the link.** A line linked to a theme that isn't `agent_visible` is left out of what the person's own AI reads over MCP.
+- **Tested.** Contract tests merge, split, archive and delete themes and goals, then check that every line renders exactly as before and no link points at nothing.
+
+**Project memory**
+
+A project's memory is the personal context's lines tagged with that project (`project_id`). There is no second document, so there is one editor, one never-mention check and one history.
+
+- **The project's Memory tab** shows only that project's lines, under the same fixed sections, in the same Markdown editor. Lines added there are tagged with the project. Editing, deleting, undo and suggestions work as on the context page.
+- **The context page** shows every line. A project's lines carry a small project tag, and a filter shows All, General, or one project. A line's menu can move it to a project or make it general.
+- **What a chat reads and writes:**
+
+  | Chat | Reads | Writes |
+  | --- | --- | --- |
+  | Outside any project | General lines and User input | General lines |
+  | In a project, `useAccountMemory` on (the default) | General lines, User input, and that project's lines | General lines, or project lines for what's about the project |
+  | In a project, `useAccountMemory` off | That project's lines only | That project's lines only (enforced in code) |
+
+  A sub-project's chats also read their parent project's lines. A project's lines never appear outside it.
+- **When a project is archived**, its lines are kept and its chats still read them. **When it's deleted**, the delete dialog asks whether to keep its memory as general lines or delete it with the project, as it already asks about its chats.
+
 **Decided (2 Dec, Derrick)**
 
 1. **Account memory.**
-   - By default, every chat reads and writes the personal context. A project's `useAccountMemory` switch (app draft, `app/src/workspace/types.ts`) decides it for that project's chats: off means they neither read nor write it.
+   - By default, every chat reads and writes the personal context. A project's `useAccountMemory` switch (app draft, `app/src/workspace/types.ts`) decides it for that project's chats: off means they neither read nor write the general lines, and keep to the project's own (see *Project memory*).
    - More context is added through the existing places: the context page, User input, and a project's context files.
 2. **Goals and themes.**
    - Lines link to `goals` and `themes` (`goal_id`, `theme_id`); the sections aren't built from those tables.
    - Concern (Derrick): the tables come from embeddings and may be less accurate than the agent, so they mustn't hold it back. Hence a link is optional and only a pointer. The line's own text is what the document says, and a line with no good match stays unlinked.
    - Where a line and a goal or theme disagree, the line is taken as the better signal: the theme and focus updater task (A-004) proposes the change to the table, not the other way round.
+   - Concern (Derrick): nothing may break when goals or themes are modified. See *Links to goals and themes*.
 3. **Never-mention.** As in *Never-mention check*: code picks the lines to check, and a small model makes the final call.
 4. **History.** It is kept, as in *History*, under the person's control in Settings.
+5. **Accidental deletion.** Confirm once, then undo straight after, plus the history log when it's on.
+6. **Backups.** The person sets how long backups of their context are kept (see *Backups*).
+7. **Project memory.** A project's memory is the lines tagged with it, shown in its Memory tab (see *Project memory*). It replaces the app draft's per-project memory notes.
 
 **Open**
 
-1. **Project-specific memory.** Derrick isn't sure it's needed beyond the personal context, and is worried that a separate small context document per project would be too much to maintain.
-   - The app draft has per-project memory notes (`MemoryNote`).
-   - Proposal: no second document. A line in the personal context may carry a `project_id`. A project's chats then see the person's general lines plus that project's lines; other chats see only the general ones. The context page can filter by project.
-   - That keeps one document, one editor, one never-mention check and one budget, and drops `MemoryNote`. To decide.
+1. **The fixed window for whole-database backups.** Both founders to set it (7 days is typical). It goes on the privacy page.
 
 ### A-008 · Let the person override "always asks" for one action, after two warnings
 - **Date:** 2026-12-01
