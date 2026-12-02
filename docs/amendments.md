@@ -56,6 +56,55 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-028 · Serve the app's draft chat, rating and self-feed endpoints from the chat core
+- **Date:** 2026-12-02
+- **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.
+- **Status:** **Proposed.** Built as a prototype on `experiments/search-loop` (DESIGN 37.3x). Off unless `MVP_APP_API=1`.
+- **Conflicts with:**
+  - `AGENTS.md` › What we are building: "Current focus: the backend only. The frontend (hub, onboarding screens) is deliberately deferred."
+  - `AGENTS.md` rule 1 and `docs/03-data-contract.md`: the request and reply shapes of these four endpoints are in no contract. They are drafts in `app/README.md` on the branch `claude/adoring-mendel-0juis3`.
+  - `docs/01-architecture.md`: an HTTP surface for a browser app is not in the architecture. The query API in `docs/05-processor.md` is JSON in, JSON out, for agents.
+  - That branch has its own `docs/amendments.md`, numbered A-001 to A-009. Those numbers collide with this file's. Nothing here renumbers either.
+
+**What is requested**
+"Can we prepare the backend for integration with a different frontend (see the one that has been being worked on for the past few days)?"
+
+**Why the requester wants it**
+The chat interface on the test page is "pretty well done". The app is the interface people will use.
+
+**What is built on the branch**
+
+| Part | What it does |
+| --- | --- |
+| Where | `experiments/mvp/channels/app.py`: the web channel, plus routes under `/app/`. No prompt or check changes. |
+| Chat | `POST /app/chat` takes the app's `ChatRequest`. It answers with the app's `ResponseEvent`s as server-sent events. |
+| Checked text only | Status lines while the turn runs. The answer is sent only after code's check. No draft is sent. |
+| Citations and cards | Built from the footer's own blocks and sources. Only `https` links go out. |
+| Ratings | `POST /app/feedback` and `POST /app/suggestion-feedback` reach the thumbs record of A-026. |
+| Self-feed | `POST /app/feed-search` runs the links-only mode for that one turn. It returns `{total, items}`. |
+| Chats | Each chat of the app has its own conversation state. A private topic opened in one is not carried to another. |
+| Untrusted input | The app's `history`, `model`, `effort`, `permission`, and a rating's `prompt`, `response`, `url`, `query` are not used. |
+| Who may call | Pages of `MVP_APP_ORIGINS` only, with a JSON body, on this computer's own address. |
+| Who it answers for | One person, named by `MVP_APP_HANDLE`. The app has no sign-in yet. |
+
+**Why this is better than what we do now**
+The app can be tried against real answers without a second chat core. The checks, privacy rules and ledger stay in one place.
+
+**Costs and risks**
+
+| Risk | How it is held |
+| --- | --- |
+| No sign-in | One person, loopback only, an origin allow-list. It must not be put on a public address as it is. |
+| Draft shapes | The adapter is one file. A change to the draft changes that file and its tests. |
+| Two frontends | The test page keeps working beside it. Its messages wait while a request of the app runs. |
+| Not served | Workspace, search, history, rules and plugins endpoints. Their drafts need both founders first. |
+| Chat state | A chat set aside for more than six hours starts a new screen. Forty chats are kept a person. |
+
+**Honest assessment**
+Worth doing as an opt-in prototype. It should not be merged as product code. Before that: sign-in, the shapes in the data contract, and a decision on which branch's amendment numbers stand.
+
+**Needs to accept:** both founders (architecture boundaries and the data contract).
+
 ### A-027 · A small model, not a word list, decides what counts as a sensitive topic
 - **Date:** 2026-12-01
 - **Requested by:** the founder, on 1 Dec 2026. Written by the coding agent.

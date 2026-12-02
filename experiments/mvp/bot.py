@@ -26,6 +26,9 @@ def make_channel(name, store, port, host="127.0.0.1", self_chat=None):
         from .channels.console import ConsoleChannel
         return ConsoleChannel()
     if name == "web":
+        from .channels import app as app_api
+        if app_api.on():   # mvp61 (A-028, Proposed): the same page, also answering the app's draft endpoints
+            return app_api.AppChannel(port=port or 8765, host=host)
         from .channels.web import WebChannel
         return WebChannel(port=port or 8765, host=host)
     if name == "mac":

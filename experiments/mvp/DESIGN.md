@@ -10941,3 +10941,36 @@ The message unlock, outside-search gating, taste's word strip, the older bot and
 `privacy_read_v1` and `privacy_sentence_v1` are not measured. No request was made to a live provider from here.
 `mvp/eval_privacy.py` scores both on a made-up set (`mvp/evalset/privacy_read.jsonl`).
 On that set the word list alone hides 13 of 20 harmless items and shows 9 of 22 private ones.
+
+### 37.3x The app's draft endpoints, answered by the chat core (mvp61, 2 Dec; A-028, Proposed)
+
+The app (`app/` on the branch `claude/adoring-mendel-0juis3`) reads each store from a URL of its own.
+`mvp/channels/app.py` answers four of them at the web channel's edge. Nothing in the chat core's prompts or checks changes.
+The full note is `docs/research/2026-12-02-app-backend-integration.md`.
+
+| Part | How |
+| --- | --- |
+| Switch | `MVP_APP_API=1` makes `--channel web` an `AppChannel`. Off by default. |
+| Person | `MVP_APP_HANDLE`: the one person it answers for. Unset or unknown: 503. |
+| Gate | Every request: the page's `Host`, an `Origin` of `MVP_APP_ORIGINS`, a JSON body, a loopback bind. |
+| `POST /app/chat` | The app's `ChatRequest` in; `ResponseEvent`s out as server-sent events. |
+| What is sent when | Status lines while the turn runs, then the checked answer from the footer's blocks and sources. |
+| Never sent | The draft before code's check. The app's text cannot be taken back. |
+| `POST /app/feedback` | The response id maps to the run in memory; `good`, `bad` or `null` goes to `answer_feedback`. |
+| `POST /app/feed-search` | One links-only turn in a state of its own, cleared first. `{total, items}` from the footer's cards. |
+| `POST /app/suggestion-feedback` | The item id is the footer's message and the source's number; it goes to `post_feedback`. |
+| One turn's settings | `brainwire.turn_scope`: links-only on or off, and "their history only". Lifted after the turn. |
+| `includeOutside` false | `turn.outside` and `turn.web` are set to none for that turn. |
+| A chat's state | `brainwire.chat_scope` swaps `brain:<h>` with `brainchat:<chat>:<h>`. Deletion clears both. |
+| A swapped-in state | Marked `swapped`: it is fresh though the last answer on record is another chat's. |
+| Kept chats | 40 a person; the oldest by last answer go first. |
+| One at a time | A second request of the app waits. The test page's message is refused meanwhile. |
+| Untrusted | `history`, `model`, `effort`, `permission`, a rating's `prompt`, `response`, `url`, `query`: not used. |
+| Logging | No text of a message or an answer is logged. |
+
+Limits to know.
+There is no sign-in: one person, this computer only. It must not be put on a public address.
+A chat set aside for more than six hours starts a new screen.
+Response ids live in memory; a restart forgets them and the rating answers 404.
+Checked with the real app in a headless browser on a made-up library with a fake model.
+No request was made to a live provider from here.

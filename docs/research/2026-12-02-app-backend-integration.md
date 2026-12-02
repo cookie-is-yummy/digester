@@ -1,0 +1,82 @@
+# The app and the backend: what is connected, 2 Dec 2026
+
+The app lives in `app/` on the branch `claude/adoring-mendel-0juis3`. This backend lives on `experiments/search-loop`.
+The app reads each store from a URL of its own (`app/src/backend.ts`). With no URL a store stays on the device.
+This note says which of those URLs the backend now answers. It is a prototype under amendment A-028 (Proposed).
+
+## How to run the two together
+
+Start the backend with the app's routes on. Use a handle of `people.json`.
+
+```bash
+MVP_APP_API=1 MVP_APP_HANDLE=<handle> MVP_BRAIN=1 MVP_SMART=1 python -m mvp.bot --channel web
+```
+
+Put these lines in `app/.env.local`, then run `npm run dev` in `app/`.
+
+```bash
+VITE_CHAT_URL=http://127.0.0.1:8765/app/chat
+VITE_FEEDBACK_URL=http://127.0.0.1:8765/app/feedback
+VITE_FEED_SEARCH_URL=http://127.0.0.1:8765/app/feed-search
+VITE_SUGGESTION_FEEDBACK_URL=http://127.0.0.1:8765/app/suggestion-feedback
+```
+
+The app must be opened at `http://localhost:5173` or `http://127.0.0.1:5173`. Other addresses go in `MVP_APP_ORIGINS`.
+The test page at `http://127.0.0.1:8765/chat` still works beside it.
+
+## Each store of the app
+
+| Store of the app | Setting | State | Note |
+| --- | --- | --- | --- |
+| Chat answers | `VITE_CHAT_URL` | Served | Server-sent `ResponseEvent`s. The answer arrives whole, after code's check. |
+| Answer ratings | `VITE_FEEDBACK_URL` | Served | Reaches the thumbs record. `null` takes the rating back. |
+| Self-feed results | `VITE_FEED_SEARCH_URL` | Served | The links-only mode for one turn. Returns `{total, items}`. |
+| Self-feed ratings | `VITE_SUGGESTION_FEEDBACK_URL` | Served | By the `id` the search returned for the card. |
+| Workspace, context files, chat turns | `VITE_WORKSPACE_URL` and two more | Not built | Stays on the device. The draft needs both founders. |
+| Search | `VITE_SEARCH_URL` | Not built | The backend has the search; the draft's shape is not agreed. |
+| History sessions and digests | `VITE_HISTORY_URL` | Not built | Waiting on the contract. |
+| Rules and tasks | `VITE_RULES_URL` | Not built | The backend has rules; the shapes differ. |
+| Plugins | `VITE_PLUGINS_URL` | Not built | Nothing like it in the backend. |
+
+## How one answer becomes the app's events
+
+| Event of the app | Where it comes from |
+| --- | --- |
+| `chat` | The chat's id. A new chat gets an id and a title made by code from the message. |
+| `status` | The turn's step lines, in code's words. Each is closed when the next starts. |
+| `response` | An id this server can map to the run. It is what a rating names. |
+| `text`, `paragraph` | The checked answer's blocks: the lead, then each point. |
+| `cite` | The sources each block rests on. A link when there is one, else a "personal" note. |
+| `media` | Each card of the answer: a video, a reel, or a page from outside. |
+| `done`, `error` | The end. A turn with no answer ends with a plain error line. |
+
+## Where the two do not fit yet
+
+| Gap | Today | What is needed |
+| --- | --- | --- |
+| Sign-in | The app sends no identity. The server answers for one configured person. | Sign-in, then a person per request. |
+| Streaming text | The app can draw text as it comes. The server sends it after the check. | A decision: the app's text cannot be taken back. |
+| Model, effort, permission | Sent by the app, ignored. The backend's own setting stands. | A mapping to the backend's model list. |
+| The app's `history` | Ignored. The server keeps its own thread for each chat. | Nothing, unless chats must survive a new server. |
+| Old chats | A chat set aside over six hours starts fresh. Forty are kept. | Stored chat turns (the workspace draft). |
+| "The second one" across chats | The last answer on record is the last chat's. | Per-chat last answers. |
+| Outside results in the self-feed | Only when the app asks and the person consented to web lookup. | The app shows no consent screen yet. |
+| Panels only the test page has | Privacy, taste, the context document, the links-only switch. | Screens in the app, and endpoints for them. |
+| Thumbnails and durations | The server sends none. The app fills what it can from the link. | An agreed source for them. |
+| Rating ids | Held in memory. A restart forgets which answer an id names. | Stored with the run. |
+| Amendment numbers | Both branches have A-001 to A-009 with different content. | One list before the branches merge. |
+
+## What was checked
+
+| Check | Result |
+| --- | --- |
+| Tests with a fake model (`mvp/tests/test_brain_r61_app_api.py`) | 11 pass. |
+| The real app in a headless browser, made-up library, fake model | A checked answer, its citation chip, its card, settled status lines. |
+| Ratings from the real app | A thumb on an answer and on a self-feed card each reached the record. |
+| The self-feed from the real app | Three cards from a links-only search. |
+| A live model | Not run from here. |
+
+## Merging
+
+The app branch changes only `app/` and docs. This branch changes only `experiments/` and docs.
+The code does not conflict. The docs do: `docs/amendments.md` and the roadmap differ on both.

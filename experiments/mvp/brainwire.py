@@ -283,7 +283,11 @@ def set_draft(bot, on):
 
 
 def links_on(bot, h):
-    """mvp48: the page's links-only switch, one person at a time (MVP_BRAIN_LINKS=1 starts everyone with it on)."""
+    """mvp48: the page's links-only switch, one person at a time (MVP_BRAIN_LINKS=1 starts everyone with it on).
+    mvp61: a request of the app says which mode its one turn runs in (turn_scope), over the switch."""
+    scoped = (turn_scope_of(bot, h) or {}).get("links")
+    if isinstance(scoped, bool):
+        return scoped
     v = (getattr(bot, "brain_links", None) or {}).get(h)
     return os.environ.get("MVP_BRAIN_LINKS", "").strip() == "1" if v is None else bool(v)
 
@@ -717,6 +721,72 @@ def now_words(now, tz):
     return f"{t:%a} {t.day} {t:%b %Y %H:%M}, {tz}"
 
 
+# ---------------------------------------------------------------- mvp61: the app's chats and its one-turn settings
+CHAT = "brainchat:{c}:{h}"          # a chat's conversation state while another chat is in hand
+CHAT_CUR = "brainchatcur:{h}"       # which chat STATE holds now. Both end in ":<handle>": deletion clears them
+CHATS_MAX = 40
+CHAT_NAME = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def turn_scope(bot, h, scope):
+    """What one request of the app asks of its one turn: {"links": bool|None, "outside": False|None}. None lifts it.
+    Held in memory only, set and lifted by the channel around the turn."""
+    if getattr(bot, "app_scope", None) is None:
+        bot.app_scope = {}
+    if scope is None:
+        bot.app_scope.pop(h, None)
+    else:
+        bot.app_scope[h] = dict(scope)
+
+
+def turn_scope_of(bot, h):
+    return (getattr(bot, "app_scope", None) or {}).get(h)
+
+
+def chat_scope(bot, h, chat, fresh=False):
+    """Puts the conversation state of `chat` in hand (STATE), keeping the one it replaces under its own chat's key:
+    what one chat opened (a private topic, a window, a thread) is not carried into another. `fresh`: the chat starts
+    from nothing each time (a self-feed search). Called with the person's lock held and no turn of theirs running.
+    -> True when the chat in hand changed."""
+    if not isinstance(chat, str) or not CHAT_NAME.match(chat):
+        return False
+    store = bot.store
+    key, cur_key = STATE.format(h=h), CHAT_CUR.format(h=h)
+    cur = store.get_state(cur_key)
+    if cur == chat and not fresh:
+        return False
+    st = store.get_state(key)
+    if isinstance(cur, str) and CHAT_NAME.match(cur) and cur != chat and isinstance(st, dict):
+        st.pop("swapped", None)
+        store.set_state(CHAT.format(c=cur, h=h), st)
+    new = None if fresh else store.get_state(CHAT.format(c=chat, h=h))
+    store.x("DELETE FROM state WHERE key=?", (CHAT.format(c=chat, h=h),))
+    if isinstance(new, dict):
+        # the last answer on record is another chat's: this state is still this chat's own (fresh_state)
+        store.set_state(key, dict(new, swapped=True))
+    else:
+        store.x("DELETE FROM state WHERE key=?", (key,))
+    store.set_state(cur_key, chat)
+    # the oldest chats put aside go first (by the time of their last answer)
+    rows = store.q("SELECT key, value FROM state WHERE key LIKE ? AND substr(key, -?) = ?",
+                   ("brainchat:%", len(h) + 1, ":" + h))
+    if len(rows) > CHATS_MAX:
+        def at(r):
+            try:
+                return str(json.loads(r["value"]).get("at") or "")
+            except (ValueError, AttributeError):
+                return ""
+        for r in sorted(rows, key=at)[:len(rows) - CHATS_MAX]:
+            store.x("DELETE FROM state WHERE key=?", (r["key"],))
+    return True
+
+
+def last_run(bot, h):
+    """The run of the chat core's answer in hand for this person (None: none)."""
+    st = bot.store.get_state(STATE.format(h=h))
+    return st.get("run_id") if isinstance(st, dict) else None
+
+
 def fresh_state(bot, h, now):
     """The chat core's own state while its answer is the one on screen: within FRESH_HOURS and its run id the last
     answer's. Else None (a stale one starts a new screen)."""
@@ -729,7 +799,7 @@ def fresh_state(bot, h, now):
             return None
     except (KeyError, TypeError, ValueError):
         return None
-    if (bot.store.last_answer(h) or {}).get("run_id") != st.get("run_id"):
+    if not st.get("swapped") and (bot.store.last_answer(h) or {}).get("run_id") != st.get("run_id"):
         return None
     return st
 
@@ -1248,6 +1318,8 @@ def run(bot, person, text, now, st):
         turn.outside = OW.engine(bot, person, now)
         web = turn.outside is not None
     turn.web = WS.engine(bot, person, now) if SW.on("web") else None   # mvp46: the open web, by its own yes
+    if (turn_scope_of(bot, person["handle"]) or {}).get("outside") is False:
+        turn.outside, turn.web, web = None, None, False   # mvp61: this request asked for their own history only
     lap("web search setup")
     prov = StopAtSearch(provider(bot), step)
     lap("the provider")
