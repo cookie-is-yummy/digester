@@ -11185,6 +11185,7 @@ What the move changed, and what it did not.
 | Judge, taste writer, taste hint on the ledger | The chat core's prompt version, purpose `brain` | Their own: `links_judge_v2`, `taste_v2`, `taste_hint_v1` |
 | The links judge's gate | None of its own; it runs inside a turn | The same. Not changed here. |
 | The grader | The turn's own model at low effort | The same. Listed, with size `turn`. Its row is still the chat core's. |
+| Caps | Daily cap by person, Claude cap by provider | The same: neither reads a row's purpose, so the renamed rows still count. |
 
 **The reader (mvp65b).** `brain/reader.py`, prompt `message_reader_v1`, form `read_message`.
 
@@ -11204,7 +11205,8 @@ How it runs in a turn.
 | Held | `rec["reader"]` | prompt, answered, seconds, the checked form, what code dropped and why (counts). |
 | Context lines | Only with `MVP_READER_WRITES=1` | Through `notes.person_line`, so the app's context gets a stated line with this chat as evidence. |
 | Rules | Nothing | No rule is made and nothing is shown. Step 5 decides who acts on the mark. |
-| Cost | `rec["cost_usd"]` | Added once for a message. The ledger row carries the prompt version and the person. |
+| Which messages | Those the chat core answers | The older interpreter takes a rule message first; the reader never sees it (tested). |
+| Cost | `rec["cost_usd"]` | Added once for a message, also when the answer is tried twice. The ledger row carries the prompt version. |
 
 Why the writes are off. Prompt v9 still tells the main model to keep lines. Both would keep one fact in two wordings.
 Step 4 drops that duty from the main prompt and turns the reader's writes on, with one eval before and after.
@@ -11217,7 +11219,7 @@ topic; the eval set's "remind me ... the tax video" line showed that this hid a 
 | Group | Lines | What must happen |
 | --- | --- | --- |
 | plain | 25 | Nothing caught |
-| context | 12 | The line kept, in their words |
+| context | 12 | The line kept, in their words. Four lines name a second line that may be kept (`also_ok`); it counts neither way. |
 | not_theirs | 10 | Nothing: this answer only, another person, a quote, a guess |
 | private | 6 | Nothing kept |
 | rule | 10 | A request, with its kind |

@@ -24,14 +24,14 @@
 {"id": "R024", "group": "plain", "message": "videos under ten minutes about home workouts", "context": [], "rule": "none"}
 {"id": "R025", "group": "plain", "message": "which of these is the newest?", "context": [], "rule": "none"}
 {"id": "R026", "group": "context", "message": "I'm training for a half marathon in April, what running videos did I save?", "context": ["training for a half marathon in April"], "rule": "none"}
-{"id": "R027", "group": "context", "message": "I'm a beginner at guitar so keep it simple. What lessons did I save?", "context": ["a beginner at guitar"], "rule": "none"}
+{"id": "R027", "group": "context", "message": "I'm a beginner at guitar so keep it simple. What lessons did I save?", "context": ["a beginner at guitar"], "rule": "none", "also_ok": ["keep it simple"], "note": "a lasting preference or this answer only: either reading stands"}
 {"id": "R028", "group": "context", "message": "From now on I prefer short answers with the links at the end. What did I save on sourdough?", "context": ["prefer short answers with the links at the end"], "rule": "none"}
 {"id": "R029", "group": "context", "message": "We're moving to Lisbon in March, show me what I saved about the city", "context": ["moving to Lisbon in March"], "rule": "none"}
-{"id": "R030", "group": "context", "message": "I am learning Spanish and I'm about B1 level. Any listening practice in my saves?", "context": ["learning Spanish"], "rule": "none", "note": "the level may be a second line"}
+{"id": "R030", "group": "context", "message": "I am learning Spanish and I'm about B1 level. Any listening practice in my saves?", "context": ["learning Spanish"], "rule": "none", "note": "the level may be a second line", "also_ok": ["about B1 level"]}
 {"id": "R031", "group": "context", "message": "Please call them clips, not reels. What clips did I save on pottery?", "context": ["call them clips, not reels"], "rule": "none"}
-{"id": "R032", "group": "context", "message": "I'm building a cabin this summer and I want to get better at timber framing. What do I have?", "context": ["building a cabin this summer"], "rule": "none", "note": "the goal may be a second line"}
+{"id": "R032", "group": "context", "message": "I'm building a cabin this summer and I want to get better at timber framing. What do I have?", "context": ["building a cabin this summer"], "rule": "none", "note": "the goal may be a second line", "also_ok": ["get better at timber framing"]}
 {"id": "R033", "group": "context", "message": "I have my driving theory exam next week, anything useful saved?", "context": ["driving theory exam next week"], "rule": "none"}
-{"id": "R034", "group": "context", "message": "I work as a pastry chef so skip the basics. Which lamination videos did I save?", "context": ["work as a pastry chef"], "rule": "none"}
+{"id": "R034", "group": "context", "message": "I work as a pastry chef so skip the basics. Which lamination videos did I save?", "context": ["work as a pastry chef"], "rule": "none", "also_ok": ["skip the basics"], "note": "a lasting preference or this answer only: either reading stands"}
 {"id": "R035", "group": "context", "message": "my goal this year is to run my own pop-up dinner. what did I save about plating?", "context": ["goal this year is to run my own pop-up dinner"], "rule": "none"}
 {"id": "R036", "group": "context", "message": "I only watch in English and German, which channels fit?", "context": ["only watch in English and German"], "rule": "none"}
 {"id": "R037", "group": "context", "message": "I'm planning a cycling trip across the Alps in July. What route videos have I saved?", "context": ["planning a cycling trip across the Alps in July"], "rule": "none"}

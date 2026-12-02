@@ -6,6 +6,7 @@ as the turn does (brain/reader.read), then lets code check the form as the turn 
   quiet        of the messages that hold nothing to catch, how many came back empty (the number that matters most:
                the reader runs on every message, and most hold nothing)
   context      of the lines to keep, how many were kept; and how many lines were kept that should not have been
+               (a line the set marks `also_ok` counts neither way)
   rules        requests and suggestions found, missed and made up; the kind of a request
   by group     the same, for each group of the set (private topics and planted instructions must stay at zero)
 
@@ -44,6 +45,9 @@ def judge_row(row, got):
     """One line against code's reading of the form (reader.check's result, or None for no answer)."""
     kept = [NT._squash(c["quote"]) for c in (got or {}).get("context") or []]
     want = [NT._squash(c) for c in row["context"]]
+    # a line the set says may also be kept (`also_ok`) counts neither for nor against
+    also = [NT._squash(c) for c in row.get("also_ok") or []]
+    kept = [k for k in kept if not any(a in k or k in a for a in also) or any(w in k for w in want)]
     hit = sum(1 for w in want if any(w in k or k in w for k in kept))
     rule = "request" if (got or {}).get("rule_request") else "suggestion" if (got or {}).get("rule_suggestion") \
         else "none"

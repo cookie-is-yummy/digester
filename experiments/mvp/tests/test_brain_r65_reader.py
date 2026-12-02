@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
 from mvp.tests.test_mvp import env  # noqa: E402,F401  (fixtures)
 from mvp.tests.test_brain_tools import brain, built, no_real_keys  # noqa: E402,F401
-from mvp.tests.test_brain_r36_wire import OCT_Q, good, send, wired  # noqa: E402,F401
+from mvp.tests.test_brain_r36_wire import OCT, OCT_Q, TRUE_LEAD, TRUE_POINT, ga, good, send, tu, wired  # noqa: E402,F401
 from mvp.tests.test_brain_r41_doc import smart  # noqa: E402,F401
 from mvp.tests.test_brain_r61_app_api import app  # noqa: E402,F401
 from mvp.tests.test_brain_r61_app_api import call as http  # noqa: E402
@@ -191,6 +191,38 @@ def test_a_reader_that_fails_or_is_off_or_has_no_room_costs_the_answer_nothing(r
     assert d["decision"] == "sent" and "reader" not in d["rec"]
 
 
+RULE_FORM = {"intent": "new_rule", "spec": {"when": {"type": "schedule", "days": ["MON"], "time": "09:00"},
+                                            "content": {"goal": "a recap", "searches": ["recap"], "count": 1}}}
+
+
+def test_a_message_the_older_interpreter_takes_as_a_rule_is_not_read(read):
+    """Where the reader stands today: it starts with the chat core's turn, so it reads what the chat core answers.
+    A message the interpreter reads as a new rule never reaches that turn. Who reads such a message is step 5's."""
+    bot = read.bot
+    bot.brain_reader = rd = _Reader(form(request=("recurring", "every monday at nine send me a recap")))
+    _out, calls, d = send(read.e, "every monday at nine send me a recap of my saves", None, RULE_FORM)
+    assert calls[:1] == ["mvp_interpret"] and len(bot.brain_provider.sent) == 0
+    assert rd.sent == [] and read.held == []
+    assert d is None or d.get("decision") != "sent"
+
+
+def test_the_readers_cost_is_counted_once_when_the_answer_is_tried_twice(read, monkeypatch):
+    from mvp import brainwire as BW
+    bot = read.bot
+    bot.brain_reader = rd = _Reader(NOTHING)
+    seen, real = [], BW.start_reader
+    monkeypatch.setattr(BW, "start_reader", lambda *a, **k: seen.append(real(*a, **k)) or seen[-1])
+    # the main model's script is empty, so its request fails and the turn is tried once more (mvp49)
+    _out, _c, d = send(read.e, OCT_Q, [])
+    assert d["rec"].get("tried_again_after"), d
+    assert len(seen) == 2 and seen[0] is seen[1]               # the second try reads the first's box
+    assert len(rd.sent) == 1                                   # one request for the message, however many tries
+    assert d["rec"]["reader"]["answered"] and d["rec"]["cost_usd"] == 0.0003   # and its cost is on the record, once
+    rec = {"cost_usd": 1.0}
+    held = BW.reader_of(bot, {"handle": H}, OCT_Q, NS(reader_box=seen[0]), rec, None)
+    assert held["answered"] and rec["cost_usd"] == 1.0         # read again: nothing is added a second time
+
+
 def test_a_chat_of_the_apps_is_read_and_a_scroll_search_is_not(app, monkeypatch):
     from mvp import brainwire as BW
     held, real = [], BW.reader_of
@@ -248,6 +280,11 @@ def test_the_runner_scores_a_right_reader_whole_and_a_noisy_one_down():
     assert out["all"]["requests_found"] == "10/10" and out["all"]["suggestions_found"] == "4/4"
     assert out["all"]["requests_made_up"] == out["all"]["suggestions_made_up"] == out["all"]["kinds_wrong"] == 0
     assert out["prompt"] == "message_reader_v1" and out["cost_usd"] > 0
+    # a second line the set allows (`also_ok`) is not counted against a reader that keeps it, nor one that does not
+    both = ER.run(rows, provider=_Reader(lambda m: form([(c, "goal") for c in by[m]["context"] + by[m].get("also_ok", [])])
+                                         if by[m]["group"] == "context" else right(m)))
+    assert both["all"]["context_extra"] == 0 and both["all"]["context_kept"] == f"{want}/{want}" and both["wrong"] == []
+    assert sum(1 for r in rows if r.get("also_ok")) == 4
 
     def noisy(m):       # says every message asks for a rule, and keeps its first words
         return form([(" ".join(m.split()[:4]), "goal")], request=("once", " ".join(m.split()[:3])))

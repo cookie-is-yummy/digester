@@ -86,6 +86,7 @@ A small model can do them beside the answer, so the main prompt's next version c
 | Its form | Up to two context lines, a rule request with its kind, a rule suggestion. Each is a span of the message. |
 | Code's check | A quote that is not their words is dropped. A context line passes the checks a line of the main model's passes. |
 | When it runs | Beside the main answer, as the turn begins. Not for a links-only search. The answer never waits more than 1.5 seconds for it. |
+| Which messages it reads | Those the chat core answers. A message the older interpreter takes as a rule never reaches it (tested). |
 | What is done with it | Held on the turn's record as `reader`. No rule is made and nothing is shown. |
 | Context lines | Kept only with `MVP_READER_WRITES=1`. Off by default; see the risks. |
 | Its eval set | `mvp/evalset/reader_dev.jsonl`: 82 made-up messages, 56 of which hold nothing to catch. Runner: `python -m mvp.eval_reader`. |
@@ -121,7 +122,9 @@ The reader cannot act. It has one form and no other tool, and code keeps only sp
 | A message that tells the reader what to do | The message is shown as data. A quote must be a span of it. Five planted lines are in the set. |
 | Private topics | A context line on one is dropped by code, as before. A rule request is only a mark on the message. |
 | The message reaches a second request | Same provider, same consent (`+anthropic`), same ledger. Nothing more is sent than the message. |
-| A rule request handled twice | The older interpreter still makes rules. The reader's mark is not acted on until step 5 decides who does. |
+| A rule request handled twice | The older interpreter still makes rules, and takes those messages first. The reader's mark is not acted on. |
+| The reader misses most rule requests today | It sees only what the chat core answers. Reading every message, ahead of the interpreter, is a step 5 decision. |
+| The ledger rows moved | The judge's and taste writer's rows left purpose `brain`. Both caps count by person and provider, so they still count. |
 
 **Assessment**
 Better in structure, and unproven in quality. The list is a plain gain with no behaviour change beyond the ledger rows.

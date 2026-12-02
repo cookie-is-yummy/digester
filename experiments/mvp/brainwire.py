@@ -1793,7 +1793,6 @@ def start_reader(bot, person, text, now=None):
             return None
         kept = bot.__dict__.setdefault("_readers", {}).get(h)
         if kept and kept[0] == (text, str(now)):
-            kept[1]["again"] = True
             return kept[1]
         prov = small(bot, "message_reader")
         if prov is None:
@@ -1843,7 +1842,8 @@ def reader_of(bot, person, text, turn, rec, now):
                         kept = NT.add(bot.store, h, c["category"], c["quote"], text, now)
                     if kept:
                         held["kept"].append(c["quote"])
-            if not box.get("again"):
+            if not box.get("counted"):   # once for a message, whichever try of it reads the box
+                box["counted"] = True
                 rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + float(out.get("cost_usd") or 0), 6)
         rec["reader"] = held
         return held
