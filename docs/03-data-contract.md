@@ -4,10 +4,10 @@ The shared shapes that intake, the processor, rules, actions and (later) the hub
 
 ## Conventions
 
-- **IDs:** prefixed ULIDs (`itm_01J9…`). Prefixes: `raw_` raw record, `upl_` upload, `brd_` board, `itm_` item, `int_` interaction, `enr_` enrichment, `ses_` session, `mom_` moment, `thm_` theme, `gol_` goal, `qst_` question, `oac_` own account, `rul_` rule, `run_` rule run, `dlv_` delivery, `act_` action, `plc_` placement, `dig_` digest, `rep_` report, `not_` note, `air_` AI run.
+- **IDs:** prefixed ULIDs (`itm_01J9…`). Prefixes: `raw_` raw record, `upl_` upload, `brd_` board, `itm_` item, `int_` interaction, `enr_` enrichment, `ses_` session, `mom_` moment, `thm_` theme, `gol_` goal, `qst_` question, `oac_` own account, `rul_` rule, `run_` rule run, `dlv_` delivery, `act_` action, `plc_` placement, `dig_` digest, `rep_` report, `not_` note, `air_` AI run, `ctx_` AI-written context line, `ctu_` the person's context line, `nvm_` never-mention entry, `sug_` context suggestion, `ccg_` context change, `bak_` context backup.
 - **Time:** ISO 8601 UTC. The user's `timezone` is applied only for display and scheduling.
 - **Ownership:** every user row carries `user_id`; row-level security; deleting a user cascades everywhere (except the shared enrichment cache, which holds no user data).
-- **Evidence:** every generated claim cites item IDs: `evidence: ["itm_…"]`.
+- **Evidence:** every generated claim cites item IDs: `evidence: ["itm_…"]`. The personal context's lines cite a wider `ContextEvidence` (see *Personal context*).
 - **Provenance:** facts about the user are `stated` (they said it), `inferred` (we concluded it, with `confidence`) or `agent` (their AI wrote it).
 - **Versioning:** derived rows carry `processor_version`; embeddings carry `embedding_model`; LLM outputs carry `ai_run_id` and `prompt_version`.
 - **Third-party text** (captions, transcripts, comments) lives in clearly named fields and is never mixed into generated text.
@@ -19,7 +19,7 @@ The shared shapes that intake, the processor, rules, actions and (later) the hub
 | Layer | Holds | Rebuildable? |
 | --- | --- | --- |
 | **Raw** (append-only) | Payloads exactly as received: export entries, webhook bodies, extracted DM share objects, API responses, enricher responses | No. Deleted only on user deletion or retention rules |
-| **Core** | Items, interactions, uploads, own accounts, goals, answers, notes, confirmed theme labels, rules, actions, placements, deliveries | Partly. User-created rows are never regenerated |
+| **Core** | Items, interactions, uploads, own accounts, goals, answers, notes, confirmed theme labels, the personal context (its lines, user input, never-mention entries, history, backups), rules, actions, placements, deliveries | Partly. User-created rows are never regenerated |
 | **Derived** | Item cards, facets, embeddings, filter scores, themes (unconfirmed parts), trends, reports, digests, profiles | Yes, by re-running the processor |
 
 New processor versions write derived rows **beside** the old ones; we compare on eval sets, switch `active_processor_version`, then delete the old set.
@@ -42,6 +42,8 @@ New processor versions write derived rows **beside** the old ones; we compare on
 | `ThemeRelation` | pursue, practise, someday, enjoy, mute |
 | `Trend` | new, rising, steady, fading, dormant |
 | `Provenance` | stated, inferred, agent |
+| `ContextSection` | about, working_toward, right_now, interests, preferences, user_input |
+| `ContextActor` | person, chat, task, mcp |
 | `ActionState` | suggested, accepted, done, dismissed |
 | `RuleStatus` | draft, active, paused |
 | `TriggerType` | now, once, schedule, input_event, deadline *(later: location, calendar_context)* |
@@ -221,6 +223,66 @@ The first report and later refreshes. `{ id, user_id, kind: first | refresh, pro
 - **Question** `questions`: `{ id, user_id, type: confirm_theme | label_theme | merge_themes | own_account | borderline_item | search_check | link_goal | sensitive_opt_in, text, why, options[{label, effect}], subject{kind, id}, info_value, status: open|answered|skipped, answer?, comment?, ask_after? }`.
 - **WorkflowProfile** `workflow_profiles`: `{ user_id, todo_home, notes_home, calendar_home, planning_rhythm?, conventions{}, channel_performance{} }`.
 - **Profile** `profiles` (for agents, later): versioned snapshot `{ stated, revealed{active, emerging, fading}, gaps[], patterns[], open_loops[], rendering{brief, standard} }`.
+
+## Personal context
+
+What every chat (and the person's own AI) knows about the person, under fixed sections (A-009). It is **Core**: kept line by line and never rebuilt. The AI's lines and the person's are stored apart, so the AI can never change what the person wrote. Code renders it as one Markdown document for agents; nothing stores it as a file. The rules for how lines change, the never-mention check, rendering, the budget and project memory are in `amendments.md` › A-009. The app's side of these shapes is `app/src/context/types.ts`.
+
+**Sections** (`ContextSection`, defined in code with their headings, order and what belongs there; the person can't add, rename or reorder them):
+
+| Key | Heading | What belongs there |
+| --- | --- | --- |
+| `about` | About me | Lasting facts the person states: where they live, what they do or study, languages, who they live with. |
+| `working_toward` | Working toward | Goals and long-running projects. |
+| `right_now` | Right now | Time-bound context; each line has an `expires_at`. |
+| `interests` | Interests | Themes and how the person relates to them (`ThemeRelation`). |
+| `preferences` | Preferences | How they like things: diet, budget, answer length, tools they use. |
+| `user_input` | User input | The person's own Markdown. Only they write here. |
+
+### AI-written line — `context_ai_lines`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | str | `ctx_` |
+| `user_id` | str | |
+| `section` | ContextSection | Any but `user_input`. |
+| `text` | str | One statement, inline Markdown, at most 300 characters. In our own words: third-party text is never copied in. |
+| `position` | str | Sort key within the section (a fractional index). |
+| `project_id` | str? | The project it's about; null for a general line (project memory). |
+| `goal_id`, `theme_id` | str? | Optional pointers; rendering never reads them. `ON DELETE SET NULL`. |
+| `expires_at` | timestamp? | For `right_now`: not rendered after it. |
+| `provenance` | Provenance | `stated`, `inferred` (with `confidence`) or `agent`. |
+| `confidence` | float? | 0–1, for `inferred`. |
+| `evidence` | ContextEvidence[] | At least one. |
+| `written_by` | str | `chat`, `task` or `mcp`. |
+| `version` | int | Raised by each change; a change names the version it was based on. |
+| `prompt_version`, `ai_run_id` | | What wrote it. |
+| `created_at`, `updated_at` | timestamp | |
+
+### The person's line — `context_user_lines`
+
+The fields of `context_ai_lines` except `confidence`, `written_by`, `prompt_version` and `ai_run_id`, with:
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | str | `ctu_` |
+| `provenance` | Provenance | Always `stated`. |
+| `evidence` | ContextEvidence[] | Empty for a line they typed; kept from the AI's line they edited or confirmed. |
+| `replaces` | str? | The `ctx_` line it took the place of. |
+
+### Other tables
+
+- **User input** `context_user_input`: `{ user_id, markdown, version, updated_at }`, one row per person, at most 20,000 characters.
+- **Never mention** `never_mention`: `{ id (nvm_), user_id, text, created_at }`, at most 200 characters. Nothing an entry covers may appear in what the AI writes.
+- **Suggestion** `context_suggestions`: `{ id (sug_), user_id, line_id (ctu_), op: update|remove, text?, evidence[], by: chat|task|mcp, at }`. What the AI wanted to change in one of the person's lines; the person accepts (the line changes as suggested) or dismisses it.
+- **Change** `context_changes`: `{ id (ccg_), user_id, line_id?, section?, op: add|update|remove|move|input|never.add|never.remove, before?, after?, by: ContextActor, at }`. Appended for every applied change while history is on; pruned to the person's settings.
+- **Backup** `context_backups`: `{ id (bak_), user_id, at, label?, snapshot (jsonb: lines, user input, never-mention entries) }`. One a day while the context changes, plus one taken just before a restore (`label`). Restoring applies changes, so it shows in the history and can be undone.
+- **Settings** on `users`: `context_history: { on, keep_days?, max_entries? }` (keep days 30, 182 or 365, or null until deleted; max entries null for no limit) and `context_backups: { keep_days }` (0, 7, 30, 90 or 365). The person's `context_seen_at` marks what counts as new on the page.
+- **Embeddings** `context_line_embeddings` (Derived): `{ subject{kind: line|never_mention, id}, embedding_model, vector }`. For the never-mention check's first step and theme suggestions only; never placed in a theme space.
+
+**`ContextEvidence`**, one of: `{ kind: "item", id }`, `{ kind: "chat", id, turn_id? }`, `{ kind: "session", id }`, `{ kind: "feedback", id }`, `{ kind: "integration", integration, ref }`.
+
+**What writers send** (`ContextProposal`, validated in code before anything is kept): `{ op: "add", section, text, provenance, confidence?, evidence[], expires_at?, project_id?, goal_id?, theme_id? }`, `{ op: "update", line_id, base_version, text, evidence[] }` or `{ op: "remove", line_id, base_version }`. An update or removal aimed at a `ctu_` line becomes a suggestion; one with an out-of-date `base_version` is refused.
 
 ## Doing
 

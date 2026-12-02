@@ -52,6 +52,25 @@ export function SortToolGlyph() {
   );
 }
 
+export function EyeToolGlyph() {
+  return (
+    <Glyph size={TOOL} stroke={TOOL_STROKE}>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </Glyph>
+  );
+}
+
+export function SlidersToolGlyph() {
+  return (
+    <Glyph size={TOOL} stroke={TOOL_STROKE}>
+      <path d="M3.5 7h9M19.5 7h1M3.5 17h2M11.5 17h9" />
+      <circle cx="16" cy="7" r="2.6" />
+      <circle cx="8.5" cy="17" r="2.6" />
+    </Glyph>
+  );
+}
+
 /* A template's trigger line: 10px. */
 export function ClockGlyph() {
   return (

@@ -1,0 +1,263 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * The context's editors: Markdown that formats as it's typed, set like the
+ * page around it. A section's lines are a list, each row with its labels
+ * and "…" at the end; pointing at a row (or the caret in it) shades it with
+ * the sidebar's soft fill and shows its "…". User input is free text.
+ */
+.sd-ctx-editor-host {
+  position: relative;
+}
+
+.sd-ctx-editor {
+  margin: 0;
+  padding: 0;
+  outline: none;
+  color: var(--sd-strong);
+  font-family: var(--sd-font);
+  font-size: 13.4px;
+  line-height: 21px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  caret-color: var(--sd-strong);
+}
+
+/* A section's lines. */
+.sd-ctx-editor--lines {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  list-style: none;
+}
+
+.sd-ctx-line {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 30px;
+  margin: 0 -8px;
+  padding: 4.5px 8px 4.5px 24px;
+  border-radius: 8px;
+  transition: background-color var(--sd-fade);
+}
+
+/* The bullet: a small dot, darker for the person's own lines. */
+.sd-ctx-line::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  left: 10px;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: var(--sd-ink-muted);
+}
+
+.sd-ctx-line[data-author='person']::before {
+  background: var(--sd-icon);
+}
+
+.sd-ctx-line:hover,
+.sd-ctx-line:focus-within {
+  background: color-mix(in srgb, var(--sd-chip) 70%, transparent);
+}
+
+.sd-ctx-line__text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Its labels and "…", beside the text (not in it), on its first row. */
+.sd-ctx-line__end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  height: 21px;
+  user-select: none;
+}
+
+.sd-ctx-line__tag {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+  font-size: 10.6px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.sd-ctx-line__tag--inferred {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--sd-guide);
+  color: var(--sd-ink-muted);
+}
+
+/* New or changed by a chat since the person last looked. */
+.sd-ctx-line__new {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sd-flag-new);
+}
+
+.sd-ctx-line__more {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -2px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--sd-fade), background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-ctx-line:hover .sd-ctx-line__more,
+.sd-ctx-line:focus-within .sd-ctx-line__more,
+.sd-ctx-line__more[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.sd-ctx-line__more:hover {
+  background: var(--sd-control);
+  color: var(--sd-strong);
+}
+
+/* An empty editor says what goes in it. */
+.sd-ctx-editor--lines .is-empty::after {
+  content: attr(data-placeholder);
+  position: absolute;
+  top: 4.5px;
+  left: 24px;
+  color: var(--sd-ink-muted);
+  pointer-events: none;
+}
+
+.sd-ctx-editor--free .is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--sd-ink-muted);
+  pointer-events: none;
+}
+
+/* Inline Markdown, formatted. */
+.sd-ctx-editor strong {
+  font-weight: 600;
+}
+
+.sd-ctx-editor code {
+  padding: 0.5px 4px;
+  border-radius: 4px;
+  background: var(--sd-chip);
+  font-family: var(--sd-font-citation, ui-monospace, monospace);
+  font-size: 0.9em;
+}
+
+.sd-ctx-editor a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--sd-ink-muted);
+  text-underline-offset: 2px;
+}
+
+/* User input: free Markdown. */
+.sd-ctx-editor--free {
+  min-height: 64px;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-ctx-editor--free:hover,
+.sd-ctx-editor--free:focus {
+  background: color-mix(in srgb, var(--sd-chip) 55%, transparent);
+}
+
+.sd-ctx-editor--free > * + * {
+  margin-top: 8px;
+}
+
+.sd-ctx-editor--free p,
+.sd-ctx-editor--free ul,
+.sd-ctx-editor--free ol,
+.sd-ctx-editor--free blockquote,
+.sd-ctx-editor--free pre,
+.sd-ctx-editor--free h1,
+.sd-ctx-editor--free h2,
+.sd-ctx-editor--free h3 {
+  margin-block: 0;
+}
+
+.sd-ctx-editor--free h1,
+.sd-ctx-editor--free h2,
+.sd-ctx-editor--free h3 {
+  color: var(--sd-strong);
+  font-weight: 600;
+}
+
+.sd-ctx-editor--free h1 {
+  font-size: 17px;
+  line-height: 25px;
+}
+
+.sd-ctx-editor--free h2 {
+  font-size: 15px;
+  line-height: 23px;
+}
+
+.sd-ctx-editor--free h3 {
+  font-size: 13.4px;
+  line-height: 21px;
+}
+
+.sd-ctx-editor--free ul,
+.sd-ctx-editor--free ol {
+  padding-left: 22px;
+}
+
+.sd-ctx-editor--free li + li {
+  margin-top: 2px;
+}
+
+.sd-ctx-editor--free li > p {
+  margin: 0;
+}
+
+.sd-ctx-editor--free blockquote {
+  padding-left: 12px;
+  border-left: 2px solid var(--sd-guide);
+  color: var(--sd-ink);
+}
+
+.sd-ctx-editor--free pre {
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--sd-chip);
+  font-family: var(--sd-font-citation, ui-monospace, monospace);
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.sd-ctx-editor--free pre code {
+  padding: 0;
+  background: none;
+}
+
+.sd-ctx-editor--free hr {
+  height: 1px;
+  border: 0;
+  background: var(--sd-guide);
+}
+
+.sd-ctx-editor ::selection {
+  background: var(--sd-selection);
+}

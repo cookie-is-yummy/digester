@@ -373,76 +373,13 @@ button.sd-context__row:focus-visible {
 
 /* ---------- Memory ---------- */
 
-.sd-memory__list {
-  margin: 0 -10px;
-  padding: 0;
-  list-style: none;
+.sd-memory__intro {
+  margin-bottom: 18px;
 }
 
-.sd-memory__list > li + li {
-  box-shadow: inset 0 0.65px 0 var(--sd-guide);
-}
-
-.sd-memory__list > li:hover,
-.sd-memory__list > li:hover + li {
-  box-shadow: none;
-}
-
-.sd-memory__row {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr) auto;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  min-height: 42px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  font: inherit;
-  font-size: 12.2px;
-  line-height: 17px;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--sd-fade);
-}
-
-.sd-memory__row:hover {
-  background: var(--sd-chip);
-}
-
-.sd-memory__row:focus-visible {
-  outline: 2px solid var(--sd-focus);
-  outline-offset: -1px;
-}
-
-.sd-memory__title,
-.sd-memory__summary {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.sd-memory__title {
-  color: var(--sd-strong);
-}
-
-.sd-memory__summary {
-  color: var(--sd-icon);
-}
-
-.sd-memory__date {
-  color: var(--sd-ink-muted);
-  font-size: 11.6px;
-  white-space: nowrap;
-}
-
-.sd-memory__body {
-  margin: 0;
-  color: var(--sd-strong);
-  font-size: 12.8px;
-  line-height: 20px;
-  white-space: pre-wrap;
+/* The project's lines, under the context's sections (ContextLinesView). */
+.sd-memory__lines .sd-ctx-sections {
+  gap: 20px;
 }
 
 .sd-memory__account {

@@ -92,30 +92,12 @@ export type ContextItem = {
   createdAt: string;
 };
 
-/**
- * What a project's chats have learned and kept, by topic. Written by the
- * agent as the person works in the project, never by a change here; the
- * person can read it, and (later) correct or remove it.
- */
-export type MemoryNote = {
-  id: string;
-  projectId: string;
-  title: string;
-  /** A line about it, for the list. */
-  summary: string;
-  /** All of it. */
-  body: string;
-  updatedAt: string;
-};
-
 /** Everything at once, as loaded. */
 export type WorkspaceSnapshot = {
   projects: ProjectRecord[];
   chats: ChatRecord[];
   /** Every project's context. */
   context: ContextItem[];
-  /** Every project's memory (from the store; see MemoryNote). */
-  memory: MemoryNote[];
 };
 
 /** What the person can do to their projects and chats. */

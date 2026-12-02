@@ -46,13 +46,24 @@ export type RulesNewChoice = {
   onSelect: () => void;
 };
 
+/** A plain icon button after the menus ("As agents see it", "Settings"). */
+export type RulesButtonTool = {
+  id: string;
+  /** Its tooltip and accessible name. */
+  label: string;
+  icon: ReactNode;
+  onClick: () => void;
+};
+
 export type RulesActionsProps = {
   /** The search button, which opens into a search bar. */
   search?: Omit<ExpandingSearchProps, 'label'> & { label?: string };
   /** The icon buttons with menus after it (filter, sort). */
   menus?: readonly RulesMenuTool[];
+  /** Icon buttons after those, that do one thing. */
+  buttons?: readonly RulesButtonTool[];
   newLabel?: string;
-  /** What "New task" offers: a menu. Or `onNew`, for a plain button ("New project"). */
+  /** What "New task" offers: a menu. Or `onNew`, for a plain button ("New project"). Neither: no such button. */
   newChoices?: readonly RulesNewChoice[];
   onNew?: () => void;
 };
@@ -114,20 +125,25 @@ function MenuToolButton({ tool }: { tool: RulesMenuTool }) {
  * naming itself in a tooltip, then the dark "New task ⌄" with its menu.
  * Everything in them comes from data.
  */
-export function RulesActions({ search, menus = [], newLabel = 'New task', newChoices = [], onNew }: RulesActionsProps) {
+export function RulesActions({ search, menus = [], buttons = [], newLabel = 'New task', newChoices = [], onNew }: RulesActionsProps) {
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   return (
     <div className="sd-rules-actions">
-      {(search || menus.length > 0) && (
+      {(search || menus.length > 0 || buttons.length > 0) && (
         <div className="sd-rules-actions__tools">
           {search && <ExpandingSearch label="Search" {...search} />}
           {menus.map((tool) => (
             <MenuToolButton key={tool.id} tool={tool} />
           ))}
+          {buttons.map((tool) => (
+            <HintButton key={tool.id} label={tool.label} placement="above" className="sd-rules-actions__tool" onClick={tool.onClick}>
+              {tool.icon}
+            </HintButton>
+          ))}
         </div>
       )}
-      {onNew ? (
+      {!onNew && newChoices.length === 0 ? null : onNew ? (
         <button type="button" className="sd-rules-actions__new sd-rules-actions__new--plain" onClick={onNew}>
           {newLabel}
         </button>

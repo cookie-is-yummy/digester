@@ -354,6 +354,10 @@
   line-height: 18px;
 }
 
+.sd-project-delete__keep {
+  margin-top: 14px;
+}
+
 /* The top bar's pin: the search button's look, dark while the project is pinned. */
 .sd-project-top__pin svg {
   width: 16.5px;

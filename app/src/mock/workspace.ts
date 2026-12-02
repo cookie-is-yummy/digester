@@ -1,4 +1,4 @@
-import type { ChatRecord, ContextItem, MemoryNote, ProjectRecord, WorkspaceSnapshot } from '../workspace/types';
+import type { ChatRecord, ContextItem, ProjectRecord, WorkspaceSnapshot } from '../workspace/types';
 
 /*
  * Stand-in projects and chats for the playground, as in the design: what a
@@ -34,7 +34,6 @@ const ctx = (id: string, projectId: string, name: string, age: number, more: Par
   ...more,
 });
 
-const note = (id: string, projectId: string, title: string, summary: string, body: string, age: number): MemoryNote => ({ id, projectId, title, summary, body, updatedAt: daysAgo(age) });
 
 const chat = (id: string, title: string, projectId: string | null, age: number, flags?: ChatRecord['flags']): ChatRecord => ({
   id,
@@ -100,12 +99,5 @@ export const WORKSPACE_SEED: WorkspaceSnapshot = {
     ctx('lx6', 'learning', 'Units and notation.txt', 21, { parentId: 'lx3', text: 'Bold for vectors, hats for unit vectors, dots for time derivatives.' }),
     ctx('ax1', 'art', 'Blender shortcuts.md', 12, { text: '# Blender shortcuts\n\n- G, R, S: move, rotate, scale\n- Tab: edit mode\n- Ctrl+R: loop cut\n- Numpad 0: camera view\n' }),
     ctx('ax2', 'art', 'Colour palette references.pdf', 16, { size: 2_457_600, mime: 'application/pdf' }),
-  ],
-  memory: [
-    note('lm1', 'learning', 'What you know', 'Solid on vectors and derivatives; shaky on change of basis…', 'Solid: vectors, dot products, derivatives, projectile motion. Shaky: change of basis, similar matrices, rotational motion. Next: change of basis with a worked 2×2 example.', 3),
-    note('lm2', 'learning', 'How you learn best', 'Pictures and worked examples before definitions…', 'You understand fastest from a picture or a worked example, then the definition. You like to explain it back in your own words, and prefer short videos you’ve already saved over new ones.', 9),
-    note('lm3', 'learning', 'Practice problems', 'Codeforces and DP problems you’ve worked through…', 'Worked through: lock and unlock (greedy), subsequence sum (DP over prefix sums). You get stuck on stating the DP state; start there next time.', 12),
-    note('am1', 'art', 'Current projects', 'A low-poly room in Blender and a painting study…', 'A low-poly room in Blender (lighting next) and a digital painting study of warm interiors. You save more lighting tutorials than modelling ones.', 4),
-    note('fm1', 'life', 'Routines', 'A morning routine you’re trying, and what stuck…', 'Trying: a 20-minute morning walk and planning the day before checking messages. What stuck so far: the walk, most weekdays.', 2),
   ],
 };

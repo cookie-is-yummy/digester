@@ -1,5 +1,5 @@
 import { MAX_CONTEXT_TEXT, newId } from './changes';
-import type { ContextEntryData, MemoryNoteData } from '../components/projects/types';
+import type { ContextEntryData } from '../components/projects/types';
 import type { ContextItem, WorkspaceSnapshot } from './types';
 
 /*
@@ -137,13 +137,4 @@ export function contextEntries(items: readonly ContextItem[]): ContextEntryData[
         ...(c.text !== undefined ? { text: c.text } : {}),
       };
     });
-}
-
-/** A project's memory, newest first, as the Memory dialog lists it. */
-export function memoryEntries(snapshot: WorkspaceSnapshot | null, projectId: string): MemoryNoteData[] {
-  if (!snapshot) return [];
-  return snapshot.memory
-    .filter((m) => m.projectId === projectId)
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .map((m) => ({ id: m.id, title: m.title, summary: m.summary, body: m.body, updated: shortDate(m.updatedAt) }));
 }

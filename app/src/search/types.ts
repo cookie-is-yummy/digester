@@ -6,7 +6,7 @@
  * is a new kind of entry, not a change to the search.
  */
 
-export type SearchKind = 'chat' | 'scroll' | 'project' | 'rule' | 'page' | 'action';
+export type SearchKind = 'chat' | 'scroll' | 'project' | 'rule' | 'context' | 'page' | 'action';
 
 export type SearchEntry = {
   /** Unique among entries of its kind (a chat's id, a page's id…). */

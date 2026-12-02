@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-009 · The personal context is stored line by line under fixed sections, and shown as Markdown
 - **Date:** 2026-12-02
 - **Requested by:** Derrick
-- **Status:** Accepted (2026-12-02, by Derrick; Eason's acceptance as reported by Derrick), with the changes and decisions recorded below. Nothing is built yet: `03-data-contract.md`, `scrolldigest/schema/` and the migrations change in the pull request that builds it (`AGENTS.md` rule 1).
+- **Status:** Accepted (2026-12-02, by Derrick; Eason's acceptance as reported by Derrick), with the changes and decisions recorded below. Built in the app (`app/src/context/`, the Context page and a project's Memory tab), and written into `03-data-contract.md` › Personal context, which adds `context_suggestions` and `context_backups` for what this amendment describes. `scrolldigest/schema/` and the migrations follow when the backend is built (`AGENTS.md` rule 1).
 - **Conflicts with:**
   - A-005 and `11-app-mvp.md` › Personal context: "The **personal context** is a Markdown document the AI writes … It is derived and rebuildable."
   - `glossary.md` › Personal context: "Markdown document … Derived".

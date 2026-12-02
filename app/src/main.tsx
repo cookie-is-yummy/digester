@@ -70,7 +70,7 @@ import { createHttpSuggestionFeedback, createMockSuggestionFeedback } from './se
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
 import { BlurSwap } from './components/swap/BlurSwap';
 import { Reveal } from './components/swap/Reveal';
-import { CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRANSPORT, WORKSPACE } from './backend';
+import { CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRANSPORT, WORKSPACE } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -102,7 +102,7 @@ import { SearchDialog, type SearchGroupData, type SearchRowData } from './compon
 import { RenameDialog } from './components/dialog/RenameDialog';
 import { DeleteSessionDialog } from './components/sessions/DeleteSessionDialog';
 import { Menu, MenuDivider, MenuItem, MenuOption, MenuSubmenu } from './components/menu/Menu';
-import { projectEntries, ruleEntries, sessionEntries, suggestions as searchSuggestions } from './search/entries';
+import { contextLineEntries, projectEntries, ruleEntries, sessionEntries, suggestions as searchSuggestions } from './search/entries';
 import { sinceLabel } from './search/match';
 import { useSearchHits } from './search/useSearchHits';
 import type { SearchEntry, SearchKind } from './search/types';
@@ -118,8 +118,13 @@ import { ContextAddMenu } from './components/projects/ContextAddMenu';
 import { AddTextDialog } from './components/projects/AddTextDialog';
 import { ContextDialog } from './components/projects/ContextDialog';
 import { MemoryDialog } from './components/projects/MemoryDialog';
+import { ContextPage, type ContextPageProject } from './components/context/ContextPage';
+import { ContextLinesView } from './components/context/ContextLinesView';
+import { useContextDoc } from './context/useContextDoc';
+import { updatesSince } from './context/render';
+import type { ContextEvidence } from './context/types';
 import { ScheduledDialog } from './components/projects/ScheduledDialog';
-import { CONTEXT_CAPACITY, contextEntries, contextItemsFrom, contextOf, fileCount, filesLabel, memoryEntries, textItem, totalSize, withInside } from './workspace/context';
+import { CONTEXT_CAPACITY, contextEntries, contextItemsFrom, contextOf, fileCount, filesLabel, textItem, totalSize, withInside } from './workspace/context';
 import { rulesCountLabel, scheduledItem } from './rules/view';
 import { ChatModeGlyph, PinGlyph, ScrollModeGlyph } from './components/projects/glyphs';
 import type { ProjectSideItemData } from './components/projects/types';
@@ -127,7 +132,7 @@ import { ExpandingSearch } from './components/rules/ExpandingSearch';
 import { HintButton } from './components/tooltip/HintButton';
 import { PROJECT_TEMPLATES } from './mock/projectTemplates';
 import {
-  BoardsIcon, FeedIcon, HistoryIcon, NewIcon, PluginsIcon, ProjectsIcon, RulesIcon, SearchIcon, TrackerIcon,
+  BoardsIcon, ContextIcon, FeedIcon, HistoryIcon, NewIcon, PluginsIcon, ProjectsIcon, RulesIcon, SearchIcon, TrackerIcon,
 } from './components/icons';
 
 /** What the Plugins page shows: itself, a section's or a category's page, the catalog of categories, or a plugin's own page. */
@@ -170,6 +175,7 @@ const NAV: SidebarNavItemData[] = [
   { id: 'new', label: 'New', icon: NewIcon, shortcutKey: 'N' },
   { id: 'search', label: 'Search', icon: SearchIcon, shortcutKey: 'K' },
   { id: 'projects', label: 'Projects', icon: ProjectsIcon, action: 'Create project' },
+  { id: 'context', label: 'Context', icon: ContextIcon },
   { id: 'boards', label: 'Boards', icon: BoardsIcon, action: 'New board' },
   { id: 'history', label: 'History', icon: HistoryIcon },
   { id: 'tracker', label: 'Tracker', icon: TrackerIcon },
@@ -453,6 +459,12 @@ function Playground() {
   const suggestions = useSuggestionFeedback(suggestionSender);
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const workspace = useWorkspace(WORKSPACE);
+  const context = useContextDoc(CONTEXT);
+  const contextUpdates = updatesSince(context.snapshot);
+  const contextProjects = useMemo<ContextPageProject[]>(
+    () => (workspace.snapshot?.projects ?? []).filter((p) => !p.archivedAt).map((p) => ({ id: p.id, name: p.name, parentId: p.parentId, useAccountMemory: p.useAccountMemory })),
+    [workspace.snapshot],
+  );
   const side = useMemo(() => sidebarData(workspace.snapshot, SIDEBAR_OPTIONS), [workspace.snapshot]);
   const ruleCards = useMemo(() => {
     const names = new Map((workspace.snapshot?.projects ?? []).map((p) => [p.id, p.name]));
@@ -633,6 +645,21 @@ function Playground() {
     void kept.openChat(id);
     setLog(`Opened “${s.title}”, with its turns as they were kept.`);
   };
+  /** Where a context line came from, as its "Why it's here" menu names it. */
+  const describeEvidence = (e: ContextEvidence): string => {
+    if (e.kind === 'chat' || e.kind === 'session') {
+      const s = workspace.snapshot?.chats.find((c) => c.id === e.id);
+      const what = e.kind === 'chat' ? 'Chat' : 'Scroll session';
+      return s ? `${what}: ${s.title}` : `${what} (deleted)`;
+    }
+    if (e.kind === 'item') return 'A saved post';
+    if (e.kind === 'feedback') return 'Your feedback';
+    return `From ${e.integration}`;
+  };
+  const openEvidence = (e: ContextEvidence) => {
+    if ((e.kind === 'chat' || e.kind === 'session') && workspace.snapshot?.chats.some((c) => c.id === e.id)) openSession(e.id);
+    else setLog(`Opened where the line came from (${e.kind}); its page comes later.`);
+  };
   /** A sidebar row: a chat or scroll session opens, a project shows. */
   const selectInSidebar = (id: string) => {
     if (workspace.snapshot?.chats.some((c) => c.id === id)) openSession(id);
@@ -706,8 +733,9 @@ function Playground() {
       ...sessionEntries(workspace.snapshot, chatTexts),
       ...projectEntries(workspace.snapshot),
       ...ruleEntries(rules.rules, (id) => names.get(id)),
+      ...contextLineEntries(context.snapshot, (id) => names.get(id)),
     ];
-  }, [workspace.snapshot, chatTexts, rules.rules]);
+  }, [workspace.snapshot, chatTexts, rules.rules, context.snapshot]);
   const searchFound = useMemo(() => [...searchEntries, ...SEARCH_PAGES, ...SEARCH_ACTIONS], [searchEntries]);
   const searchHits = useSearchHits({ entries: searchFound, query: searchQuery, tab: searchTab, remote: SEARCH });
   const searchIcon = (e: SearchEntry): ReactNode => {
@@ -716,7 +744,7 @@ function Playground() {
       return <Icon />;
     }
     if (e.kind === 'action') return e.id === 'new-scroll' ? <FeedIcon /> : e.id === 'new-project' ? <ProjectsIcon /> : e.id === 'new-task' ? <RulesIcon /> : <NewIcon />;
-    return e.kind === 'chat' ? <ChatModeGlyph /> : e.kind === 'scroll' ? <FeedIcon /> : e.kind === 'project' ? <ProjectsIcon /> : <RulesIcon />;
+    return e.kind === 'chat' ? <ChatModeGlyph /> : e.kind === 'scroll' ? <FeedIcon /> : e.kind === 'project' ? <ProjectsIcon /> : e.kind === 'context' ? <ContextIcon /> : <RulesIcon />;
   };
   const searchRow = (e: SearchEntry, extra: Partial<SearchRowData> = {}): SearchRowData => ({
     key: `${e.kind}:${e.id}`,
@@ -778,7 +806,7 @@ function Playground() {
     else if (kind === 'rule') {
       setActive('rules');
       setOpenRuleId(id);
-    } else if (kind === 'page') goTo(id);
+    } else if (kind === 'page' || kind === 'context') goTo(kind === 'context' ? 'context' : id);
     else if (kind === 'compose') {
       if (id === 'scroll') startScroll(q, null);
       else startChat(q);
@@ -1034,6 +1062,7 @@ function Playground() {
                 icon={item.icon}
                 label={item.label}
                 active={active === item.id}
+                count={item.id === 'context' && active !== 'context' ? contextUpdates : undefined}
                 onSelect={() => goTo(item.id)}
                 shortcut={item.shortcutKey ? [mod, item.shortcutKey] : undefined}
                 action={
@@ -1637,7 +1666,17 @@ function Playground() {
                 onSideAction={(id, anchor) => sideAction(p, id, anchor)}
               />
             );
-          })() : active === 'history' ? (
+          })() : active === 'context' ? (
+            <ContextPage
+              doc={context}
+              store={CONTEXT}
+              projects={contextProjects}
+              onRemoved={(message, undo) => toasts.show(message, 'done', { label: 'Undo', onSelect: undo })}
+              onNotice={(message) => toasts.show(message)}
+              describeEvidence={describeEvidence}
+              onOpenEvidence={openEvidence}
+            />
+          ) : active === 'history' ? (
             <SessionHistoryScreen
               sessions={history.sessions}
               loading={history.status === 'loading'}
@@ -1814,8 +1853,12 @@ function Playground() {
             name={deletingProject?.name ?? ''}
             sessions={deletingProject ? sessionsIn(workspace.snapshot, deletingProject.id).length : 0}
             rules={deletingProject ? projectRules(deletingProject.id).length : 0}
-            onDelete={() => {
+            memory={deletingProject ? (context.snapshot?.lines ?? []).filter((l) => l.projectId === deletingProject.id).length : 0}
+            onDelete={(keepMemory) => {
               if (deletingProject) {
+                // Its memory: kept as general lines, or deleted with it.
+                const memory = (context.snapshot?.lines ?? []).filter((l) => l.projectId === deletingProject.id);
+                context.change(memory.map((l) => (keepMemory ? { type: 'line.project' as const, id: l.id, projectId: null } : { type: 'line.remove' as const, id: l.id })));
                 // Its context goes with it, so the files kept for it do too.
                 forgetFiles(contextOf(workspace.snapshot, deletingProject.id).filter((c) => c.kind === 'file').map((c) => c.id));
                 workspace.deleteProject(deletingProject.id, 'keep');
@@ -1959,15 +2002,32 @@ function Playground() {
           <MemoryDialog
             open={panel === 'memory' && !!panelProject}
             onClose={() => setPanel(null)}
-            notes={memoryEntries(workspace.snapshot, panelProjectId ?? '')}
             useAccountMemory={panelProject?.useAccountMemory ?? true}
             onAccountMemory={(on) => {
               if (!panelProject) return;
               workspace.setAccountMemory(panelProject.id, on);
               setLog(on ? `“${panelProject.name}” shares memory with your chats outside projects.` : `“${panelProject.name}” keeps its memory to itself.`);
             }}
-            onViewAccountMemory={() => setLog('Account memory: what your chats outside projects remember (its page comes later).')}
-          />
+            onViewAccountMemory={() => {
+              setPanel(null);
+              setActive('context');
+            }}
+          >
+            {panelProjectId && (
+              <ContextLinesView
+                doc={context}
+                scope={{ kind: 'project', id: panelProjectId }}
+                seenAt={context.snapshot?.seenAt ?? null}
+                projects={contextProjects}
+                onRemoved={(message, undo) => toasts.show(message, 'done', { label: 'Undo', onSelect: undo })}
+                describeEvidence={describeEvidence}
+                onOpenEvidence={(e) => {
+                  setPanel(null);
+                  openEvidence(e);
+                }}
+              />
+            )}
+          </MemoryDialog>
           <ScheduledDialog
             open={panel === 'rules' && !!panelProject}
             onClose={() => setPanel(null)}

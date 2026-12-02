@@ -1,3 +1,6 @@
+import { plainText } from '../context/render';
+import { sectionDef } from '../context/sections';
+import type { ContextSnapshot } from '../context/types';
 import type { RuleRecord } from '../rules/types';
 import type { WorkspaceSnapshot } from '../workspace/types';
 import type { SearchEntry, SearchKind } from './types';
@@ -56,6 +59,26 @@ export function ruleEntries(rules: readonly RuleRecord[], projectName: (id: stri
   });
 }
 
+/**
+ * The personal context's lines, found by what they say (under All only,
+ * and never among the suggestions before anything's typed), with their
+ * section and, for a project's, the project.
+ */
+export function contextLineEntries(snapshot: ContextSnapshot | null, projectName: (id: string) => string | undefined): SearchEntry[] {
+  if (!snapshot) return [];
+  return snapshot.lines.map((l) => {
+    const project = l.projectId ? projectName(l.projectId) : undefined;
+    return {
+      id: l.id,
+      kind: 'context',
+      title: plainText(l.text),
+      context: project ? `${sectionDef(l.section).heading} · ${project}` : sectionDef(l.section).heading,
+      tabs: [],
+      updatedAt: l.updatedAt,
+    };
+  });
+}
+
 /** What a rule wants from the person, if anything: it's on hold, or has entries they haven't opened. */
 export function ruleNote(r: RuleRecord): string | undefined {
   if (r.status === 'on_hold') return 'On hold';
@@ -108,7 +131,7 @@ export function suggestions(
     for (const e of list) shown.add(key(e));
     return list;
   };
-  const listed = entries.filter((e) => inTab(e, tab) && e.kind !== 'page' && e.kind !== 'action');
+  const listed = entries.filter((e) => inTab(e, tab) && e.kind !== 'page' && e.kind !== 'action' && e.kind !== 'context');
   const newest = [...listed].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
 
   const needs = take(newest.filter((e) => e.kind === 'rule' && e.note).slice(0, attention));

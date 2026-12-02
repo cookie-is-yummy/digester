@@ -1,8 +1,10 @@
 import { createLocalChatMessagesStore, createHttpChatMessagesStore } from './chat/messages';
+import { createHttpContextStore, createLocalContextStore } from './context/stores';
 import { createHttpFeedback, createHttpTransport, createMockFeedback, createMockTransport } from './chat/transports';
 import { createHttpHistoryStore, createLocalHistoryStore } from './history/stores';
 import { createMockFeedSearch } from './mock/feedSearch';
 import { CHAT_TURNS_SEED } from './mock/chatTurns';
+import { CONTEXT_SEED } from './mock/context';
 import { pluginConnection, pluginDetail } from './mock/pluginDetails';
 import { PLUGIN_CATALOG, PLUGINS_SEED } from './mock/plugins';
 import { RECIPE_ANSWER } from './mock/recipeAnswer';
@@ -42,6 +44,12 @@ export const WORKSPACE = WORKSPACE_URL
 // Files added to a project's context, kept whole (workspace/files.ts): IndexedDB on this device.
 const CONTEXT_FILES_URL = url(env.VITE_CONTEXT_FILES_URL) ?? WORKSPACE_URL;
 export const CONTEXT_FILES = CONTEXT_FILES_URL ? createHttpContextFileStore({ url: CONTEXT_FILES_URL }) : createLocalContextFileStore();
+
+// The personal context (context/stores.ts, A-009): every chat reads it, and a project's memory is its lines tagged with that project. With VITE_CONTEXT_LIVE=1 if the backend sends events.
+const CONTEXT_URL = url(env.VITE_CONTEXT_URL);
+export const CONTEXT = CONTEXT_URL
+  ? createHttpContextStore({ url: CONTEXT_URL, live: env.VITE_CONTEXT_LIVE === '1' })
+  : createLocalContextStore({ key: 'sd.playground.context.v1', seed: CONTEXT_SEED });
 
 // Each chat's turns, so a chat opens again as it was (chat/messages.ts).
 const MESSAGES_URL = url(env.VITE_MESSAGES_URL) ?? WORKSPACE_URL;

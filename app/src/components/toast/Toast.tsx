@@ -9,6 +9,8 @@ export type ToastData = {
   message: string;
   /** 'done': a green tick (the default). 'info': no mark. */
   tone?: 'done' | 'info';
+  /** A button in it ("Undo"): pressing it runs, and the note goes. */
+  action?: { label: string; onSelect: () => void };
 };
 
 /** How long a note stays, unless it's pointed at or focused. */
@@ -22,10 +24,10 @@ let counter = 0;
  */
 export function useToasts() {
   const [toasts, setToasts] = useState<ToastData[]>([]);
-  const show = useCallback((message: string, tone: ToastData['tone'] = 'done') => {
+  const show = useCallback((message: string, tone: ToastData['tone'] = 'done', action?: ToastData['action']) => {
     const id = `toast_${++counter}`;
     // The newest at the bottom; no more than three at once.
-    setToasts((ts) => [...ts.slice(-2), { id, message, tone }]);
+    setToasts((ts) => [...ts.slice(-2), { id, message, tone, ...(action ? { action } : {}) }]);
     return id;
   }, []);
   const dismiss = useCallback((id: string) => setToasts((ts) => ts.filter((t) => t.id !== id)), []);
@@ -77,6 +79,18 @@ function Toast({ toast, onDismiss }: { toast: ToastData; onDismiss: () => void }
         </span>
       )}
       <span className="sd-toast__message">{toast.message}</span>
+      {toast.action && (
+        <button
+          type="button"
+          className="sd-toast__action"
+          onClick={() => {
+            toast.action?.onSelect();
+            onDismiss();
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
       <button type="button" className="sd-toast__close" aria-label="Dismiss" onClick={onDismiss}>
         <CloseGlyph />
       </button>

@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import { createLocalChatMessagesStore, readStoredTurns } from '../src/chat/messages';
 import { CHAT_TURNS_SEED } from '../src/mock/chatTurns';
+import { CONTEXT_SEED } from '../src/mock/context';
+import { createLocalContextStore } from '../src/context/stores';
+import type { ContextChange, ContextProposal } from '../src/context/types';
 import { RULE_RUNS, RULE_TEMPLATES, RULES_SEED, mockRunOutcome } from '../src/mock/rules';
 import { WORKSPACE_SEED } from '../src/mock/workspace';
 import { createLocalRulesStore } from '../src/rules/stores';
@@ -74,6 +77,7 @@ function handler(): Connect.NextHandleFunction {
   const workspace = createLocalWorkspaceStore({ key: 'workspace', seed: WORKSPACE_SEED, storage });
   const messages = createLocalChatMessagesStore({ key: 'messages', seed: CHAT_TURNS_SEED, storage });
   const rules = createLocalRulesStore({ key: 'rules', seed: RULES_SEED, runs: RULE_RUNS, templates: RULE_TEMPLATES, outcome: mockRunOutcome, storage });
+  const context = createLocalContextStore({ key: 'context', seed: CONTEXT_SEED, storage });
   /** Changes already made, so one sent again isn't made twice. */
   const made = new Set<string>();
 
@@ -156,6 +160,21 @@ function handler(): Connect.NextHandleFunction {
       },
     ],
     ['DELETE', /^\/rules\/([^/]+)\/allowed\/([^/]+)$/, async ([ruleId, allowedId]) => ({ rule: await rules.removeAllowed(ruleId, allowedId) })],
+    // The personal context (context/stores.ts, createHttpContextStore).
+    ['GET', /^\/context$/, () => context.load()],
+    ['POST', /^\/context\/changes$/, async (_, req) => context.apply((await json(req)) as ContextChange)],
+    ['GET', /^\/context\/history$/, async (_, __, ___, q) => context.history({ limit: Number(q.get('limit') ?? 50), before: q.get('before') ?? undefined })],
+    ['GET', /^\/context\/backups$/, async () => ({ backups: await context.backups() })],
+    ['POST', /^\/context\/backups\/([^/]+)\/restore$/, async ([id]) => context.restore(id)],
+    // Not the app's: what a chat or task would send, to try the AI's side (propose.ts). Body: { by, proposals: [...] }.
+    [
+      'POST',
+      /^\/context\/propose$/,
+      async (_, req) => {
+        const { by, proposals } = (await json(req)) as { by?: 'chat' | 'task' | 'mcp'; proposals: ContextProposal[] };
+        return context.propose(proposals, by ?? 'chat');
+      },
+    ],
     // The search (search/remote.ts): the app's own matching, over every record and every chat's kept turns.
     [
       'GET',

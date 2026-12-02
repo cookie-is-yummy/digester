@@ -76,16 +76,6 @@ export type ContextEntryData = {
   text?: string;
 };
 
-/** Something the project's memory holds: a title, a line about it, all of it. */
-export type MemoryNoteData = {
-  id: string;
-  title: string;
-  summary: string;
-  body: string;
-  /** "Nov 7". */
-  updated: string;
-};
-
 /** A rule or task in a project, as the "Rules and tasks" dialog lists it. */
 export type ScheduledItemData = {
   id: string;

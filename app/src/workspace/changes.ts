@@ -1,4 +1,4 @@
-import type { ChatRecord, ContextItem, MemoryNote, ProjectRecord, WorkspaceChange, WorkspaceSnapshot } from './types';
+import type { ChatRecord, ContextItem, ProjectRecord, WorkspaceChange, WorkspaceSnapshot } from './types';
 
 /*
  * What each change does, in one place: the local store keeps its data with
@@ -18,7 +18,7 @@ export class WorkspaceChangeError extends Error {
   override name = 'WorkspaceChangeError';
 }
 
-export const EMPTY_WORKSPACE: WorkspaceSnapshot = { projects: [], chats: [], context: [], memory: [] };
+export const EMPTY_WORKSPACE: WorkspaceSnapshot = { projects: [], chats: [], context: [] };
 
 /** The most text kept for one context item (about 200 kB). */
 export const MAX_CONTEXT_TEXT = 200_000;
@@ -189,7 +189,6 @@ export function applyChange(snapshot: WorkspaceSnapshot, change: WorkspaceChange
       const up = gone.parentId;
       return {
         context: snapshot.context.filter((c) => c.projectId !== gone.id),
-        memory: snapshot.memory.filter((m) => m.projectId !== gone.id),
         projects: snapshot.projects.filter((p) => p.id !== gone.id).map((p) => (p.parentId === gone.id ? { ...p, parentId: up, updatedAt: at } : p)),
         chats:
           change.chats === 'delete'
@@ -280,18 +279,6 @@ function toContextItem(row: unknown): ContextItem | null {
   return item;
 }
 
-function toMemoryNote(row: unknown): MemoryNote | null {
-  if (!isRecord(row) || !str(row.id) || !str(row.projectId) || !str(row.title) || !str(row.updatedAt)) return null;
-  return {
-    id: row.id,
-    projectId: row.projectId,
-    title: row.title,
-    summary: typeof row.summary === 'string' ? row.summary : '',
-    body: typeof row.body === 'string' ? row.body : '',
-    updatedAt: row.updatedAt,
-  };
-}
-
 /** A snapshot from untrusted JSON: whole rows only, and no links to projects that aren't there. */
 export function toSnapshot(value: unknown): WorkspaceSnapshot {
   const rows = (key: string): unknown[] => (isRecord(value) && Array.isArray(value[key]) ? value[key] : []);
@@ -306,8 +293,5 @@ export function toSnapshot(value: unknown): WorkspaceSnapshot {
     context: rows('context')
       .map(toContextItem)
       .filter((c): c is ContextItem => c !== null && ids.has(c.projectId)),
-    memory: rows('memory')
-      .map(toMemoryNote)
-      .filter((m): m is MemoryNote => m !== null && ids.has(m.projectId)),
   };
 }

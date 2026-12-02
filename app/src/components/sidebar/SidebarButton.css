@@ -12,3 +12,25 @@
   pointer-events: none;
   user-select: none;
 }
+
+/* What's new there (Context's updates): fades out on hover, where the shortcut or "+" shows. */
+.sd-sidebar-button__count {
+  position: absolute;
+  top: 50%;
+  right: var(--sd-trail-inset);
+  min-width: 16px;
+  padding: 0 4.5px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sd-flag-new) 14%, transparent);
+  color: color-mix(in srgb, var(--sd-flag-new) 62%, var(--sd-strong));
+  font-size: 9.53px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: opacity var(--sd-fade);
+}
+.sd-row[data-has-trail][data-engaged] .sd-sidebar-button__count {
+  opacity: 0;
+}

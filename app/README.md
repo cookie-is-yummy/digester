@@ -83,14 +83,23 @@ src/
 ├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
 ├─ mock/feedSearch.ts           a stand-in self-feed search: 6–10 seconds, then a count and the stand-in results
 ├─ settings/useStoredSetting.ts  the person's own settings (autoplay), each with its key and default in one list; kept in this browser, in step across tabs
-├─ search/                      what the search (⌘K) finds, with no UI: entries made from chats, scroll sessions, projects and rules (entries.ts, with the suggestions shown before anything's typed), matching and ranking (match.ts), and chats' kept turns loaded as text to look in (useChatTexts.ts); see "Search" below
+├─ search/                      what the search (⌘K) finds, with no UI: entries made from chats, scroll sessions, projects, rules and the personal context's lines (entries.ts, with the suggestions shown before anything's typed), matching and ranking (match.ts), and chats' kept turns loaded as text to look in (useChatTexts.ts); see "Search" below
+├─ context/                     the personal context (A-009), and where it's kept (no UI); see "Personal context" below
+│  ├─ types.ts                  the AI's lines and the person's (kept apart), User input, never-mention entries, suggestions, settings, history and backups, the changes the person makes, the proposals the AI sends, and the store
+│  ├─ sections.ts               the fixed sections: their order, headings, what belongs in each, and an empty one's placeholder
+│  ├─ changes.ts                what each change does (one function, used by the local store and to show changes before they're kept), the limits (line length, 15 lines a section, 30 a project), history pruning, and reading a snapshot from outside
+│  ├─ propose.ts                what a chat, task or the person's AI proposes, checked in code: never-mention flagged, the person's lines turned into suggestions, stale versions refused
+│  ├─ render.ts                 which lines show where (all, general, one project's), what's new since the person looked, and the document agents read (fixed headings, "(inferred)", "(this project)", each line's id)
+│  ├─ positions.ts              where a line sits in its section: fractional indexes, so lines are added and moved without renumbering
+│  ├─ stores.ts                 kept in this browser (with its history and daily backups), or on the backend over HTTP
+│  └─ useContextDoc.ts          the hook: the snapshot, and adding, editing, confirming, moving, deleting (with undo) and the rest; each shows at once and is taken back if the store refuses it
 ├─ workspace/                   the person's projects and chats, and where they're kept (no UI); see "Projects and chats" below
-│  ├─ types.ts                  the records (projects with their description, instructions and account-memory setting, sub-projects, chats and scroll sessions, a project's context items and memory notes), the changes that can be made to them, and the store they're kept in
+│  ├─ types.ts                  the records (projects with their description, instructions and account-memory setting, sub-projects, chats and scroll sessions, a project's context items), the changes that can be made to them, and the store they're kept in
 │  ├─ changes.ts                what each change does (one function, used by the local store and to show changes before they're kept), and reading a snapshot from outside
 │  ├─ stores.ts                 kept in this browser (localStorage; the desktop app's database later), or on the backend over HTTP
 │  ├─ files.ts                  the files in projects' context, kept whole: in this browser's IndexedDB, or on the backend
 │  ├─ useWorkspace.ts           the hook: the snapshot, and create, rename, describe, instruct, pin, archive, move and delete for projects (and whether one shares account memory), adding and removing its context, and the same for chats and scroll sessions; each shows at once and is taken back if the store refuses it
-│  ├─ context.ts                a project's context and memory as its dialogs show them: items for picked files (a folder picked whole keeps its folders; small text files are read) or pasted text, the file count, sizes ("10 kB"), tags ("MD"), how full it is, and the rows for the Context and Memory dialogs
+│  ├─ context.ts                a project's context as its dialog shows it: items for picked files (a folder picked whole keeps its folders; small text files are read) or pasted text, the file count, sizes ("10 kB"), tags ("MD"), how full it is, and the dialog's rows
 │  ├─ projects.ts               the Projects page's search, sort and tab (archived projects only on "Archived"; pinned first; last updated, date created or name), when a project was last worked on (its newest chat), a project's sessions, "5 days ago", and a title from a prompt
 │  └─ sidebar.ts                the sidebar's and the project picker's data from the records (Pinned, and Recents: the chats not under a pinned project). Archived projects are left out of both, and of the picker; their chats show in Recents
 ├─ history/                     the session history's records and where they're kept (no UI); see "Session history" below
@@ -148,7 +157,7 @@ src/
 │  └─ types.ts                  what the components take: a scroll session (when it began, how long it lasted and whether that's an estimate, what was watched, its linked chats), its digest (heading, sections whose words cite chats, items or personal context) and where a digest is (loading, not written yet, failed, ready)
 ├─ components/rules/             the Rules page (rules.svg)
 │  ├─ RulesScreen.tsx           the page: "Rules and scheduled tasks" in the serif, the tabs ("Yours", "Templates"; arrow keys move between them) with `actions` at the right, and the tab's content, faded across when it changes. Its `PageTabs` and `PagePanel` are the Projects page's tabs too. In the playground it is the sidebar's Rules
-│  ├─ RulesActions.tsx          the search button, icon buttons that open menus of choices (filter, sort: headed groups with a tick, on/off toggles), each naming itself in a tooltip, and the dark "New task ⌄" with its menu (or a plain dark button: "New project"), all from data
+│  ├─ RulesActions.tsx          the search button, icon buttons that open menus of choices (filter, sort: headed groups with a tick, on/off toggles) or do one thing (`buttons`), each naming itself in a tooltip, and the dark "New task ⌄" with its menu (or a plain dark button: "New project"), all from data
 │  ├─ ExpandingSearch.tsx       a search button that widens into a search bar (magnifier, text, clear); Escape, the clear button or leaving it empty folds it back
 │  ├─ RuleCard.tsx              a rule or task: title with its flag at the right, two lines of its prompt, "Active · Every Sunday at 10:00 AM" and its project
 │  ├─ TemplateCard.tsx          a template: its glyph on a filled tile (nothing else filled), title, what it does, when it would run (a clock, or a bolt for an event)
@@ -196,7 +205,7 @@ src/
 │  ├─ ContextAddMenu.tsx        the ways to add context: Upload from device (Files…, Folder…), Add text content, Link local folder
 │  ├─ AddTextDialog.tsx         "Add text content": a title and the text, kept in the context like a file
 │  ├─ ContextDialog.tsx         "Context": a table (Name with its tag, Size, Details) a folder at a time, with a path back up; a folder opens into its items, a kept text opens to be read. The magnifier finds by name anywhere in it; "Select" ticks items to remove (asked first, over it); "Add" opens the ways to add, into the folder shown. At its foot, a bar and "5 files · 2% of project capacity used"
-│  ├─ MemoryDialog.tsx          "Memory": what the project remembers (title, a line, "Updated Nov 7"), a row opening to read it all; then "Use account memory" and its switch
+│  ├─ MemoryDialog.tsx          "Memory": the personal context's lines about the project, under the same sections and edited the same way (ContextLinesView); then "Use account memory" and its switch, and a link to the Context page
 │  ├─ ScheduledDialog.tsx       "Rules and tasks": the project's rules and tasks (a clock or a bolt, its name, when it runs, Active in green, Paused or On hold in orange); a row opens its page; "New" starts one
 │  ├─ ProjectDialogs.css        those dialogs' rows, table, breadcrumb, meter and status pills
 │  ├─ fields.css                a question over its soft filled answer box, as on the setup screens and in the dialog
@@ -215,7 +224,19 @@ src/
 ├─ components/dialog/RenameDialog.tsx  one name to change (a chat's, a scroll session's): the field starts selected; Save waits for a name
 ├─ components/dialog/DiscardDialog.tsx  "Discard unsaved changes?" over a dialog closing with changes: "Keep editing" (focused) or "Discard" in red
 ├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items (`danger` for red ones: "Delete", "Uninstall"), flyout submenus (with an icon if wanted)
-├─ components/toast/Toast.tsx   notes at the bottom right ("“Spanish” created", "Instructions saved", "“Reading list” added to context", "Project archived", "Notion uninstalled"): a white card with a green tick and a ×, rising in and fading out; each goes after five seconds, not while pointed at. `useToasts()` shows one; `ToastStack` draws them
+├─ components/context/          the Context page (designed from the Projects and Rules pages) and what a project's Memory tab shares with it
+│  ├─ ContextPage.tsx           the page: "Context" in the serif, tabs (Context, Never mention, History) with a filter (everything, general, one project), "As agents see it" and "History and backups" at the right. Leaving it marks what's new as seen. In the playground it is the sidebar's Context, with a count of what chats changed since the last visit
+│  ├─ ContextLinesView.tsx      the fixed sections, each a heading (that can't be changed) and what goes there over its lines; a line's "…" confirms an inferred line, moves it to a project, shows why it's there (the chats and sessions it came from) or deletes it. Deleting asks first, offers "Don't bring this back", and leaves a note with Undo; lines deleted by typing get the same note
+│  ├─ ContextPanels.tsx         what chats suggest changing in the person's own lines (Accept, Dismiss), Never mention, and History (who changed what, and when; a removed line can be put back)
+│  ├─ ContextDialogs.tsx        "As agents see it" (the document a chat reads, to copy) and the history and backup settings, with the backups to restore
+│  ├─ DeleteLineDialog.tsx      "Delete this line?", with "Don't bring this back" and the words to never mention
+│  ├─ InlineMarkdown.tsx        a line's bold, italics, code and links, outside the editor; built as elements, never HTML
+│  └─ editor/                   the editors, on ProseMirror: Markdown that formats as it's typed
+│     ├─ ContextLineEditor.tsx  a section's lines, one per row, each knowing its line, so what changed is exact; kept when typing pauses or the editor loses focus; a row's labels and "…" sit beside its text, not in it
+│     ├─ MarkdownEditor.tsx     User input: free Markdown (headings, lists, quotes, code), kept as Markdown
+│     ├─ lineDiff.ts            an editor's rows against the lines it was given, as the person's changes (adds, edits, removals, the fewest moves)
+│     └─ markdown.ts            the schemas, Markdown in and out, and the rules that format as it's typed
+├─ components/toast/Toast.tsx   notes at the bottom right ("“Spanish” created", "Instructions saved", "“Reading list” added to context", "Project archived", "Notion uninstalled"): a white card with a green tick and a ×, rising in and fading out; each goes after five seconds, not while pointed at. `useToasts()` shows one (with an optional button, such as Undo); `ToastStack` draws them
 ├─ components/tooltip/          small tooltip above or below a button, HintButton (a button with one), and the shared open/close timing
 ├─ components/icons/            animated icons, one per file
 │  ├─ IconFrame.tsx             shared <svg> shell and helpers
@@ -226,11 +247,11 @@ src/
    ├─ SidebarTopBar.tsx         hide/show sidebar, back, forward (icons from the design file); SidebarTopBarSpace keeps its room in the sidebar
    ├─ SidebarAccount.tsx        avatar, name, plan and chevron; opens account settings
    ├─ SidebarLabel.tsx          a row's label: fades out at the right only when it doesn't fit
-   ├─ types.ts                  the data the sidebar is drawn from: nav items, projects, chats, chat flags
+   ├─ types.ts                  the data the sidebar is drawn from: nav items (with an optional count), projects, chats, chat flags
    ├─ chatFlags.ts              icon and wording for each chat flag (scroll session, rule, board); a scroll session's feed icon comes from its kind
    ├─ row.css                   shared row styling: hover/selected fades, label fade, trailing slot
    ├─ useRowEngagement.ts       hover + keyboard-focus state for a row: "+" and "…" show while it's hovered or reached from the keyboard, not just because it's selected
-   ├─ SidebarButton.tsx         top-section row: icon, label, optional "+" or shortcut hint
+   ├─ SidebarButton.tsx         top-section row: icon, label, optional "+" or shortcut hint, and a count of what's new
    ├─ SidebarSection.tsx        small heading ("Pinned", "Recents") with a chevron; collapses what's under it; optional hover button (filter)
    ├─ SidebarCollapse.tsx       the smooth open/close box shared by sections and projects (its variants also open in a pinned project, and close it up when unpinned)
    ├─ SidebarProject.tsx        one project from data: its row, then its chats, which collapse smoothly
@@ -249,7 +270,8 @@ src/
 
 | Variable | Store | Without it |
 | --- | --- | --- |
-| `VITE_WORKSPACE_URL` (`VITE_WORKSPACE_LIVE=1` for events) | projects, chats, context, memory | localStorage |
+| `VITE_WORKSPACE_URL` (`VITE_WORKSPACE_LIVE=1` for events) | projects, chats, a project's context | localStorage |
+| `VITE_CONTEXT_URL` (`VITE_CONTEXT_LIVE=1`) | the personal context, with its history and backups (and so every project's memory) | localStorage |
 | `VITE_CONTEXT_FILES_URL` (defaults to the workspace's) | context files, kept whole | IndexedDB |
 | `VITE_MESSAGES_URL` (defaults to the workspace's) | each chat's turns | localStorage |
 | `VITE_RULES_URL` (`VITE_RULES_LIVE=1`) | rules and scheduled tasks, a project's among them | localStorage |
@@ -259,7 +281,7 @@ src/
 | `VITE_FEED_SEARCH_URL` | self-feed searches | a mock |
 | `VITE_CHAT_URL`, `VITE_FEEDBACK_URL`, `VITE_SUGGESTION_FEEDBACK_URL` | answers and ratings | mocks |
 
-`npm run dev:api` starts the playground with `.env.api`, which points the projects section (workspace, context files, chat turns, rules) and the search at `/api`. `dev/api.ts` answers there, a Vite plugin for `vite` and `vite preview` only (never in the build): it runs the app's own local stores on the server, kept in `app/.dev-data/` (ignored by git), so the HTTP stores can be tried end to end before the real backend exists. It is not the backend: no sign-in, one person, stand-in data. The endpoints each store expects are under its heading below.
+`npm run dev:api` starts the playground with `.env.api`, which points the projects section (workspace, context files, chat turns, rules), the personal context and the search at `/api`. `dev/api.ts` answers there, a Vite plugin for `vite` and `vite preview` only (never in the build): it runs the app's own local stores on the server, kept in `app/.dev-data/` (ignored by git), so the HTTP stores can be tried end to end before the real backend exists. It is not the backend: no sign-in, one person, stand-in data. The endpoints each store expects are under its heading below.
 
 ## Chat backend
 
@@ -341,16 +363,15 @@ The sidebar's projects and chats come from a `WorkspaceStore` (`workspace/`). Wi
 GET  {url}           200 {"projects":[{"id":"…","name":"Work","description":"","instructions":"","parentId":null,"pinned":true,"archivedAt":null,"useAccountMemory":true,"createdAt":"…","updatedAt":"…"}],
                           "chats":[{"id":"…","title":"…","projectId":"…","createdAt":"…","updatedAt":"…","flags":["rule"]},
                                    {"id":"…","title":"pasta in under 20 minutes","kind":"scroll","projectId":"…",…}],
-                          "context":[{"id":"…","projectId":"…","parentId":null,"kind":"file","name":"plan.md","size":1830,"mime":"text/markdown","text":"…","createdAt":"…"}],
-                          "memory":[{"id":"…","projectId":"…","title":"How you learn best","summary":"…","body":"…","updatedAt":"…"}]}
+                          "context":[{"id":"…","projectId":"…","parentId":null,"kind":"file","name":"plan.md","size":1830,"mime":"text/markdown","text":"…","createdAt":"…"}]}
 POST {url}/changes   {"type":"chat.move","id":"…","projectId":"…","changeId":"change_…","at":"2026-12-01T…Z"}
                      2xx, with the snapshot after it or nothing; 4xx {"error":"…"} if it can't be made
 GET  {url}/events    optional (live: true): the snapshot again, as server-sent events, when it changes elsewhere
 ```
 
-The changes are `project.create` (with an optional description and instructions, as a template gives), `project.rename`, `project.describe`, `project.instruct`, `project.pin` (a newly pinned project goes last among the pinned), `project.reorder` (`ids`, in the person's order: they take the places they held; the sidebar's pinned projects are dragged into it), `project.archive` (`archived: true` sets the project's `archivedAt`; `false` clears it), `project.accountMemory` (`on`: whether it shares memory with chats outside projects), `project.move` (into another project, as a sub-project), `project.delete` (its chats move up, or go with it), `chat.create` (`kind: "scroll"` for a scroll session), `chat.rename`, `chat.move`, `chat.delete`, `context.add` (items, each a `file`, `text` or `folder`, with its `parentId` folder) and `context.remove` (`ids`; a folder goes with what's in it); `changes.ts` says what each does, and a backend should do the same. Ids are made by the app, so a change shows at once and can be sent again safely (`changeId`). Chat flags (rule, board) come from the store and no change sets them; nor does any change write memory, which the agent keeps. The workspace keeps a file's name, size and type, and the text of text files up to 200 kB; the file itself is kept by a `ContextFileStore` (`workspace/files.ts`), in IndexedDB on this device or on the backend (below). The desktop app's own database can answer the same interfaces (`load`, `apply`, `subscribe`; or just `getItem` and `setItem`, `storage.ts`) when it comes.
+The changes are `project.create` (with an optional description and instructions, as a template gives), `project.rename`, `project.describe`, `project.instruct`, `project.pin` (a newly pinned project goes last among the pinned), `project.reorder` (`ids`, in the person's order: they take the places they held; the sidebar's pinned projects are dragged into it), `project.archive` (`archived: true` sets the project's `archivedAt`; `false` clears it), `project.accountMemory` (`on`: whether it shares memory with chats outside projects), `project.move` (into another project, as a sub-project), `project.delete` (its chats move up, or go with it), `chat.create` (`kind: "scroll"` for a scroll session), `chat.rename`, `chat.move`, `chat.delete`, `context.add` (items, each a `file`, `text` or `folder`, with its `parentId` folder) and `context.remove` (`ids`; a folder goes with what's in it); `changes.ts` says what each does, and a backend should do the same. Ids are made by the app, so a change shows at once and can be sent again safely (`changeId`). Chat flags (rule, board) come from the store and no change sets them. A project's memory is the personal context's lines about it (below), not part of the workspace. The workspace keeps a file's name, size and type, and the text of text files up to 200 kB; the file itself is kept by a `ContextFileStore` (`workspace/files.ts`), in IndexedDB on this device or on the backend (below). The desktop app's own database can answer the same interfaces (`load`, `apply`, `subscribe`; or just `getItem` and `setItem`, `storage.ts`) when it comes.
 
-A scroll session started from a project's page is listed with its chats (A-005: projects group chats and self-scrolls): its title is what was searched for, and what was watched is kept in the history under the same id. A project's instructions are what every chat started in it is told first; its context is the personal context (always attached) and the files and texts the person adds, and its memory is what its chats have learned, shared with chats outside projects unless that's turned off.
+A scroll session started from a project's page is listed with its chats (A-005: projects group chats and self-scrolls): its title is what was searched for, and what was watched is kept in the history under the same id. A project's instructions are what every chat started in it is told first; its context is the personal context (always attached) and the files and texts the person adds, and its memory is the personal context's lines about it; its chats also read the general lines unless "Use account memory" is turned off.
 
 The New page and a project's page both have a Chat · Scroll session toggle in the prompt box, beside "+". Switching it crossfades, with a blur, what depends on it: the heading and the recent sessions on the New page, the prompt box's placeholder on both; the permission picker folds away for a scroll session, while the model picker stays, since a model runs the session too. Sending in Scroll session mode makes a scroll session (in the picked project, if any) and opens its search. In the sidebar, a scroll session's row carries a feed icon. Pinned projects can be dragged into the person's own order (kept with the projects: `project.reorder`), and the sidebar's right edge, like the browser panel's left edge, can be dragged to widen it (a width is a preference of this device, kept in localStorage).
 
@@ -371,9 +392,35 @@ A turn's `blocks` are the answer as the chat shows it (paragraphs, status lines,
 
 This format is a draft too: projects and sessions are among the contract changes still to be made (`docs/11-app-mvp.md`), and these shapes should follow `docs/03-data-contract.md` once they're in it.
 
+### Personal context
+
+What every chat knows about the person (A-009; `docs/03-data-contract.md` › Personal context): the sidebar's **Context**. It has fixed sections (About me, Working toward, Right now, Interests, Preferences) whose lines the AI and the person both write, and **User input**, the person's own Markdown. Each section is a Markdown editor that formats as it's typed (`**bold**`, `*italics*`, `` `code` ``, links; ⌘B, ⌘I, ⌘E), one line per row: Enter starts the next, and what changed is kept when typing pauses. An AI line the person edits or confirms becomes theirs; the AI never changes the person's lines, and what it would change shows as a suggestion at the top. Inferred lines are tagged until confirmed; a project's lines carry the project's name; lines a chat added or changed since the last visit have a dot, and the sidebar counts them. A line's "…" (or ⌥Enter in it) confirms it, moves it to a project, says why it's there, or deletes it. Deleting from the menu asks first and can add the line to **Never mention**; deleting by typing leaves a note with Undo (and ⌘Z). **History** lists every change and puts removed lines back; how long it's kept, and how long the daily backups are, are the person's choice (the sliders), and a backup can be restored (what's there is backed up first). The eye shows the document as a chat reads it, for the filter's project if one is chosen.
+
+A project's **Memory** is the same view of its own lines, with "Use account memory": on, its chats read the general lines, User input and the project's (and a sub-project's, its parent's); off, only the project's. Deleting a project asks whether to keep its lines as general ones.
+
+Without `VITE_CONTEXT_URL` it's kept in this browser, with its history and a backup a day; with it, on the backend:
+
+```
+GET  {url}                         200 {"lines":[{"id":"ctx_…","author":"ai","section":"about","text":"…","position":"a0","projectId":null,"provenance":"inferred","confidence":0.6,"evidence":[{"kind":"chat","id":"…"}],"writtenBy":"chat","version":1,"createdAt":"…","updatedAt":"…"},
+                                                {"id":"ctu_…","author":"person","provenance":"stated","replaces":"ctx_…",…}],
+                                        "userInput":{"markdown":"…","version":3,"updatedAt":"…"},
+                                        "neverMention":[{"id":"nvm_…","text":"…","createdAt":"…"}],
+                                        "suggestions":[{"id":"sug_…","lineId":"ctu_…","op":"update","text":"…","evidence":[…],"by":"chat","at":"…"}],
+                                        "settings":{"history":{"on":true,"keepDays":365,"maxEntries":null},"backups":{"keepDays":30}},
+                                        "seenAt":"…"}
+POST {url}/changes                 {"changeId":"change_…","at":"…","changes":[{"type":"line.edit","id":"ctx_…","text":"…","newId":"ctu_…"}]}
+                                   2xx, with the snapshot after it or nothing; 4xx {"error":"…"}: all of them are kept, or none
+GET  {url}/events                  optional (live: true): the snapshot again, as server-sent events, when a chat changes it
+GET  {url}/history?limit=40&before={id}   200 {"entries":[{"id":"ccg_…","op":"remove","lineId":"…","section":"about","before":"…","by":"person","at":"…"}],"next":"ccg_…"}, newest first
+GET  {url}/backups                 200 {"backups":[{"id":"bak_…","at":"…","lines":20,"label":"Before restoring"}]}
+POST {url}/backups/{id}/restore    200 the snapshot after it (the restore is kept as changes, so it's in the history)
+```
+
+The changes are `line.add`, `line.edit` (`newId`: an AI line becomes the person's), `line.confirm`, `line.move`, `line.project`, `line.remove`, `line.restore` (undo), `input.set`, `never.add` (also removes the AI lines it covers), `never.remove`, `suggestion.accept`, `suggestion.dismiss`, `settings.set` and `seen`; `context/changes.ts` says what each does. Chats don't send these: they send proposals (`add`, `update` or `remove` with the `baseVersion` they read), which code checks before anything is kept (`context/propose.ts`). `dev/api.ts` takes them at `POST /api/context/propose` (`{"by":"chat","proposals":[…]}`), to try a chat writing to the context.
+
 ### Search
 
-Search (the sidebar's row, or ⌘K / Ctrl+K) is a dialog over whatever's showing, not a page. It looks in chats (their titles and what was said in them, as kept), scroll sessions, projects (names, descriptions, instructions), rules and tasks (titles and prompts), and the app's pages by name; tabs narrow it to one kind. Plain text, ignoring case: titles that start with what's typed come first, then those with a word that does, then any other title match, then matches in the text, where a little of it shows beside the title; newer first within each, with how long ago ("Today", "Past month"). What's typed shows stronger where it matched.
+Search (the sidebar's row, or ⌘K / Ctrl+K) is a dialog over whatever's showing, not a page. It looks in chats (their titles and what was said in them, as kept), scroll sessions, projects (names, descriptions, instructions), rules and tasks (titles and prompts), the personal context's lines (under All; one opens the Context page), and the app's pages by name; tabs narrow it to one kind. Plain text, ignoring case: titles that start with what's typed come first, then those with a word that does, then any other title match, then matches in the text, where a little of it shows beside the title; newer first within each, with how long ago ("Today", "Past month"). What's typed shows stronger where it matched.
 
 Before anything's typed it suggests: **Needs attention** (rules on hold, or with entries not yet opened), **Active** (the chat, scroll session, project or rule open now; "Answering" while a chat is being answered), **Recents**, and **Actions** (a new chat or scroll session; under Projects or Rules, a new one of those). Once something's typed, the actions start a chat or a scroll session with it.
 

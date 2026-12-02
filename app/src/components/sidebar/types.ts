@@ -16,6 +16,8 @@ export type SidebarNavItemData = {
   action?: string;
   /** Letter of the ⌘/Ctrl shortcut shown on hover, e.g. "N". */
   shortcutKey?: string;
+  /** What's new there, as a small count at the row's right (hidden by the shortcut or "+" on hover). */
+  count?: number;
 };
 
 /**
