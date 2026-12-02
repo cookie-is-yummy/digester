@@ -221,6 +221,67 @@ def test_a_session_started_from_a_chat_begins_with_the_cards_this_server_sent_fo
     assert search(app, session="s8", query=None)[0] == 400
 
 
+def test_a_follow_up_in_the_chat_does_not_leave_the_session_searching_for_filler_words(app, monkeypatch):
+    from mvp.brain import links as LK
+    monkeypatch.setattr(LK, "SEARCH_LIMIT", 6)
+    _c, _h, ev = chat(app)
+    c = ev[0]["chatId"]
+    chat(app, "and the second one?", chat_id=c)
+    code, got = search(app, session="s9", query=None, fromChatId=c, steps=[])
+    assert code == 200 and kept_of(app, "s9")[1]["searches"][0]["query"] == "and the second one?"
+    code, more = search(app, session="s9", query=None, more=True, steps=[[SEARCH], grader()])
+    assert code == 200
+    said = json.dumps(app["bot"].brain_provider.sent[0][2])
+    assert SAVES_Q in said and "and the second one?" in said                      # the subject is in what is searched by
+
+
+def test_a_search_that_did_not_run_is_not_kept_as_an_empty_one(app, monkeypatch):
+    from mvp.brain import links as LK
+    from mvp.brain import provider as PV
+    monkeypatch.setattr(LK, "SEARCH_LIMIT", 6)
+    # the links were never built (here: the building fails; a cap's line is the same to the channel): nothing is
+    # kept, and the same search asked again runs
+    from mvp import brainwire as BW
+    real = BW.links_render
+    monkeypatch.setattr(BW, "links_render", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("no links")))
+    code, got = search(app, steps=[[SEARCH], grader()])
+    assert code in (500, 503) and kept_of(app)[0] == 404 and app["ch"].kept.searching(H, "s1") == []
+    monkeypatch.setattr(BW, "links_render", real)
+    code, first = search(app, steps=[[SEARCH], grader()])
+    assert code == 200 and first["items"] and first["more"] is True
+    # a further page whose grades do not come: not shown ungraded, and the search is not marked dry
+    code, got = search(app, query=None, more=True, steps=[PV.ProviderError("down"), PV.ProviderError("down")])
+    assert code == 503
+    row = kept_of(app)[1]["searches"][0]
+    assert row["more"] is True and row["items"] == first["items"]
+    code, more = search(app, query=None, more=True, steps=[grader()])
+    assert code == 200 and more["items"]
+
+
+def test_a_thumb_given_while_a_further_page_is_on_its_way_stays_on_its_card(app, monkeypatch):
+    from mvp.brain import links as LK
+    monkeypatch.setattr(LK, "SEARCH_LIMIT", 6)
+    _c, first = search(app, steps=[[SEARCH], grader()])
+    kept, item = app["ch"].kept, first["items"][0]
+    stale = kept.search_get(H, "s1", "q1")                       # the row as a further page read it when it began
+    key = kept.search_open(H, "s1", "q1", "watercolor videos", stale["at"])
+    kept.card_mark(H, "s1", "q1", item["id"], "up")              # the thumb lands while the page is on its way
+    assert kept.search_close(H, key, dict(stale, total=stale["total"])) is True
+    assert kept_of(app)[1]["searches"][0]["items"][0]["feedback"] == "good"
+
+
+def test_a_search_never_runs_inside_a_chats_conversation(app):
+    _c, _h, ev = chat(app)
+    c = ev[0]["chatId"]
+    script(app, [])
+    assert search(app, session=c)[0] == 400                                       # answers were kept for that id
+    kept = app["ch"].kept
+    kept.change(H, change(type="chat.create", chat={"id": "c_plain", "title": "T"}))
+    kept.change(H, change(type="chat.create", chat={"id": "s_scroll", "title": "T", "kind": "scroll"}))
+    assert search(app, session="c_plain")[0] == 400
+    assert search(app, session="s_scroll", steps=[[SEARCH], grader()])[0] == 200
+
+
 def test_the_new_kind_is_kept_on_the_device_only(app):
     from mvp.appstore import kinds
     assert kinds.place("scroll_search") == kinds.DEVICE and "scroll_search" in kinds.held_here()

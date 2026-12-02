@@ -252,6 +252,15 @@ class Service:
             return None
         return next((r for r in self.store.rows(person, "response") if r.get("id") == response_id), None)
 
+    def is_chat(self, person, ident):
+        """Whether the id names an ordinary chat: its record says so, or answers were kept for it."""
+        if not isinstance(ident, str) or not ID.match(ident):
+            return False
+        rec = self.store.get(person, "chat", ident)
+        if rec is not None:
+            return rec.get("kind") != "scroll"
+        return self._count(person, "response", ident) > 0 or self._count(person, "chat_turn", ident) > 0
+
     def responses(self, person, chat):
         """-> the answers kept for a chat, oldest first."""
         if not isinstance(chat, str) or not ID.match(chat):
@@ -297,6 +306,10 @@ class Service:
                 return False
             old = self.store.get(person, "scroll_search", row["id"], entry["chat"])
             pos = old["server"].get("pos") if old else time.time()
+            if old:   # a thumb given while this page was on its way stays on its card
+                fb = {it.get("id"): it["feedback"] for it in old["items"] if "feedback" in it}
+                row = dict(row, items=[dict(it, feedback=fb[it["id"]]) if it.get("id") in fb else it
+                                       for it in row["items"]])
             row = dict(row, server=dict(row.get("server") or {}, pos=pos, session=entry["chat"]))
             self.store.write(person, [("put", "scroll_search", entry["chat"], row["id"], row, pos)])
             return True

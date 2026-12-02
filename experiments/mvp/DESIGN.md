@@ -11051,6 +11051,7 @@ A server stopped mid-answer loses that answer: running turns are notes in memory
 The self-feed's search is a plain request. Its results are kept once scroll sessions are stored (step 2).
 Checked with the real app: left by "New" and by a reload mid-answer; the app kept nothing either time.
 The answer was there on return with no new chat request, and a thumb on it reached the record.
+With the app present, its own copy arrived a tenth of a second after the answer; no server copy was left.
 
 ### 37.3z2 Scroll sessions are kept: several searches, further pages, a session from a chat (mvp63b, 2 Dec; A-030, Proposed)
 
@@ -11075,6 +11076,11 @@ Step 2 of the plan agreed on 2 Dec. The founder's words are in A-030.
 | From a chat | Each answer's cards are now kept with its `response` row. A session is seeded from those rows only. |
 | Left mid-search | `Service.search_open` and `search_close`, as for a chat's turn. A deleted session's search writes nothing. |
 | `GET /app/feed-search?sessionId=` | The searches, oldest first, and those still running. 404 when there is none. |
+| A search that did not run | No links were built (a cap's line, a failure): nothing is kept, the reply is a 503, and the same id runs again. |
+| A further page with no grades | Not shown ungraded and not marked dry: a 503, and `more` stays true. |
+| From a chat with follow-ups | "More" searches by the chat's last three questions together, so "and the second one?" keeps its subject. |
+| A chat's id as `sessionId` | Refused with a 400. A search never joins a chat's conversation. |
+| A thumb during a further page | It waits for the page, and stays on its card when the page is written. |
 | A thumb | `card_find` reads the kept source. `card_mark` keeps the thumb on the item, so a reopened session shows it. |
 
 Limits to know.

@@ -18,7 +18,7 @@ KINDS = {
     "chat_turn":      {"place": DEVICE, "held": "appstore", "what": "one turn of a chat as the app drew it: the prompt and the answer"},
     "server_turn":    {"place": DEVICE, "held": "appstore", "what": "a turn this server finished after the app had left its chat, until the app keeps it"},
     "scroll_search":  {"place": DEVICE, "held": "appstore", "what": "one search of a scroll session: what was asked, the links shown, and what a further page needs"},
-    "response":       {"place": DEVICE, "held": "appstore", "what": "which run an answer's id names, for its rating"},
+    "response":       {"place": DEVICE, "held": "appstore", "what": "which run an answer's id names, for its rating; and the answer's cards, for a scroll session started from its chat"},
     "change":         {"place": DEVICE, "held": "appstore", "what": "the ids of changes already made (one sent twice is made once)"},
     # ---- kept by their own modules today (mvp/store.py and the library folders); declared here, moved later
     "chat_state":     {"place": DEVICE, "held": "brainwire", "what": "a chat's conversation state: thread, window, an opened private topic"},

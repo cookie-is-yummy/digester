@@ -200,7 +200,8 @@ def test_an_answer_still_comes_and_is_kept_when_the_person_left_the_chat_before_
 
 
 def test_an_answer_the_app_was_there_for_is_kept_once(app):
-    _c, _h, ev = chat(app)
+    _c, head, ev = chat(app)
+    assert head.get("Connection") == "close"           # the stream ends with the answer: the app sees it finished
     c = ev[0]["chatId"]
     rid = next(e["id"] for e in ev if e["type"] == "response")
     got = turns_of(app, c)[1]["turns"]                 # before the app has kept its own copy: this server's

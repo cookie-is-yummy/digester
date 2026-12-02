@@ -1970,7 +1970,9 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
                                and not (c.get("result") or {}).get("is_error")][:6],
                      "verdict": {k: v for k, v in verdict.items() if k != "cost_usd"} if isinstance(verdict, dict) else None,
                      "seen": sorted({p["item_id"] for p in picks if p.get("item_id")} | {k for k in low if k}),
-                     "earlier": [t for t in earlier if isinstance(t, str)][-2:]}
+                     "earlier": [t for t in earlier if isinstance(t, str)][-2:],
+                     # "failed": the grades did not come and code's own picks stood; "off": no grading is set up
+                     "grade": "failed" if grade_failed else "ok" if graded else "off"}
     src = S.build(ledger, [], lk, cards, most=max(LK.LINKS_MAX, len(cards)))
     for x in src["sources"]:
         x["match"] = match.get(x.get("ref"))

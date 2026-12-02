@@ -107,6 +107,7 @@ Today a reopened session runs its search again, a second search replaces the fir
 | --- | --- |
 | The app does not send these fields yet | Nothing changes for it until it does. The work on the app's side is listed in the integration note. |
 | A kept search goes stale | It is what they were shown that day. A new search reads the library as it is now. |
+| A search or a page that fails | Nothing is kept and `more` is unchanged, so it can be asked again. |
 | A further page reuses the first page's searches | Asking the model again would restart the turn, which the founder ruled out. A new search is one message away. |
 | The engine ranks 300 items for one search | A search cannot page past them. It then reads as run dry. |
 | Outside finds cannot be paged | The outside search has no next page. A further page of them is mostly the same and is filtered out. |
@@ -156,7 +157,7 @@ Worth doing. It is the server half of four things the founder asked for, and it 
 | Context file, whole | Device only | This store |
 | Chat turn: the prompt and the answer as drawn | Device only | This store |
 | A turn the server finished after the app left its chat | Device only | This store |
-| Which run an answer's id names | Device only | This store |
+| Which run an answer's id names, and the answer's cards (added with A-030) | Device only | This store |
 | A chat's conversation state | Device only | The chat core's own state rows |
 | Thumbs and the taste lines | Device only | The taste module |
 | The personal context document | Device only | The notes module |

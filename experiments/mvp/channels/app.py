@@ -54,6 +54,7 @@ QUEUE_WAIT_S = 120.0          # the longest it waits for an earlier turn of the 
 PING_S = 10.0
 POLL_S = 0.1
 ITEMS_MOST = 600              # links one search of a scroll session may grow to (appstore.service.ITEMS_A_SEARCH)
+SEED_ASKS = 3                 # the chat's last questions a session started from it searches by
 SEED_MOST = 60                # cards a session started from a chat begins with
 FEED_CHAT = "feed"            # the conversation state of self-feed searches (never a chat's)
 CHAT_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")   # the same shape as every id of the workspace
@@ -422,6 +423,9 @@ class AppChannel(WebChannel):
         """One search of a kept scroll session, a further page of one, or a session started from a chat.
         -> (status, body). The same search asked again is answered from what was kept, never run twice."""
         h, kept = person["handle"], self.kept
+        if kept.is_chat(h, session):
+            # a search runs in its session's own conversation: never in a chat's, whose thread it would join
+            return 400, {"error": "That id is a chat's, not a scroll session's."}
         with self.session_lock(h):   # one at a time for a person: the same search sent twice waits for the first
             row = kept.search_get(h, session, search)
             if row is not None and not more:
@@ -442,7 +446,7 @@ class AppChannel(WebChannel):
                 if not kept.search_close(h, key, row):
                     return 404, {"error": "That session was deleted."}
                 return 200, self._search_body(row, row["items"])
-            text = row["query"] if more else query
+            text = ((row["server"].get("ask") or row["query"]) if more else query)[:PROMPT_MAX]
             key = kept.search_open(h, session, search, text, now_iso())
             if key is None:
                 return 413, {"error": "That session holds no more searches."}
@@ -467,11 +471,13 @@ class AppChannel(WebChannel):
             except Exception:
                 kept.search_close(h, key)
                 raise
-            if got is None:
+            out = (got or {}).get("out")
+            if got is None or not isinstance(out, dict) or (more and out.get("grade") == "failed"):
+                # the links were never built (the model's request failed, a cap's line went out), or a further
+                # page's grades did not come: nothing is kept, so the same search can be asked again
                 kept.search_close(h, key)
                 return 503, {"error": "The search could not run just now. Try again."}
             items, meta_row = feed_items(got["rows"], exclude if not more else ())
-            out = got.get("out") or {}
             srcs = {}
             if meta_row is not None:
                 by_n = {s.get("n"): s for s in meta_row["meta"].get("sources") or []}
@@ -524,10 +530,17 @@ class AppChannel(WebChannel):
                 items.append(dict({"id": iid, "url": card["url"], "title": card["title"]},
                                   **({"source": str(s["channel"])[:100]} if s.get("channel") else {})))
                 srcs[iid] = card_src(s)
-        last = answers[-1]
-        return {"id": search, "query": str(last.get("ask") or "")[:PROMPT_MAX], "options": {"includeOutside": False},
+        asks = []
+        for a in answers:
+            t = " ".join(str(a.get("ask") or "").split())
+            if t and t not in asks:
+                asks.append(t)
+        # what is searched for when more is asked: the chat's last questions together, so a follow-up ("and the
+        # second one?") still names its subject. What the app shows as the search's words is the last one.
+        ask = " / ".join(asks[-SEED_ASKS:])[:PROMPT_MAX]
+        return {"id": search, "query": (asks[-1] if asks else "")[:PROMPT_MAX], "options": {"includeOutside": False},
                 "at": now_iso(), "items": items, "total": len(items), "more": True, "fromChatId": from_chat,
-                "server": {"srcs": srcs, "ask": str(last.get("ask") or ""), "calls": [], "verdict": None, "earlier": [],
+                "server": {"srcs": srcs, "ask": ask, "calls": [], "verdict": None, "earlier": [],
                            "hidden": any(a.get("hidden") for a in answers), "seen": sorted(have)}}
 
     # ---------- HTTP ----------
@@ -765,6 +778,9 @@ class AppChannel(WebChannel):
                 self.send_header("Content-Type", "text/event-stream")
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("X-Accel-Buffering", "no")
+                # the stream has no length: it ends when this connection closes, so that is said and done here
+                self.send_header("Connection", "close")
+                self.close_connection = True
                 self._cors(origin)
                 self.end_headers()
                 from ..appstore import blocks as BL
