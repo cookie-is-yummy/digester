@@ -80,7 +80,8 @@ def table(bot, person):
     lib, tz = os.path.abspath(person["library"]), person.get("timezone") or "UTC"
     th = T.load(lib)
     key = (tz, _stamp(os.path.join(SES.folder(lib), "meta.json")),
-           _stamp(os.path.join(lib, "corpus", "interactions.jsonl")), id(th))
+           _stamp(os.path.join(lib, "corpus", "interactions.jsonl")), id(th),
+           id(bot.view(lib)))     # mvp90: a source's history switched off or on makes a new view
     with _LOCK:
         got = _TABLES.get(lib)
         if got and got[0] == key:

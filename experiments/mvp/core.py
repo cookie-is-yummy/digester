@@ -166,9 +166,33 @@ class Bot(HandlerMixin, FollowupMixin, OnboardingMixin, TodoMixin, OutputsMixin,
 
     def view(self, library):
         with self._views_lock:
-            if library not in self.views:
-                self.views[library] = LibraryView(library)
-            return self.views[library]
+            # read each time, never kept: an import gives the person a new library, and the switch follows them
+            off = self._read_history_off(library)
+            key = (library, off) if off else library
+            if key not in self.views:
+                self.views[key] = LibraryView(library, off) if off else LibraryView(library)
+            return self.views[key]
+
+    # ---------- mvp90 (app-branch P-B7): a source's history, switched off and on again ----------
+    def _read_history_off(self, library):
+        off = set()
+        try:
+            for r in self.store.q("SELECT handle FROM people WHERE library=?", (library,)):
+                off |= set(self.store.get_state(f"history_off:{r['handle']}") or [])
+        except Exception as e:  # noqa: BLE001 - a store that cannot be read switches nothing off or on
+            print(f"history switch: {type(e).__name__}", file=__import__("sys").stderr)
+        return frozenset(off)
+
+    def history_off(self, handle):
+        """The platforms whose history this person switched off."""
+        return sorted(set(self.store.get_state(f"history_off:{handle}") or []))
+
+    def set_history(self, handle, platform, enabled):
+        """Their history from one platform is set aside (off) or back (on). Nothing is deleted: the view is made
+        again without it, and every reader of the view follows."""
+        off = set(self.store.get_state(f"history_off:{handle}") or [])
+        off = (off - {platform}) if enabled else (off | {platform})
+        self.store.set_state(f"history_off:{handle}", sorted(off))
 
     def lock_for(self, handle):
         with self._views_lock:

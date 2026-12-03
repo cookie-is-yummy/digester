@@ -64,8 +64,11 @@ class Item:
 
 
 class LibraryView:
-    def __init__(self, lib):
+    def __init__(self, lib, off=()):
+        """`off` (mvp90, app-branch P-B7): platforms whose history the person switched off. Their items, and their
+        friends' posts, are not in the view at all, so no reader of the view sees them. Nothing is deleted."""
         self.lib = os.path.abspath(lib)
+        self.off = frozenset(off or ())
         manifest = LIB.read_json(LIB.p(self.lib, "library.json"), {}) or {}
         if any("followers" in str(w).lower() for w in manifest.get("warnings") or []):
             raise RuntimeError("this library was imported without the followers and following lists, so friends' "
@@ -79,6 +82,8 @@ class LibraryView:
         with open(LIB.p(self.lib, "corpus", "items.jsonl"), encoding="utf-8") as f:
             for line in f:
                 raw = json.loads(line)
+                if raw.get("platform") in self.off:
+                    continue
                 if LIB.is_friend(raw):
                     self.friends += 1
                     friend[raw.get("id")] = (raw.get("platform"), (raw.get("platform_data") or {}).get("media_kind"))

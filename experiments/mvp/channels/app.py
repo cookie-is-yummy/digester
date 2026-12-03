@@ -133,6 +133,7 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("plugins-catalog", re.compile(r"^/app/plugins/catalog$")),
              ("plugins-events", re.compile(r"^/app/plugins/events$")),
              ("plugin", re.compile(rf"^/app/plugins/{_ID}$")),
+             ("plugin-history", re.compile(rf"^/app/plugins/{_ID}/history$")),
              ("plugin-install", re.compile(rf"^/app/plugins/{_ID}/install$")),
              ("plugin-connect", re.compile(rf"^/app/plugins/{_ID}/connect$")),
              ("plugin-connection", re.compile(rf"^/app/plugins/{_ID}/connection$")),
@@ -1274,7 +1275,9 @@ class AppChannel(WebChannel):
 
     def _search_body(self, row, items):
         # mvp88 (app-branch S-B6): the search's own words as kept (a seeded session's are the chat's last question)
+        # mvp90 (app-branch S-B3): `total` counts what was found so far; it is the whole count once nothing is left
         return {"searchId": row["id"], "total": row["total"], "items": items, "more": bool(row["more"]),
+                "exact": not row["more"],
                 **({"query": row["query"]} if isinstance(row.get("query"), str) and row["query"] else {}),
                 **({} if items else {"message": NO_MORE})}
 
@@ -1674,6 +1677,14 @@ class AppChannel(WebChannel):
                     if body is None:
                         return
                     return self._app_json(200, {"plugin": plugins.enable(person, ids[0], body)}, origin)
+                if (name, method) == ("plugin-history", "PATCH"):
+                    body = self._app_body(origin, 2000)
+                    if body is None:
+                        return
+                    with ch.app_lock(person["handle"]):     # never under a turn of theirs still being answered
+                        with ch.bot.lock_for(person["handle"]):
+                            return self._app_json(200, {"detail": plugins.set_history(person, ids[0], body)},
+                                                  origin)
                 if (name, method) == ("plugin-install", "POST"):
                     return self._app_json(200, {"plugin": plugins.install(person, ids[0])}, origin)
                 if (name, method) == ("plugin-install", "DELETE"):

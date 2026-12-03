@@ -96,7 +96,7 @@ def test_a_search_is_paged_until_it_runs_dry_and_every_match_is_shown_exactly_on
     script(app, [])
     code, dry = search(app, query=None, more=True)
     assert code == 200 and isinstance(dry.pop("query"), str)      # (mvp88, S-B6: the search's own words, as kept)
-    assert dry == {"searchId": "q1", "total": len(want), "items": [], "more": False,
+    assert dry == {"searchId": "q1", "total": len(want), "items": [], "more": False, "exact": True,
                    "message": "No more good matches were found."}
     assert search(app, sid="nope", query=None, more=True)[0] == 404
 

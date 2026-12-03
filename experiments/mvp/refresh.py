@@ -695,6 +695,12 @@ class Refresher:
 
     def _import_claimed(self, handle, claimed, work, row, old_lib, t0, finish, job):
         bot, store = self.bot, self.bot.store
+        # mvp90 (app-branch P-B2): whose files these are is kept before anything is read, so a job that is still
+        # running shows on its source's page
+        first = [classify(f)[0] for f in claimed]
+        row["sources"] = json.dumps({"instagram": first.count("instagram"), "youtube": first.count("takeout"),
+                                     "refused": sum(1 for k in first if k not in ("instagram", "takeout"))})
+        _add_import(store, row)
         job.begin("read", total=len(claimed))
         ig, yt, refused, html = [], [], 0, False
         for i, f in enumerate(claimed):

@@ -124,6 +124,13 @@ class Plugins:
         rows = self._imports(h, ident)
         done = next((r for r in rows if r["status"] == "done"), None)
         last = rows[0] if rows else None
+        if self.history(person, ident) is False:
+            # mvp90 (app-branch P-B7): set aside, not gone. No count is read: the view leaves its items out.
+            return {"status": "connected", "details": [{"label": "Comes in by", "value": "An export file you send"},
+                                                       {"label": "History", "value": "Off. Nothing was deleted."}],
+                    "steps": [{"id": "export", "title": "Your export", "chips": ["Read only"], "status": "done",
+                               "text": "Its history is off: search, answers, digests and rules leave it out. "
+                                       "Nothing was deleted."}]}
         step = {"id": "export", "title": "Your export", "chips": ["Read only"],
                 "action": {"kind": "import", "label": "Send a new export" if n else "Send your export"}}
         details = [{"label": "Comes in by", "value": "An export file you send"}]
@@ -160,7 +167,25 @@ class Plugins:
         p = self._known(ident)
         return {"id": ident, "tagline": p["tagline"], "about": p["about"], "access": p["access"],
                 "authorization": "export", "links": p["links"], "connection": self.connection(person, ident),
-                "actionGroups": []}
+                "actionGroups": [], **({} if self.history(person, ident) is None
+                                       else {"history": {"enabled": self.history(person, ident)}})}
+
+    def history(self, person, ident):
+        """True: its history is read. False: switched off. None: nothing of it was ever brought in (no switch)."""
+        if ident in self.bot.history_off(person["handle"]):
+            return False
+        return True if any(r["status"] == "done" for r in self._imports(person["handle"], ident)) else None
+
+    def set_history(self, person, ident, body):
+        """PATCH /plugins/{id}/history {enabled}: off sets aside what its exports brought in, for every reader of
+        the library, and deletes nothing; on brings it back. -> the detail."""
+        self._known(ident)
+        if not isinstance(body, dict) or not isinstance(body.get("enabled"), bool):
+            raise Refused("Say whether it is on: {\"enabled\": true}.", 400)
+        if self.history(person, ident) is None:
+            raise Refused("Nothing of this source has been brought in yet.", 409)
+        self.bot.set_history(person["handle"], ident, body["enabled"])
+        return self.detail(person, ident)
 
     def install(self, person, ident):
         return self.record(person, ident)                 # it comes with the app: already there

@@ -286,9 +286,9 @@ The app branch listed what it needs from the server. Each row is here once, with
 | C-B9 | A source in the person's own words | Built, mvp83 | |
 | C-B10, C-B11 | Web consent and settings for the app | Built, mvp82 | |
 | C-B12 | The $20 daily cap, and usage | Built, mvp82 | |
-| C-B13 | A permission request in the stream | Needs an entry | A turn that waits on a yes is a new shape. It belongs with A-045 stage 2. |
+| C-B13 | A permission request in the stream | Waits | No chat tool acts on an account yet, so nothing in a chat has a request to make. A task's run has one (mvp89), in the app's `RunRequest` shape; the chat's can reuse it once P-B9 gives it something to ask for. |
 | S-B2 | A search reads `model` and `effort` | Said, not read | `pickers.search: false` tells the app. Read once the pickers are on. |
-| S-B3 | `exact` on a search's `total` | Not built | Small. |
+| S-B3 | `exact` on a search's `total` | Built, mvp90 | True once nothing more is left. |
 | S-B4 | A further page under the fakes | Tests only | Not needed for the combined version. |
 | S-B5 | A question about a paused item | Deferred | Needs A-017's video input and an eval. With H-B8. |
 | S-B6 | The search's `query` with a seeded session's first answer | Built, mvp88 | On every search answer. |
@@ -300,11 +300,11 @@ The app branch listed what it needs from the server. Each row is here once, with
 | W-B6 | All of a project's lines, combined past 30 | Not built | A prompt and an eval. The founder runs it. |
 | W-B7 | Consent text for what is added to a project | Founders | Wording is the founders' call. |
 | P-B1 | `authorization` on each plugin record | Built, mvp85 | |
-| P-B2 | An import's `sources` written early | Not built | Small. |
+| P-B2 | An import's `sources` written early | Built, mvp90 | Before the files are read. |
 | P-B3 | Stage notes worded for the person | Built, mvp87 | No exception names; the operator's log keeps them. |
 | P-B5 | A Takeout in parts | Deferred | Medium. Not needed for the first combined run. |
 | P-B6 | One list of ids | Agreed | A-047, accepted 3 Dec. The rename is not done yet. |
-| P-B7 | Two switches for a source | Not built | The history switch goes where the library's view is made, with a test for each reader. |
+| P-B7 | Two switches for a source | History switch built, mvp90 | The view leaves the source out, so every reader follows. Nothing is deleted. The plugin's own switch stays refused: a source has no sign-in to stop (P-B9). |
 | P-B8 | Google's yes from the import card | Built, mvp83 | |
 | P-B9 | The right to act on a YouTube account | Deferred | Google's verification of the write scope is not worked out. |
 | P-B10 | A guide from the backend | Optional | The app keeps its own. |
@@ -319,7 +319,7 @@ The app branch listed what it needs from the server. Each row is here once, with
 | T-B3 | `theme_id` on a day's item | Built, mvp85 | |
 | T-B4 | Time a real library | Founders | A run on their machine. |
 | R-B1, R-B9 | What a run sent; a chat for every rule | Built, mvp84 | `runsChatId`; a run names its turn. |
-| R-B2 | A `run` event | Built, mvp87 | `{type: "run", run}` when the newest run starts or ends. No `asked` yet: no run waits. |
+| R-B2 | A `run` event | Built, mvp87 | `{type: "run", run}` when the newest run starts, waits or ends. A waiting run carries its `request` (mvp89). |
 | R-B3 | One event stream | Deferred | Medium. Five streams work for one person. |
 | R-B4 | Change a rule's words or time | Built, mvp84 | A new preview that waits. |
 | R-B5 | A task runner | Stage 1 built (mvp86), off unless `MVP_TASKS=1` | A kept prompt and a time; the chat core runs it read-only; the answer is a turn of the task's chat. Stage 2 is built (mvp89), off unless `MVP_TASK_ACTIONS=1`: a run may ask to email its answer, and waits for a yes. Stage 3 waits for both founders. |

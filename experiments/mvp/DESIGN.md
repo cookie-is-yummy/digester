@@ -11970,3 +11970,32 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 **Eval.** `python3 -m mvp.eval_tasks --asks --out data/mvp/eval_tasks_asks` (11 made-up prompts; three ask or nearly ask). Compare with `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks`. The ask stays off until `ask_right` is 11 of 11 and no other mark falls.
 
 **Tests.** `test_brain_r89_task_ask.py` (8).
+
+### 37.3z26 A source's history, off and on again; two small rows (mvp90; app-branch P-B7, S-B3, P-B2)
+
+**The switch.** `PATCH /app/plugins/{id}/history {enabled}` answers `{detail}`. A source's detail carries `history: {enabled}` once an export of it was brought in. Off sets its items aside. Nothing is deleted.
+
+**Where it is honoured.** `LibraryView(lib, off)` leaves out every item of a platform that is off, and that platform's friends' posts. `Bot.view` reads the person's switch each time and builds that view. Every reader takes its items from `Bot.view`, so each one follows.
+
+| Reader | How it was checked |
+| --- | --- |
+| The chat's tools, the search, a task's run, a board's helper (`names.Lib`) | `test_brain_r90_history_switch.py`: the index holds no item of the source. |
+| The tracker | Its totals equal the totals of the other platform alone. Its table cache now keys on the view. |
+| The sessions list | No session names the source. |
+| The older bot (rules, asks, digests) | An ask is offered no line of the source and sends nothing of it. |
+
+| Decision | Why |
+| --- | --- |
+| The switch is the person's, not the folder's | An import gives them a new library. The switch is read by handle each time a view is asked for. |
+| Builders still read everything | Themes, sessions and vectors are derived from the whole library (rule 2). Switching on again needs no rebuild. |
+| No count on the source's page while off | A count would mean reading the items that are set aside. |
+| The plugin's own switch (`PATCH /plugins/{id} {enabled: false}`) is still refused | A source here has no sign-in and no action to stop. It follows P-B9. |
+
+**Limits.**
+- A theme built partly from the source keeps its name. Its counts hold only what is left.
+- Chats and answers already kept still show what they cited.
+- A new export of a source that is off is still brought in, and stays off.
+
+**Two small rows.** A search answer says `exact: true` once nothing more is left, so the app can drop the "+" (S-B3). An import's `sources` is kept before its files are read, so a running job shows on its source's page (P-B2).
+
+**Tests.** `test_brain_r90_history_switch.py` (5), `test_brain_r72_import.py` (+1), `test_brain_r63_sessions.py` (changed).

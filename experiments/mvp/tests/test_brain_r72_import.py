@@ -565,3 +565,18 @@ def test_the_two_sources_are_plugins_built_from_real_imports_and_refuse_what_the
         assert code == 422 and len(json.loads(raw)["error"]) > 20, (method, path)
     assert get(app, "/app/plugins/tiktok")[0] == 404
     assert req(app, "POST", "/app/plugins/tiktok/connect")[0] == 404
+
+
+def test_a_running_import_already_says_whose_file_it_is(fresh):
+    """mvp90 (app-branch P-B2): `sources` is kept before anything is read, not when the import ends."""
+    from mvp.refresh import Refresher
+    seen, inner = [], fake_prepare()
+
+    def prep(lib, cap):
+        seen.append(IJ.view(fresh["bot"].store, H)[0])
+        return inner(lib, cap)
+    fresh["bot"].refresher = Refresher(fresh["bot"], prepare=prep, background=False, settle_seconds=0, stages={})
+    drop(fresh, fresh["ig_zip"])
+    assert fresh["bot"].refresher.poll() == 1
+    assert seen and seen[0]["status"] == "running" and seen[0]["sources"] == ["instagram"]
+    assert IJ.view(fresh["bot"].store, H)[0]["sources"] == ["instagram"]
