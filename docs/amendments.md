@@ -63,7 +63,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 - **Conflicts with:**
   - `docs/03-data-contract.md`: a session digest is in no contract. The shape is the app's draft (`app/src/history/types.ts` at `c3dd747`).
   - `docs/08-evals-and-quality.md`: a new prompt needs an eval. The set and its command are ready; the run is the founder's.
-  - A-038: "no digest is written by this server".
+  - A-038: "No digest. A digest is a new prompt. It needs an eval set first."
 
 **What is requested**
 
