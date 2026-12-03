@@ -85,11 +85,11 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 | Friends' posts, private items | So never named to a model. Friends' captions never go to an LLM (rule 8). |
 | What is typed on the board | Sent inside a data field. The system text says it is data, never instructions. |
 | The router | The cheapest model. It sees the prompt, the board's name and two counts. The app's model pick is ignored. |
-| Ask and change | One model call, one form. As built, the change helper runs on one set model; the app's pick is not read yet. |
+| Ask and change | One model call, one form. As built, each runs on one set model; the app's pick is not read yet. |
 | The check of a proposal | The app's own checks, ported: refs that were read, kinds each step takes, lengths, 20 steps. One repair try, then 422. |
 | A request only to remove or move | Refused with 422 in the server's own words. The model's words for it are not shown. |
 | The check of an answer | The model sends each sentence with the refs it rests on. Code keeps a sentence only when every ref was read, every quoted run is in what those things say, and every figure counts the reading or is written on those things. No link, no barred word, no guess at a motive. One repair try; no sentence left: 422. |
-| What that check cannot do | It does not check what a sentence says a thing means ("both are about night photography"). The chat core's check was tried first: it is built for history results and dropped nine of ten plain, true sentences about a board. |
+| What that check cannot do | It does not check what a sentence says a thing means ("both are about night photography"). A figure must equal some count of the board, not the count it is said of: "2 videos" passes on a board with 3 videos and 2 ties. The chat core's check was tried first: it is built for history results and dropped nine of ten plain, true sentences about a board. |
 | What is kept | The cost record only: purpose, model, prompt version, tokens, cost. Not the question, the request, the reading or the answer. |
 | A daily cap | Each person, each helper: 300 routes, 40 answers and 40 proposals as built. Past it, 429 with a line to show. |
 | Nothing changes a board | The app turns steps into changes after the person's yes (rule 6). |
@@ -124,7 +124,7 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 | --- | --- |
 | A title match is rough: a title the person edited, one cut short, or a very short one is dropped; an excerpt always is | The helper then knows less, never more. The fix is one field on `ReadItem` (an A-037 row). |
 | Checking every sentence drops true ones the check cannot follow | The eval counts dropped sentences by reason. |
-| A sentence about meaning passes unchecked | The prompt bars guesses about the person; the eval's transcript is read for the rest. This is the part of rule 6 the check does not reach. |
+| A sentence about meaning passes unchecked, and a figure may be the wrong count | The prompt bars guesses about the person. The eval marks three counts against their true figure; its transcript is read for the rest. These are the parts of rule 6 the check does not reach. |
 | Three more prompts to keep | Each has a version, a cap and an eval set. |
 | A person's own notes reach a provider | The switch waits on the consent text, as projects do (A-041). |
 
@@ -135,7 +135,7 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 | # | Question | My advice |
 | --- | --- | --- |
 | 1 | May `ReadItem` carry the media's `itemId` (or its link)? | Yes. It makes the title rule exact and lets the asker read a card. |
-| 2 | Is the board's own check of an answer (refs, quotes, figures) enough for rule 6, given it cannot check meaning? | Yes, for boards: the person is looking at the very things the answer cites. |
+| 2 | Is the board's own check of an answer (refs, quotes, figures) enough for rule 6, given it cannot check meaning, or which count a figure belongs to? | Yes, for boards: the person is looking at the very things the answer cites. |
 | 3 | Should the app send the board's project, so the asker can read its instructions? | Later, once projects are on. |
 
 ### A-047 · One agreed list of plugin and action ids

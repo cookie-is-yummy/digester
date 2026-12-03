@@ -5,7 +5,7 @@
 - **Built, off:** the router, the ask helper and the change helper, behind `MVP_BOARD_AGENTS=1`.
 - **Not on until:** both founders accept A-048, the three evals pass, and the consent text names what is typed on a board.
 - **A friend's post is never named to a model.** A media's title goes out only when it matches an item you own and may see. An excerpt never goes.
-- **An answer is checked sentence by sentence:** its refs, its quotes and its figures. What it says a thing means is not checked. The chat's own check could not follow a board.
+- **An answer is checked sentence by sentence:** its refs, its quotes and its figures. Not checked: what it says a thing means, and which count a figure belongs to. The chat's own check could not follow a board.
 - **Nothing removes.** A request only to delete or move is refused in the server's own words.
 - **Nothing is kept** but a count a day and the cost row.
 - **Your part:** three commands, from `experiments/`. About 115 small requests, then about 30 and about 22. The first live call is also the first live test of each form.
