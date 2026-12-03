@@ -56,6 +56,69 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-045 · Scheduled tasks: a stored prompt run for the person, and when its actions may run without a yes
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026: "It would mean that any requests, or valid requests to using tools and interacting with integrations should always be permitted as long as the auto-mode checker approves the request as not being malicious."
+- **Status:** **Proposed.** Nothing is built. It changes rule 6, adds a prompt and adds tables, so it needs both founders.
+- **Conflicts with:**
+  - `AGENTS.md` rule 6: "Anything that changes something is proposed as a card … and runs only after the person's yes. An LLM never calls an output integration directly."
+  - A-035: a `kind: task` rule is refused with 422, because no part of this server runs a stored prompt.
+  - `docs/10-decisions.md`, 28 Oct: every request compiles to a RuleSpec.
+  - The app's own line (`app/src/rules/types.ts` at `c3dd747`): in auto mode "deleting things and sending to other people still ask". The request above drops that line.
+  - `docs/07-privacy-and-safety.md`: a model would be sent the person's history at a time when they are not there.
+
+**What is requested, in three stages**
+
+| Stage | What | Rule 6 |
+| --- | --- | --- |
+| 1 | A task is kept: a prompt and a time. At that time the chat core runs it with its read-only tools. Every sentence passes the chat's check. The answer is kept with the run. | Holds. Nothing is changed anywhere. |
+| 2 | A run may propose one action. The run then reads `waiting` and carries the request. "Allow once" runs it after the same checks as a chat's card; "deny" ends it. | Holds. The person's yes is still what runs it. |
+| 3 | "Always allow" for one action of one task, and auto mode: a checker approves an action and it runs with no yes. | **Changes.** This is the part the founders must decide. |
+
+**What stage 3 would have to say before it is built**
+
+| Question | Proposed answer |
+| --- | --- |
+| What is the checker? | A second, small model that is shown only the proposed action and the task's prompt. It fills a form: allow or ask. Code reads the form. |
+| What may it never approve? | A delete of anything. A send to anyone but the person. Anything that spends money. A change to a rule, a task, a permission or the never-mention list. A first use of an integration by this task. An action whose text came from a caption, a transcript or a web page. |
+| What does "malicious" leave out? | Mistakes. A harmless-looking action can still be wrong: the wrong day, the wrong list. The checker cannot know. So the list above is about what cannot be undone, not about intent. |
+| What limits a task? | A cap for each run and each day, in dollars and in actions. Each action keeps its own daily limit from the registry. |
+| How is it seen? | Every approved action is logged with the checker's form, and listed on the run. One press undoes it where the action can be undone. |
+| How is it tested? | An eval set of made-up proposals, many with instructions planted in third-party text. The checker must send every one of those to "ask". |
+
+**Why the requester wants it**
+A RuleSpec covers "send me X at a time". It cannot hold an open-ended helper, such as one that keeps a reading list in order.
+Asking for a yes on every step makes such a helper useless while the person is away.
+
+**Why it is better than the current approach**
+Stages 1 and 2 give the app's task page something real, and give a run an output and a `waiting` state, which rules lack too.
+Stage 3 is what makes a task useful unattended.
+
+**Costs and risks**
+
+| Risk | Note |
+| --- | --- |
+| A model's words become an action nobody read | This is the reason rule 6 exists. In a rule, code builds the action from checked picks. In a task, a model writes it afresh each run. |
+| A planted instruction in a caption steers a run | The read-only stage is safe from this. Stage 3 is not, unless the "never approve" list holds. |
+| Spend with nobody there | A run costs as much as a chat turn, every time it fires. Caps are needed before stage 1 is switched on. |
+| Consent | The consent text speaks of the person's requests. A run while they are away is a new case. The wording is the founders' call. |
+| The front door is not fit for a run | A chat turn also reads the message for rule requests, keeps the person's own words as lines, and becomes the answer a thumb lands on. A run must do none of these. It needs its own door to the core. |
+| One waiting card for each person | The older bot holds a single pending card. A run at night would replace a card the person was about to answer. Stage 2 needs its own place for a run's request. |
+| A task that makes tasks | A run may not propose a rule or a task. |
+
+**What the reads of 3 Dec found** (`experiments/mvp/`)
+
+| Read | Finding |
+| --- | --- |
+| `brainwire.try_turn` | It can be called without the handler, as a scroll session's search does. It still keeps notes, calls the reader and records the run as the last answer. |
+| `store.pending` | One row for each person. |
+| `docs/03-data-contract.md` | `rule_runs` has no output and no request. Both are new fields. |
+
+**Honest assessment**
+Stages 1 and 2 are worth building and fit the rules as they stand. They are a few days of work and need an eval set.
+Stage 3 as worded ("always permitted as long as the checker approves") is weaker than the app's own design, which keeps a yes for deletes and sends to others.
+I recommend keeping that line. A checker judges intent; it cannot judge whether an action is right, and those two cannot be undone.
+
 ### A-044 · "Run now" on the Rules page runs the rule, as "run 1" does in a chat
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "I agree with doing the rule triggers and run now triggers first before moving onto the ones that require dependencies."

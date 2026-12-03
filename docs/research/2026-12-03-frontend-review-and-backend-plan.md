@@ -242,6 +242,8 @@ One founder gave these. Each entry they lead to stays Proposed until both founde
 | B10, account | With step 7. |
 | Order | The order below is agreed. |
 
+**Update, 3 Dec:** B2 is written up as A-045 (Proposed), in three stages. Nothing is built. Stages 1 and 2 keep rule 6; stage 3 changes it.
+
 **To flag on B2.** "Permitted whenever the checker approves" changes rule 6 ("code checks and acts … only after the person's yes").
 It also drops the app's own line that deletes and sends to others still ask. That entry needs both founders, and a clear list of what the checker may never approve.
 

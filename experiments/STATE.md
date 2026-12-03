@@ -1,5 +1,12 @@
 # State
 
+## Founders' summary - scheduled tasks, proposed (3 Dec 2026; A-045 Proposed, nothing built)
+
+- **Three stages.** 1: a stored prompt runs at its time with read-only tools, and its answer is kept. 2: a run may propose one action and wait for a yes. 3: actions run on a checker's word.
+- **Rule 6:** stages 1 and 2 keep it. Stage 3 changes it, so both founders must decide.
+- **My advice:** keep the app's own line that deletes and sends to others always ask. A-045 lists what a checker should never approve.
+- **Needs first:** its own door to the chat core, caps for each run and day, and a consent sentence for runs while the person is away.
+
 ## Founders' summary - "Run now" (3 Dec 2026; mvp79, `mvp/DESIGN.md` 37.3z17, A-044)
 
 - **Built, on:** the Rules page's "Run now" runs the rule, exactly as "run 1" does in a chat.
