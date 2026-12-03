@@ -9,6 +9,7 @@
 - **Switch:** `MVP_TASKS=1` and `MVP_TASK_ACTIONS=1`. Email needs your confirmed address.
 - **Fixed on the way:** a task's run no longer becomes the answer that "email me that" acts on in your own chat.
 - **A source's history can be switched off (mvp90):** "Turn off this history" on a source's page now works. Search, answers, the tracker, sessions and rules leave it out. Nothing is deleted.
+- **Three plugins that come with the app (mvp91):** Email, Calendar link and To-do list are listed with the actions the server really runs, under the agreed ids. Permissions are fixed for now.
 - **Two small rows (mvp90):** a search says when its count is exact; a running import says whose file it is.
 - **Your part:** `python3 -m mvp.eval_digest --out data/mvp/eval_digest` again, then `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks` and `python3 -m mvp.eval_tasks --asks --out data/mvp/eval_tasks_asks`.
 

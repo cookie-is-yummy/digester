@@ -303,7 +303,7 @@ The app branch listed what it needs from the server. Each row is here once, with
 | P-B2 | An import's `sources` written early | Built, mvp90 | Before the files are read. |
 | P-B3 | Stage notes worded for the person | Built, mvp87 | No exception names; the operator's log keeps them. |
 | P-B5 | A Takeout in parts | Deferred | Medium. Not needed for the first combined run. |
-| P-B6 | One list of ids | Agreed | A-047, accepted 3 Dec. The rename is not done yet. |
+| P-B6 | One list of ids | Agreed; three listed, mvp91 | A-047, accepted 3 Dec. `email`, `calendar_link` and `todo` are served with their real actions under the agreed ids. `docs/06` waits for the co-founder's yes. |
 | P-B7 | Two switches for a source | History switch built, mvp90 | The view leaves the source out, so every reader follows. Nothing is deleted. The plugin's own switch stays refused: a source has no sign-in to stop (P-B9). |
 | P-B8 | Google's yes from the import card | Built, mvp83 | |
 | P-B9 | The right to act on a YouTube account | Deferred | Google's verification of the write scope is not worked out. |

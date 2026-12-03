@@ -48,6 +48,57 @@ PLUGINS = {
         "how": "In Instagram's Accounts Center, download your information as JSON, then send the zip.",
     },
 }
+# mvp91 (A-047, app-branch P-B6): the three integrations that come with the app and need no sign-in, each with the
+# actions this server really runs, under the agreed ids. `runs`: the server's own action name (the map lives here).
+ASKED = "It runs when you ask for it in a chat, or in a rule you started. A scheduled task asks first."
+INTEGRATIONS = {
+    "email": {
+        "name": "Email", "categories": ["email"],
+        "description": "Sends an answer to your own address, and opens drafts in your mail app.",
+        "tagline": "Sends answers to your own confirmed address",
+        "about": [{"type": "text", "text": "An answer can be emailed to you: to your own address, once you have "
+                                           "confirmed it. A draft to someone else opens in your own mail app, and "
+                                           "you send it yourself."}],
+        "access": ["We only ever send to your own confirmed address.",
+                   "A draft to someone else is a link that opens your mail app. We never send to anyone else."],
+        "groups": [{"id": "send", "title": "Send", "actions": [
+            {"id": "email.send", "runs": "email.send", "label": "Email an answer to you",
+             "description": "The same answer as in the chat, to your own confirmed address. " + ASKED},
+            {"id": "email.open_draft", "runs": "email.draft_link", "label": "Open a draft in your mail app",
+             "description": "A link that opens one draft, to someone else, in your own mail app. You send it."}]}],
+    },
+    "calendar_link": {
+        "name": "Calendar link", "categories": ["calendar"],
+        "description": "Offers an \"add to calendar\" link and file for any calendar.",
+        "tagline": "A link and a file for any calendar, with no sign-in",
+        "about": [{"type": "text", "text": "When an answer has a date, it can come with a link and a calendar file. "
+                                           "Nothing is written to a calendar: you add it yourself."}],
+        "access": ["It signs in to no calendar and reads none.", "The link and the file hold the answer's own "
+                                                                  "title, date and link."],
+        "groups": [{"id": "offer", "title": "Offer", "actions": [
+            {"id": "calendar_link.offer_event", "runs": "calendar.add", "label": "Offer a calendar entry",
+             "description": "An \"add to calendar\" link in the answer and a file on its email. " + ASKED}]}],
+    },
+    "todo": {
+        "name": "To-do list", "categories": ["tasks"],
+        "description": "Keeps a to-do list of your own from the things an answer picked.",
+        "tagline": "Your own list, kept here",
+        "about": [{"type": "text", "text": "A pick of an answer can go on a list of your own. The list is kept by "
+                                           "this app, not in another service."}],
+        "access": ["The list is kept with your library and is deleted with your data.",
+                   "Nothing is sent to another service."],
+        "groups": [{"id": "add", "title": "Add", "actions": [
+            {"id": "todo.add_item", "runs": "todo.add", "label": "Add to your list",
+             "description": "Each pick of the answer goes on your own to-do list. " + ASKED}]}],
+    },
+}
+NO_INTEGRATION = {
+    "uninstall": "It comes with the app, so it cannot be removed.",
+    "disable": "Turning it off is not built on this server yet. It only runs when you ask for it.",
+    "connect": "It has no sign-in.",
+    "disconnect": "There is no sign-in to end.",
+    "permissions": "Each action's permission is fixed on this server for now.",
+}
 NO = {"uninstall": "It comes with the app, so it cannot be removed. Deleting your data removes what it brought in.",
       "disable": "Turning a source off is not built on this server yet.",
       "connect": "This source has no sign-in: it reads an export file you send.",
@@ -76,9 +127,45 @@ class Plugins:
         self.bot = bot
 
     def _known(self, ident):
+        if ident in INTEGRATIONS:
+            return INTEGRATIONS[ident]
         if ident not in PLUGINS:
             raise Refused("There is no such plugin.", 404)
         return PLUGINS[ident]
+
+    # ---------- mvp91: the integrations that come with the app ----------
+    def _integration(self, ident):
+        p = INTEGRATIONS[ident]
+        return {"id": ident, "name": p["name"], "kind": "integration", "description": p["description"],
+                "publisher": PUBLISHER, "verified": True, "included": True, "state": "installed",
+                "categories": p["categories"], "authorization": "none"}
+
+    def _groups(self, ident):
+        """Its actions as the registry has them today: one that is gone from the registry is not listed."""
+        from ..actions import REGISTRY
+        out = []
+        for g in INTEGRATIONS[ident]["groups"]:
+            acts = [{"id": a["id"], "label": a["label"], "description": a["description"], "permission": "allow"}
+                    for a in g["actions"] if a["runs"] in REGISTRY and REGISTRY[a["runs"]].who == "anyone"]
+            if acts:
+                out.append({"id": g["id"], "title": g["title"], "actions": acts})
+        return out
+
+    def _integration_detail(self, person, ident):
+        p = INTEGRATIONS[ident]
+        steps, status = [], "connected"
+        details = [{"label": "Signs in with", "value": "Nothing: it comes with the app"}]
+        if ident == "email":
+            ok = self.bot.store.email_of(person["handle"])[1]
+            status = "connected" if ok else "not_connected"
+            details.append({"label": "Your address", "value": "Confirmed" if ok else "Not confirmed yet"})
+            steps.append({"id": "address", "title": "Your own address", "status": "done" if ok else "pending",
+                          "text": "Answers can be emailed to you." if ok else
+                          "No address of yours is confirmed yet, so nothing can be emailed."})
+        return {"id": ident, "tagline": p["tagline"], "about": p["about"], "access": p["access"],
+                "authorization": "none", "links": [],
+                "connection": {"status": status, "details": details, "steps": steps},
+                "actionGroups": self._groups(ident)}
 
     def _imports(self, h, ident):
         """This person's imports that carried this source, newest first."""
@@ -94,6 +181,8 @@ class Plugins:
 
     def record(self, person, ident):
         p = self._known(ident)
+        if ident in INTEGRATIONS:
+            return self._integration(ident)
         rec = {"id": ident, "name": p["name"], "kind": "social", "description": p["description"],
                "publisher": PUBLISHER, "verified": True, "included": True, "state": "installed",
                "categories": p["categories"],
@@ -104,14 +193,18 @@ class Plugins:
         return rec
 
     def list(self, person):
-        return [self.record(person, i) for i in PLUGINS]
+        return [self.record(person, i) for i in list(PLUGINS) + list(INTEGRATIONS)]
 
     def catalog(self):
-        return {"sections": [{"id": "sources", "title": "Your sources", "pluginIds": list(PLUGINS)}],
-                "groups": [{"id": "media", "title": "Media"}],
+        return {"sections": [{"id": "sources", "title": "Your sources", "pluginIds": list(PLUGINS)},
+                             {"id": "included", "title": "Comes with the app", "pluginIds": list(INTEGRATIONS)}],
+                "groups": [{"id": "media", "title": "Media"}, {"id": "tools", "title": "Tools"}],
                 "categories": [{"id": "video", "label": "Video", "icon": "video", "group": "media"},
-                               {"id": "social", "label": "Social media", "icon": "users", "group": "media"}],
-                "featured": ["video", "social"]}
+                               {"id": "social", "label": "Social media", "icon": "users", "group": "media"},
+                               {"id": "email", "label": "Email", "icon": "mail", "group": "tools"},
+                               {"id": "calendar", "label": "Calendar & events", "icon": "calendar", "group": "tools"},
+                               {"id": "tasks", "label": "Tasks", "icon": "check", "group": "tools"}],
+                "featured": ["video", "social", "email", "calendar", "tasks"]}
 
     def connection(self, person, ident):
         p = self._known(ident)
@@ -165,6 +258,8 @@ class Plugins:
 
     def detail(self, person, ident):
         p = self._known(ident)
+        if ident in INTEGRATIONS:
+            return self._integration_detail(person, ident)
         return {"id": ident, "tagline": p["tagline"], "about": p["about"], "access": p["access"],
                 "authorization": "export", "links": p["links"], "connection": self.connection(person, ident),
                 "actionGroups": [], **({} if self.history(person, ident) is None
@@ -182,6 +277,8 @@ class Plugins:
         self._known(ident)
         if not isinstance(body, dict) or not isinstance(body.get("enabled"), bool):
             raise Refused("Say whether it is on: {\"enabled\": true}.", 400)
+        if ident in INTEGRATIONS:
+            raise Refused("It brings in no history.", 422)
         if self.history(person, ident) is None:
             raise Refused("Nothing of this source has been brought in yet.", 409)
         self.bot.set_history(person["handle"], ident, body["enabled"])
@@ -195,9 +292,9 @@ class Plugins:
         if not isinstance(body, dict) or not isinstance(body.get("enabled"), bool):
             raise Refused("Say whether it is on: {\"enabled\": true}.", 400)
         if not body["enabled"]:
-            raise Refused(NO["disable"])
+            raise Refused((NO_INTEGRATION if ident in INTEGRATIONS else NO)["disable"])
         return self.record(person, ident)
 
     def refuse(self, ident, what):
         self._known(ident)
-        raise Refused(NO[what])
+        raise Refused((NO_INTEGRATION if ident in INTEGRATIONS else NO)[what])

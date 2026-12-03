@@ -88,7 +88,7 @@ def test_a_refusal_for_size_says_the_limit_and_a_list_record_says_how_a_source_i
     code, _h, raw = req(app, "POST", "/app/chat", raw=b"x" * (CHAT_BODY + 1), ctype="application/json")
     assert code == 413 and "at most 1 MB" in json.loads(raw)["error"]
     plugins = json.loads(req(app, "GET", "/app/plugins")[2])["plugins"]
-    assert plugins and all(p["authorization"] == "export" for p in plugins)
+    assert plugins and all(p["authorization"] == ("export" if p["kind"] == "social" else "none") for p in plugins)
 
 
 def test_two_bars_never_read_the_same():

@@ -530,8 +530,8 @@ def test_the_imports_address_takes_an_export_as_the_body_and_reports_the_job(app
 def test_the_two_sources_are_plugins_built_from_real_imports_and_refuse_what_they_cannot_do(app):
     bot = app["bot"]
     code, got = get(app, "/app/plugins")
-    assert code == 200 and [p["id"] for p in got["plugins"]] == ["youtube", "instagram"]
-    for p in got["plugins"]:
+    assert code == 200 and [p["id"] for p in got["plugins"]][:2] == ["youtube", "instagram"]
+    for p in got["plugins"][:2]:
         assert p["kind"] == "social" and p["state"] == "installed" and p["included"] and p["verified"]
     code, cat = get(app, "/app/plugins/catalog")
     assert code == 200 and cat["sections"][0]["pluginIds"] == ["youtube", "instagram"]

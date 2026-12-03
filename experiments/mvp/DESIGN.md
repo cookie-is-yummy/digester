@@ -11999,3 +11999,26 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 **Two small rows.** A search answer says `exact: true` once nothing more is left, so the app can drop the "+" (S-B3). An import's `sources` is kept before its files are read, so a running job shows on its source's page (P-B2).
 
 **Tests.** `test_brain_r90_history_switch.py` (5), `test_brain_r72_import.py` (+1), `test_brain_r63_sessions.py` (changed).
+
+### 37.3z27 The three integrations that come with the app (mvp91; A-047, app-branch P-B6)
+
+**What is listed.** `GET /app/plugins` now answers five: the two sources, then `email`, `calendar_link` and `todo`. Each of the three is `kind: integration`, `included`, `authorization: "none"`.
+
+| Plugin | Agreed action id | The server's own action |
+| --- | --- | --- |
+| `email` | `email.send` | `email.send` |
+| `email` | `email.open_draft` | `email.draft_link` |
+| `calendar_link` | `calendar_link.offer_event` | `calendar.add` |
+| `todo` | `todo.add_item` | `todo.add` |
+
+| Decision | Why |
+| --- | --- |
+| The map from agreed id to the server's name lives in `appstore/plugins_port.py` | A-047: the prototype's names stay. |
+| An action is listed only while the registry runs it for anyone | An operator's helper is never listed (A-047, answer 2). |
+| Every permission reads `allow`, and a change is refused with 422 | These run when the person asks. Nothing here keeps a permission yet. A task still asks first (37.3z25). |
+| Email's page says "Confirmed" or "Not confirmed yet", never the address | The page needs the fact, not the address. |
+| Turning one off is refused | Nothing would honour it yet. |
+
+**Not done.** `docs/06-rules-and-actions.md` keeps its old table until the co-founder's yes on A-047 is recorded. YouTube's own actions wait for the write sign-in (P-B9). The mailbox waits for step 7.
+
+**Tests.** `test_brain_r91_integrations.py` (4).
