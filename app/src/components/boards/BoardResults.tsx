@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CarouselThumb } from '../carousel/CarouselThumb';
 import type { EmbedItem } from '../embed/types';
 import { DialogCloseGlyph } from '../rules/glyphs';
+import { BoardCarousel, PickGlyph } from './BoardCarousel';
 import { CollectionGlyph } from './glyphs';
 import './BoardResults.css';
 
 /*
- * What a search from the board's prompt found. From the top, they drop down
- * as a row (a carousel to scroll through), which pulls down into a grid; or
- * they sit in a strip just above the prompt. Click to pick some; drag one,
- * or the ones picked, onto the board. Several dropped together become a
- * collection named for the search.
+ * What a search from the board's prompt found. At the top they hang as the
+ * self-scroll's carousel; or they sit in a strip just above the prompt.
+ * Pulling the carousel down, double-clicking it, or the strip's expand
+ * button, opens all of them on a sheet over the board, to look through and
+ * pick from. Click to pick some; drag one, or the ones picked, onto the
+ * board. Several dropped together become a collection named for the search.
+ * What's already on the board has a green check.
  */
 
 export type ResultsPlace = 'top' | 'strip';
@@ -59,16 +62,28 @@ export type BoardResultsProps = {
 
 export function BoardResults({ place, query, total, items, onBoard, onAdd, onPlace, onClose }: BoardResultsProps) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const [grid, setGrid] = useState(false);
-  const [pull, setPull] = useState<number | null>(null);
-  const pullFrom = useRef(0);
-  const row = useRef<HTMLUListElement>(null);
+  const [sheet, setSheet] = useState(false);
+  // While something from the sheet is dragged, it fades away so the board can take the drop.
+  const [dropping, setDropping] = useState(false);
 
-  // A new search starts with nothing picked, as a row.
+  // A new search starts with nothing picked, folded up.
   useEffect(() => {
     setPicked(new Set());
-    setGrid(false);
+    setSheet(false);
   }, [query, items]);
+
+  // Escape folds the sheet back up before anything else on the board hears it.
+  useEffect(() => {
+    if (!sheet) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setSheet(false);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [sheet]);
 
   const pick = (id: string) =>
     setPicked((p) => {
@@ -78,132 +93,230 @@ export function BoardResults({ place, query, total, items, onBoard, onAdd, onPla
       return next;
     });
   const chosen = items.filter((i) => picked.has(i.id));
-  const isGrid = place === 'top' && grid;
+  const dragItem = (e: DragEvent, item: EmbedItem) => setMediaDrag(e, { query, items: picked.has(item.id) && chosen.length > 1 ? chosen : [item] });
+  const mark = (item: EmbedItem) => (onBoard.has(item.url) ? <OnBoardMark /> : null);
+  const count = items.length === total ? `${total}` : `${items.length} of ${total.toLocaleString()}`;
 
-  // The wheel scrolls the row sideways.
-  const onWheel = (e: React.WheelEvent) => {
-    if (isGrid || !row.current || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    row.current.scrollLeft += e.deltaY;
-  };
+  const addButton = (all: boolean) =>
+    items.length > 1 || chosen.length ? (
+      <button type="button" className="sd-board-results__action" onClick={() => onAdd(chosen.length ? chosen : [...items])}>
+        <CollectionGlyph />
+        {chosen.length === 1 ? 'Add to the board' : chosen.length ? `Add ${chosen.length} as a collection` : all ? 'Add all as a collection' : 'Add all'}
+      </button>
+    ) : null;
+  const placeButton = (
+    <IconButton label={place === 'top' ? 'Show above the prompt' : 'Show at the top'} onClick={() => onPlace(place === 'top' ? 'strip' : 'top')}>
+      <PlaceGlyph place={place} />
+    </IconButton>
+  );
+  const closeButton = (
+    <IconButton label="Close the results" title="Close (Esc)" small onClick={onClose}>
+      <DialogCloseGlyph />
+    </IconButton>
+  );
 
   return (
-    <motion.section
-      className="sd-board-results"
-      data-place={place}
-      data-grid={isGrid || undefined}
-      data-board-control
-      aria-label={`Results for “${query}”`}
-      initial={{ opacity: 0, y: place === 'top' ? -28 : 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: place === 'top' ? -28 : 12 }}
-      transition={{ duration: 0.22, ease: 'easeOut' }}
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      <header className="sd-board-results__head">
-        <span className="sd-board-results__query">{query}</span>
-        <span className="sd-board-results__count">{items.length === total ? `${total}` : `${items.length} of ${total.toLocaleString()}`}</span>
-        <span className="sd-board-results__spacer" />
-        {items.length > 1 && (
-          <button type="button" className="sd-board-results__action" onClick={() => onAdd(chosen.length ? chosen : [...items])}>
-            <CollectionGlyph />
-            {chosen.length === 1 ? 'Add to the board' : chosen.length ? `Add ${chosen.length} as a collection` : 'Add all as a collection'}
-          </button>
+    <>
+      <motion.section
+        className="sd-board-results"
+        data-place={place}
+        data-board-control
+        aria-label={`Results for “${query}”`}
+        aria-hidden={sheet || undefined}
+        inert={sheet || undefined}
+        initial={{ opacity: 0, y: place === 'top' ? -28 : 12 }}
+        animate={{ opacity: sheet ? 0 : 1, y: 0 }}
+        exit={{ opacity: 0, y: place === 'top' ? -28 : 12 }}
+        transition={{ duration: 0.22, ease: 'easeOut' }}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        {place === 'top' ? (
+          <BoardCarousel items={items} picked={picked} onPick={pick} onDragItem={dragItem} mark={mark} onExpand={() => setSheet(true)}>
+            <div className="sd-board-results__head" data-bar>
+              <span className="sd-board-results__query">{query}</span>
+              <span className="sd-board-results__count">{count}</span>
+              {addButton(false)}
+              <IconButton label="Show them all" title="Show them all (or pull down)" onClick={() => setSheet(true)}>
+                <ExpandGlyph />
+              </IconButton>
+              {placeButton}
+              {closeButton}
+            </div>
+          </BoardCarousel>
+        ) : (
+          <>
+            <header className="sd-board-results__head">
+              <span className="sd-board-results__query">{query}</span>
+              <span className="sd-board-results__count">{count}</span>
+              <span className="sd-board-results__spacer" />
+              {addButton(true)}
+              <IconButton label="Show them all" onClick={() => setSheet(true)}>
+                <ExpandGlyph />
+              </IconButton>
+              {placeButton}
+              {closeButton}
+            </header>
+            <Items
+              items={items}
+              picked={picked}
+              onPick={pick}
+              onAdd={(item) => onAdd([item])}
+              onDragItem={dragItem}
+              mark={mark}
+              onWheel={(e) => {
+                const row = e.currentTarget;
+                if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) row.scrollLeft += e.deltaY;
+              }}
+            />
+          </>
         )}
-        <button
-          type="button"
-          className="sd-board-results__icon"
-          aria-label={place === 'top' ? 'Show above the prompt' : 'Show at the top'}
-          title={place === 'top' ? 'Show above the prompt' : 'Show at the top'}
-          onClick={() => onPlace(place === 'top' ? 'strip' : 'top')}
-        >
-          <PlaceGlyph place={place} />
-        </button>
-        <button type="button" className="sd-board-results__icon" aria-label="Close the results" title="Close (Esc)" onClick={onClose}>
-          <DialogCloseGlyph />
-        </button>
-      </header>
+      </motion.section>
 
-      <ul ref={row} className="sd-board-results__items" onWheel={onWheel} style={pull !== null && !isGrid ? { paddingBottom: Math.max(0, pull) * 0.4 } : undefined}>
-        {items.map((item) => (
-          <li key={item.id} className="sd-board-results__cell">
-            <button
-              type="button"
-              className="sd-board-results__item"
-              draggable
-              data-picked={picked.has(item.id) || undefined}
-              data-on-board={onBoard.has(item.url) || undefined}
-              aria-pressed={picked.has(item.id)}
-              title={`${item.title}\nClick to pick, drag onto the board, double-click to add`}
-              onClick={() => pick(item.id)}
-              onDoubleClick={() => onAdd([item])}
-              onDragStart={(e) =>
-                setMediaDrag(e, {
-                  query,
-                  items: picked.has(item.id) && chosen.length > 1 ? chosen : [item],
-                })
-              }
-            >
-              <CarouselThumb item={item} />
-              <span className="sd-board-results__check" aria-hidden="true">
-                <CheckGlyph />
-              </span>
-              {onBoard.has(item.url) && <span className="sd-board-results__badge">On the board</span>}
-            </button>
-            <span className="sd-board-results__title">{item.title}</span>
-          </li>
-        ))}
-      </ul>
-
-      {place === 'top' && (
-        <div
-          className="sd-board-results__pull"
-          role="button"
-          tabIndex={0}
-          aria-label={isGrid ? 'Fold into a row' : 'Pull down into a grid'}
-          title={isGrid ? 'Fold into a row' : 'Pull down into a grid'}
-          data-pulling={pull !== null || undefined}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            pullFrom.current = e.clientY;
-            setPull(0);
-          }}
-          onPointerMove={(e) => pull !== null && setPull(e.clientY - pullFrom.current)}
-          onPointerUp={() => {
-            const d = pull ?? 0;
-            setPull(null);
-            if (Math.abs(d) < 4) setGrid((g) => !g);
-            else if (d > 40) setGrid(true);
-            else if (d < -40) setGrid(false);
-          }}
-          onPointerCancel={() => setPull(null)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setGrid((g) => !g);
-            }
-          }}
-        >
-          <span className="sd-board-results__grip" />
-        </div>
-      )}
-    </motion.section>
+      <AnimatePresence>
+        {sheet && (
+          <motion.section
+            key="sheet"
+            className="sd-board-sheet"
+            data-board-control
+            data-dropping={dropping || undefined}
+            role="dialog"
+            aria-label={`All results for “${query}”`}
+            initial={{ opacity: 0, y: place === 'top' ? -24 : 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: place === 'top' ? -24 : 24 }}
+            transition={{ duration: 0.24, ease: 'easeOut' }}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <header className="sd-board-results__head">
+              <span className="sd-board-results__query">{query}</span>
+              <span className="sd-board-results__count">{count}</span>
+              <span className="sd-board-results__spacer" />
+              {chosen.length > 0 && (
+                <button type="button" className="sd-board-results__link" onClick={() => setPicked(new Set())}>
+                  Clear
+                </button>
+              )}
+              {addButton(true)}
+              <IconButton label={place === 'top' ? 'Back to the carousel' : 'Back to the strip'} title={`${place === 'top' ? 'Back to the carousel' : 'Back to the strip'} (Esc)`} onClick={() => setSheet(false)}>
+                <CollapseGlyph />
+              </IconButton>
+              {closeButton}
+            </header>
+            <Items
+              items={items}
+              picked={picked}
+              onPick={pick}
+              onAdd={(item) => onAdd([item])}
+              onDragItem={(e, item) => {
+                dragItem(e, item);
+                // After the drag has taken its picture of the item.
+                window.setTimeout(() => setDropping(true), 0);
+              }}
+              onDragEnd={() => setDropping(false)}
+              mark={mark}
+              titles
+            />
+          </motion.section>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
 
-function CheckGlyph() {
+/** The results as a list: a strip that scrolls sideways, or the sheet's grid (with titles). */
+function Items({
+  items,
+  picked,
+  onPick,
+  onAdd,
+  onDragItem,
+  onDragEnd,
+  mark,
+  titles = false,
+  onWheel,
+}: {
+  items: readonly EmbedItem[];
+  picked: ReadonlySet<string>;
+  onPick: (id: string) => void;
+  onAdd: (item: EmbedItem) => void;
+  onDragItem: (e: DragEvent, item: EmbedItem) => void;
+  onDragEnd?: () => void;
+  mark: (item: EmbedItem) => ReactNode;
+  titles?: boolean;
+  onWheel?: (e: React.WheelEvent<HTMLUListElement>) => void;
+}) {
   return (
-    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-      <path d="M2.5 6.2l2.3 2.3 4.7-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <ul className="sd-board-results__items" onWheel={onWheel}>
+      {items.map((item) => (
+        <li key={item.id} className="sd-board-results__cell">
+          <button
+            type="button"
+            className="sd-board-results__item"
+            draggable
+            data-picked={picked.has(item.id) || undefined}
+            aria-pressed={picked.has(item.id)}
+            title={`${item.title}\nClick to pick, drag onto the board, double-click to add`}
+            onClick={() => onPick(item.id)}
+            onDoubleClick={() => onAdd(item)}
+            onDragStart={(e) => onDragItem(e, item)}
+            onDragEnd={onDragEnd}
+          >
+            <CarouselThumb item={item} />
+            <span className="sd-board-results__check" aria-hidden="true">
+              <PickGlyph />
+            </span>
+            {mark(item)}
+          </button>
+          {titles && <span className="sd-board-results__title">{item.title}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function IconButton({ label, title, small, onClick, children }: { label: string; title?: string; small?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className="sd-board-results__icon" data-small={small || undefined} aria-label={label} title={title ?? label} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+/** Already on the board: a small green check at the bottom right. */
+function OnBoardMark() {
+  return (
+    <span className="sd-board-results__on" role="img" aria-label="On the board" title="On the board">
+      <svg viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M3 6.3l2 2 4-4.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
   );
 }
 
 /** Where the results show: a bar at the top, or one just above the prompt. Shows where they'd go. */
 function PlaceGlyph({ place }: { place: ResultsPlace }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
       <rect x="2" y="2" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
       {place === 'top' ? <rect x="4.5" y="8.6" width="7" height="2.4" rx="1" fill="currentColor" /> : <rect x="4.5" y="4.6" width="7" height="2.4" rx="1" fill="currentColor" />}
+    </svg>
+  );
+}
+
+/** Open out to show them all. */
+function ExpandGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M9.5 2.75h3.75V6.5M6.5 13.25H2.75V9.5M13.25 2.75L9 7M2.75 13.25L7 9" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Fold back in. */
+function CollapseGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M13 7H9V3M3 9h4v4M9 7l4.25-4.25M7 9l-4.25 4.25" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

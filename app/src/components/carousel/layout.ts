@@ -88,11 +88,15 @@ export const THUMB_SIZES: Record<ThumbShape, { width: number; height: number; ra
   square: { width: 136, height: 136, radius: 9 },
 };
 
-/** Half a thumbnail's height, flat (in focus) and turned as one step away. */
-function halfHeights(shape: ThumbShape): { flat: number; turned: number } {
-  const { width, height } = THUMB_SIZES[shape];
+/**
+ * Half a thumbnail's height, flat (in focus) and turned as one step away. For
+ * a carousel laid sideways (`across`, the board's), half its width.
+ */
+function halfHeights(shape: ThumbShape, across = false): { flat: number; turned: number } {
+  const { width: w, height: h } = THUMB_SIZES[shape];
+  const [along, side] = across ? [w, h] : [h, w];
   const turn = (Math.abs(BELOW[1].rotate) * Math.PI) / 180;
-  return { flat: height / 2, turned: (height / 2) * Math.cos(turn) + (width / 2) * Math.sin(turn) };
+  return { flat: along / 2, turned: (along / 2) * Math.cos(turn) + (side / 2) * Math.sin(turn) };
 }
 
 /** The design's pair: a landscape video in focus and a short video next to it, 165px apart. */
@@ -110,16 +114,16 @@ const EXTRA_GAP = 6;
  * thumbnails sit, so the gap between them is the same whatever their shapes:
  * two tall ones sit further apart, two landscape ones closer.
  */
-export function pairSpacing(a: ThumbShape, b: ThumbShape): number {
-  const ha = halfHeights(a);
-  const hb = halfHeights(b);
+export function pairSpacing(a: ThumbShape, b: ThumbShape, across = false): number {
+  const ha = halfHeights(a, across);
+  const hb = halfHeights(b, across);
   return (ha.flat + hb.turned + hb.flat + ha.turned) / 2 - DESIGN_SPAN + EXTRA_GAP;
 }
 
-/** Running totals of `pairSpacing` down the list: the first item's is 0. */
-export function spacingTotals(shapes: readonly ThumbShape[]): number[] {
+/** Running totals of `pairSpacing` down the list (or across it, laid sideways): the first item's is 0. */
+export function spacingTotals(shapes: readonly ThumbShape[], across = false): number[] {
   const totals = [0];
-  for (let i = 1; i < shapes.length; i++) totals.push(totals[i - 1] + pairSpacing(shapes[i - 1], shapes[i]));
+  for (let i = 1; i < shapes.length; i++) totals.push(totals[i - 1] + pairSpacing(shapes[i - 1], shapes[i], across));
   return totals;
 }
 

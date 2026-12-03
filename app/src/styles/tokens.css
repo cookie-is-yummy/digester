@@ -178,6 +178,7 @@
   --sd-board-dot: rgb(222 214 209);       /* the grid's dots */
   --sd-board-tie: rgb(181 166 156);       /* the curves that tie things together */
   --sd-board-select: rgb(62 136 230);     /* selection, handles, guides */
+  --sd-board-on: rgb(58 158 96);         /* the check on a search result already on the board */
   --sd-board-guide: rgb(236 92 120);      /* snapping guides */
 }
 

@@ -312,7 +312,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     const el = root.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest('.sd-board-focus, .sd-board-minimap')) return;
+      if ((e.target as HTMLElement).closest('.sd-board-focus, .sd-board-minimap, .sd-board-results, .sd-board-sheet')) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
       if (e.ctrlKey || e.metaKey) {

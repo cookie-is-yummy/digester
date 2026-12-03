@@ -255,7 +255,8 @@ src/
 │  ├─ BoardPage.tsx             an open board and its side panel (the in-app browser, with tabs), which slides in from the right and stays loaded while closed
 │  ├─ BoardPrompt.tsx           the prompt at the bottom (the chat's model and Auto pickers) and a line on what it's doing
 │  ├─ useBoardAgent.ts          the prompt's way through: the router, then the agent it picked (search for now)
-│  ├─ BoardResults.tsx          what a search found: a row dropped from the top that pulls down into a grid, or a strip above the prompt; pick, drag or add (several as a collection)
+│  ├─ BoardResults.tsx          what a search found: the carousel hanging from the top, or a strip above the prompt; pulling the carousel down, double-clicking it or the expand button opens all of them on a sheet over the board (Esc folds it back; it fades while something is dragged from it, so the board takes the drop). Pick, drag or add (several as a collection); what's already on the board has a small green check
+│  ├─ BoardCarousel.tsx         the self-scroll's carousel turned to hang from the top (carousel/layout.ts laid sideways): the focus in the middle, the rest curving up and away; wheel, dragging the space between, arrow keys; click another to bring it in, the one in focus to pick it
 │  ├─ BoardFind.tsx             find on the board (⌘F): words, filters by kind and source, stepping through, select all
 │  └─ glyphs.tsx                the tools' and toolbar's icons
 ├─ components/context/          the Context page (designed from the Projects and Rules pages) and what a project's Memory tab shares with it

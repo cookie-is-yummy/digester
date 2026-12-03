@@ -87,7 +87,7 @@ export function BoardFind({ query, onChange, facets, hits, at, onStep, onSelectA
         <button type="button" className="sd-board-find__select" disabled={!hits || !active} onClick={onSelectAll}>
           Select
         </button>
-        <button type="button" className="sd-board-find__icon" aria-label="Close (Esc)" title="Close (Esc)" onClick={onClose}>
+        <button type="button" className="sd-board-find__icon" data-small aria-label="Close (Esc)" title="Close (Esc)" onClick={onClose}>
           <DialogCloseGlyph />
         </button>
       </div>
@@ -128,7 +128,7 @@ export function BoardFind({ query, onChange, facets, hits, at, onStep, onSelectA
 
 function SearchGlyph() {
   return (
-    <svg className="sd-board-find__glyph" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+    <svg className="sd-board-find__glyph" viewBox="0 0 16 16" aria-hidden="true">
       <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
       <path d="M10.4 10.4l3.2 3.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
@@ -137,7 +137,7 @@ function SearchGlyph() {
 
 function StepGlyph({ up = false }: { up?: boolean }) {
   return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+    <svg viewBox="0 0 14 14" aria-hidden="true">
       <path d={up ? 'M3.5 8.5L7 5l3.5 3.5' : 'M3.5 5.5L7 9l3.5-3.5'} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

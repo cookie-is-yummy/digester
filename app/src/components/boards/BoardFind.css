@@ -31,6 +31,8 @@
 
 .sd-board-find__glyph {
   flex: none;
+  width: 15px;
+  height: 15px;
   margin-right: 6px;
   color: var(--sd-ink-muted);
 }
@@ -78,6 +80,17 @@
   transition:
     background-color var(--sd-fade),
     color var(--sd-fade);
+}
+
+.sd-board-find__icon svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.sd-board-find__icon[data-small] svg {
+  width: 11px;
+  height: 11px;
 }
 
 .sd-board-find__icon:hover:not(:disabled) {
@@ -135,6 +148,14 @@
     background-color var(--sd-fade),
     border-color var(--sd-fade),
     color var(--sd-fade);
+}
+
+/* Sites' marks, whatever size they'd otherwise come at (Instagram's is a picture). */
+.sd-board-find__chip :is(svg, img) {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
 }
 
 .sd-board-find__chip:hover {
