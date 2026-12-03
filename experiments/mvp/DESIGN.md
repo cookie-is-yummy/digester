@@ -11467,8 +11467,10 @@ So the split the founder describes exists. In the full chat the agent itself dec
 | `PATCH` holds the person's app lock | Never under a turn of theirs still being answered. |
 | Every read names the gated person | Another person's rule id answers 404. |
 | A snippet's match is counted in UTF-16 units | The app slices JavaScript strings. An emoji is two units. |
-| `q` is never logged | It is their words. |
 | `handler._app_rule` tells the channel | A rule made in an app turn keeps its chat; a draft's row moves to the rule it becomes. |
+| The draft's row carries its pending row's `at` | A row left by a declined or expired draft is never handed to a later rule. |
+| `paused` and `paused_quiet` run rows are skipped | A slot that passed while paused is not a run. |
+| The server logs no request line | `q` is in the address; `log_message` is silenced for the whole channel. |
 
 **Manual mode.** `channels/app.py` puts `options.permission` into the turn's scope. `handler._asks_first` reads it.
 A one-off or own-words reminder then goes to `_hold_rule`: a `confirm_rule` pending row with no preview run, and one line asking for YES.
@@ -11482,6 +11484,7 @@ A one-off or own-words reminder then goes to `_hold_rule`: a `confirm_rule` pend
 | Which entry reads | `reader.entry()`: the second while the switch is on, else the first. Never both for a message. |
 | The route | `brainwire.reader_route(text, web, box)` -> ("chat" or "interpreter", why). |
 | The wait | `READER_FIRST_S`, 3 seconds from the reader's start. Still reading: the interpreter. |
+| Something of the older bot open | `_live_pending`: the reader is not asked at all. |
 | On the journal | `reader_first`, `reader_first_why`. No text. |
 | The eval | `eval_first.py` over `evalset/reader_first.jsonl`: `before` (code, free) and `after` (the reader). |
 

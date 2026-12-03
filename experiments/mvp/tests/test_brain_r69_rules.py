@@ -207,6 +207,26 @@ def test_a_yes_in_the_chat_starts_the_held_rule_and_auto_mode_starts_a_reminder_
     assert [x["id"] for x in rules(app)] == ["r1", "r2"] and rules(app)[1]["chatId"] == "chat_2"
 
 
+def test_a_declined_draft_leaves_nothing_for_the_next_rule_to_inherit(app):
+    app["e"]["state"]["answers"]["mvp_interpret"] = lambda u: ONCE
+    turn(app, "remind me in 2 hrs to take the laundry out", "manual", chat_id="chat_1")
+    turn(app, "no", "manual", chat_id="chat_1")
+    assert app["bot"].store.pending(H) is None and rules(app) == []
+    turn(app, "remind me in 2 hrs to take the laundry out", "auto", chat_id="chat_2")
+    (r,) = rules(app)
+    assert r["chatId"] == "chat_2"                                   # not the chat of the draft they declined
+
+
+def test_a_slot_that_passed_while_paused_is_not_listed_as_a_run(app):
+    say(app, "every monday at 9 remind me to water the cactus", REMIND)
+    st = app["bot"].store
+    st.add_run(handle=H, rule_id=1, kind="scheduled", status="paused_quiet", at="2026-12-01T09:00:00+00:00")
+    st.add_run(handle=H, rule_id=1, kind="scheduled", status="missed", at="2026-12-02T09:00:00+00:00")
+    assert rules(app)[0]["unseen"] == 1
+    (run,) = json.loads(req(app, "GET", "/app/rules/r1/runs")[2])["runs"]
+    assert run["status"] == "failed" and run["error"] == "This run was missed."
+
+
 def test_outside_the_app_a_reminder_starts_at_once_as_before(env):
     from mvp.tests.test_slice2 import say as say2
     msg = say2(env, "remind me in 2 hrs to take the laundry out", ONCE)

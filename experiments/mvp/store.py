@@ -306,10 +306,14 @@ class Store:
         r = self.one("SELECT * FROM rules WHERE id=?", (rule_id,))
         return self._rule_row(r) if r else None
 
-    def rule_runs(self, handle, rule_id, kinds, limit=20, before=None):
-        """mvp69: this person's runs of one rule, newest first; `before`: only runs older than this run id."""
+    def rule_runs(self, handle, rule_id, kinds, limit=20, before=None, skip=()):
+        """mvp69: this person's runs of one rule, newest first; `before`: only runs older than this run id; `skip`:
+        statuses that are not runs at all (a slot that passed while the rule was paused)."""
         marks = ",".join("?" * len(kinds))
         sql, args = f"SELECT * FROM runs WHERE handle=? AND rule_id=? AND kind IN ({marks})", [handle, rule_id, *kinds]
+        if skip:
+            sql += f" AND (status IS NULL OR status NOT IN ({','.join('?' * len(skip))}))"
+            args += list(skip)
         if before is not None:
             sql, args = sql + " AND id<?", args + [before]
         return self.q(sql + " ORDER BY id DESC LIMIT ?", (*args, int(limit)))

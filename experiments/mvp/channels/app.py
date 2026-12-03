@@ -338,9 +338,10 @@ class AppChannel(WebChannel):
             super().close()
 
     # ---------- who ----------
-    def rule_made(self, h, rule_id=None):
-        """mvp69 (handler._app_rule): a rule was made (`rule_id`) or one waits for its YES (None). What the app
-        knew of the waiting one goes to the rule it became; a rule made in a turn of the app keeps its chat."""
+    def rule_made(self, h, rule_id=None, at=None):
+        """mvp69 (handler._app_rule): a rule was made (`rule_id`) or one waits for its YES (None). `at`: the waiting
+        rule's own moment. What the app knew of that very draft goes to the rule it became; a rule made in a turn
+        of the app keeps its chat."""
         from ..appstore import rules_port as RP
         if self.rules is None:
             return
@@ -348,9 +349,10 @@ class AppChannel(WebChannel):
             chat = self.app_now.get(h) if self.app_now_kind.get(h) == "chat" else None
         if rule_id is None:
             self.rules.forget_draft(h)        # a new draft replaces the one before
-            self.rules.made_in(h, RP.DRAFT, chat)
+            self.rules.made_in(h, RP.DRAFT, chat, at)
             return
-        self.rules.draft_became(h, rule_id)
+        if at:
+            self.rules.draft_became(h, rule_id, at)
         self.rules.made_in(h, RP.rid(rule_id), chat)
 
     def app_person(self):

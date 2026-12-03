@@ -130,6 +130,17 @@ def test_a_reader_that_fails_or_is_slow_leaves_the_message_to_the_interpreter(fi
     assert "mvp_interpret" in calls
 
 
+def test_with_a_preview_open_the_reader_is_not_asked_and_the_interpreter_reads_the_edit(first):
+    bot = first.bot
+    bot.store.set_pending(H, "confirm_rule", {"text": "every monday send me a recipe", "run_id": None, "spec": {
+        "when": {"type": "schedule", "times": ["09:00"], "days": ["MON"]}, "content": {"goal": "a recipe"}}},
+        at=first.e["clock"][0])
+    bot.brain_reader = rd = Reader2(quiet())                         # it would have said: nothing to do
+    edit = {"intent": "chat", "reply": "ok"}
+    _out, calls, _d = send(first.e, "could it come at eight in the evening instead", None, form=edit)
+    assert "mvp_interpret" in calls and rd.sent == []
+
+
 def test_with_the_switch_off_the_interpreter_reads_such_a_message_as_before(smart, monkeypatch):
     monkeypatch.delenv("MVP_READER_FIRST", raising=False)
     ask = {"intent": "ask", "spec": {"when": {"type": "now"}, "content": {"goal": "channels", "searches": ["channels"]}}}

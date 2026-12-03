@@ -74,7 +74,7 @@ Three things, in the app's own shapes (`app/src/rules/`, `app/src/search/` on th
 | --- | --- |
 | Rules page | `GET /app/rules`, runs, seen marks, pause, resume, rename, file under a project, start a waiting rule. |
 | Search | `GET /app/search?q=&kind=&limit=` over chats' kept turns, projects' text, rules' requests, sessions' queries. |
-| Permission | `options.permission` goes with the turn. `manual`: no rule is made before a YES. |
+| Permission | `options.permission` goes with the turn. `manual`: a rule the interpreter compiles waits for a YES. |
 | Reader first | `MVP_READER_FIRST=1`: the reader's second prompt routes a message before the interpreter. Off by default. |
 
 Set `VITE_RULES_URL=<server>/app` and `VITE_SEARCH_URL=<server>/app/search`.
@@ -158,6 +158,12 @@ Code already sent some rule requests to the chat core ("tell me whenever ..."). 
 - A run's summary is a count ("Sent 3 picks"). A failed run says so without the reason.
 - Starting a waiting rule from the page puts its start line in the bot's thread, not in the chat it was asked in.
 - One waiting rule at a time for a person, as before. A second ask replaces the first.
+- The waiting rule belongs to the person, not to a chat. A plain "yes" in any chat within 24 hours starts it.
+- Manual mode covers rules the interpreter compiles. Four helpers read by code still start a rule at once: export reminders, the cancel helper's check reminder, "send me this later" on an answer, and the trends rule on new saves.
+- The app's chat starts in `auto`. A person sees Manual mode only if they pick it.
+- Under the reader-first switch a rule request waits on the reader and then on the interpreter. It gets up to 3 seconds slower.
+- With a preview or a question of the older bot open, the reader is not asked. The interpreter reads the message, as today.
+- A slot that passed while a rule was paused is not listed as a run. A missed or failed run is listed as failed.
 - `message_reader_v2` has never met a live model. A reader that misses a rule request sends it to the chat core, which cannot make rules.
 - The routing set is 48 made-up lines by the builder. It shows whether the idea holds, not how real people ask.
 - Under the switch the reader's other marks run on the second prompt too. They must be measured again.

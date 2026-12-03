@@ -1142,6 +1142,8 @@ def at_reader(bot, person, text, now):
     if not RD.first() or not no_hand_over() or not (SW.on("thread") and SW.on("context")):
         return None
     try:
+        if bot._live_pending(person["handle"], now):
+            return None       # a preview or a question of the older bot is open: the reader sees the message alone
         route, why = reader_route(text, SW.on("web"), start_reader(bot, person, text, now))
     except Exception as e:  # noqa: BLE001 - the interpreter reads it, as before
         route, why = "interpreter", "raised:" + type(e).__name__

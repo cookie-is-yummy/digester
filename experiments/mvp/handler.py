@@ -1564,6 +1564,14 @@ class HandlerMixin:
         h = person["handle"]
         self.note(intent="confirm")
         self.store.clear_pending(h)
+        self._tl.draft_at = pending.get("at")   # mvp69: the app's note of this draft goes to the rule it becomes
+        try:
+            return self._confirmed(person, pending)
+        finally:
+            self._tl.draft_at = None
+
+    def _confirmed(self, person, pending):
+        h = person["handle"]
         if pending["kind"] == "confirm_rule" and EXPORT_REMINDER.match(str(pending["payload"].get("text") or "")):
             self._tl.join_write = True
             try:   # only export reminders: one line for all of them (finding 44)
@@ -1787,7 +1795,9 @@ class HandlerMixin:
         if tell is None:
             return
         try:
-            tell(h, rule_id)
+            # the waiting rule's own moment: its pending row's, or (as its YES starts it) the one _confirm noted
+            at = (self.store.pending(h) or {}).get("at") if rule_id is None else getattr(self._tl, "draft_at", None)
+            tell(h, rule_id, at)
         except Exception as e:  # noqa: BLE001 - the page's own note; the rule is made either way
             self.note(app_rule_error=type(e).__name__)
 

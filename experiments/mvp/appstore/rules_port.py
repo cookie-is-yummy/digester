@@ -23,6 +23,7 @@ UNSEEN_LOOK = 200                     # the newest runs counted for "N new"
 DAYS = {"SUN": 0, "MON": 1, "TUE": 2, "WED": 3, "THU": 4, "FRI": 5, "SAT": 6}
 SHOWN = ("active", "paused", "done")  # a stopped rule is one they ended: it is not on the page
 RUN_KINDS = ("scheduled", "manual")
+NOT_RUNS = ("paused", "paused_quiet")   # a slot that passed while it was paused or they were silent: nothing ran
 FAILED = {"error": "This run did not finish.", "send_failed": "Its message could not be sent.",
           "missed": "This run was missed."}
 DRAFT_NOTE = "Waiting for you to confirm its preview"
@@ -228,21 +229,24 @@ class Rules:
     def _app_put(self, h, ident, row):
         self.kept.store.write(h, [("put", "rule_app", "", ident, dict(row, id=ident), 0)])
 
-    def made_in(self, h, ident, chat):
-        """A rule (or the draft) was made in this chat of the app."""
+    def made_in(self, h, ident, chat, at=None):
+        """A rule (or the draft) was made in this chat of the app. `at`: the waiting rule's own moment (its
+        pending row's), so the draft's row is only ever handed to the rule that this very draft becomes."""
         if isinstance(chat, str) and ID.match(chat) and not self._app(h, ident).get("chatId"):
-            self._app_put(h, ident, dict(self._app(h, ident), chatId=chat))
+            self._app_put(h, ident, dict(self._app(h, ident), chatId=chat, **({"at": at} if at else {})))
 
     def forget_draft(self, h):
         if self._app(h, DRAFT):
             self.kept.store.write(h, [("del", "rule_app", "", DRAFT)])
 
-    def draft_became(self, h, rule_id):
-        """The draft was started: what the app knew of it goes to the rule it became."""
+    def draft_became(self, h, rule_id, at):
+        """The draft was started: what the app knew of it goes to the rule it became. A row left by an earlier
+        draft (declined, expired, replaced) is not this one's: it goes, and nothing is handed on."""
         row = self._app(h, DRAFT)
         if row:
             self.kept.store.write(h, [("del", "rule_app", "", DRAFT)])
-            self._app_put(h, rid(rule_id), {k: v for k, v in row.items() if k != "id"})
+            if at and row.get("at") == at:
+                self._app_put(h, rid(rule_id), {k: v for k, v in row.items() if k not in ("id", "at")})
 
     # ---------- reading ----------
     def _pending(self, h):
@@ -253,7 +257,7 @@ class Rules:
 
     def _unseen(self, h, rule_id, app):
         through, opened = int(app.get("seenThrough") or 0), set(app.get("seenRuns") or [])
-        rows = self.bot.store.rule_runs(h, rule_id, RUN_KINDS, limit=UNSEEN_LOOK)
+        rows = self.bot.store.rule_runs(h, rule_id, RUN_KINDS, limit=UNSEEN_LOOK, skip=NOT_RUNS)
         return sum(1 for r in rows if r["id"] > through and r["id"] not in opened)
 
     def _record(self, person, row):
@@ -293,6 +297,8 @@ class Rules:
     def _draft(self, person, p):
         h, spec = person["handle"], p["payload"]["spec"]
         app = self._app(h, DRAFT)
+        if app.get("at") != p.get("at"):
+            app = {}          # a row an earlier draft left: not this one's
         at = _iso(p.get("at")) or _iso(self.bot.clock())
         when, exact = trigger_of(spec.get("when") or {}, person["timezone"], None, p.get("at"))
         if when is None:
@@ -341,7 +347,7 @@ class Rules:
             if not m:
                 raise Refused("That page of runs cannot be read.", 400)
             before = int(m.group(1))
-        rows = self.bot.store.rule_runs(h, row["id"], RUN_KINDS, limit=limit + 1, before=before)
+        rows = self.bot.store.rule_runs(h, row["id"], RUN_KINDS, limit=limit + 1, before=before, skip=NOT_RUNS)
         app = self._app(h, ident)
         through, opened = int(app.get("seenThrough") or 0), set(app.get("seenRuns") or [])
         out = {"runs": [run_record(r, ident, r["id"] <= through or r["id"] in opened) for r in rows[:limit]]}
@@ -355,7 +361,7 @@ class Rules:
         if ident == DRAFT:
             return
         row = self._row(h, ident)
-        newest = self.bot.store.rule_runs(h, row["id"], RUN_KINDS, limit=1)
+        newest = self.bot.store.rule_runs(h, row["id"], RUN_KINDS, limit=1, skip=NOT_RUNS)
         app = dict(self._app(h, ident))
         app["seenThrough"], app["seenRuns"] = max(int(app.get("seenThrough") or 0), newest[0]["id"] if newest else 0), []
         self._app_put(h, ident, app)
@@ -437,8 +443,7 @@ class Rules:
             made = [r for r in self.bot.store.rules(h, statuses=SHOWN) if r["id"] not in before]
             if not made:
                 raise Refused("It could not be started: its time may have passed. Ask again in a chat.", 409)
-            self.draft_became(h, made[0]["id"])
-            return self._record(person, made[0])
+            return self._record(person, made[0])   # (handler._app_rule moved the draft's row to it)
 
     # ---------- the search (⌘K): bodies only; the app matches titles itself ----------
     def search(self, person, query, kind=None, limit=60):
