@@ -19,10 +19,16 @@ lines becomes a suggestion they see on the context page, and their line stays as
 
 The app has one "Right now" section and the chat core's prompt still has two. A line the chat core wrote as recent
 ends a week later, one millisecond past midnight; that millisecond is how it is told from a dated line that happens
-to end the same day. It goes with the prompt's next version, which reads the app's sections as they are."""
+to end the same day. It goes with the prompt's next version, which reads the app's sections as they are.
+
+mvp67: under the next prompt (switches.next10) the document is read in the app's sections (each line says its own:
+`app`, and `stated` for one code kept from a message), and neither mark is written: a line kept from a message is
+"stated" with no `verbatim`, and a line for now ends a week later on the plain midnight. Both marks are still read,
+for the lines written before and for the prompt in use until the next one is the default."""
 from datetime import date, datetime, timedelta, timezone
 
 from ..brain import notes as NT
+from ..brain import switches as SW
 from . import context as CX
 
 WEEK = NT.RECENT_DAYS
@@ -50,7 +56,10 @@ def ends(until):
 
 
 def ends_recent(day):
-    """A recent line of `day` -> when it ends: after the usual week, marked as a recent line's end."""
+    """A recent line of `day` -> when it ends: after the usual week, marked as a recent line's end (the mark is
+    left off under the next prompt, which has one section for now)."""
+    if SW.next10():
+        return _iso(day + timedelta(days=WEEK + 1))
     return f"{(day + timedelta(days=WEEK + 1)).isoformat()}T00:00:00.001Z"
 
 
@@ -84,7 +93,8 @@ class NotesPort:
                 continue
             at = (made or now).date().isoformat()
             line = {"text": x["text"], "at": at, "until": None, "id": x["id"], "version": x["version"],
-                    "author": x["author"],
+                    "author": x["author"], "app": x["section"],
+                    "stated": x["author"] != "person" and x.get("provenance") == "stated",
                     "by": "you" if x["author"] == "person" or (
                         x.get("provenance") == "stated" and any(e.get("verbatim") is True for e in x["evidence"]))
                     else "assistant"}
@@ -121,7 +131,7 @@ class NotesPort:
             return None
         section = REMEMBER_TO.get(category, "right_now")
         p = {"op": "add", "section": section, "text": t, "provenance": "stated",
-             "evidence": self._evidence(h, verbatim=True)}
+             "evidence": self._evidence(h) if SW.next10() else self._evidence(h, verbatim=True)}
         if section == "right_now":
             p["expiresAt"] = ends_recent(today)
         _snap, out = self.context.propose(h, [p])
@@ -150,18 +160,20 @@ class NotesPort:
                     changes.append({"action": "suggested", "text": was["text"], "to": None})
                 continue
             sec, until = e.get("section"), e.get("until") or None
+            app = e.get("app") if e.get("app") in CX.LINE_SECTIONS else None   # mvp67: the section as the app names it
             if was is not None and sec is None:
-                sec, until = was["sec"], until or was.get("until")
+                sec, until, app = was["sec"], until or was.get("until"), was.get("app")
             sec = sec or "recent"
             new = [x["text"] for x in NT.parse(e.get("text"), today)]
             end = ends(date.fromisoformat(until)) if until else ends_recent(today) if sec == "recent" else None
-            adds = [{"op": "add", "section": SECTION_OUT[sec], "text": t, "provenance": "inferred",
+            adds = [{"op": "add", "section": app or SECTION_OUT[sec], "text": t, "provenance": "inferred",
                      "evidence": self._evidence(h), "expiresAt": end} for t in new]
             if was is None:
                 _s, out = self.context.propose(h, adds)
                 kept = [o["proposal"]["text"] for o in out if o["result"] == "kept"]
                 if kept:
-                    changes.append({"action": "added", "text": "\n".join(kept), "section": NT.TITLES[sec]})
+                    changes.append({"action": "added", "text": "\n".join(kept),
+                                    "section": NT.APP_TITLES[app] if e.get("app") else NT.TITLES[sec]})
                 continue
             if was["author"] == "person":
                 # one of their own lines: never changed by the assistant; they are shown the suggestion
@@ -171,14 +183,15 @@ class NotesPort:
                 if out[0]["result"] == "suggested":
                     changes.append({"action": "suggested", "text": was["text"], "to": " ".join(new)[:NT.LINE_MAX]})
                 continue
-            same_place = sec == was["sec"] and (until or None) == (was.get("until") or None)
+            same_place = sec == was["sec"] and (until or None) == (was.get("until") or None) and \
+                (app or was.get("app")) == was.get("app")
             first = [{"op": "update", "lineId": was["id"], "baseVersion": was["version"], "text": new[0],
                       "evidence": self._evidence(h)}] if same_place else \
                 [{"op": "remove", "lineId": was["id"], "baseVersion": was["version"]}]
             _s, out = self.context.propose(h, first + adds[1 if same_place else 0:])
             if out[0]["result"] == "kept":
                 changes.append({"action": "changed", "text": was["text"], "to": "\n".join(new),
-                                "section": NT.TITLES[sec]})
+                                "section": NT.APP_TITLES[app] if e.get("app") and app else NT.TITLES[sec]})
         return changes
 
     def never_set(self, h, words, allow=False):

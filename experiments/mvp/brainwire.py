@@ -57,7 +57,12 @@ PROMPT_NEXT = "brain_v5"            # mvp38: written for the second slice's part
 PROMPT_SMART = "brain_v9"           # mvp46: v8 plus the open web (web_search); not measured
 
 
+PROMPT_TEN = SW.NEXT10             # mvp67: v9 without the remembering duty, the document in the app's sections
+
+
 def prompt_version():
+    if SW.next10():
+        return PROMPT_TEN
     if SW.on("context") or SW.on("web"):
         return PROMPT_SMART
     return PROMPT_NEXT if SW.on("prompt") else PROMPT_VERSION
@@ -228,13 +233,18 @@ def tool_list(web=False, open_web=False):
     """The measured list; with the notes part on, `remember` beside the read tools (sorted, give_answer last).
     mvp40: `update_context` with the context part, `outside_search` for a person who allowed it (`web`); and with
     either, `learned` is left out (it has no backend here, and a call to it declines the turn)."""
-    kinds = (("note",) if SW.on("notes") else ()) + (("context",) if SW.on("context") else ()) + \
-        (("web",) if web else ()) + (("openweb",) if open_web else ())
+    if SW.next10():
+        # mvp67: the message reader keeps what a message says (no `remember`); the document's own section names
+        kinds = ("context", "context10") + (("web",) if web else ()) + (("openweb",) if open_web else ())
+    else:
+        kinds = (("note",) if SW.on("notes") else ()) + (("context",) if SW.on("context") else ()) + \
+            (("web",) if web else ()) + (("openweb",) if open_web else ())
     if not kinds:
         return BL.tool_list()
     tools = BL.tool_list()
     read = [t for t in tools[:-1] if not (t["name"] == "learned" and (SW.on("context") or web or open_web))]
-    return sorted(read + TL.schemas(kinds=kinds), key=lambda t: t["name"]) + tools[-1:]
+    more = [t for t in TL.schemas(kinds=kinds) if not ("context10" in kinds and t["name"] == "update_context")]
+    return sorted(read + more, key=lambda t: t["name"]) + tools[-1:]
 
 
 def current_model(bot=None):
@@ -330,9 +340,45 @@ def drafter(bot, h, step=None):
     return say
 
 
-def new_provider(model=None):
+# mvp67 (step 4): the app's model and effort pickers, for the one turn that carries them. Only a model with a price in
+# lib/ai_prices.json and a request shape this core has sent before is mapped; any other choice runs on the default,
+# and the turn's record says so. The small models (brain/small.py) never follow a picker.
+PICK_MODELS = {"haiku-5.5": "claude-haiku-5-5", "sonnet-5.5": "claude-sonnet-5-5", "opus-5.5": "claude-opus-5-5"}
+PICK_EFFORTS = ("low", "medium", "high", "max")
+PICK_HELD = {"claude-haiku-5-5": {"max": "high"}}   # the smallest model at "max" is unchecked here: sent as high
+
+
+def pick_of(options):
+    """The app's `options` of one chat request -> {"asked": {model, effort} as sent (short strings only),
+    "model": the API's name or None (the default runs), "effort": the effort to send or None (the default)}."""
+    o = options if isinstance(options, dict) else {}
+    m, e = o.get("model"), o.get("effort")
+    asked = {k: v[:40] for k, v in (("model", m), ("effort", e)) if isinstance(v, str) and v}
+    model = PICK_MODELS.get(m) if isinstance(m, str) else None
+    effort = e if isinstance(e, str) and e in PICK_EFFORTS else None
+    return {"asked": asked, "model": model, "effort": effort}
+
+
+def turn_pick(bot, h):
+    got = (turn_scope_of(bot, h) or {}).get("pick")
+    return got if isinstance(got, dict) else {}
+
+
+def turn_model(bot, h=None):
+    """The model of this person's turn: the app's pick for it, else the one in use (current_model)."""
+    return (turn_pick(bot, h).get("model") if h else None) or current_model(bot)
+
+
+def turn_effort(bot, h=None):
+    """The effort sent on this person's turn: the app's pick (held where a model is not known to take it), else the
+    configured one."""
+    e = turn_pick(bot, h).get("effort") if h else None
+    return PICK_HELD.get(turn_model(bot, h), {}).get(e, e) if e else EFFORT
+
+
+def new_provider(model=None, effort=None):
     """The provider with the measured settings, every one passed explicitly."""
-    return P.AnthropicProvider(model=model or MODEL, effort=EFFORT, max_tokens=MAX_TOKENS, prompt_version=prompt_version(),
+    return P.AnthropicProvider(model=model or MODEL, effort=effort or EFFORT, max_tokens=MAX_TOKENS, prompt_version=prompt_version(),
                                purpose=PURPOSE, thinking=THINKING, strict=STRICT, loose=LOOSE, cache=True,
                                stream=STREAM)
 
@@ -341,14 +387,20 @@ _PROV = {"p": None}
 _PROV_LOCK = threading.Lock()
 
 
-def provider(bot):
+def provider(bot, h=None):
     """`bot.brain_provider` when set (the tests' fakes), else one provider for the process (it is thread-safe),
-    its connections opened in the background on first use (free count_tokens requests, nothing billed or logged)."""
+    its connections opened in the background on first use (free count_tokens requests, nothing billed or logged).
+    mvp67: with `h`, the provider of that person's turn: the app's pick of model and effort, each pair made once."""
     p = getattr(bot, "brain_provider", None)
     if p is not None:
         return p
-    name = current_model(bot)
+    name = turn_model(bot, h)
+    effort = turn_effort(bot, h)
     with _PROV_LOCK:
+        if effort != EFFORT:
+            if _PROV.get((name, effort)) is None:
+                _PROV[(name, effort)] = new_provider(name, effort)
+            return _PROV[(name, effort)]
         if name != MODEL:   # a model picked on the page: its own provider, made once
             if _PROV.get(name) is None:
                 _PROV[name] = new_provider(name)
@@ -693,7 +745,7 @@ STEP_DONE = {"search": "Searched your items", "items": "Listed from your history
              "similar_channels": "Compared channels"}
 
 
-QUIET_TOOLS = ("remember", "update_context")
+QUIET_TOOLS = ("remember", "update_context", "edit_context")
 
 
 def found_words(name, env):
@@ -1352,7 +1404,8 @@ def run(bot, person, text, now, st):
         env = NT.context_result(bot, person, now)
         turn.results[NT.CONTEXT_RID] = env
         turn.own_words = NT.own_words(bot, person)
-        screen = dict(screen, personal_context=dict(env["sheet"], rid=NT.CONTEXT_RID, note=NT.CONTEXT_NOTE))
+        screen = dict(screen, personal_context=dict(
+            env["sheet"], rid=NT.CONTEXT_RID, note=NT.CONTEXT_NOTE10 if SW.next10() else NT.CONTEXT_NOTE))
     if SW.on("search") and links_on(bot, person["handle"]):
         # mvp48: the links alone. The model writes the searches (told so on the screen, as data of this message);
         # code scores, cuts and shows the rows, and no answer is asked for
@@ -1390,15 +1443,16 @@ def run(bot, person, text, now, st):
         turn.outside, turn.web, web = None, None, False   # mvp61: this request asked for their own history only
     lap("web search setup")
     replay = (turn_scope_of(bot, person["handle"]) or {}).get("replay") if getattr(turn, "links_only", False) else None
-    prov = StopAtSearch(replay_provider(replay) if replay else provider(bot), step)
+    prov = StopAtSearch(replay_provider(replay) if replay else provider(bot, person["handle"]), step)
     lap("the provider")
     dr = drafter(bot, person["handle"], step)
     was = P.set_draft(dr)
     before = getattr(llm._tl, "person", None)
     llm._tl.person = person["handle"]   # every request's ledger row names the person, so the day's cap sees it
     try:
-        rounds, soft_s, deep_s, hard_s = limits_of(current_model(bot))
-        if current_model(bot) == MODEL and not SW.smart():
+        model_now = turn_model(bot, person["handle"])
+        rounds, soft_s, deep_s, hard_s = limits_of(model_now)
+        if model_now == MODEL and not SW.smart():
             rounds, soft_s, deep_s, hard_s = ROUNDS, SOFT_S, DEEP_S, HARD_S
         hint, hint_rec = hint_of(bot, person["handle"], text, hint_box)
         if hint_box is not None:
@@ -1411,6 +1465,13 @@ def run(bot, person, text, now, st):
         t_run = time.monotonic()
         rec = BL.run_turn(prov, turn, text, screen, rounds=rounds, soft_s=soft_s, deep_s=deep_s, hard_s=hard_s,
                           system=system_text(), tools=tool_list(web, turn.web is not None), check=CHECK)
+        pick = turn_pick(bot, person["handle"])
+        if pick.get("asked"):
+            # mvp67: what the app's pickers asked for and what ran (a fake stands in for any model in a test)
+            rec["picked"] = {"asked": pick["asked"], "model": model_now,
+                             "effort": turn_effort(bot, person["handle"]),
+                             "model_mapped": pick.get("model") is not None,
+                             "effort_mapped": pick.get("effort") is not None or "effort" not in pick["asked"]}
         if hint_rec is not None:
             if isinstance(rec.get("screen"), dict) and "showing_hint" in rec["screen"]:
                 rec["screen"] = plain_screen   # the record of the turn never holds the line

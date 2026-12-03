@@ -16,6 +16,9 @@ mvp40 (A-023, Proposed), each only by its own name (MVP_BRAIN_NEXT turns neither
 mvp41: MVP_SMART=1 is the whole version in one switch: the chat core for everyone in people.json (or the people
 MVP_BRAIN_PEOPLE lists), every part above, and the larger model unless MVP_BRAIN_MODEL names one. A part's own
 switch set to 0 still turns that part off.
+
+mvp67 (step 4 of the 2 Dec plan): MVP_BRAIN_PROMPT=brain_v10 picks the next prompt where the context part is on.
+The default stays the one in use until a before/after run says otherwise (next10 below).
 """
 import os
 
@@ -38,3 +41,13 @@ def on(part, environ=None):
 
 def smart(environ=None):
     return (os.environ if environ is None else environ).get("MVP_SMART", "0") == "1"
+
+
+NEXT10 = "brain_v10"
+
+
+def next10(environ=None):
+    """mvp67: the next prompt (prompts/brain_v10.md) is asked for by name and only with the context part on: the
+    document read in the app's own sections, no `remember` tool, `edit_context` in place of `update_context`."""
+    env = os.environ if environ is None else environ
+    return env.get("MVP_BRAIN_PROMPT") == NEXT10 and on("context", env)

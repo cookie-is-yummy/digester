@@ -349,8 +349,8 @@ class AppChannel(WebChannel):
     def app_search(self, person, text, outside=None, chat=None, page=None):
         return self._asked(person, self._app_search, person, text, outside, chat, page)
 
-    def app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None):
-        return self._asked(person, self._app_turn, person, text, chat, links, outside, fresh, tick)
+    def app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None, options=None):
+        return self._asked(person, self._app_turn, person, text, chat, links, outside, fresh, tick, options)
 
     def _asked(self, person, run, *args):
         """Runs one request of the app, counted from before it waits its turn until it is over (_turn_over)."""
@@ -410,7 +410,7 @@ class AppChannel(WebChannel):
                 self.app_now_kind.pop(h, None)
                 self.app_busy.discard(h)
 
-    def _app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None):
+    def _app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None, options=None):
         """Runs one message of the app through the handler and returns this server's thread rows of its answer
         (None when the person's earlier turn never ended). `chat`: the conversation state it runs in; `links`:
         the links-only mode for this turn; `outside` False: no search outside their history in this turn;
@@ -426,7 +426,8 @@ class AppChannel(WebChannel):
             try:
                 with self.bot.lock_for(h):
                     BW.chat_scope(self.bot, h, chat, fresh=fresh)
-                    BW.turn_scope(self.bot, h, {"links": links, "outside": outside})
+                    # mvp67: the app's model and effort pickers go with this one turn (brainwire.pick_of)
+                    BW.turn_scope(self.bot, h, {"links": links, "outside": outside, "pick": BW.pick_of(options)})
                     before = BW.last_run(self.bot, h)
                 with self.lock:
                     mark = len(self.threads.get(h, []))
@@ -995,7 +996,7 @@ class AppChannel(WebChannel):
                         except OSError:
                             alive[0] = False
                 try:
-                    got = ch.app_turn(person, prompt, chat, links=False, tick=tick)
+                    got = ch.app_turn(person, prompt, chat, links=False, tick=tick, options=body.get("options"))
                 except Exception as e:  # noqa: BLE001 - the type only: a message can hold anything
                     ch.kept.turn_close(h, key)
                     emit({"type": "error", "message": "Something went wrong on the server (" + type(e).__name__ + ")."})
