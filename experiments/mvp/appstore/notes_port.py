@@ -117,6 +117,8 @@ class NotesPort:
         order = {s: n for n, s in enumerate(CX.LINE_SECTIONS)}
         out = []
         sc, own = self.scope(h), 0
+        from .. import memorytidy as MT
+        most = PROJECT_LINES if not MT.on() else float("inf")     # mvp96 (W-B6): every line, with the switch
         for x in sorted(snap["lines"], key=lambda x: (order[x["section"]], x["position"], x["id"])):
             pid = x.get("projectId")
             if CX.flag_never(x["text"], snap["neverMention"]):
@@ -124,7 +126,7 @@ class NotesPort:
             if pid is None:
                 if sc and not sc["memory"]:
                     continue             # the project's chats keep to the project's own lines
-            elif not sc or pid not in sc["chain"] or own >= PROJECT_LINES:
+            elif not sc or pid not in sc["chain"] or own >= most:
                 continue                 # a project's lines are never read outside it
             end, made = _day(x.get("expiresAt")), _day(x["createdAt"])
             if end is not None and end <= now:

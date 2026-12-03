@@ -90,6 +90,7 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("context-history", re.compile(r"^/app/context/history$")),
              ("context-backups", re.compile(r"^/app/context/backups$")),
              ("context-restore", re.compile(rf"^/app/context/backups/{_ID}/restore$")),
+             ("context-tidy", re.compile(r"^/app/context/tidy$")),      # mvp96 (W-B6), only with MVP_MEMORY_TIDY=1
              # mvp69 (step 5): the Rules page (VITE_RULES_URL=<this server>/app) and the search
              # (VITE_SEARCH_URL=<this server>/app/search), in the app's own shapes (appstore/rules_port.py)
              ("rules", re.compile(r"^/app/rules$")),
@@ -1795,6 +1796,28 @@ class AppChannel(WebChannel):
                     if body is None:
                         return
                     return self._app_json(200, ctx.change(h, body), origin)
+                if (name, method) == ("context-tidy", "POST"):
+                    from .. import brainwire as BW
+                    from .. import memorytidy as MT
+                    if not MT.on():
+                        return self._app_json(404, {"error": "Tidying a project's memory is not on."}, origin)
+                    body = self._app_body(origin, 2000)
+                    if body is None:
+                        return
+                    pid = body.get("projectId") if isinstance(body, dict) else None
+                    if not isinstance(pid, str) or set(body) != {"projectId"} or \
+                            not any(p["id"] == pid for p in ch.kept.snapshot(h)["projects"]):
+                        return self._app_json(400, {"error": "Send {\"projectId\": \"…\"} of a project of yours."},
+                                              origin)
+                    try:                              # no lock is held: a model is asked here
+                        if not BW.small_may(ch.bot, h):
+                            if BW.small_room():
+                                raise MT.Refused("Tidying is not available for this account.", 403)
+                            raise MT.Refused("Tidying has used all it may for now.", 402)
+                        got = MT.tidy(ch.bot, ctx, ch.bot.store.person(h), pid, BW.small(ch.bot, "memory_tidy"))
+                    except MT.Refused as e:
+                        return self._app_json(e.status, {"error": e.reason}, origin)
+                    return self._app_json(200, got, origin)
                 if (name, method) == ("context-history", "GET"):
                     q = parse_qs(self.path.partition("?")[2])
                     try:

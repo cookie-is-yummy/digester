@@ -128,7 +128,7 @@ def _apply_one(snapshot, body, at, by):
             dict(before, text=text, version=before["version"] + 1, updatedAt=at)
         # a suggestion for a line that changed no longer fits it
         return dict(snapshot, lines=_replace(snapshot["lines"], before["id"], new),
-                    suggestions=[s for s in snapshot["suggestions"] if s["lineId"] != before["id"]]), \
+                    suggestions=[s for s in snapshot["suggestions"] if before["id"] not in (s["lineId"], s.get("sameAs"))]), \
             record(op="update", lineId=new["id"], section=new["section"], before=before["text"], after=text)
     if kind == "line.confirm":
         before = _line(snapshot, _need(body, "id"))
@@ -162,7 +162,7 @@ def _apply_one(snapshot, body, at, by):
         if before is None:
             return snapshot, []
         return dict(snapshot, lines=_replace(snapshot["lines"], before["id"], None),
-                    suggestions=[s for s in snapshot["suggestions"] if s["lineId"] != before["id"]]), \
+                    suggestions=[s for s in snapshot["suggestions"] if before["id"] not in (s["lineId"], s.get("sameAs"))]), \
             record(op="remove", lineId=before["id"], section=before["section"], before=before["text"])
     if kind == "line.restore":
         raw = body.get("line")
@@ -208,6 +208,8 @@ def _apply_one(snapshot, body, at, by):
         target = next((x for x in rest["lines"] if x["id"] == s["lineId"]), None)
         if target is None:
             return rest, []
+        if s.get("sameAs") and not any(x["id"] == s["sameAs"] for x in rest["lines"]):
+            return rest, []          # mvp96: the line it repeated is gone, so removing this one would lose it
         if s["op"] == "remove":
             return _apply_one(rest, {"type": "line.remove", "id": target["id"]}, at, by)
         # taken by the person, so still theirs: the text changes, and the AI's evidence comes with it
@@ -332,6 +334,9 @@ def read_suggestion(raw):
     out = {"id": r["id"], "lineId": r["lineId"], "op": r["op"]}
     if isinstance(r.get("text"), str):
         out["text"] = r["text"]
+    if isinstance(r.get("sameAs"), str) and r["op"] == "remove":
+        out["sameAs"] = r["sameAs"]      # mvp96 (W-B6): the line this one repeats; the reason it may go
+        out["lineVersion"], out["sameVersion"] = r.get("lineVersion"), r.get("sameVersion")
     out.update(evidence=read_evidence(r.get("evidence")), by=r["by"] if r.get("by") in ("task", "mcp") else "chat",
                at=r["at"])
     return out
@@ -343,15 +348,24 @@ def to_snapshot(raw):
         raise ChangeError("That isn’t a context.")
     r = raw
     inp = r.get("userInput") if isinstance(r.get("userInput"), dict) else {}
-    return {"lines": [x for x in map(read_line, r.get("lines") if isinstance(r.get("lines"), list) else []) if x],
+    lines = [x for x in map(read_line, r.get("lines") if isinstance(r.get("lines"), list) else []) if x]
+    return {"lines": lines,
             "userInput": {"markdown": inp["markdown"] if isinstance(inp.get("markdown"), str) else "",
                           "version": inp["version"] if _number(inp.get("version")) else 0,
                           "updatedAt": _str(inp.get("updatedAt"))},
             "neverMention": [n for n in (r.get("neverMention") if isinstance(r.get("neverMention"), list) else [])
                              if isinstance(n, dict) and all(isinstance(n.get(k), str) for k in ("id", "text", "createdAt"))],
-            "suggestions": [s for s in map(read_suggestion, r.get("suggestions")
-                                           if isinstance(r.get("suggestions"), list) else []) if s],
+            "suggestions": _still_same(lines, [s for s in map(read_suggestion, r.get("suggestions")
+                                                      if isinstance(r.get("suggestions"), list) else []) if s]),
             "settings": read_settings(r.get("settings")), "seenAt": _str(r.get("seenAt"))}
+
+
+def _still_same(lines, suggestions):
+    """mvp96 (W-B6): a suggestion to drop a line because another says the same holds only while both lines are as
+    they were read. Whoever changed either, and by whatever path, the suggestion is gone at the next write."""
+    at = {x["id"]: x["version"] for x in lines}
+    return [s for s in suggestions if "sameAs" not in s
+            or (at.get(s["lineId"]) == s.get("lineVersion") and at.get(s["sameAs"]) == s.get("sameVersion"))]
 
 
 # ---------------------------------------------------------------- the AI's changes

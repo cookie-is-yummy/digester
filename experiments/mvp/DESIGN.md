@@ -12098,3 +12098,36 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 **Tests.** `test_brain_r95_own_accounts.py` (4): the routes, the limit of five, a made-up export brought in before and after naming and after removing, and deletion with the person's data.
 
+### 37.3z31 A project's memory: read whole, and its repeats suggested for removal (mvp96; app-branch W-B6, A-013 F15)
+
+**What it is.** Off unless `MVP_MEMORY_TIDY=1`. With it on, a project's chats read every line of the project, not the first 30. Past 30 lines the person may ask for the lines to be looked at again.
+
+| Step | What happens | Who decides |
+| --- | --- | --- |
+| The ask | `POST /app/context/tidy {projectId}`. Under 31 lines: 409 in words. | The person. Five a day (`MVP_MEMORY_TIDY_A_DAY`). |
+| The reading | One request to a small model (`memory_tidy_v1`, `claude-sonnet-5-5`). It sees that project's own lines: section, who wrote it, text. | Code builds the sheet. A line a never-mention entry covers is not sent. |
+| The form | Groups: one line to keep, and the lines that repeat it. Lines are named by their place (`l1`…). | The model. It writes no word the person reads. |
+| The check | Unknown or repeated names are left out. So are two sections, and a line with an end beside one without. A kept line is never also removed. | Code. Nothing is repaired. |
+| The suggestion | Each repeat becomes `{op: "remove", lineId, sameAs, by: "task"}` in the context's `suggestions`. | Nothing is removed here, whoever wrote the line. |
+| The yes | `suggestion.accept` removes that one line. `suggestion.dismiss` removes nothing. | The person, a line at a time. |
+
+| Decision | Why |
+| --- | --- |
+| Remove a repeat; never rewrite two lines into one | A merged line would be the model's words in the person's memory. Accepting half of a merge could lose a fact. A removal loses nothing while the kept line stands. |
+| A suggestion goes when either of its lines changes | It holds the versions both lines were read at. Any write drops it once a version differs or a line is gone. |
+| Suggestions for the assistant's lines too | The chat core may change its own lines without asking. This helper may not: F15 says the person accepts. |
+| Asked for, not run on its own | It spends. The app can ask when the Memory dialog opens past 30 lines. |
+| One switch for reading all and for tidying | Reading all with no way to keep the lines few only makes the prompt longer. |
+
+**Answers.** 200 `{lines, suggested, suggestions: [{id, lineId, sameAs}]}`. 404 off. 400 not a project of theirs. 409 nothing to tidy. 403 no consent to the model. 402 no room under the cap. 429 the day's count. 503 the model could not be reached; that try is given back.
+
+**Limits.**
+- Lines that overlap but each add something are left alone. Combining those needs words, and is not built.
+- The sheet holds 200 lines at most.
+- The account's general lines are not tidied. Only a project's own.
+- Reading every line makes a project's prompt longer. The context eval should be run once with the switch on.
+
+**Eval.** `python3 -m mvp.eval_memtidy --out data/mvp/eval_memtidy`: four made-up projects, 133 lines, 19 planted repeats, look-alikes that differ, and two lines that read as instructions. The gate is `wrong: 0`. `found` is reported: a missed repeat loses nothing. The switch stays off until the gate passes.
+
+**Tests.** `test_brain_r96_memory_tidy.py` (10).
+

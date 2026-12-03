@@ -297,7 +297,7 @@ The app branch listed what it needs from the server. Each row is here once, with
 | W-B3 | A chat's `flags` | Built, mvp84 | Worked out when the workspace is served. |
 | W-B4 | Read PDFs | Deferred | A-041 says later. |
 | W-B5 | All of a project's instructions | Built, mvp83 | 4,000 characters. |
-| W-B6 | All of a project's lines, combined past 30 | Not built | A prompt and an eval. The founder runs it. |
+| W-B6 | All of a project's lines, combined past 30 | Built, off (mvp96, `MVP_MEMORY_TIDY=1`) | Repeats are suggested for removal; nothing is rewritten. The founder runs `python3 -m mvp.eval_memtidy`. |
 | W-B7 | Consent text for what is added to a project | Founders | Wording is the founders' call. |
 | P-B1 | `authorization` on each plugin record | Built, mvp85 | |
 | P-B2 | An import's `sources` written early | Built, mvp90 | Before the files are read. |

@@ -182,7 +182,8 @@ class ContextStore:
                 entry = next((n for n in snap["neverMention"] if n["id"] == body["entry"]["id"]), None)
                 for ln in CX.covered_lines(snap, entry) if entry else []:
                     snap = dict(snap, lines=[x for x in snap["lines"] if x["id"] != ln["id"]],
-                                suggestions=[s for s in snap["suggestions"] if s["lineId"] != ln["id"]])
+                                suggestions=[s for s in snap["suggestions"]
+                                             if ln["id"] not in (s["lineId"], s.get("sameAs"))])
                     history.append({"op": "remove", "lineId": ln["id"], "section": ln["section"],
                                     "before": ln["text"], "by": "task", "at": change["at"]})
             if len(snap["lines"]) > LINES_MOST or len(snap["neverMention"]) > NEVER_MOST:
@@ -222,6 +223,34 @@ class ContextStore:
             if snap != before:
                 snap = self._write(person, snap, history, False)
             return snap, outcomes
+
+    def suggest_same(self, person, pairs, at=None):
+        """mvp96 (W-B6): suggestions to remove a line because another says the same. Each pair names the two
+        lines and the versions they were read at; a pair whose lines changed since is left out. Nothing is
+        removed here, whoever wrote the line. -> the suggestions made."""
+        with self.lock_for(person):
+            before = self._read(person)
+            at = at or CX.iso_of(self.clock() * 1000)
+            by_id = {x["id"]: x for x in before["lines"]}
+            keep = list(before["suggestions"])
+            made = []
+            for p in pairs:
+                line, same = by_id.get(p.get("lineId")), by_id.get(p.get("sameAs"))
+                if line is None or same is None or line is same or line["version"] != p.get("baseVersion") \
+                        or same["version"] != p.get("sameVersion"):
+                    continue
+                if any(m["lineId"] == same["id"] or m["sameAs"] == line["id"] for m in made):
+                    continue             # never a chain: a line kept for one pair is not removed by another
+                s = {"id": CX.new_id("sug"), "lineId": line["id"], "op": "remove", "sameAs": same["id"],
+                     "lineVersion": line["version"], "sameVersion": same["version"],
+                     "evidence": [], "by": "task", "at": at}
+                keep = [x for x in keep if x["lineId"] != line["id"]] + [s]
+                made.append(s)
+            if len(keep) > SUGGESTIONS_MOST:
+                return []
+            if made:
+                self._write(person, dict(before, suggestions=keep), [], False)
+            return made
 
     # ---------- the event stream ----------
     def version(self, person):

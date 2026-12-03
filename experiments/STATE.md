@@ -1,12 +1,14 @@
 # State
 
-## Founders' summary - review fixes, own accounts (3 Dec 2026; mvp94 and mvp95, `mvp/DESIGN.md` 37.3z25, 37.3z26, 37.3z30)
+## Founders' summary - review fixes, own accounts, a project's memory (3 Dec 2026; mvp94 to mvp96, `mvp/DESIGN.md` 37.3z25, 37.3z26, 37.3z30, 37.3z31)
 
 - **History switch, after review (mvp94):** a kept session digest of a source that is off is not served. The sessions list and the tracker drop that source. A library is found by its full path.
 - **Tasks stage 2, after review (mvp94):** the quoted words must name email. A yes after the switch was turned off sends nothing. A first run leaves no empty kept state. Eval row k12 added: 12 prompts now.
 - **Own accounts (mvp95):** a person can name an Instagram account as theirs. The next import keeps its posts instead of dropping them as a friend's. Up to five. No switch.
 - **Why nothing is suggested:** the import never opens the messages folder, so no thread can be judged. Reading share objects from it is a separate step.
 - **For both founders to know:** nothing checks that a named account is the person's. Naming a friend's account would bring that friend's captions in.
+- **A project's memory (mvp96), built and off:** with `MVP_MEMORY_TIDY=1` a project's chats read every line. Past 30 lines you can ask for a tidy. Lines that repeat another are suggested for removal. You accept each one. Nothing is rewritten.
+- **Its eval:** `python3 -m mvp.eval_memtidy --out data/mvp/eval_memtidy` (4 requests, a few cents). The gate is `wrong: 0`.
 
 ## Founders' summary - tasks stage 2, the digest form fix, your answers (3 Dec 2026; mvp89, `mvp/DESIGN.md` 37.3z25)
 
