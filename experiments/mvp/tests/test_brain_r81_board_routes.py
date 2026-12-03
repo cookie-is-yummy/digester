@@ -103,7 +103,7 @@ def test_a_proposal_is_checked_and_a_title_the_person_does_not_own_never_goes_ou
         {"do": "tie", "from": "e3", "to": "e1", "label": "try"}]}
     shown = json.dumps(prov.sent, ensure_ascii=False)
     assert boards["mine"][:20] in shown and "Try this at the weekend" in shown
-    assert "friend wrote" not in shown and "their own words" not in shown
+    assert "friend wrote" not in shown and "their own words" not in shown and "excerpt" not in shown.split("<board>")[-1]
     assert '\\"named\\": false' in shown and "instagram" in shown
 
 
@@ -126,9 +126,41 @@ def test_a_reading_too_large_or_empty_asks_no_model(boards):
     big = reading(boards)
     big["items"] = [{"ref": f"e{k + 1}", "kind": "text", "by": "user", "text": "n"} for k in range(201)]
     assert post(boards, PROPOSE, {"request": "tidy", "reading": big})[0] == 413
-    assert post(boards, PROPOSE, {"request": "tidy", "reading": dict(reading(boards), items=[])})[0] == 422
     assert post(boards, PROPOSE, {"request": "tidy"})[0] == 400
     assert prov.sent == []
+
+
+def test_an_empty_board_can_still_get_a_note_and_a_barred_word_or_a_link_is_dropped(boards):
+    model(boards, "brain_board_change", "propose",
+          {"summary": "Adds the note.", "steps": [{"do": "note", "text": "Pick one by Friday"},
+                                                 {"do": "note", "text": "More at https://x.example"}]},
+          {"summary": "Adds a note.", "steps": [{"do": "note", "text": "See www.x.example"}]})
+    empty = dict(reading(boards), items=[], ties=[], groups=[])
+    assert post(boards, PROPOSE, {"request": "add a note saying pick one by Friday", "reading": empty}) == \
+        (200, {"summary": "Adds the note.", "steps": [{"do": "note", "text": "Pick one by Friday"}]})
+    assert post(boards, PROPOSE, {"request": "add a note", "reading": empty})[0] == 422
+
+
+def test_no_room_under_the_cap_is_a_402_and_no_consent_a_403(boards, monkeypatch):
+    from mvp import brainwire as BW
+    prov = model(boards, "brain_board_route", "route", {"agent": "ask", "text": "why?"})
+    monkeypatch.setattr(BW, "small_may", lambda bot, h: False)
+    assert post(boards, ROUTE, {"prompt": "why?", "context": {}})[0] == 403
+    monkeypatch.setattr(BW, "small_room", lambda: False)
+    assert post(boards, ROUTE, {"prompt": "why?", "context": {}})[0] == 402
+    assert prov.sent == []
+
+
+def test_a_model_that_cannot_be_reached_is_a_503_whose_cause_the_eval_can_read(boards):
+    from mvp.brain import provider as PR
+    model(boards, "brain_board_route", "route", PR.ProviderError("http 400 invalid_request_error"))
+    code, got = post(boards, ROUTE, {"prompt": "why?", "context": {}})
+    assert code == 503 and "invalid_request" not in got["error"]
+    setattr(boards["bot"], "brain_board_route", None)
+    with pytest.raises(BA().Refused) as e:
+        BA().route_of("why?", {"board": "B", "elements": 0, "selected": 0},
+                      PR.FakeProvider([PR.ProviderError("http 400 invalid_request_error")]))
+    assert e.value.status == 503 and "ProviderError" in e.value.cause
 
 
 def test_the_days_count_stops_a_helper_and_only_that_helper(boards, monkeypatch):

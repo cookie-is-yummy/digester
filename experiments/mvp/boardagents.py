@@ -35,9 +35,9 @@ def on():
 
 class Refused(Exception):
     """A request the server will not take, with the status the app is answered and a line it may show."""
-    def __init__(self, reason, status=400):
+    def __init__(self, reason, status=400, cause=None):
         super().__init__(reason)
-        self.reason, self.status = reason, status
+        self.reason, self.status, self.cause = reason, status, cause    # cause: a class name, for the eval's record
 
 
 class BadForm(Exception):
@@ -69,12 +69,13 @@ class Owned:
     """The titles of the items a person owns and may see, folded. `has(title)`: this title is one of them; a title
     the app cut short ("…") matches the start of one, when what is left is long enough to mean something."""
     HEAD = 24
+    LEAST = 8          # a shorter title ("Vlog", "A post", "A video") names no one item
 
     def __init__(self, titles):
         self.full, self.heads = set(), {}
         for t in titles:
             f = _fold(t)
-            if f:
+            if len(f) >= self.LEAST:
                 self.full.add(f)
                 self.heads.setdefault(f[:self.HEAD], []).append(f)
 
@@ -98,16 +99,22 @@ def owned_of(lib):
         if it is None:
             continue
         line = " ".join((getattr(it, "first_line", "") or "").split())
-        # every way the server names an item to the app: its first line (whole, or cut at 160 or 200), its shown title
-        out += [line, line[:160], line[:200], Hm._title(it), TL.item_title(it)]
+        if not line:
+            continue                     # an item with no words of its own is shown under a title code made
+        # every way the server names an item to the app: its first line (whole, or cut at 160 or 200), and its
+        # shown title when that is the item's own words (not "A video from ...", which many items share)
+        out += [line, line[:160], line[:200]]
+        out += [t for t in (Hm._title(it), TL.item_title(it))
+                if isinstance(t, str) and _fold(t)[:12] and _fold(line).startswith(_fold(t)[:12])]
     return Owned(t for t in out if isinstance(t, str))
 
 
 # ---------- the reading, as the app sends it ----------
 def clean_reading(raw, owned, size=None):
     """The app's BoardReading, checked and made safe to show a model -> a new dict. Refused (400, 413) for a shape
-    that is not a reading. A media's title and excerpt stay only when `owned.has(title)`; such an item carries
-    `named: True`, every other media `named: False`."""
+    that is not a reading. A media's title stays only when `owned.has(title)`; such an item carries
+    `named: True`, every other media `named: False`. An excerpt never stays: it is words of the media itself, and
+    without an item id nothing says the media is not a friend's post that shares a title."""
     if size is not None and size > BYTES_MOST:
         raise Refused("That is more of the board than can be read at once.", 413)
     if not isinstance(raw, dict) or not isinstance(raw.get("items"), list):
@@ -133,9 +140,6 @@ def clean_reading(raw, owned, size=None):
             one["named"] = owned.has(r.get("title"))
             if one["named"]:
                 one["title"] = _clip(r["title"])
-                ex = _clip(r.get("excerpt"))
-                if ex:
-                    one["excerpt"] = ex
         kinds[one["ref"]] = one["kind"]
         items.append(one)
     for one, r in zip(items, raw["items"]):
@@ -287,8 +291,8 @@ from .brain import small as SM                      # noqa: E402
 ROUTE_SYSTEM = (
     "You route ONE prompt a person typed on their board (a canvas of their saved media, notes, frames and ties). "
     "You call `route` once and do nothing else: you never answer the prompt and never act on it.\n\n"
-    "- search: they want media found, in their own history or outside it (\"neon at night\", \"find more like "
-    "this\", \"that pasta reel\").\n"
+    "- search: they want media found, in their own history or outside it (\"sunrise timelapses\", \"more of "
+    "these\", \"the clip of the dog on a skateboard\").\n"
     "- ask: a question about what is on the board, or a wish to have it explained, summed up or compared.\n"
     "- change: they want the board changed: a note, a tie, a frame, a collection, a label, a tidy, or anything "
     "that would add, move, remove or rearrange what is on it.\n\n"
@@ -388,8 +392,9 @@ def _ask(entry, provider, content, h):
     _tl.person = h
     try:
         return SM.ask(entry, provider, content)[0]
-    except Exception:  # noqa: BLE001 - said in words; nothing of the request is logged
-        raise Refused("The board's helper could not be reached. Try again in a moment.", 503) from None
+    except Exception as e:  # noqa: BLE001 - said in words; nothing of the request is logged
+        raise Refused("The board's helper could not be reached. Try again in a moment.", 503,
+                      cause=f"{type(e).__name__}: {str(e)[:120]}") from None
 
 
 def _checked(entry, provider, content, h, check):
@@ -432,9 +437,8 @@ def shown(reading):
     from .brain import results as R
     out = dict(reading, items=[dict(i) for i in reading["items"]])
     for i in out["items"]:
-        for k in ("title", "excerpt"):
-            if k in i:
-                i[k] = R.neutral(i[k])
+        if "title" in i:
+            i["title"] = R.neutral(i["title"])
     return out
 
 
@@ -456,9 +460,33 @@ def propose(bot, person, body, provider, size=None, now=None):
     from .brain import names as N
     request = clean_prompt(body.get("request"))
     reading = clean_reading(body.get("reading"), owned_of(N.Lib(bot, person)), size)
-    if not reading["items"]:
-        raise Refused("There is nothing on the board to change yet.", 422)
     if provider is None:
         raise Refused("The board's helper is not available right now.", 503)
     take(bot.store, person, "change", now)
-    return propose_of(request, reading, provider, person["handle"])
+    got = scrub(propose_of(request, reading, provider, person["handle"]), never_of(bot, person["handle"]))
+    if not got["steps"]:
+        raise Refused("The board's helper sent nothing that could be used. Try wording it another way.", 422)
+    return got
+
+
+_LINK = re.compile(r"https?://|www\.", re.I)
+
+
+def never_of(bot, h):
+    from .brain import notes as NT
+    try:
+        return NT.load(bot.store, h)["never"]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def scrub(proposal, never=()):
+    """The model's own words in a proposal (a note's text, a name, a label, the summary), as a digest's are: none
+    with a link, none that names what the person asked never to hear of. Such a step is dropped; such a summary is
+    replaced by code's plain one."""
+    from .brain import notes as NT
+
+    def bad(t):
+        return isinstance(t, str) and (bool(_LINK.search(t)) or bool(NT._blocked(t, never)))
+    steps = [s for s in proposal["steps"] if not any(bad(s.get(k)) for k in ("text", "name", "label"))]
+    return {"summary": "Proposed changes" if bad(proposal["summary"]) else proposal["summary"], "steps": steps}

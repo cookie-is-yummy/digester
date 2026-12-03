@@ -1208,11 +1208,13 @@ class AppChannel(WebChannel):
                             return
                         try:                              # no lock is held: a model is asked here
                             if not BW.small_may(ch.bot, h):
-                                raise BA.Refused("The board's helper is not available for this account.", 403)
+                                if BW.small_room():
+                                    raise BA.Refused("The board's helper is not available for this account.", 403)
+                                raise BA.Refused("The board's helper has used all it may for now.", 402)
                             if ids[0] == "route":
                                 got = BA.route(ch.bot, person, body, BW.small(ch.bot, "board_route"))
                             else:
-                                size = len(json.dumps(body.get("reading"), separators=(",", ":")).encode())
+                                size = BA.size_of(body.get("reading"))      # as UTF-8, not as escapes
                                 got = BA.propose(ch.bot, person, body, BW.small(ch.bot, "board_change"), size)
                         except BA.Refused as e:
                             return self._app_json(e.status, {"error": e.reason}, origin)

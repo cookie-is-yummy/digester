@@ -40,7 +40,8 @@ def test_a_title_reaches_a_model_only_when_the_person_owns_an_item_with_it(env):
         media("e4", "Neon…"),                                   # too short a start to mean one title
         note("e5", "Shoot after rain")), owned)
     by = {i["ref"]: i for i in r["items"]}
-    assert by["e1"]["named"] and by["e1"]["title"] == "Neon reflections at NIGHT" and by["e1"]["excerpt"] == "wet streets"
+    assert by["e1"]["named"] and by["e1"]["title"] == "Neon reflections at NIGHT"
+    assert "excerpt" not in by["e1"] and "wet streets" not in str(r)       # an excerpt never goes: no id says whose
     assert by["e2"] == {"ref": "e2", "kind": "media", "by": "user", "source": "youtube", "named": False,
                         "label": "for the cut"}                # kind, source and the person's own label: no title
     assert by["e3"]["named"] and not by["e4"]["named"] and "title" not in by["e4"]
@@ -167,3 +168,31 @@ def test_a_private_items_title_is_not_owned(brain, monkeypatch):
     assert not owned.has(line(one))
     r = B.clean_reading(reading(media("e1", line(one), excerpt="x")), owned)
     assert r["items"][0]["named"] is False and line(one) not in str(r)
+
+
+def test_a_title_code_made_or_too_short_names_nothing(brain):
+    from mvp.brain import names as N
+    B = BA()
+    assert not B.Owned(["A post", "Vlog", "A video"]).has("A post") and not B.Owned(["Vlog"]).has("Vlog")
+    lib = N.Lib(brain["bot"], brain["bot"].store.person(H))
+    owned = B.owned_of(lib)
+    for generic in ("A post", "A video", "Untitled"):
+        r = B.clean_reading(reading(media("e1", generic, excerpt="a friend's caption")), owned)
+        assert r["items"][0]["named"] is False and "caption" not in str(r)
+
+
+def test_a_proposals_own_words_carry_no_link_and_nothing_the_person_barred(env):
+    B = BA()
+    got = B.scrub({"summary": "See https://x.example for more", "steps": [
+        {"do": "note", "text": "Watch www.example.com first"}, {"do": "note", "text": "About the wedding"},
+        {"do": "frame", "name": "Wedding ideas", "items": ["e1"]}, {"do": "label", "item": "e1", "label": "kit"},
+        {"do": "tie", "from": "e1", "to": "e2"}]}, never=["wedding"])
+    assert got == {"summary": "Proposed changes", "steps": [{"do": "label", "item": "e1", "label": "kit"},
+                                                           {"do": "tie", "from": "e1", "to": "e2"}]}
+
+
+def test_a_readings_size_is_its_bytes_as_sent_not_as_escapes(env):
+    B = BA()
+    r = reading(*[note(f"e{k + 1}", "\u65e5\u672c\u8a9e" * 100) for k in range(40)])
+    assert B.size_of(r) < B.BYTES_MOST < len(__import__("json").dumps(r).encode())
+    assert len(B.clean_reading(r, B.Owned([]), size=B.size_of(r))["items"]) == 40

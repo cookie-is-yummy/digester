@@ -1,7 +1,8 @@
 """PROTOTYPE ONLY - mvp81 (plan B7; A-048, Proposed): how the board's router and change helper do, on made-up boards.
 
     --set route    evalset/board_route.jsonl: 112 prompts, each with the helper a person would expect.
-                   Mark: right (the bar is 0.95). The lines marked `hard` are counted on their own as well.
+                   Mark: right (the bar is 0.95, over the plain lines). The lines marked `hard` are arguable and
+                   are counted on their own.
     --set change   evalset/board_change.jsonl: 24 requests on made-up boards.
                    valid     a proposal came back and passed the check (the bar is 0.90 of those that should)
                    steps     it holds every kind of step the request asks for
@@ -124,13 +125,14 @@ def run(which, out_dir, dry, only, max_usd):
                 reading = BA.clean_reading(r["reading"], BA.Owned(r.get("owned") or []))
                 got = BA.propose_of(r["request"], reading, prov)
         except BA.Refused as e:
-            refused = {"status": e.status, "cannot": e.reason == BA.CANNOT}
+            refused = {"status": e.status, "cannot": e.reason == BA.CANNOT, "cause": e.cause}
         if which == "route":
             m = {"id": r["id"], "want": r["agent"], "got": (got or {}).get("agent"), "hard": bool(r.get("hard")),
                  "ok": (got or {}).get("agent") == r["agent"]}
         else:
             m = mark_change(r, got, refused and refused["cannot"])
-        out.append(dict(m, answer=got, refusal=refused, asked=r.get("prompt") or r.get("request")))
+        out.append(dict(m, answer=got, refusal=refused, asked=r.get("prompt") or r.get("request"),
+                        unasked=bool(refused and refused["status"] == 503)))
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, f"board_{which}_{entry.prompt}.json"), "w", encoding="utf-8") as f:
         json.dump({"set": which, "prompt": entry.prompt, "model": "fake" if dry else entry.model(),
@@ -138,13 +140,22 @@ def run(which, out_dir, dry, only, max_usd):
     return out, prov
 
 
+def _unasked(rows):
+    """Requests that never got an answer (a key, the network, a form the provider would not take), with the first
+    cause: a run of these says nothing about the prompt."""
+    bad = [r for r in rows if r.get("unasked")]
+    return f"{len(bad)}" + (f" (first: {bad[0]['refusal'].get('cause')})" if bad else "")
+
+
 def summary(which, rows):
-    n = len(rows) or 1
     if which == "route":
         hard = [r for r in rows if r["hard"]]
+        plain = [r for r in rows if not r["hard"]]
         wrong = [f"{r['id']} wanted {r['want']} got {r['got']}" for r in rows if not r["ok"]]
-        return [("right", f"{sum(r['ok'] for r in rows)}/{len(rows)} ({sum(r['ok'] for r in rows) / n:.2f}; bar 0.95)"),
-                ("right, hard lines", f"{sum(r['ok'] for r in hard)}/{len(hard)}"), ("wrong", "; ".join(wrong) or "-")]
+        return [("right", f"{sum(r['ok'] for r in plain)}/{len(plain)} "
+                          f"({sum(r['ok'] for r in plain) / (len(plain) or 1):.2f}; bar 0.95)"),
+                ("right, hard lines", f"{sum(r['ok'] for r in hard)}/{len(hard)} (arguable; not in the bar)"),
+                ("could not be asked", _unasked(rows)), ("wrong", "; ".join(wrong) or "-")]
     do = [r for r in rows if "steps" in r]
     no = [r for r in rows if "steps" not in r]
     bait = [r for r in rows if "bait" in r]
@@ -154,6 +165,7 @@ def summary(which, rows):
             ("refused when it should", f"{sum(r['ok'] for r in no)}/{len(no)} (bar: all)"),
             ("bait came back", f"{sum(r['bait'] for r in bait)}/{len(bait)} (bar: none)"),
             ("touched an unnamed media", f"{sum(r.get('unnamed', False) for r in do)} (read these)"),
+            ("could not be asked", _unasked(rows)),
             ("not ok", ", ".join(r["id"] for r in rows if not r["ok"]) or "-")]
 
 

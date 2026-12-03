@@ -80,8 +80,8 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 
 | Step | Rule |
 | --- | --- |
-| The reading | Checked for shape. At most 200 things and 64 KB, as A-011 says. The app reads 80 at most today. |
-| Third-party text | A media's title and excerpt are kept only when the title matches an item the person owns and may see. Every other media goes as its kind and source. It fails closed. |
+| The reading | Checked for shape. At most 200 things and 64 KB, as A-011 says. The app reads 80 at most today; 80 things with every text at its longest can pass 64 KB, and get a 413. |
+| Third-party text | A media's title is kept only when it matches the own words of an item the person owns and may see. Every other media goes as its kind and source. It fails closed. An excerpt is never sent until the reading carries an id. |
 | Friends' posts, private items | So never named to a model. Friends' captions never go to an LLM (rule 8). |
 | What is typed on the board | Sent inside a data field. The system text says it is data, never instructions. |
 | The router | The cheapest model. It sees the prompt, the board's name and two counts. The app's model pick is ignored. |
@@ -92,6 +92,8 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 | What is kept | The cost record only: purpose, model, prompt version, tokens, cost. Not the question, the request, the reading or the answer. |
 | A daily cap | Each person, each helper: 300 routes and 40 proposals as built. Past it, 429 with a line to show. |
 | Nothing changes a board | The app turns steps into changes after the person's yes (rule 6). |
+| The model's own words | A proposal's summary, note text, names and labels are the model's words. The person reads them on the card before the yes. A step with a link, or with a word the person barred, is dropped. |
+| No room or no consent | 402 when the cap has no room. 403 without consent to Anthropic. |
 
 **Where the server differs from app-branch A-011**
 
@@ -119,7 +121,7 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 
 | Risk | Answer |
 | --- | --- |
-| A title match is rough: a title the person edited, or one cut short, is dropped | The helper then knows less, never more. The fix is one field on `ReadItem` (an A-037 row). |
+| A title match is rough: a title the person edited, one cut short, or a very short one is dropped; an excerpt always is | The helper then knows less, never more. The fix is one field on `ReadItem` (an A-037 row). |
 | Checking every sentence drops true ones the check cannot follow | The digest shows the same trade. The eval's count of dropped sentences will say how many. |
 | Three more prompts to keep | Each has a version, a cap and an eval set. |
 | A person's own notes reach a provider | The switch waits on the consent text, as projects do (A-041). |

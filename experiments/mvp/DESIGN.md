@@ -11787,14 +11787,17 @@ a day, with a friend's post and a private item as counts; trends add up; the per
 | Part | Where | What |
 | --- | --- | --- |
 | The reading | `clean_reading(raw, owned, size)` | The app's `BoardReading`, checked: refs `e1`…, known kinds, at most 200 things and 64 KB. Ties, groups, focus and `in` keep only refs that were read. |
-| Rule 8, failing closed | `Owned`, `owned_of(lib)` | A media keeps its title and excerpt only when the title is one of an item the person owns and may see. Any other media goes as kind and source, `named: false`. |
+| Rule 8, failing closed | `Owned`, `owned_of(lib)` | A media keeps its title only when the title is one of an item the person owns and may see. Any other media goes as kind and source, `named: false`. A title code made ("A post") or under 8 characters names nothing. An excerpt is never sent. |
 | The app's checks, ported | `to_route`, `to_answer`, `to_proposal` | The same rules as the app's `toRoute`, `toAnswer`, `toProposalForm`. A step with an unknown `do` is dropped, so nothing can remove. |
 | The router | `route`, `route_of`; entry `board_route` | Sees the prompt, the board's name and two counts. The smallest model. The app's model pick is not read. |
 | The change helper | `propose`, `propose_of`; entry `board_change` | One request and one form. One more try that says what was wrong, then 422. |
 | A request only to remove | `CANNOT` | The model sets `cannot`; the line the person reads is code's own. No second try. |
+| The model's own words | `scrub(proposal, never)` | A step whose text, name or label has a link, or a word the person barred, is dropped. Such a summary becomes code's plain one. |
+| Size | `size_of` | The reading's bytes as UTF-8. |
+| No room, no consent | the route | 402 when the cap has no room; 403 without consent to Anthropic. A failed request is 503; its cause stays on the refusal for the eval, never in the answer. |
 | A day's count | `take(store, person, kind)` | 300 routes and 40 proposals a person a day. Past it, 429. The count is the only thing kept. |
 | Served | `POST /app/board-agents/route`, `/propose` | No lock is held while a model is asked. `/app/status` lists `board-agents` when on. |
 | Evals | `mvp/eval_boards.py`, `evalset/board_route.jsonl`, `evalset/board_change.jsonl` | 112 router prompts; 24 requests with refusals and planted instructions. All made up. |
 
-Tests: `test_brain_r81_boards.py` (9), `test_brain_r81_board_routes.py` (11).
+Tests: `test_brain_r81_boards.py` (12), `test_brain_r81_board_routes.py` (14).
 
