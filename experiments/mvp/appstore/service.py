@@ -101,6 +101,7 @@ class Service:
                 self._open_drop(person, chat)
             ops.append(("put", "change", "", cid, {"at": change.get("at")}, time.time()))
             self.store.write(person, ops)
+            self._moved(person)
             # the oldest ids go: a change that old is not sent again
             self.store.trim(person, "change", CHANGES_KEPT)
             for item in gone["context"]:
@@ -111,6 +112,14 @@ class Service:
         if gone["chats"] and self.on_chats_gone is not None:
             self.on_chats_gone(person, gone["chats"])
         return after
+
+    def _moved(self, person):
+        """mvp75: the workspace changed. Its event stream reads this mark (channels/app.py)."""
+        marks = self.__dict__.setdefault("_marks", {})
+        marks[person] = marks.get(person, 0) + 1
+
+    def moved(self, person):
+        return self.__dict__.get("_marks", {}).get(person, 0)
 
     def _count(self, person, kind, scope=None):
         return self.store.count(person, kind, scope)
@@ -235,6 +244,7 @@ class Service:
                 at = next((n for n, c in enumerate(chats) if c["id"] == chat), None)
                 if at is not None and str(turn["at"]) > str(chats[at].get("updatedAt") or ""):
                     ops.append(("put", "chat", "", chat, dict(chats[at], updatedAt=turn["at"]), at))
+                    self._moved(person)
             self.store.write(person, ops)
 
     def _chats_with_turns(self, person):

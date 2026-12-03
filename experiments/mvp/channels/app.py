@@ -78,6 +78,10 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("turns", re.compile(rf"^/app/workspace/chats/{_ID}/turns$")),
              ("turn", re.compile(rf"^/app/workspace/chats/{_ID}/turns/{_ID}$")),
              # mvp64: the personal context as the app defines it (VITE_CONTEXT_URL=<this server>/app/context)
+             # mvp75: what changed, as server-sent events, for the stores that listen (VITE_*_LIVE=1)
+             ("workspace-events", re.compile(r"^/app/workspace/events$")),
+             ("history-events", re.compile(r"^/app/history/events$")),
+             ("rules-events", re.compile(r"^/app/rules/events$")),
              ("context", re.compile(r"^/app/context$")),
              ("context-changes", re.compile(r"^/app/context/changes$")),
              ("context-events", re.compile(r"^/app/context/events$")),
@@ -125,7 +129,8 @@ def RP_NOT_BUILT():   # noqa: N802 - read when asked, like the other late import
     return rules_port.NOT_BUILT
 CONTEXT_CHANGE_BYTES = 400_000   # one change to the personal context (an editor's save of many lines)
 EVENTS_BEAT_S = 15               # an event stream says it is alive this often (and so notices a page that left)
-EVENTS_MOST = 8                  # event streams held open at once
+EVENTS_MOST = 24                 # event streams held open at once (mvp75: five stores a page may listen to)
+EVENTS_POLL_S = 1.0              # how often a stream looks for a change (mvp75)
 
 
 def on():
@@ -290,6 +295,81 @@ def card_key(s):
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+# ---------- mvp75: what each listening store is told ----------
+# A topic: (state, events, first). `state(ch, person)` is what the store holds now, in a form two of which can be
+# compared; `events(ch, person, before, now)` are the app's own events for the difference; `first` is sent once.
+def _ws_state(ch, person):
+    return ch.kept.moved(person["handle"])
+
+
+def _ws_events(ch, person, before=None, now=None):
+    return [ch.kept.snapshot(person["handle"])]       # the workspace's stream carries the snapshot whole
+
+
+def _rules_state(ch, person):
+    return {r["id"]: r for r in ch.rules.list(person)}
+
+
+def _rules_events(ch, person, before, now):
+    return ([{"type": "rule", "rule": r} for i, r in now.items() if before.get(i) != r]
+            + [{"type": "rule.removed", "id": i} for i in before if i not in now])
+
+
+def _plugins_state(ch, person):
+    from .. import importjob as IJ
+    from ..appstore import plugins_port as PP
+    state = {"p:" + p["id"]: p for p in PP.Plugins(ch.bot).list(person)}
+    state.update({"i:" + i["id"]: i for i in IJ.view(ch.bot.store, person["handle"])})
+    return state
+
+
+def _plugins_events(ch, person, before, now):
+    from ..appstore import plugins_port as PP
+    out, plugins = [], PP.Plugins(ch.bot)
+    for k, v in now.items():
+        if before.get(k) == v:
+            continue
+        if k.startswith("p:"):
+            out.append({"type": "plugin", "plugin": v})
+            try:
+                out.append({"type": "connection", "id": v["id"], "connection": plugins.connection(person, v["id"])})
+            except Exception:  # noqa: BLE001 - the record was sent; its steps are read again by the page
+                pass
+        else:
+            # an import's stage moved: no event of the app's has this shape yet (A-037)
+            out.append({"type": "import", "import": v})
+    return out
+
+
+def _history_state(ch, person):
+    from .. import sessions as SES
+    lib = person.get("library")
+    try:
+        built = os.stat(os.path.join(SES.folder(lib), "meta.json")).st_mtime_ns if lib else None
+    except OSError:
+        built = None
+    return {"built": built, "app": ch.bot.store.app_sessions_marks(person["handle"])}
+
+
+def _history_events(ch, person, before, now):
+    out = []
+    if before["built"] != now["built"]:
+        out.append({"type": "resync"})                # the estimated sessions were built again: read the list again
+    for i, at in now["app"].items():
+        if before["app"].get(i) != at:
+            row = ch.bot.store.app_session(person["handle"], i)
+            if row:
+                out.append({"type": "session", "session": dict(json.loads(row["record"]), source="app")})
+    out += [{"type": "session.removed", "id": i} for i in before["app"] if i not in now["app"]]
+    return out
+
+
+TOPICS = {"workspace-events": (_ws_state, _ws_events, _ws_events),
+          "rules-events": (_rules_state, _rules_events, None),
+          "plugins-events": (_plugins_state, _plugins_events, None),
+          "history-events": (_history_state, _history_events, None)}
 
 
 class AppChannel(WebChannel):
@@ -846,6 +926,8 @@ class AppChannel(WebChannel):
                 origin, person = got
                 h, kept = person["handle"], ch.kept
                 try:
+                    if name in TOPICS and method == "GET":
+                        return self._topic_events(name, origin, person)
                     if (name, method) == ("snapshot", "GET"):
                         return self._app_json(200, kept.snapshot(h), origin)
                     if (name, method) == ("changes", "POST"):
@@ -979,8 +1061,6 @@ class AppChannel(WebChannel):
                     return self._app_json(200, {"plugins": plugins.list(person)}, origin)
                 if (name, method) == ("plugins-catalog", "GET"):
                     return self._app_json(200, plugins.catalog(), origin)
-                if (name, method) == ("plugins-events", "GET"):
-                    return self._app_json(404, {"error": PP.NO["events"]}, origin)
                 if (name, method) == ("plugin", "GET"):
                     return self._app_json(200, {"detail": plugins.detail(person, ids[0])}, origin)
                 if (name, method) == ("plugin", "PATCH"):
@@ -1101,6 +1181,51 @@ class AppChannel(WebChannel):
                     with ch.lock:
                         ch.app_streams -= 1
 
+            def _topic_events(self, name, origin, person):
+                """mvp75: one store's changes as server-sent events. The stream looks at the store's state every
+                EVENTS_POLL_S and sends what differs, so a change made anywhere (a chat, a rule's run, an import's
+                stage, the test page) is told without a hook at each place that writes."""
+                state_of, events_of, first = TOPICS[name]
+                with ch.lock:
+                    if ch.app_streams >= EVENTS_MOST:
+                        return self._app_json(503, {"error": "Too many pages are listening."}, origin)
+                    ch.app_streams += 1
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Accel-Buffering", "no")
+                    self.send_header("Connection", "close")
+                    self.close_connection = True
+                    self._cors(origin)
+                    self.end_headers()
+                    seen = state_of(ch, person)
+                    self.wfile.write(b": listening\n\n")
+                    for ev in (first(ch, person) if first else []):
+                        self.wfile.write(b"data: " + json.dumps(ev, ensure_ascii=False).encode() + b"\n\n")
+                    self.wfile.flush()
+                    last = time.monotonic()
+                    while not ch.stopping:
+                        time.sleep(EVENTS_POLL_S)
+                        try:
+                            now = state_of(ch, person)
+                        except Exception:  # noqa: BLE001 - a store busy for a moment: looked at again next time
+                            continue
+                        if now != seen:
+                            for ev in events_of(ch, person, seen, now):
+                                self.wfile.write(b"data: " + json.dumps(ev, ensure_ascii=False).encode() + b"\n\n")
+                            seen, last = now, time.monotonic()
+                            self.wfile.flush()
+                        elif time.monotonic() - last >= EVENTS_BEAT_S:
+                            self.wfile.write(b": still here\n\n")
+                            self.wfile.flush()
+                            last = time.monotonic()
+                except OSError:
+                    pass                       # the page left
+                finally:
+                    with ch.lock:
+                        ch.app_streams -= 1
+
             def do_PUT(self):
                 if self._ws_route() is None:
                     return self._json(404, {"error": "not found"})
@@ -1140,7 +1265,7 @@ class AppChannel(WebChannel):
                                      "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
                                                 "workspace", "context-files", "chat-turns", "scroll-sessions",
                                                 "personal-context", "rules", "search", "imports", "history",
-                                                "plugins", "boards"],
+                                                "plugins", "boards", "events"],
                                      # mvp64: where the request in hand stands, for a search sent with no session id
                                      "now": ch.app_in_hand(person["handle"])}, origin)
 

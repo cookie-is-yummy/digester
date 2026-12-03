@@ -253,7 +253,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Create takes seconds and can be refused in words (422, 429, 502) | To wait for the answer, show the server's words, and drop its own early copy. | An early copy may show a rule that was refused. | A-036 |
 | Create keeps `id`, `title`, `text`, `when`, `projectId` only | To read `access`, `permission`, `notify` and `model` back from the answer. | What the editor chose for these is not kept. | A-036 |
 | One waiting rule for a person. A new one replaces it. | To read the list again after a create and after a chat turn. | A replaced draft stays on the page until a reload. | A-035, A-036 |
-| No live events for rules | To read the list again on focus, or on a timer. | A rule made in a chat shows after a reload. | A-035 |
+| Rule events at `/app/rules/events`: `rule` and `rule.removed` (mvp75). No `run` event yet. | `VITE_RULES_LIVE=1`. | Off: a rule made in a chat shows after a reload. | mvp75 |
 | Schedules cron cannot say (every N days or weeks, a window, two minutes, the last day of a month) | A way to show a schedule in words, read-only. Later, an editor for them. | Shown as a one-off at the next send. The title says the schedule. | A-035 |
 | Rules that run when asked (`on_request`) | A trigger of that kind. | Left off the page. | A-035 |
 | No change of a running rule's words or time | To turn the editor off for these, or show the refusal. | A save answers 422 with the reason. | A-035 |
@@ -327,7 +327,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | No Tracker numbers (`history_stats`, `history_day`, `history_trends`) | Nothing yet. The Tracker is for later. | The Tracker runs on the app's own records. | A-038 |
 | Two plugins that cannot be uninstalled, turned off or signed in to | To show the server's reason, and hide those buttons for `authorization: "export"`. | Each answers 422 with the reason. | A-038 |
 | A plugin's steps built from real imports, with a warning step when the last export failed | Nothing new. The shapes are the app's. | Works with `VITE_PLUGINS_URL=<server>/app`. | A-038 |
-| No plugin or import events | To read again on focus. | A finished import shows after a reload. | A-038 |
+| Plugin events at `/app/plugins/events`: `plugin`, `connection`, and a new `import` event carrying one import with its stages (mvp75) | `VITE_PLUGINS_LIVE=1`, and a shape for `import` so a plugin's page shows a stage as it moves. | `import` is ignored. `plugin` and `connection` are read. | mvp75 |
 | History's own address | `VITE_HISTORY_URL=<server>/app/history`. | The app's local records. | A-038 |
 | The video stages need a yes that names Google (YouTube's API, Gemini) | A consent screen that names it. | Skipped with "no consent to Google", unless the server's setting says all were told. | A-038 |
 | Stage statuses `running`, `failed`, `skipped`, `interrupted`, with `done`, `total`, `estimateUsd`, `costUsd`, `seconds`, `note` | Those statuses and fields on a plugin's step; a `resume` action; store methods for the upload and `GET /app/imports`. | A running import is flattened to one step that reads "Not yet". | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
@@ -349,7 +349,8 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | One person, named by a setting | Sign-in, then a person with each request. | Everyone is that one person. | A-028, step 7 |
 | Kinds that stay on the device only | To keep them out of any server call. | Held by the local store. | A-029 |
 | Its own amendment numbers | One list before the branches merge. | Both branches use A-001 to A-009 for different things. | A-028 |
-| No events for the workspace, history, rules or plugins | To keep the four `_LIVE` settings off and read again on focus. | With one on, the stream fails. Plan B1. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Workspace events at `/app/workspace/events` (the snapshot, whole) and history events at `/app/history/events` (`session`, `session.removed`, and a new `resync` when the estimated sessions are built again) (mvp75) | `VITE_WORKSPACE_LIVE=1`, `VITE_HISTORY_LIVE=1`, and to read the list again on `resync`. | `resync` is ignored by the history store. | mvp75 |
+| At most 24 event streams at once, with no way yet to say who a stream is for | Nothing until sign-in (step 7). A browser's stream cannot carry headers. | One person, so it works. | mvp75 |
 | A chat's `flags` are never set, though the server knows which chat made a rule | Nothing until the server sends them. | The rule icon on a sidebar row never shows. Plan F13. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A board's record is kept as a board (`kind: "board"`) | Nothing new. | Works. | A-040 |
 | What is on a board, saved whole: `PUT`, `GET`, `DELETE /app/boards/{id}`, and `GET /app/boards` | A board store that saves the whole board at regular points (a timer, and on leaving the board), with `VITE_BOARDS_URL=<server>/app/boards`. To show a 409 or 413 in the server's words. | A board's contents stay on the device. | A-040 |

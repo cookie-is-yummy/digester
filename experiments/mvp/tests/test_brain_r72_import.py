@@ -564,4 +564,3 @@ def test_the_two_sources_are_plugins_built_from_real_imports_and_refuse_what_the
         assert code == 422 and len(json.loads(raw)["error"]) > 20, (method, path)
     assert get(app, "/app/plugins/tiktok")[0] == 404
     assert req(app, "POST", "/app/plugins/tiktok/connect")[0] == 404
-    assert get(app, "/app/plugins/events")[0] == 404

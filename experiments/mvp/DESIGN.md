@@ -11639,3 +11639,26 @@ No code reads an element. Nothing of a board reaches a model.
 
 **Tests:** `tests/test_brain_r73_fixes.py` (the board test). Fakes only.
 
+### 37.3z13 Live events for the workspace, rules, plugins and history (mvp75, 3 Dec; plan B1)
+
+The first part of "things that happen while nobody is asking". No contract change: the events are the app's own shapes.
+
+**How.** A stream looks at its store's state every `EVENTS_POLL_S` (1 s) and sends what differs.
+A change made anywhere is told: a chat, a rule's run, an import's stage, the test page. No place that writes needed a hook.
+
+| Stream | State compared | Events sent |
+| --- | --- | --- |
+| `/app/workspace/events` | A counter the service raises on each change (`Service.moved`) | The snapshot, whole; once on opening too |
+| `/app/rules/events` | Every rule's record, by id | `rule`, `rule.removed` |
+| `/app/plugins/events` | Every plugin's record, and the last imports with their stages | `plugin`, `connection`, and `import` (new: one import as `GET /app/imports` gives it) |
+| `/app/history/events` | When the estimated sessions were last built; each app-measured session's last save | `session`, `session.removed`, and `resync` (new) after a rebuild |
+
+- Code: `channels/app.py` `TOPICS`, `_topic_events`. The personal context's stream is unchanged.
+- At most `EVENTS_MOST` (24) streams are open. A quiet stream says it is alive every 15 s.
+- A running stage's seconds change on every look, so a working import sends one `import` event a second.
+- A state that cannot be read for a moment is looked at again on the next turn of the loop.
+
+**Not built.** A `run` event for rules. A `digest` event (there are no digests). Who a stream is for (step 7).
+
+**Tests:** `tests/test_brain_r75_events.py` (5). Fakes only.
+

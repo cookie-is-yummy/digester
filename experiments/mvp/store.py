@@ -253,6 +253,10 @@ class Store:
     def app_sessions(self, handle):
         return self.q("SELECT id, started_at FROM app_sessions WHERE handle=?", (handle,))
 
+    def app_sessions_marks(self, handle):
+        """-> {id: when it was last kept}, for the history's event stream (mvp75)."""
+        return {r["id"]: r["at"] for r in self.q("SELECT id, at FROM app_sessions WHERE handle=?", (handle,))}
+
     def app_sessions_count(self, handle):
         return self.one("SELECT COUNT(*) AS n FROM app_sessions WHERE handle=?", (handle,))["n"]
 

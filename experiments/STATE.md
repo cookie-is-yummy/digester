@@ -1,5 +1,13 @@
 # State
 
+## Founders' summary - live events (3 Dec 2026; mvp75, `mvp/DESIGN.md` 37.3z13)
+
+- **Asked for:** to move on to the missing features. Live events came first: they need no amendment and unblock the rest.
+- **Built:** four event streams, for the workspace, rules, plugins and history. The app's `_LIVE` settings can be turned on.
+- **Imports:** a plugin's stream sends an import's stages as they move. The app needs a shape for that event (A-037).
+- **How:** each stream compares its store once a second. Nothing that writes had to change.
+- **Not built:** run events, digest events, and who a stream is for (that waits for sign-in).
+
 ## Founders' summary - fixes to paths the app has wired (3 Dec 2026; mvp73, `mvp/DESIGN.md` 37.3z11, A-039 Accepted)
 
 - **Asked for:** fix long chats and long messages; keep a stopped or failed turn's answer; every answer rateable; boards on the device.

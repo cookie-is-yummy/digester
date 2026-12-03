@@ -98,6 +98,7 @@ Both need the same three parts.
 | A way to tell the app | A stream per store | For the personal context only (`/app/context/events`) |
 
 **B1, events.** Build the telling part first. It is the smallest and unblocks the most.
+*Built on 3 Dec (mvp75, DESIGN 37.3z13), by comparing each store once a second instead of a bus.*
 - One small in-process bus. A change to a store publishes a line; each open stream forwards it.
 - Copy the personal context's stream: the same framing, the same cap of eight open streams.
 - Events to send: a chat or project changed; a session or digest arrived; a rule or run changed; a plugin's step or an import's stage moved.
