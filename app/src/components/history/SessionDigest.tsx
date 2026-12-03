@@ -4,7 +4,8 @@ import type { EmbedItem } from '../embed/types';
 import { PlatformMark } from '../embed/platformMarks';
 import { embedTarget, PLATFORM_NAMES, type PlatformId } from '../embed/platforms';
 import { sessionDateTime, sessionDuration } from './sessionDates';
-import type { DigestInline, DigestRef, DigestView, LinkedChat, ScrollSession } from './types';
+import type { DigestAsk, DigestInline, DigestRef, DigestView, LinkedChat, ScrollSession } from './types';
+import '../rules/buttons.css';
 import './SessionDigest.css';
 
 /** Sites shown by their mark on the media chip; any more are counted ("+1"). */
@@ -83,7 +84,18 @@ export type SessionDigestProps = {
   onRetry?: () => void;
   /** Shown in place of the sections while the digest isn't written yet. */
   pending?: ReactNode;
+  /** Digests written on request: "Write a digest", and how many are left today. Without it, `pending` is shown. */
+  ask?: DigestAsk;
 };
+
+/** "2 private items and 3 friends’ posts aren’t listed." Counts only (rule 8). */
+function notListedLine({ private: hidden, friends }: { private: number; friends: number }): string {
+  const parts = [
+    ...(hidden ? [`${hidden} private ${hidden === 1 ? 'item' : 'items'}`] : []),
+    ...(friends ? [`${friends} ${friends === 1 ? 'friend’s post' : 'friends’ posts'}`] : []),
+  ];
+  return `${parts.join(' and ')} ${hidden + friends === 1 ? 'isn’t' : 'aren’t'} listed.`;
+}
 
 /**
  * What the agent took from a scroll session, as in session.svg: a heading
@@ -103,6 +115,7 @@ export function SessionDigest({
   onShowItem,
   onRetry,
   pending = 'The digest of this session isn’t written yet. It comes shortly after a session ends.',
+  ask,
 }: SessionDigestProps) {
   const digest = view.status === 'ready' ? view.digest : null;
   const sites = sitesOf(session.items);
@@ -202,6 +215,12 @@ export function SessionDigest({
           {digest?.title ?? 'Session digest'}
         </h2>
         <ul className="sd-digest__facts">
+          {session.running && (
+            <li className="sd-digest__fact sd-digest__fact--live">
+              <span className="sd-digest__live" aria-hidden="true" />
+              Still going
+            </li>
+          )}
           <li className="sd-digest__fact">
             <CalendarGlyph />
             <time dateTime={session.startedAt.toISOString()}>{sessionDateTime(session.startedAt)}</time>
@@ -243,6 +262,7 @@ export function SessionDigest({
             )}
           </li>
         </ul>
+        {session.notListed && <p className="sd-digest__unlisted">{notListedLine(session.notListed)}</p>}
       </header>
 
       {digest ? (
@@ -256,8 +276,26 @@ export function SessionDigest({
             ))}
           </section>
         ))
+      ) : view.status === 'writing' ? (
+        <p className="sd-digest__note sd-digest__note--writing" role="status">
+          Writing the digest of this session…
+        </p>
+      ) : view.status === 'pending' && ask?.onWrite ? (
+        <div className="sd-digest__ask">
+          <p className="sd-digest__note" role={view.error ? 'alert' : undefined}>
+            {view.error ?? 'There’s no digest of this session yet. Ask for one, and it’s written from what you watched in it.'}
+          </p>
+          <span className="sd-digest__ask-row">
+            <button type="button" className="sd-rule-btn" onClick={ask.onWrite} disabled={ask.left === 0}>
+              {view.error ? 'Try again' : 'Write a digest'}
+            </button>
+            {ask.left !== undefined && (
+              <span className="sd-digest__quota">{ask.left === 0 ? 'None left today' : `${ask.left}${ask.limit ? ` of ${ask.limit}` : ''} left today`}</span>
+            )}
+          </span>
+        </div>
       ) : view.status === 'pending' ? (
-        <p className="sd-digest__note">{pending}</p>
+        <p className="sd-digest__note">{view.error ?? pending}</p>
       ) : view.status === 'failed' ? (
         <p className="sd-digest__note" role="alert">
           The digest couldn’t be loaded: {view.error}

@@ -4,7 +4,7 @@ import { MediaCarousel } from '../carousel/MediaCarousel';
 import type { EmbedItem } from '../embed/types';
 import { SessionDigest } from './SessionDigest';
 import { SessionWheel, type WheelPictures } from './SessionWheel';
-import type { DigestView, LinkedChat, ScrollSession } from './types';
+import type { DigestAsk, DigestView, LinkedChat, ScrollSession } from './types';
 import './SessionHistoryScreen.css';
 
 /** Changing session: the old carousel fades out as the new one fades in. */
@@ -29,6 +29,10 @@ export type SessionHistoryScreenProps = {
   digestOf?: (session: ScrollSession) => DigestView;
   /** A session came into focus (and the first one, at the start): fetch its digest (useScrollHistory's `requestDigest`). */
   onFocusSession?: (session: ScrollSession) => void;
+  /** What to say of a session with no digest yet, where the default ("comes shortly after a session ends") isn't so. */
+  pendingFor?: (session: ScrollSession) => string | undefined;
+  /** Digests written on request: what the session in focus offers ("Write a digest", how many are left today). */
+  askFor?: (session: ScrollSession) => DigestAsk | undefined;
   /** Fetching the digest of the session in focus failed, and the person asked to try again. */
   onRetryDigest?: (session: ScrollSession) => void;
   /** The focus is near the oldest session loaded: load older ones, if there are (useScrollHistory's `loadMore`). */
@@ -72,6 +76,8 @@ export function SessionHistoryScreen({
   digestOf,
   onFocusSession,
   onRetryDigest,
+  askFor,
+  pendingFor,
   onNearEnd,
   digest,
   pictures,
@@ -125,6 +131,8 @@ export function SessionHistoryScreen({
                 session={session}
                 digest={digestOf?.(session) ?? NO_DIGEST}
                 onRetry={onRetryDigest && (() => onRetryDigest(session))}
+                ask={askFor?.(session)}
+                {...(pendingFor?.(session) ? { pending: pendingFor(session) } : {})}
                 onOpenChat={(chat) => onOpenChat?.(chat, session)}
                 onOpenItem={(item) => onOpenItem?.(item, session)}
                 onShowItem={(item) => {

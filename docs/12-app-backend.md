@@ -14,7 +14,7 @@ The backend lists what it has that the app can't use yet in search-loop A-037. T
 | 2 | Self-scroll (feed search, scroll sessions, card ratings) | Checked live against the backend (fake model) on 3 Dec | [Self-scroll](#2-self-scroll) |
 | 3 | Workspace and personal context (projects, chats, files, the context page) | Checked live against the backend (fake model) on 3 Dec | [Workspace](#3-workspace-and-personal-context) |
 | 4 | Plugins and imports (the two sources, an export sent and brought in) | Checked live against the backend (a made-up import job) on 3 Dec | [Plugins](#4-plugins-and-imports) |
-| 5 | History (sessions, digests) | To do | |
+| 5 | History (sessions, digests) | Checked live against the backend (made-up sessions and digest model) on 3 Dec | [History](#5-history) |
 | 6 | Tracker (app-branch A-012, accepted; search-loop plan B5) | To do. It moved up once A-012 was accepted | |
 | 7 | Rules | To do | |
 | 8 | Search (⌘K), boards (search-loop A-040, proposed), and what spans the app (status, sign-in) | To do | |
@@ -38,6 +38,7 @@ VITE_SUGGESTION_FEEDBACK_URL=$B/app/suggestion-feedback
 VITE_WORKSPACE_URL=$B/app/workspace
 VITE_CONTEXT_URL=$B/app/context
 VITE_PLUGINS_URL=$B/app
+VITE_HISTORY_URL=$B/app/history
 ```
 
 **Checking the app against the real backend with no keys:** `app/e2e/backend/` holds a harness that runs the backend's app routes with its own test fixtures: a made-up library and a fake model that searches, then answers. It also holds browser checks that drive the built app against it. Its README gives the steps. Nothing in it reads real data.
@@ -404,3 +405,72 @@ Found while checking:
 | One list of action ids | P-B6, with page 7 (Rules) |
 | `source: "imported"` on a session, a session's digest | Page 5 (History) |
 | The import job's `adding` and `pending` sources for the Tracker | Page 6 (Tracker) |
+
+## 5. History
+
+The History page: the person's sessions on a wheel, newest first, and the digest of the one in focus. The backend's sessions are worked out from an export (search-loop A-038); a digest is written only when the person asks for it, under a daily quota (search-loop A-042, Proposed: needs both founders, `MVP_DIGESTS=1`). Sessions the app measures itself (A-043, Proposed, `MVP_SESSIONS_LIVE=1`) wait for the app to measure a self-scroll (plan B4).
+
+### What the app calls
+
+| Call | App code | Setting | Backend | Checked |
+| --- | --- | --- | --- | --- |
+| `GET {history}/sessions?limit=20[&cursor=]` → `{sessions, next}`; 410 for a cursor that no longer stands | `history/stores.ts` › `createHttpHistoryStore`, from `useScrollHistory` | `VITE_HISTORY_URL` = `…/app/history` | `sessions.page` | Live (410 read, not run) |
+| `GET {history}/sessions/{id}/digest` → the digest, or 404 | as above, as a session comes into focus | as above | `sessiondigest.kept`; reading never writes or spends | Live |
+| `POST {history}/sessions/{id}/digest` → 200 `{status: "kept", digest}`, 202 `{status: "writing", quota}`, or why not (403, 404, 409, 429) | as above › `writeDigest`, from "Write a digest" | as above | `AppChannel.digest_ask` | Live |
+| `GET {history}/digests` → `{on, quota: {limit, used, left, day}, writing, failed}` | as above › `digests`, once as the page loads and after a refusal | as above | `AppChannel.digest_view` | Live |
+| `GET {history}/events` → `session`, `session.ended`, `session.removed`, `digest`, `digest.failed`, `resync` | as above | `VITE_HISTORY_LIVE=1` | `_history_events` (mvp75, mvp77, mvp78) | Live (`digest`); the rest read |
+| `PUT {history}/sessions/{id}` | `saveSession`: nothing calls it yet | as above | `sessions.put_live` | Not called (plan B4) |
+| `PUT`, `DELETE {history}/sessions/{id}/chats/{chatId}`; `DELETE {history}/sessions/{id}` | none yet | | `sessions.tie`, `untie`, `delete` | Not called (A-013 F28) |
+
+**A session** has `id`, `startedAt`, `duration` (`estimated` with its `basis` for an imported one), `items` (each with its own id within the session), `chats`, and now `source` (`imported` or `app`), `notListed` (`{private, friends}`, counts only) and, for one the app measured, `status` and `endedAt`. **A digest** keeps the app's draft shape: `sessionId`, `title`, `sections` of `paragraphs` of `inlines`, `processorVersion`, `createdAt`; the backend's headings are fixed ("What it was about", "What stood out", "So what") and a named title is a `cite` of that item.
+
+### Is it right?
+
+Checked in a browser against the real routes (`app/e2e/backend/live-history.cjs`, 14 checks), with the made-up library's estimated sessions and a made-up digest model that cites the first item it's shown (`harness_test.py` › `digest_step`), three digests a day. These work:
+- the imported sessions on the wheel, each time an estimate ("~");
+- today's quota read once as the page loads;
+- a session with a digest kept shows it, with no button;
+- a session with none: "Write a digest" and "3 of 3 left today"; then "Writing the digest of this session…", and the digest with its three headings and a title that opens what was watched, arriving as a `digest` event (no second read of the digest);
+- the next session says one fewer is left; once they're used, "None left today" and the button waits.
+
+On the stand-in (no backend): the same, five a day, and what isn't listed ("1 private item and 2 friends’ posts aren’t listed.").
+
+Read, not run: a 410 for a page (the list is read again from the top), `resync`, `session.ended`, `digest.failed` (its words stay on the session with "Try again"), and a 403 when the chat is off for the person or has no consent to Anthropic.
+
+Found while checking:
+- every session in focus costs one `GET …/digest`, a 404 for most: the record could say whether it has one (H-B1);
+- a failed attempt counts against the quota, even one that failed on our side (H-B2);
+- with digests off, `GET …/digest` answers the same 404 as "not written yet"; the app reads `on` from `GET /digests` and offers nothing then.
+
+### What the backend should change
+
+| # | Change | Why | Size |
+| --- | --- | --- | --- |
+| H-B1 | **Say on each session whether it has a digest** (`digest`: `"kept"`, `"writing"` or `"none"`; or its `createdAt`), so the app reads one only when there is one. | One request a session in focus, mostly 404s, as the wheel turns. | Small |
+| H-B2 | **Don't count an attempt that failed on our side** (the model's error, a check that left no sentence), only the person's own asks that were written or refused for them. | A day's quota of five can go on failures the person can't help. | Small |
+| H-B3 | **Keep `digest.failed` past a restart** (today in memory). | A failure said once on the stream is lost on a restart; the session then shows "Write a digest" as if never tried, though the quota counted it. | Small |
+| H-B4 | **A digest of a measured session** (A-042's "Which sessions"), once the app measures (plan B4). | The app shows the button only for imported sessions for now. | Medium |
+
+### What the app changed (3 Dec)
+
+| A-037 row | Now |
+| --- | --- |
+| A "write a digest" button and the call (A-042) | "Write a digest" where the digest would be, for a session that can have one (not `source: "app"`), only when `GET /digests` says `on` (`SessionDigest` `ask`, `useScrollHistory.writeDigest`) |
+| `GET /digests`: how many are left today | "2 of 3 left today" beside the button; "None left today" and the button waits (A-013 F24) |
+| A `digest.failed` event; 202, 429 with words, 409 | "Writing the digest of this session…", a line that glints, until the `digest` event (or, without events, until it can be read); a refusal's or failure's words on the session, with "Try again" |
+| `source: "imported"` on a session | Read. An imported session with no digest and none to ask for says it came in with the export; nothing else marks it beyond the "~" and its hover (A-013 F25) |
+| `notListed: {private, friends}` | A muted line under the facts: "1 private item and 2 friends’ posts aren’t listed." (A-013 F26) |
+| `status`, `endedAt`, and `session.ended` (A-043) | Read; a running session shows "Still going" with a dot in its facts (A-013 F27) |
+| `resync` on the history stream; a 410 for a page | The list is read again from the top |
+| No digest for a session (404) | Unchanged where nothing can be asked: the default line, or the export's |
+| (On the device) | The stand-in store writes digests on request, five a day, a little later as an event; its second session has none |
+
+### Still open on the app's side
+
+| A-037 row | Why it waits |
+| --- | --- |
+| Measuring a self-scroll and sending it (`PUT`, `seenAt`, `seconds`), the 409 after it ends, its limits | Plan B4: the self-scroll measures nothing yet |
+| Tying a chat to any session, removing a measured session | A-013 F28 |
+| A digest's possible additions (a one-line `summary`, `themes`, a citation of the personal context, follow-ups) | For the founders with A-042 |
+| A session with no listed items, and a cap of 200 listed | Unverified: the made-up library has none |
+| Reopening a session from the wheel, opening a linked chat | Later, with the self-scroll's sessions (page 2) |

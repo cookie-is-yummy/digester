@@ -9,7 +9,7 @@ import type {
   SessionDigest,
   SessionDuration,
 } from '../components/history/types';
-import type { HistoryEvent, HistoryPage, ScrollSessionRecord, SessionDigestRecord } from './types';
+import type { DigestAsked, DigestQuota, DigestsState, HistoryEvent, HistoryPage, ScrollSessionRecord, SessionDigestRecord } from './types';
 
 /*
  * Records from untrusted JSON (the backend, local storage), and records as
@@ -88,7 +88,44 @@ export function toSessionRecord(v: unknown): ScrollSessionRecord | null {
     .map(toChat)
     .filter((c): c is LinkedChat => c !== null);
   if (chats.length) record.chats = chats;
+  if (v.source === 'imported' || v.source === 'app') record.source = v.source;
+  const notListed = isRecord(v.notListed) ? { private: count(v.notListed.private), friends: count(v.notListed.friends) } : null;
+  if (notListed && notListed.private + notListed.friends > 0) record.notListed = notListed;
+  if (v.status === 'running' || v.status === 'ended') record.status = v.status;
+  const endedAt = validTime(v.endedAt);
+  if (endedAt) record.endedAt = endedAt;
   return record;
+}
+
+/** A count from untrusted JSON: a whole number from 0, else 0. */
+const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
+
+function toQuota(v: unknown): DigestQuota | null {
+  if (!isRecord(v) || typeof v.limit !== 'number') return null;
+  return { limit: count(v.limit), used: count(v.used), left: count(v.left) };
+}
+
+/** Today's digests from untrusted JSON (`GET …/digests`). */
+export function toDigestsState(v: unknown): DigestsState {
+  if (!isRecord(v)) return { on: false, quota: null, writing: [], failed: {} };
+  const failed: Record<string, string> = {};
+  if (isRecord(v.failed)) for (const [id, why] of Object.entries(v.failed)) if (typeof why === 'string') failed[id] = why;
+  return {
+    on: v.on === true,
+    quota: toQuota(v.quota),
+    writing: list(v.writing).filter((id): id is string => typeof id === 'string'),
+    failed,
+  };
+}
+
+/** What asking for a digest answered, from untrusted JSON. */
+export function toDigestAsked(v: unknown): DigestAsked {
+  if (isRecord(v) && v.status === 'kept') {
+    const digest = toDigestRecord(v.digest);
+    if (digest) return { status: 'kept', digest };
+  }
+  const quota = isRecord(v) ? toQuota(v.quota) : null;
+  return { status: 'writing', ...(quota ? { quota } : {}) };
 }
 
 function toRef(v: unknown): DigestRef | null {
@@ -170,10 +207,20 @@ export function toHistoryEvent(v: unknown): HistoryEvent | null {
     const id = str(v.id);
     return id ? { type: 'session.removed', id } : null;
   }
+  if (v.type === 'session.ended') {
+    const id = str(v.id);
+    const endedAt = validTime(v.endedAt);
+    return id && endedAt ? { type: 'session.ended', id, endedAt } : null;
+  }
   if (v.type === 'digest') {
     const digest = toDigestRecord(v.digest);
     return digest && { type: 'digest', digest };
   }
+  if (v.type === 'digest.failed') {
+    const sessionId = str(v.sessionId);
+    return sessionId ? { type: 'digest.failed', sessionId, error: str(v.error) || 'The digest couldn’t be written.' } : null;
+  }
+  if (v.type === 'resync') return { type: 'resync' };
   return null;
 }
 
@@ -185,6 +232,9 @@ export function toScrollSession(record: ScrollSessionRecord): ScrollSession {
     ...(record.duration ? { duration: record.duration } : {}),
     items: record.items,
     ...(record.chats?.length ? { chats: record.chats } : {}),
+    ...(record.source ? { source: record.source } : {}),
+    ...(record.notListed ? { notListed: record.notListed } : {}),
+    ...(record.status === 'running' ? { running: true } : {}),
   };
 }
 

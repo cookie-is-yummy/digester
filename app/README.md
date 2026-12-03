@@ -556,23 +556,28 @@ The History page's sessions and digests come from a `HistoryStore` (`history/`).
 GET {url}/sessions?limit=20             200 {"sessions":[{"id":"…","startedAt":"2026-12-01T09:40:00Z",
                                               "duration":{"minutes":32,"estimated":true,"basis":"Estimated from …"},
                                               "items":[{"id":"…","url":"https://…","title":"…"}],
-                                              "chats":[{"id":"…","title":"…"}]}],
+                                              "chats":[{"id":"…","title":"…"}],"source":"imported" | "app",
+                                              "notListed":{"private":1,"friends":2},"status":"running" | "ended","endedAt":"…"}],
                                              "next":"<cursor>" | null}
-GET {url}/sessions?limit=20&cursor=…    the page after it (older)
+GET {url}/sessions?limit=20&cursor=…    the page after it (older); 410 when that cursor no longer stands (read from the top)
 GET {url}/sessions/{id}/digest          200 {"sessionId":"…","title":"…","sections":[{"id":"summary","heading":"Summary",
                                               "paragraphs":[{"inlines":[{"type":"text","text":"…"},
                                                 {"type":"cite","text":"…","ref":{"kind":"item","itemId":"…"}},
                                                 {"type":"chip","label":"…","ref":{"kind":"chat","chatId":"…"}}]}]}],
                                              "processorVersion":"…","createdAt":"…"}
                                         404 (or 202) while it isn't written yet
+POST {url}/sessions/{id}/digest         asks for it to be written: 200 {"status":"kept","digest":{…}} (free), 202 {"status":"writing",
+                                        "quota":{"limit":5,"used":1,"left":4}} (an event follows), or why not (429: none left today)
+GET {url}/digests                       {"on":true,"quota":{…},"writing":["…"],"failed":{"<session id>":"<why>"}}
 PUT {url}/sessions/{id}                 a session the app measured itself (a self-scroll); the same one twice is kept once
-GET {url}/events                        optional: {"type":"session","session":{…}}, {"type":"session.removed","id":"…"},
-                                        {"type":"digest","digest":{…}} as server-sent events
+GET {url}/events                        optional: {"type":"session","session":{…}}, {"type":"session.ended","id":"…","endedAt":"…"},
+                                        {"type":"session.removed","id":"…"}, {"type":"digest","digest":{…}},
+                                        {"type":"digest.failed","sessionId":"…","error":"…"}, {"type":"resync"} as server-sent events
 ```
 
-Errors are a 4xx or 5xx with `{"error":"…"}`, shown with their reason. Sessions are listed newest first; each item's `id` is its own within the session (the same video watched twice is two items), and a digest's `ref`s point at those ids, at the session's `chats`, or at the personal context (`{"kind":"personal"}`). A session and its linked chats are the person's own; the digest is derived (written by the processor once the session has been read, and written again by a newer `processorVersion`), so it's fetched on its own and may come later: the page shows the session at once and the digest when it's there. Anything that doesn't fit these shapes is left out (`records.ts`), and a digest's words are only ever shown as text.
+Errors are a 4xx or 5xx with `{"error":"…"}`, shown with their reason. Sessions are listed newest first; each item's `id` is its own within the session (the same video watched twice is two items), and a digest's `ref`s point at those ids, at the session's `chats`, or at the personal context (`{"kind":"personal"}`). A session and its linked chats are the person's own; the digest is derived (written by the processor once the session has been read, and written again by a newer `processorVersion`), so it's fetched on its own and may come later: the page shows the session at once and the digest when it's there. Where the store writes digests on request (`writeDigest`, with `digests().on`; search-loop A-042), a session with none offers "Write a digest" with how many are left today; it shows "Writing the digest of this session…" until the `digest` event (or, without events, until it can be read), and a refusal's or failure's words stay on the session with "Try again". A session the app measured (`source: "app"`) has no button yet. What isn't listed shows as counts under the facts ("1 private item and 2 friends’ posts aren’t listed"); a `running` session shows "Still going". On `resync`, or a 410 for a page, the list is read again from the top. Anything that doesn't fit these shapes is left out (`records.ts`), and a digest's words are only ever shown as text.
 
-This format is a draft as well: sessions are among the contract changes still to be made (`docs/11-app-mvp.md`), and these shapes should follow `docs/03-data-contract.md` once they're in it. `history-preview` keeps its sessions in a store that answers at once or slowly ("Slow store"), records new ones ("Record a session now") and writes their digests a few seconds later, as the processor would.
+This format is a draft as well: sessions are among the contract changes still to be made (`docs/11-app-mvp.md`), and these shapes should follow `docs/03-data-contract.md` once they're in it. `history-preview` keeps its sessions in a store that answers at once or slowly ("Slow store"), records new ones ("Record a session now") and writes their digests a few seconds later, as the processor would. The main playground's stand-in store writes digests on request instead, five a day; its second session has none, so "Write a digest" can be tried.
 
 ### Tracker
 

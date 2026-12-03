@@ -32,6 +32,12 @@ export type ScrollSession = {
   duration?: SessionDuration;
   items: readonly EmbedItem[];
   chats?: readonly LinkedChat[];
+  /** Worked out from an export (`imported`), or measured by the app (`app`). */
+  source?: 'imported' | 'app';
+  /** In it but not listed, as counts only: private items, friends' posts. */
+  notListed?: { private: number; friends: number };
+  /** Still going: its items are still changing. */
+  running?: boolean;
 };
 
 /** What some words of a digest point to: a chat linked to the session, something watched in it, or what the app knows about the person. */
@@ -62,11 +68,22 @@ export type SessionDigest = {
 
 /**
  * Where a session's digest is: being fetched ('loading'), not written yet
- * ('pending': the session has only just ended, or is still being read),
+ * ('pending': not asked for, or the session is still being read; `error`
+ * when the last try to write one didn't), being written ('writing'),
  * couldn't be fetched ('failed', with why), or here ('ready').
  */
 export type DigestView =
   | { status: 'loading' }
-  | { status: 'pending' }
+  | { status: 'pending'; error?: string }
+  | { status: 'writing' }
   | { status: 'failed'; error: string }
   | { status: 'ready'; digest: SessionDigest };
+
+/** Writing a digest on request: what the person may still ask for today. */
+export type DigestAsk = {
+  /** Writes it. Undefined where this session can't have one (one the app measured, for now). */
+  onWrite?: () => void;
+  /** Left today, and the day's number; unknown until the store says. */
+  left?: number;
+  limit?: number;
+};

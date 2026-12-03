@@ -265,8 +265,10 @@ export function mockHistory(now: Date = new Date()): { sessions: ScrollSessionRe
     const id = `s${i + 1}`;
     const items = pick(id, ids);
     const item: ItemRef = (base) => ({ kind: 'item', itemId: items.find((it) => it.id.endsWith(`-${base}`))?.id ?? base });
-    sessions.push({ id, startedAt: startedAt.toISOString(), duration, items, ...(chats ? { chats } : {}) });
-    digests.push({ sessionId: id, ...digest(item), processorVersion: 'mock', createdAt: new Date(startedAt.getTime() + 60 * 60 * 1000).toISOString() });
+    // The second also held what isn't listed: counts only (rule 8).
+    sessions.push({ id, startedAt: startedAt.toISOString(), duration, items, ...(chats ? { chats } : {}), ...(i === 1 ? { notListed: { private: 1, friends: 2 } } : {}) });
+    // The second session has none yet, so "Write a digest" can be tried (digests on request, search-loop A-042).
+    if (i !== 1) digests.push({ sessionId: id, ...digest(item), processorVersion: 'mock', createdAt: new Date(startedAt.getTime() + 60 * 60 * 1000).toISOString() });
   });
   return { sessions, digests };
 }

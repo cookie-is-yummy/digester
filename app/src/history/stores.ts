@@ -1,6 +1,6 @@
 import { serverReason } from '../http';
-import { newestFirst, toDigestRecord, toHistoryEvent, toHistoryPage, toSessionRecord } from './records';
-import type { HistoryEvent, HistoryPage, HistoryStore, ScrollSessionRecord, SessionDigestRecord } from './types';
+import { newestFirst, toDigestAsked, toDigestRecord, toDigestsState, toHistoryEvent, toHistoryPage, toSessionRecord } from './records';
+import { PageGoneError, type DigestQuota, type HistoryEvent, type HistoryPage, type HistoryStore, type ScrollSessionRecord, type SessionDigestRecord } from './types';
 
 /*
  * Where the session history is kept. Both stores answer the same
@@ -31,6 +31,41 @@ function toKept(v: unknown): Kept {
     }
   }
   return { sessions, digests };
+}
+
+/** How many digests a day the stand-in writes on request, as the backend's default (`MVP_DIGESTS_A_DAY`). */
+const DIGESTS_A_DAY = 5;
+
+/**
+ * A stand-in digest of a session, written from what's in it, as the backend's model would be shown it: its
+ * length and what was first in it, cited. Fixed words; nothing is guessed about why it was watched.
+ */
+function standInDigest(session: ScrollSessionRecord): SessionDigestRecord {
+  const first = session.items[0];
+  const n = session.items.length;
+  const minutes = session.duration ? Math.round(session.duration.minutes) : null;
+  return {
+    sessionId: session.id,
+    title: first ? `Starting from “${first.title}”` : 'A short sitting',
+    sections: [
+      {
+        id: 'overview',
+        heading: 'What it was about',
+        paragraphs: [{ inlines: [{ type: 'text', text: `This sitting ran${minutes !== null ? ` about ${minutes} minutes` : ''} over ${n} ${n === 1 ? 'item' : 'items'}.` }] }],
+      },
+      ...(first
+        ? [
+            {
+              id: 'stood_out',
+              heading: 'What stood out',
+              paragraphs: [{ inlines: [{ type: 'text' as const, text: 'You started with ' }, { type: 'cite' as const, text: `“${first.title}”`, ref: { kind: 'item' as const, itemId: first.id } }, { type: 'text' as const, text: '.' }] }],
+            },
+          ]
+        : []),
+    ],
+    processorVersion: 'stand-in',
+    createdAt: new Date().toISOString(),
+  };
 }
 
 /** A store on this device that the app (or a stand-in processor) also writes digests to and removes sessions from. */
@@ -83,6 +118,14 @@ export function createLocalHistoryStore({
     listeners.forEach((listener) => listener(event));
   };
 
+  // Digests asked for today, and when the stand-in's day began.
+  let asked = { day: new Date().toDateString(), used: 0 };
+  const quota = (): DigestQuota => {
+    if (asked.day !== new Date().toDateString()) asked = { day: new Date().toDateString(), used: 0 };
+    return { limit: DIGESTS_A_DAY, used: asked.used, left: Math.max(0, DIGESTS_A_DAY - asked.used) };
+  };
+  const writing = new Set<string>();
+
   const later = <T>(value: () => T): Promise<T> =>
     new Promise((resolve, reject) => {
       const run = () => {
@@ -101,7 +144,7 @@ export function createLocalHistoryStore({
       later((): HistoryPage => {
         const sorted = [...read().sessions].sort(newestFirst);
         const start = cursor ? sorted.findIndex((s) => s.id === cursor) + 1 : 0;
-        if (cursor && start === 0) throw new Error('That page of sessions is gone.');
+        if (cursor && start === 0) throw new PageGoneError();
         const sessions = sorted.slice(start, start + limit);
         const more = start + limit < sorted.length;
         return { sessions, next: more ? sessions[sessions.length - 1].id : null };
@@ -117,6 +160,28 @@ export function createLocalHistoryStore({
         const kept = read();
         write({ ...kept, digests: { ...kept.digests, [digest.sessionId]: digest } }, { type: 'digest', digest });
       }),
+    // On request, as the backend's (A-042): a kept one is free; else it counts against the day's quota and comes
+    // a little later as a `digest` event.
+    writeDigest: (sessionId) =>
+      later(() => {
+        const kept = read();
+        const have = kept.digests[sessionId];
+        if (have) return { status: 'kept' as const, digest: have };
+        const session = kept.sessions.find((s) => s.id === sessionId);
+        if (!session) throw new Error('That session is not in your history.');
+        if (writing.has(sessionId)) return { status: 'writing' as const, quota: quota() };
+        if (quota().left <= 0) throw new Error(`You’ve written today’s ${DIGESTS_A_DAY} digests. More tomorrow.`);
+        asked = { ...asked, used: asked.used + 1 };
+        writing.add(sessionId);
+        window.setTimeout(() => {
+          writing.delete(sessionId);
+          const now = read();
+          const digest = standInDigest(session);
+          write({ ...now, digests: { ...now.digests, [sessionId]: digest } }, { type: 'digest', digest });
+        }, 1400);
+        return { status: 'writing' as const, quota: quota() };
+      }),
+    digests: () => later(() => ({ on: true, quota: quota(), writing: [...writing], failed: {} })),
     removeSession: (id) =>
       later(() => {
         const kept = read();
@@ -152,6 +217,13 @@ export function createLocalHistoryStore({
  *   (or 202) while it isn't written yet.
  * - `PUT {url}/sessions/{id}` records a session the app measured itself
  *   (a ScrollSessionRecord as JSON). The same session sent twice is kept once.
+ * - `POST {url}/sessions/{id}/digest` asks for its digest (search-loop A-042,
+ *   Proposed): 200 `{status: "kept", digest}` for one kept already, 202
+ *   `{status: "writing", quota}` (a `digest` or `digest.failed` event
+ *   follows), or why not in words (429: the day's quota is used).
+ * - `GET {url}/digests` answers `{on, quota: {limit, used, left, day},
+ *   writing, failed}`.
+ * - A page asked for by a cursor that no longer stands answers 410.
  * - A 4xx or 5xx with `{ "error": "..." }` is shown with its reason.
  *
  * Optionally, `{url}/events` (server-sent events) sends a HistoryEvent as
@@ -168,6 +240,7 @@ export function createHttpHistoryStore({ url, headers, live = false }: { url: st
       const query = new URLSearchParams({ limit: String(limit) });
       if (cursor) query.set('cursor', cursor);
       const res = await fetch(`${base}/sessions?${query}`, { headers: { Accept: 'application/json', ...headers } });
+      if (res.status === 410) throw new PageGoneError(await reason(res));
       if (!res.ok) throw new Error(await reason(res));
       return toHistoryPage(await res.json());
     },
@@ -186,6 +259,20 @@ export function createHttpHistoryStore({ url, headers, live = false }: { url: st
         body: JSON.stringify(session),
       });
       if (!res.ok) throw new Error(await reason(res));
+    },
+    writeDigest: async (sessionId) => {
+      const res = await fetch(`${base}/sessions/${encodeURIComponent(sessionId)}/digest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...headers },
+        body: '{}',
+      });
+      if (!res.ok) throw new Error(await reason(res));
+      return toDigestAsked(await res.json());
+    },
+    digests: async () => {
+      const res = await fetch(`${base}/digests`, { headers: { Accept: 'application/json', ...headers } });
+      if (!res.ok) throw new Error(await reason(res));
+      return toDigestsState(await res.json());
     },
     subscribe: live
       ? (onEvent) => {

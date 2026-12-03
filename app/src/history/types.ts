@@ -27,6 +27,13 @@ export type ScrollSessionRecord = {
   items: EmbedItem[];
   /** Chats started during it, or tied to it afterwards. */
   chats?: LinkedChat[];
+  /** Where it comes from: worked out from an export (`imported`), or measured by the app (`app`). */
+  source?: 'imported' | 'app';
+  /** What was in it but isn't listed: private items and friends' posts, as counts only (rule 8). */
+  notListed?: { private: number; friends: number };
+  /** A session the app measures runs until its items haven't changed for a while (search-loop A-043, Proposed). */
+  status?: 'running' | 'ended';
+  endedAt?: string;
 };
 
 /** What the agent took from one session. */
@@ -42,11 +49,35 @@ export type SessionDigestRecord = {
 /** A page of sessions, newest first, and where the next (older) page starts; null at the oldest. */
 export type HistoryPage = { sessions: ScrollSessionRecord[]; next: string | null };
 
-/** What a store hears of changes made elsewhere: a session recorded or changed, one removed, a digest written. */
+/**
+ * What a store hears of changes made elsewhere: a session recorded or changed, one ended or removed, a digest
+ * written or not (with why), or that the list should be read again from the top (`resync`: the sessions were built
+ * again from an import).
+ */
 export type HistoryEvent =
   | { type: 'session'; session: ScrollSessionRecord }
+  | { type: 'session.ended'; id: string; endedAt: string }
   | { type: 'session.removed'; id: string }
-  | { type: 'digest'; digest: SessionDigestRecord };
+  | { type: 'digest'; digest: SessionDigestRecord }
+  | { type: 'digest.failed'; sessionId: string; error: string }
+  | { type: 'resync' };
+
+/** How many digests can still be asked for today (search-loop A-042, Proposed). */
+export type DigestQuota = { limit: number; used: number; left: number };
+
+/** Digests on request: whether the store writes them, today's quota, which are being written, which failed and why. */
+export type DigestsState = { on: boolean; quota: DigestQuota | null; writing: string[]; failed: Record<string, string> };
+
+/** What asking for a digest answers: the one kept already (free), or that it's being written (an event follows). */
+export type DigestAsked = { status: 'kept'; digest: SessionDigestRecord } | { status: 'writing'; quota?: DigestQuota };
+
+/** A page of sessions asked for by a cursor that no longer stands (the sessions were built again): start from the top. */
+export class PageGoneError extends Error {
+  constructor(message = 'That page of sessions is gone.') {
+    super(message);
+    this.name = 'PageGoneError';
+  }
+}
 
 /**
  * Where the session history is kept: this device (stores.ts,
@@ -62,4 +93,12 @@ export type HistoryStore = {
   saveSession?: (session: ScrollSessionRecord) => Promise<void>;
   /** Changes made elsewhere (another tab, the processor writing a digest), if the store hears of them. */
   subscribe?: (onEvent: (event: HistoryEvent) => void) => () => void;
+  /**
+   * Asks for a session's digest to be written (only the person's own request starts one, under a daily quota).
+   * Rejects with the store's words: the day's quota used, a session that can't have one. Missing where digests are
+   * written by themselves.
+   */
+  writeDigest?: (sessionId: string) => Promise<DigestAsked>;
+  /** Digests on request: today's quota, and which are being written or failed. */
+  digests?: () => Promise<DigestsState>;
 };

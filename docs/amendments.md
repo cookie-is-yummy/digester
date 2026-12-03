@@ -60,7 +60,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-013 · One list of the UI decisions the backend work is waiting on
 - **Date:** 2026-12-03
 - **Requested by:** Derrick
-- **Status:** F1–F18 decided by the requester on 3 Dec (none touches the contract): the "Decided" column. F19–F23 (page 4) added and decided on 3 Dec. Still a standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
+- **Status:** F1–F18 decided by the requester on 3 Dec (none touches the contract): the "Decided" column. F19–F23 (page 4) added and decided on 3 Dec. F24–F28 (page 5) added on 3 Dec, open; F24, F26 and F27 are built with their recommendation, to be changed if decided otherwise. Still a standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
 - **Conflicts with:** nothing yet. Each row asks how a screen should show something the backend now does (or will). A row whose answer changes a doc says which.
 
 **What is requested**
@@ -114,6 +114,16 @@ Collect, in one place, every point of the backend integration where the app need
 | F22 | **Where YouTube's own actions go** (unsubscribe, subscribe, add to a playlist), which the backend can do in a chat | Now (in a chat) | (a) a Permissions tab on a source's page, as an integration's; (b) only in chats and rules | (a): the same place and words as every other action | 3 Dec: (a); an agent that asks to perform one in a chat asks there, as a permission request (C-B13); how the backend gains the right to act on the account is to be worked out (P-B9). Built: a source with actions has Connect again (its sign-in) |
 | F23 | **A Takeout in parts** (Takeout splits a large export into files of 2 GB or more) | P-B5 for large files | (a) pick several files at once and send them one after another, as one job; (b) one file at a time, each its own job | (a) | 3 Dec: (a). Built |
 
+**5. History**
+
+| # | Decision | Needs | Options | Recommendation | Decided |
+| --- | --- | --- | --- | --- | --- |
+| F24 | **Asking for a digest** (written only on request, five a day: search-loop A-042) (built with the recommendation) | Now (`MVP_DIGESTS=1`) | Where: (a) where the digest would be, on the session in focus; (b) a button on each session of the wheel; (c) written when a session is opened, after a yes. The quota: (d) "2 of 5 left today" beside the button, always; (e) only when two or fewer are left | (a) and (d): one place, the session the person is looking at; the number says why it's a button and not automatic | |
+| F25 | **Marking a session from an export** (`source: "imported"`) | Now | (a) nothing more than the "~" on its time and the hover that says what it's worked out from; (b) an "Imported" chip in its facts; (c) a mark on the wheel | (a): every session is imported today; a mark matters once measured ones exist, and then on the measured ones ("Measured") | |
+| F26 | **What isn't listed** (`notListed`: private items, friends' posts, as counts) (built with the recommendation) | Now | (a) a muted line under the facts; (b) on hover of the item count | (a): it says the time counts more than the list shows | |
+| F27 | **A session still going** (`status: "running"`, A-043) (built with the recommendation) | The app measuring a self-scroll (plan B4) | (a) "Still going" with a green dot in its facts; (b) also a dot on the wheel; (c) not on History until it ends | (a) for now; (b) once measured sessions exist | |
+| F28 | **Tying a chat to a session, and removing a measured session** (A-043 routes) | Now (`MVP_SESSIONS_LIVE=1`) | Tying: (a) "Link a chat" under the digest's "Linked chats", a picker of chats; (b) from the chat, "Link to a session"; (c) both. Removing: (d) "Remove this session" in a "…" on the digest; (e) only with all the person's data | (c) and (d): a chat is usually started after the scroll; removing one session shouldn't need removing everything | |
+
 **What the backend needs for the decisions** (rows of `docs/12-app-backend.md`, where each is described)
 
 | For | Backend row | What |
@@ -134,8 +144,10 @@ Collect, in one place, every point of the backend integration where the app need
 | F21 | P-B7 | `history` on a source's page and a switch for it; let a source's plugin be disabled (it stops reaching the account) |
 | F22 | P-B9, C-B13 | The right to act on a YouTube account (a sign-in with write scope); a chat event for an action an agent asks to perform |
 | F23 | P-B5 | Join the parts of a Takeout sent one after another (the inbox already waits `INBOX_PARTS_MINUTES` for the last) |
+| F24 | H-B1, H-B2 | Say on each session whether it has a digest; don't count a failure on our side against the quota |
+| F27 | plan B4 | The app measures a self-scroll first; the backend already ends it after 30 minutes |
 
-**Built (3 Dec)**, checked against the mock and, where the backend sends it, live: F1 (`PromptBox` `onStop`), F2 and F3 (`AnswerNotes`), F7 (`ResponseText` `reveal`), F8 (`ResponseFooter` "Scroll through these", `fromChatId`), F11, F13 (`InstructionsDialog`), F14 and F16's reminder (`ContextDialog`), F15 (`MemoryDialog`), F17 (`Citation`, `describeEvidence`), F18 (`lastDay`). Page 4: F19 (`ImportCard`, `imports/view.ts`, the `showCosts` setting), F20 (c) (`ImportCard` `ask`, `ImportsStore.consent`), F21 (`PluginConnection` history switch, `HistoryOffDialog`, Disable in `PluginRow` and `PluginHeader`), F22 (`signIn` on the page), F23 (`useImports` `send` of several files). With them, how to get the file: `ExportGuideCard`, `plugins/exportGuides.ts` (Takeout: YouTube only, history as JSON, no videos, .zip; Instagram: JSON, all time, no messages).
+**Built (3 Dec)**, checked against the mock and, where the backend sends it, live: F1 (`PromptBox` `onStop`), F2 and F3 (`AnswerNotes`), F7 (`ResponseText` `reveal`), F8 (`ResponseFooter` "Scroll through these", `fromChatId`), F11, F13 (`InstructionsDialog`), F14 and F16's reminder (`ContextDialog`), F15 (`MemoryDialog`), F17 (`Citation`, `describeEvidence`), F18 (`lastDay`). Page 4: F19 (`ImportCard`, `imports/view.ts`, the `showCosts` setting), F20 (c) (`ImportCard` `ask`, `ImportsStore.consent`), F21 (`PluginConnection` history switch, `HistoryOffDialog`, Disable in `PluginRow` and `PluginHeader`), F22 (`signIn` on the page), F23 (`useImports` `send` of several files). Page 5: F24 (`SessionDigest` `ask`, `useScrollHistory.writeDigest`), F26 (`notListedLine`), F27 ("Still going"). With page 4's decisions, how to get the file: `ExportGuideCard`, `plugins/exportGuides.ts` (Takeout: YouTube only, history as JSON, no videos, .zip; Instagram: JSON, all time, no messages).
 
 **Why the requester wants it**
 "Let's collect everything that requires a UI decision on my end into a new frontend amendment." The founder decides the screens; the backend work shouldn't wait on them one at a time.

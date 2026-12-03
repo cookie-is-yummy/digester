@@ -266,3 +266,53 @@ button.sd-digest__chip:hover {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* A session still going (search-loop A-043): its fact leads with a green dot. */
+.sd-digest__live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sd-flag-ok);
+}
+
+/* What isn't listed, as counts only, under the facts. */
+.sd-digest__unlisted {
+  margin: 8px 0 0;
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/*
+ * Digests on request (search-loop A-042): why there's none yet, then
+ * "Write a digest" with how many are left today beside it.
+ */
+.sd-digest__ask {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.sd-digest__ask-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.sd-digest__quota {
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+}
+
+/* Being written: the line glints now and then, as a chat's status line does. */
+.sd-digest__note--writing {
+  -webkit-mask-image: linear-gradient(100deg, #000 40%, rgb(0 0 0 / 0.28) 50%, #000 60%);
+  mask-image: linear-gradient(100deg, #000 40%, rgb(0 0 0 / 0.28) 50%, #000 60%);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  animation: sd-gloss var(--sd-gloss-period, 2.4s) ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-digest__note--writing {
+    animation: none;
+  }
+}
