@@ -1,5 +1,15 @@
 # State
 
+## Founders' summary - session digests on request (3 Dec 2026; mvp77, `mvp/DESIGN.md` 37.3z15, A-042 Proposed)
+
+- **Asked for:** a digest of an old session only when the person chooses to load one, under a quota. No import stage.
+- **Built, off by default:** with `MVP_DIGESTS=1`, the app can ask for a digest of one imported session. Five a day for each person.
+- **Checked:** every sentence goes through the chat's own check. A sentence that fails is dropped; a digest with nothing left is not kept.
+- **Privacy:** friends' posts and private items are counts only. The personal context is not read.
+- **Shape:** the app's draft, unchanged. Four possible additions are listed in A-042 for you to pick.
+- **Needs:** both founders' yes on A-042, and the eval: `python3 -m mvp.eval_digest --out data/mvp/eval_digest`.
+- **Weak spot:** the made-up sittings are four items at most, so the eval says little about long ones.
+
 ## Founders' summary - a chat reads its project (3 Dec 2026; mvp76, `mvp/DESIGN.md` 37.3z14, A-041 Accepted)
 
 - **Asked for:** a project's instructions, files and memory switch to reach the model.

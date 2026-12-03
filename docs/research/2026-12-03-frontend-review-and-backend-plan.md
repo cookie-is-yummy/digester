@@ -129,6 +129,8 @@ The founder's decisions of 3 Dec, recorded here:
 | 3 | Old sessions, on request | One session at a time, when the person opens it and chooses to load it. A quota for each person. No import stage (the founder, 3 Dec). |
 | 4 | New sessions | Needs B4. A digest is written shortly after a session ends. |
 
+**Update, 3 Dec:** steps 1 to 3 are built as a prototype behind `MVP_DIGESTS=1` (mvp77, A-042 Proposed). The shape is the app's draft. The eval is ready and not yet run.
+
 **B4, what a self-scroll must record.** The app measures nothing today.
 It has no start time, no time per item and no player progress. It never calls the `PUT` the server already serves.
 

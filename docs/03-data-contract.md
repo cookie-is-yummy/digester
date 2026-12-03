@@ -291,6 +291,8 @@ The table of every kind and its place is in A-029. The founders may change a pla
 The app's part of a rule (`rule_app`) is accepted (A-035, A-036): title, project, chat, seen marks, `appId` and `page`.
 A rule waiting for its yes carries `page` and `preview` in its pending payload (A-036).
 
+Proposed with A-042 (3 Dec 2026), off by default: a session digest is a derived record, one file a session beside the estimated sessions. It holds the app's draft shape plus `fingerprint`, `model`, `prompt`, `dropped` and `cost_usd`. A newer version writes it again.
+
 Accepted with A-041 (3 Dec 2026): a project's `instructions`, its text items and plain-text files, its context lines and `useAccountMemory` are read for a chat of that project. No field is new.
 
 Accepted with A-040 (3 Dec 2026):

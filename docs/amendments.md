@@ -56,6 +56,88 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-042 · A digest of one session, written when the person asks for it, under a daily quota
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026: "Old sessions should not run as an optional import stage as that would be very expensive to do. We should just try to do one at a time on open where the user gets to choose whether it loads or not, but they should have a quota for doing this."
+- **Status:** **Proposed.** Built on `experiments/search-loop` (mvp77, DESIGN 37.3z15) as a prototype, off unless `MVP_DIGESTS=1`. No live eval has been run. It adds a prompt and a derived kind, so it needs both founders.
+- **Conflicts with:**
+  - `docs/03-data-contract.md`: a session digest is in no contract. The shape is the app's draft (`app/src/history/types.ts` at `c3dd747`).
+  - `docs/08-evals-and-quality.md`: a new prompt needs an eval. The set and its command are ready; the run is the founder's.
+  - A-038: "no digest is written by this server".
+
+**What is requested**
+
+| Part | What |
+| --- | --- |
+| Asking | `POST /app/history/sessions/{id}/digest`. Only the person's own request starts one. Opening a session never does. |
+| Reading | `GET` on the same address: the kept digest, or 404. Reading never writes one and never spends. |
+| While it is written | The `POST` answers 202. A `digest` event follows on the history stream. If it fails, a `digest.failed` event says why in words. |
+| Asked again | A session with a current digest answers 200 with it, free. One request at a time for a session. |
+| Quota | Five a day for each person (`MVP_DIGESTS_A_DAY`), by their own day. Every attempt counts, also one that fails. Over it: 429 in words. |
+| Where the quota stands | `GET /app/history/digests`: today's quota, what is being written, what failed. |
+| Which sessions | Sessions from an import only, for now. One the app measured itself waits for plan B4. |
+| Other limits | The chat must be on for the person, with their consent to Anthropic and room under the Claude cap. |
+
+**What the model is shown, and what it is not**
+
+| Shown | Not shown |
+| --- | --- |
+| The session's start and its estimated minutes | Anything the app sent about a session |
+| One row for each item the person may see: title, channel, platform, when, what they did, length | A private item: counted only |
+| What a video says about itself, where the import read it (`about`, `tags`, `gist`) | A friend's post: counted only (rule 8) |
+| Counts by channel and platform | The personal context, the taste record, other sessions |
+
+At most 60 rows are shown. The rest are counted, and the model is told so.
+
+**How it is checked (rule 6)**
+
+The session is handed to the chat core's own check as a result of a turn.
+Every sentence carries markers into the session's rows, as a chat answer does.
+A sentence with a figure, title, channel or date that does not match its cell is dropped.
+So is one with a link, or with a word from the never-mention list.
+A digest with no sentence left is not kept. The headings are code's own words.
+A title that does not pass is replaced by the day of the sitting.
+
+**The shape** is the app's draft, unchanged: `sessionId`, `title`, `sections` of `paragraphs` of `inlines`, `processorVersion`, `createdAt`.
+A named item is a `cite` inline with `ref: {kind: "item", itemId}`. The id is the item's id in the session's own record.
+
+**Possible additions, for the founders to pick** (none is built)
+
+| Addition | What it would give | Cost |
+| --- | --- | --- |
+| A one-line `summary` | A line to show on the session's row in the list, before it is opened | One more checked sentence |
+| `themes`: two to four plain words | Chips on the row; a way to find sessions by theme | Needs a rule for what a theme word may be |
+| A citation of the personal context (`ref: personal`) | "This fits what you are working toward" | The digest would read the context document; a privacy choice |
+| Follow-up prompts | Two questions to ask the chat about this session | Small; the chat already offers follow-ups |
+
+**Why the requester wants it**
+A session should turn into something. Writing one for every old session at import would cost far too much.
+
+**Why it is better than the current approach**
+Today a session is a list of titles. This turns one into a few checked sentences, only when the person wants it.
+It reuses the check the chat already trusts, so no second checker has to be kept right.
+
+**Costs and risks**
+
+| Risk | How it is held |
+| --- | --- |
+| No live eval yet | Off by default. `python3 -m mvp.eval_digest` runs 16 made-up sittings and marks them. |
+| The made-up sittings are small (four items at most) | The eval says little about long sittings. A richer made-up set is needed before testers. |
+| No "before" to compare with | The marks stand alone: cited, nothing dropped, no guessing at motives, brief. The transcript is read by hand. |
+| A guess at why they watched | The prompt forbids it. The eval counts motive words. Code cannot check it. |
+| Cost | One request for each digest, on Sonnet by default (`MVP_DIGEST_MODEL`). The quota and the Claude cap bound it. |
+| The quota resets with "delete my data" | The count is the person's and goes with them. |
+| A rebuild of the sessions | A digest is tied to the session's events. If they change, it is no longer served. |
+| Sessions are estimates | The digest says "about" for minutes and writes no clock times. |
+| Failures are kept in memory | A restart forgets which requests failed. The quota does not forget. |
+
+**Agent's assessment**
+Agree as a prototype. The trigger and the quota are what the founder asked for.
+The open question is quality on long sittings, which this eval cannot show.
+
+**Affected**
+Docs: `03-data-contract.md`, A-037, A-038's digest line · Code: `experiments/mvp/sessiondigest.py`, `channels/app.py`, `eval_digest.py`, `evalset/digest_sessions.jsonl` · Tests: `tests/test_brain_r77_digest.py` · Contract change: yes (a new derived kind, a new prompt) · Needs both founders: yes
+
 ### A-041 · A chat reads its project: the person's instructions, the texts they added, the project's own lines, and the memory switch
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "I agree to project instructions, files and the memory switch reaching the model: that is indeed how a chat's project should work."
@@ -378,6 +460,11 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Answers with single line breaks (setup, a rule's preview) | To keep line breaks. Later, lists and links. | The lines run together. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Manual only decides whether a rule waits for a YES | Picker wording that says so. | The app says it asks before new tools and sites. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A chat reads its project's instructions, plain texts, lines and memory switch (A-041), once `MVP_APP_PROJECTS=1` is set | To say that only plain-text files are read, and only 30 of a project's lines. To send the chat's `projectId` with `chat.create` before its first message. | A PDF in a project looks used and is not. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A digest is written only on request: `POST {history}/sessions/{id}/digest` (A-042, Proposed; `MVP_DIGESTS=1`) | A "write a digest" button on an open session, and the call. The store has only `loadDigest`. | No digest is ever written. |
+| The `POST` answers 200 (kept), 202 (being written), 403, 404, 409, 429 (quota), 503 | Words for each, and a waiting state after 202. | Nothing to show. |
+| `GET {history}/digests`: `{on, quota: {limit, used, left, day}, writing, failed}` | To show how many digests are left today. | The person learns of the quota only when it is used up. |
+| A `digest.failed` event on the history stream: `{type, sessionId, error}` | A shape for it. The app's `HistoryEvent` has no failure. | A failed digest waits for ever. |
+| A digest's headings are fixed: "What it was about", "What stood out", "So what" | Nothing. | They show as sent. |
 | Evidence marked `verbatim: true` on a context line | A shape for it. | Dropped. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Caps: 2,000 projects, 20,000 chats, 10,000 context items, 1.2 MB a change, 25 MB a file, 400 kB a turn | To show the server's words on a 409 or 413. | A turn over the cap is never kept; the app only logs it. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A daily spend cap, said as one plain line in a chat | A usage view, later. | One line. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
