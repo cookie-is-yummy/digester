@@ -84,7 +84,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 | --- | --- |
 | The session's start and its estimated minutes | Anything the app sent about a session |
 | One row for each item the person may see: title, channel, platform, when, what they did, length | A private item: counted only |
-| What a video says about itself, where the import read it (`about`, `tags`, `gist`) | A friend's post: counted only (rule 8) |
+| One short line of what a video says about itself, where the import read it (`gist`), and whether it is part of a series | A friend's post: counted only (rule 8) |
 | Counts by channel and platform | The personal context, the taste record, other sessions |
 
 At most 60 rows are shown, and fewer where the sheet would pass 15,000 characters. The rest are counted, and the model is told so.
@@ -467,6 +467,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | The `POST` answers 200 (kept), 202 (being written), 403, 404, 409, 429 (quota), 503 | Words for each, and a waiting state after 202. | Nothing to show. |
 | `GET {history}/digests`: `{on, quota: {limit, used, left, day}, writing, failed}` | To show how many digests are left today. | The person learns of the quota only when it is used up. |
 | A `digest.failed` event on the history stream: `{type, sessionId, error}` | A shape for it. The app's `HistoryEvent` has no failure. | A failed digest waits for ever. |
+| The `POST` answers 202 while a digest is written, 429 with words when the day's quota is used, 409 for a session not from an import | A "writing" state for a session, and a place to show the refusal's words. | The button looks dead for some seconds, or fails without a reason. |
 | A digest's headings are fixed: "What it was about", "What stood out", "So what" | Nothing. | They show as sent. |
 | Evidence marked `verbatim: true` on a context line | A shape for it. | Dropped. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Caps: 2,000 projects, 20,000 chats, 10,000 context items, 1.2 MB a change, 25 MB a file, 400 kB a turn | To show the server's words on a 409 or 413. | A turn over the cap is never kept; the app only logs it. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |

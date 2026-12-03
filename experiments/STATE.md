@@ -4,7 +4,7 @@
 
 - **Asked for:** a digest of an old session only when the person chooses to load one, under a quota. No import stage.
 - **Built, off by default:** with `MVP_DIGESTS=1`, the app can ask for a digest of one imported session. Five a day for each person.
-- **Checked:** every sentence goes through the chat's own check. A sentence that fails is dropped; a digest with nothing left is not kept.
+- **Checked:** every sentence goes through the chat's own check. A sentence that fails, or cites nothing, is dropped; a digest with nothing left is not kept. A word barred later is left out when shown.
 - **Privacy:** friends' posts and private items are counts only. The personal context is not read.
 - **Shape:** the app's draft, unchanged. Four possible additions are listed in A-042 for you to pick.
 - **Needs:** both founders' yes on A-042, and the eval: `python3 -m mvp.eval_digest --out data/mvp/eval_digest`.
