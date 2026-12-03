@@ -126,7 +126,7 @@ The founder's decisions of 3 Dec, recorded here:
 | --- | --- | --- |
 | 1 | Agree the digest's shape | The app has a draft shape (`app/src/history/`). The backend has none. Contract change. |
 | 2 | A digest of one session | New prompt, new eval set. It reads the session's items and themes. Friends' posts stay counts only. |
-| 3 | Old sessions, on request | A later stage of the import job, off by default, with its own estimate and cap. Or one session at a time, on open. |
+| 3 | Old sessions, on request | One session at a time, when the person opens it and chooses to load it. A quota for each person. No import stage (the founder, 3 Dec). |
 | 4 | New sessions | Needs B4. A digest is written shortly after a session ends. |
 
 **B4, what a self-scroll must record.** The app measures nothing today.
@@ -213,6 +213,26 @@ All of this rides on step 7 (sign-in).
 - A usage view. Today a cap reaches a chat as one plain line.
 - Kept preferences: model, effort, permission. Today they reset on reload.
 - Screens for what only the test page sets: the privacy level, the taste record, links-only answers, the consents.
+
+## The founder's answers of 3 Dec (later the same day)
+
+One founder gave these. Each entry they lead to stays Proposed until both founders have said yes.
+
+| Area | Answer |
+| --- | --- |
+| B6, a chat's project | Agreed. Instructions, files and the memory switch should reach the model. |
+| B3, digests | The app's digest shape is good; additions may be tried. No import stage for old sessions: too expensive. One session at a time, on open, by the person's own choice, under a quota. |
+| B4, sessions | A running session may show on the History page. It ends once about 30 minutes have passed with nothing new. |
+| B8, triggers | Rule triggers and "run now" first. The ones that need something else come after. |
+| B2, tasks | A valid request to use a tool or an integration is permitted whenever the auto-mode checker finds it not malicious. |
+| B5, Tracker | Go ahead. |
+| B7, boards | Follow the app branch's newer proposal (app-branch A-011), not the three addresses the app calls today. |
+| B9, plugins | Make one agreed list of plugin and action ids. |
+| B10, account | With step 7. |
+| Order | The order below is agreed. |
+
+**To flag on B2.** "Permitted whenever the checker approves" changes rule 6 ("code checks and acts … only after the person's yes").
+It also drops the app's own line that deletes and sends to others still ask. That entry needs both founders, and a clear list of what the checker may never approve.
 
 ## Part 3. A proposed order
 
