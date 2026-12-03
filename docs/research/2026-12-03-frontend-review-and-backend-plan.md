@@ -159,6 +159,8 @@ The founder has said the Tracker comes later. This is what it will need.
 - **The entertainment notice** is a setting, a preset rule and a `session.ended` event. It needs B4 and B8.
 - **Open question for the founders:** app-branch docs call YouTube's kind `streaming`; the app's mock says `social`.
 
+**Update, 3 Dec:** the three ops are built (mvp80, A-046), at `/app/tracker`. The notice is not.
+
 ### B6. A chat's project
 
 The app tells the person that a project's instructions start every chat in it. They do not.

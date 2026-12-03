@@ -56,6 +56,57 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-046 · The tracker's three read-only ops, served from the estimated sessions
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026: "yeah, i can give a go ahead for the tracker."
+- **Status:** **Built** on `experiments/search-loop` (mvp80, DESIGN 37.3z18), on with no switch: it only reads, asks no model and writes nothing. The page itself is app-branch A-012, which that branch records as accepted by both founders. **This entry is Proposed** for the points where the server differs from A-012's text, below.
+- **Conflicts with:**
+  - `docs/05-processor.md`, query API: three ops are added. `docs/03-data-contract.md` has none of A-012's history tables on this branch.
+  - App-branch A-012: three derived tables (`consumption_hourly`, `history_records`, `history_status`). None is written here.
+  - App-branch A-012: the address `/v1/history`. Here `/app/history` is the sessions, so the ops are at `/app/tracker`.
+
+**What is served**
+
+| Op | In | Out |
+| --- | --- | --- |
+| `POST /app/tracker/history_stats` | `range` (`last_12_months`, `all` or a year), `action`, `filters` | Headline, heatmap, four bar charts, sources, records, the sources that are in |
+| `POST /app/tracker/history_day` | `date`, `action`, `filters` | That day's items, oldest first, at most 200; friends' posts and private items as counts |
+| `POST /app/tracker/history_trends` | `period`, `action`, `filters` | Each day, month and year, a histogram of days, and the span before |
+
+Each answers `{data, evidence, meta}` in snake_case, as the app's HTTP store expects. The sums follow the app's own reference, `app/src/tracker/stats.ts` at `c3dd747`.
+
+**Where the server differs from app-branch A-012**
+
+| Point | A-012 | Here | Why |
+| --- | --- | --- | --- |
+| Minutes | A flat figure for each kind of media | The minutes of the estimated sessions (`sessions-v1`), which use real video lengths where known | The Tracker and the History page must add up. A test holds them together. |
+| Storage | Three derived tables | A table of events held in memory, built again when the sessions, themes or time zone change | Nothing new to migrate. It is derived and rebuildable either way. |
+| Days and hours | The app sends no zone | The person's own time zone | A day must be their day. |
+| Names | The app's store has no names | Every bar, part and source carries a `label` | The page cannot name a platform or a topic itself. |
+| Private items | Not said | Counted; never named: no title, channel or topic. A day says how many | The same rule as the History page. |
+| Bars | All of them | The top 100 topics and channels | A long history has thousands of channels. |
+| Measured sessions | `basis` may be `measured` or `mixed` | Always `export` | Nothing is measured yet (A-043). |
+| The entertainment notice | A setting, a preset rule, `session.ended`, `only_if`, `notify.in_app` | Not built | It needs A-043, a new RuleSpec field and a new action: both founders. |
+
+**Open question for the founders**
+
+| Question | Until answered |
+| --- | --- |
+| Is YouTube `streaming` or `social`? The app's docs say streaming; its mock says social. | The server says `streaming`, and Instagram `social`. |
+
+**Costs and risks**
+
+| Risk | How it is held |
+| --- | --- |
+| A large history is counted in Python on each request | One pass over the events for each request. The table is cached. To measure on a real library before testers. |
+| The table is rebuilt after every import | It takes one pass over the sessions. |
+| A topic's name can change when themes are built again | A `theme_id` filter the app holds may then name another topic. The app should read the bars again after an import. |
+| Titles on a day are third-party text | They are shown on the person's own page, as on the History page. No model reads them here. |
+
+**Honest assessment**
+Low risk: it is counting over data that already exists, and it costs nothing to serve.
+The one real change to A-012 is the minutes, and I think it is the right one.
+
 ### A-045 · Scheduled tasks: a stored prompt run for the person, and when its actions may run without a yes
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "It would mean that any requests, or valid requests to using tools and interacting with integrations should always be permitted as long as the auto-mode checker approves the request as not being malicious."
@@ -636,6 +687,11 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Answers with single line breaks (setup, a rule's preview) | To keep line breaks. Later, lists and links. | The lines run together. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Manual only decides whether a rule waits for a YES | Picker wording that says so. | The app says it asks before new tools and sites. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A chat reads its project's instructions, plain texts, lines and memory switch (A-041), once `MVP_APP_PROJECTS=1` is set | To say that only plain-text files are read, and only 30 of a project's lines. To send the chat's `projectId` with `chat.create` before its first message. | A PDF in a project looks used and is not. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| The tracker's ops are at `/app/tracker/{op}` (A-046) | To point the tracker's HTTP store there (`url`), with the app's usual headers. A-012 on the app branch says `/v1/history`. | The Tracker shows the device's made-up data. |
+| Each source in `sources_in` has a `label`; a day has a `private` count; a day's item has a `url` | Fields for them. The app's types have none. | A platform shows as its id. A private item is counted in the day's total and shown nowhere. |
+| A topic's id is the server's theme id, as a string; only the top 100 topics and channels are sent | Nothing, if the app sends back the `id` it was given. | A filter by a made-up topic id matches nothing. |
+| Topics are `pending` until themes are built; records until sessions are estimated; a source is `adding` while its import works | To read the stats again when the import's stream says a stage ended. | The page stays on "pending" until it is opened again. |
+| No entertainment notice: no setting, no `session.ended` rule, no `notify.in_app` | To hide the setting. | The setting does nothing. |
 | A session has `status` (`running` or `ended`) and `endedAt` (A-043, Proposed; `MVP_SESSIONS_LIVE=1`) | Fields on `ScrollSessionRecord`, and a way to show a running session. | The History page cannot tell a running session from a finished one. |
 | The app sends a session again as it grows; after the end other items answer 409 | A self-scroll that records a start, each item's `seenAt` and `seconds`, and calls `saveSession` as it goes. Today nothing is measured. | No measured session exists. |
 | A `session.ended` event on the history stream: `{type, id, endedAt}` | A shape for it in `HistoryEvent`. | The event is dropped; the `session` event beside it still carries the new status. |

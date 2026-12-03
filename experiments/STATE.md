@@ -1,5 +1,14 @@
 # State
 
+## Founders' summary - the Tracker's data (3 Dec 2026; mvp80, `mvp/DESIGN.md` 37.3z18, A-046)
+
+- **Built, on:** the three operations the Tracker page asks for. They only count; no model is asked and nothing is written.
+- **Minutes:** the same estimated minutes as the History page, so the two add up. The app's own stand-in uses a flat figure for each kind.
+- **Days and hours:** in the person's own time zone. Friends' posts and private items are counted, never named.
+- **Not built:** the entertainment notice. It needs A-043 and a new rule field.
+- **Open for you:** is YouTube "streaming" or "social". The server says streaming for now.
+- **To do before testers:** time it on a real, large library.
+
 ## Founders' summary - scheduled tasks, proposed (3 Dec 2026; A-045 Proposed, nothing built)
 
 - **Three stages.** 1: a stored prompt runs at its time with read-only tools, and its answer is kept. 2: a run may propose one action and wait for a yes. 3: actions run on a checker's word.

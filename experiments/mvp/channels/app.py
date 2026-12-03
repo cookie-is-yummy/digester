@@ -108,6 +108,8 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("board", re.compile(rf"^/app/boards/{_ID}$")),
              ("imports", re.compile(r"^/app/imports$")),
              ("imports-resume", re.compile(r"^/app/imports/resume$")),
+             # mvp80 (plan B5; A-046): the tracker's three read-only ops (VITE_TRACKER_URL=<this server>/app/tracker)
+             ("tracker", re.compile(r"^/app/tracker/(history_stats|history_day|history_trends)$")),
              ("history-sessions", re.compile(r"^/app/history/sessions$")),
              ("history-session", re.compile(rf"^/app/history/sessions/{_ID}$")),
              ("history-digest", re.compile(rf"^/app/history/sessions/{_ID}/digest$")),
@@ -1193,6 +1195,12 @@ class AppChannel(WebChannel):
                         return self._context(name, method, ids, origin, h)
                     if name.startswith("rule") or name == "search":
                         return self._rules(name, method, ids, origin, person)
+                    if (name, method) == ("tracker", "POST"):
+                        from .. import tracker as TR
+                        body = self._app_body(origin, 4000)
+                        if body is None:
+                            return
+                        return self._app_json(200, TR.answer(ch.bot, person, ids[0], body), origin)
                     if name.startswith(("imports", "history", "plugin")):
                         return self._step6(name, method, ids, origin, person)
                 except (SV.Refused, CS.Refused, SES.Refused, PP.Refused) as e:
@@ -1483,7 +1491,7 @@ class AppChannel(WebChannel):
                                      "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
                                                 "workspace", "context-files", "chat-turns", "scroll-sessions",
                                                 "personal-context", "rules", "search", "imports", "history",
-                                                "plugins", "boards", "events"] + (["digests"] if SD.on() else [])
+                                                "plugins", "boards", "events", "tracker"] + (["digests"] if SD.on() else [])
                                      + (["sessions-live"] if __import__("mvp.sessions", fromlist=["x"]).live() else []),
                                      # mvp64: where the request in hand stands, for a search sent with no session id
                                      "now": ch.app_in_hand(person["handle"])}, origin)

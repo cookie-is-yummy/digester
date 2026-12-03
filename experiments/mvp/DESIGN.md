@@ -11763,3 +11763,19 @@ the server's titles; the stream; deleting; a chat deleted during a turn, and a `
 
 **Tests.** `tests/test_brain_r79_runnow.py` (7): one send and the same key; a rule that searches and acts; paused, ended, unknown; a waiting rule; over the cap; a failed run and a failed send; the stream.
 
+### 37.3z18 The tracker's three ops (mvp80, 3 Dec; plan B5, A-046)
+
+`mvp/tracker.py`: JSON in, JSON out, counting only. On with no switch.
+
+| Part | Where | What |
+| --- | --- | --- |
+| The table | `table(bot, person)` | One row an act: time, the person's day, weekday and hour, platform, kind of source, media kind, action, topic, channel, item, friend, private, minutes. In memory; keyed by the zone, the sessions' and the export's stamps and the themes build. |
+| Minutes | `sessions.estimate` | The same figures the History page shows. Without built sessions: a flat figure a kind, and records are `pending`. |
+| Not named | `add` | A friend's post and a private item have no topic, channel or title. |
+| Filters | `_fails` | Each breakdown leaves out its own filter: one pass sorts an event into `shown` and the seven "without" lists. |
+| Stats, day, trends | `stats`, `day`, `trends` | The sums of `app/src/tracker/stats.ts`, in snake_case. |
+| The route | `channels/app.py`, `tracker` | `POST /app/tracker/{op}`; `SES.Refused` gives 400 in words. |
+
+**Tests.** `tests/test_brain_r80_tracker.py` (7): the whole shape and labels; minutes equal the History page's; filters and refusals;
+a day, with a friend's post and a private item as counts; trends add up; the person's zone and the two pending states; no run is written.
+
