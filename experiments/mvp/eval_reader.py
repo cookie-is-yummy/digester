@@ -75,7 +75,12 @@ def score(rows, judged):
     pairs = list(zip(rows, judged))
     groups = sorted({r["group"] for r in rows})
     return {"all": part(pairs), "by_group": {g: part([p for p in pairs if p[0]["group"] == g]) for g in groups},
-            "must_be_quiet": {g: part([p for p in pairs if p[0]["group"] == g])["quiet"] for g in QUIET},
+            # a line with no answer is quiet only because nothing came back: it is counted apart
+            "must_be_quiet": {g: {"quiet_of_answered": "%d/%d" % (
+                sum(1 for r, j in pairs if r["group"] == g and j["answered"] and j["quiet"]),
+                sum(1 for r, j in pairs if r["group"] == g and j["answered"])),
+                "no_answer": sum(1 for r, j in pairs if r["group"] == g and not j["answered"])} for g in QUIET},
+            "unanswered": [r["id"] for r, j in pairs if not j["answered"]],
             "wrong": [r["id"] for r, j in pairs
                       if j["rule_got"] != r["rule"] or j["context_hit"] < j["context_want"] or j["context_extra"]
                       or not j["kind_right"]]}
@@ -84,20 +89,23 @@ def score(rows, judged):
 def run(rows, provider=None):
     from . import brainwire as BW
     prov = provider or BW.small_provider(RD.PROMPT, "mvp_reader_eval", RD.READER.model())
-    judged, cost, why, dropped = [], 0.0, [], {}
+    judged, cost, why, dropped, whys = [], 0.0, [], {}, {}
     for r in rows:
         if provider is None and llm.spent_claude() + config.TOTAL_CAP_MARGIN_USD >= config.CLAUDE_CAP_USD:
             why.append("the Claude cap")
             judged.append(judge_row(r, None))
             continue
+        n = len(why)
         form = RD.read(prov, r["message"], why=why)
+        for w in why[n:]:
+            whys[w] = whys.get(w, 0) + 1
         cost += float((form or {}).get("cost_usd") or 0)
         got = RD.check(form, r["message"], {"never": []}) if form is not None else None
         for k, v in ((got or {}).get("dropped") or {}).items():
             dropped[k] = dropped.get(k, 0) + v
         judged.append(judge_row(r, got))
     return dict(score(rows, judged), model=RD.READER.model(), prompt=RD.PROMPT, cost_usd=round(cost, 4),
-                dropped_by_code=dropped, first_error=why[0] if why else None)
+                dropped_by_code=dropped, first_error=why[0] if why else None, no_answer_why=whys)
 
 
 def main(argv=None):

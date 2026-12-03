@@ -32,7 +32,9 @@ PINS = {
     "privacy_read": ("privacy_read_v1", "mvp_privacy_read", "privacy_read", 20.0, 1300, "66d02b940e7bc08b",
                      "3af0ac5b4d77fbd6"),
     # new with mvp65b: pinned from its first version on
-    "message_reader": ("message_reader_v1", "mvp_reader", "read_message", 5.0, 500, "7d4f5e5496930672", "5be044553cd27aa4"),
+    "message_reader": ("message_reader_v1", "mvp_reader", "read_message", 5.0, 1200, "7d4f5e5496930672", "5be044553cd27aa4"),
+    # new with mvp66
+    "never_mention": ("never_mention_v1", "mvp_never_mention", "never_mention", 4.0, 600, "b85d67dc466936c2", "8366c80e51ed208f"),
 }
 
 

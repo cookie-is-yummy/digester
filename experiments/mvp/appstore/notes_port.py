@@ -127,7 +127,7 @@ class NotesPort:
         _snap, out = self.context.propose(h, [p])
         return t if out and out[0]["result"] == "kept" else None
 
-    def apply(self, h, edits, today):
+    def apply(self, h, edits, today, judge=None):
         """The assistant's changes of one sent answer (each checked again by notes.ai_problem, then by the app's
         rules). -> what changed, for the line under the answer; "suggested" when it was one of their own lines."""
         changes = []
@@ -135,7 +135,7 @@ class NotesPort:
             lines = self.lines(h)
             never = self.never(h)
             if NT.ai_problem(e.get("action"), e.get("text"), e.get("old"), e.get("section"), e.get("until"), lines,
-                             never, today):
+                             never, today, judge=judge):
                 continue
             k = NT._find(lines, e.get("old")) if e["action"] in ("replace", "remove") else None
             was = lines[k] if k is not None else None

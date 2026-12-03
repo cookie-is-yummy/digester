@@ -32,6 +32,7 @@ from . import config, llm
 from . import privacyread as PR
 from .brain import results as R
 from .brain import answer as A
+from .brain import contextcheck as CC
 from .brain import links as LK
 from .brain import loop as BL
 from .brain import notes as NT
@@ -1779,6 +1780,81 @@ def hint_of(bot, h, text, box):
                   if not box.get("again") else 0.0}
 
 
+# ---- mvp66 (A-033, Proposed): the small models' say on a line the AI is about to keep in the personal context
+class LineJudge:
+    """Handed to the store by the app's channel, with the app's context (notes.judge_of). For one person it answers
+    two questions about a line (notes.private_line, notes.barred_line). A verdict is remembered, so the check at
+    the tool and the check again when the answer is sent ask once."""
+    KEPT = 500
+
+    def __init__(self, bot):
+        self.bot, self.said, self.lock = bot, {}, threading.Lock()
+
+    def of(self, h):
+        return _LineJudgeFor(self, h) if CC.on() else None
+
+    def _ask(self, key, fn):
+        with self.lock:
+            if key in self.said:
+                return self.said[key]
+        got = fn()
+        if got is not None:
+            with self.lock:
+                if len(self.said) >= self.KEPT:
+                    self.said.clear()
+                self.said[key] = got
+        return got
+
+
+class _LineJudgeFor:
+    def __init__(self, top, h):
+        self.top, self.h, self.yes = top, h, None
+
+    def may(self):
+        """The one gate (small_may). The person's yes is read once, on the thread that made this (the reader asks
+        from a thread of its own, and the store is the turn's); the room under the cap is read each time."""
+        if self.yes is None:
+            self.yes = bool(small_may(self.top.bot, self.h))
+        return self.yes and small_room()
+
+    def _named(self, fn):
+        before = getattr(llm._tl, "person", None)
+        llm._tl.person = self.h   # the request's ledger row names the person
+        try:
+            return fn()
+        finally:
+            llm._tl.person = before
+
+    def sensitive(self, text):
+        """True (private), False (not private) or None (no answer, or no model to ask: the line is not kept, as
+        the word list alone has it)."""
+        try:
+            bot = self.top.bot
+            prov = privacy_provider(bot) if PR.judge_on() else None
+            if prov is None or not self.may():
+                return None
+            return self.top._ask((self.h, "s", NT._squash(text)),
+                                 lambda: self._named(lambda: PR.sentence(prov, text, "")))
+        except Exception:  # noqa: BLE001
+            return None
+
+    def covered(self, text, never):
+        """True (an entry covers the line), False (none does; also when there is no model to ask: code's word
+        match has decided, as before) or None (asked and no answer, or no room to ask: the line is held back)."""
+        try:
+            bot = self.top.bot
+            prov = small(bot, "never_mention")
+            if prov is None:
+                return False
+            if not self.may():
+                return None
+            ent = tuple(NT._squash(n) for n in never)
+            return self.top._ask((self.h, "n", NT._squash(text), ent),
+                                 lambda: self._named(lambda: CC.covered(prov, text, never)))
+        except Exception:  # noqa: BLE001
+            return None
+
+
 # ---- mvp65 (A-032, Proposed): a small model reads each message beside the answer (brain/reader.py)
 READER_WAIT_S = 1.5   # the most the end of a turn waits for it; an answer nearly always took longer than its deadline
 
@@ -1799,11 +1875,23 @@ def start_reader(bot, person, text, now=None):
             return None
     except Exception:  # noqa: BLE001 - the answer is written without it
         return None
-    box = {"out": None, "t0": time.monotonic(), "seconds": None, "why": [], "key": (text, str(now))}
+    box = {"out": None, "checked": None, "t0": time.monotonic(), "seconds": None, "why": [], "key": (text, str(now))}
+    try:   # read here, on the turn's own thread: the list of what they barred, and the judges of a line (mvp66)
+        doc = NT.load(bot.store, h)
+        doc = {"never": doc["never"], "judge": doc.get("judge")}
+        if doc["judge"] is not None:
+            doc["judge"].may()
+    except Exception:  # noqa: BLE001
+        doc = {"never": [], "judge": None}
 
     def work():
         llm._tl.person = h   # the request's ledger row names the person
-        box["out"] = RD.read(prov, text, why=box["why"])
+        out = RD.read(prov, text, why=box["why"])
+        if out is not None:
+            # code's reading of the form, and the small models' say on a line it would keep, all beside the
+            # answer: nothing is asked of a model between the answer and its sending
+            box["checked"] = RD.check(out, text, doc)
+        box["out"] = out
         box["seconds"] = round(time.monotonic() - box["t0"], 2)
     box["thread"] = threading.Thread(target=work, daemon=True, name="message-reader")
     bot.__dict__.setdefault("_readers", {})[h] = (box["key"], box)
@@ -1827,15 +1915,26 @@ def reader_of(bot, person, text, turn, rec, now):
         held = {"prompt": RD.PROMPT, "answered": out is not None, "seconds": box.get("seconds"),
                 "why": (box.get("why") or [None])[0] if out is None else None}
         if out is not None:
-            got = RD.check(out, text, {"never": NT.load(bot.store, h)["never"]})
+            got = box.get("checked") or RD.check(None, text, {})
             held.update(context=got["context"], rule_request=got["rule_request"],
                         rule_suggestion=got["rule_suggestion"], dropped=got["dropped"], kept=[])
             if RD.writes() and SW.on("notes") and not box.get("stored"):
                 box["stored"] = True
-                theirs = {NT._squash(x["quote"]) for x in getattr(turn, "remembered", None) or []}
+                # what is there already, and what the main model kept or wrote this turn: a line that says the
+                # same in the same words (one holding the other) is not kept twice
+                have = [NT._squash(x["quote"]) for x in getattr(turn, "remembered", None) or []]
+                have += [NT._squash(x.get("text")) for x in getattr(turn, "context_edits", None) or []]
+                try:
+                    have += [NT._squash(x["text"]) for x in NT.lines_of(bot.store, h, NT.day_of(person, now))]
+                except Exception:  # noqa: BLE001
+                    pass
+                have = [x for x in have if x]
                 for c in got["context"]:
-                    if NT._squash(c["quote"]) in theirs:
+                    q = NT._squash(c["quote"])
+                    if any(q in x or x in q for x in have):
+                        held["dropped"]["there already"] = held["dropped"].get("there already", 0) + 1
                         continue
+                    have.append(q)
                     if SW.on("context"):
                         kept = NT.person_line(bot.store, h, c["quote"], NT.day_of(person, now), c["category"])
                     else:

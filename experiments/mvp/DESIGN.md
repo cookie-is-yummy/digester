@@ -11160,7 +11160,7 @@ Checked in the real app, headless, with a fake model: a chat's line showed on th
 Also there: three links of one site drew one chip, "youtube +2".
 Tests: 1,819 of the wide subset passed before the last fixes; the 152 of the app, document and tool files pass after them.
 
-### 37.3z4 The small models in one list, and a reader beside the answer (mvp65, 2 Dec; A-032, Proposed)
+### 37.3z4 The small models in one list, and a reader beside the answer (mvp65, 2 Dec; A-032, Accepted 3 Dec)
 
 Step 3 of the plan of 2 Dec: "small-model collection (name, prompt version, form, eval set, cap); the privacy reader,
 the links judge and the taste writer move in; a new reader catches context lines, rule requests, rule suggestions."
@@ -11203,13 +11203,13 @@ How it runs in a turn.
 | Gate | `start_reader` | `MVP_READER` (on by default) and `small_may`. A second try of the same message reads the first's box. |
 | Read back | `reader_of`, after the model's turn | Waits what is left of 5 seconds, 1.5 at most. An answer nearly always took longer. |
 | Held | `rec["reader"]` | prompt, answered, seconds, the checked form, what code dropped and why (counts). |
-| Context lines | Only with `MVP_READER_WRITES=1` | Through `notes.person_line`, so the app's context gets a stated line with this chat as evidence. |
+| Context lines | Kept by default since 3 Dec | Through `notes.person_line`, so the app's context gets a stated line with this chat as evidence. |
 | Rules | Nothing | No rule is made and nothing is shown. Step 5 decides who acts on the mark. |
 | Which messages | Those the chat core answers | The older interpreter takes a rule message first; the reader never sees it (tested). |
 | Cost | `rec["cost_usd"]` | Added once for a message, also when the answer is tried twice. The ledger row carries the prompt version. |
 
-Why the writes are off. Prompt v9 still tells the main model to keep lines. Both would keep one fact in two wordings.
-Step 4 drops that duty from the main prompt and turns the reader's writes on, with one eval before and after.
+The writes were off at first: prompt v9 still tells the main model to keep lines, so a fact can be kept in two wordings.
+The founder turned them on, on 3 Dec, and accepted that until step 4 drops the duty from the main prompt.
 
 A person's own ask for a rule is marked whatever its subject. The first draft dropped a request that named a private
 topic; the eval set's "remind me ... the tax video" line showed that this hid a plain request. A mark keeps nothing.
@@ -11244,3 +11244,77 @@ at most 1 made-up request; 8 of 10 requests found.
 
 Not built here: the never-mention final call and the sensitive-line check of the app's context draft. They are
 two more entries for this list, and belong with the next prompt version.
+
+**The reader's first live run (3 Dec, the founder's machine).** 82 lines, $0.0088.
+
+| Measure | Result |
+| --- | --- |
+| Quiet lines left quiet | 56 of 56 |
+| Context lines kept | 12 of 13, none extra |
+| Requests found | 10 of 10, none made up, every kind right |
+| Suggestions found | 3 of 4, none made up |
+| Replies with no usable form | 4 of 82 (`first_error`: not the form) |
+
+Both wrong lines (R034, R074) sit in groups with one unanswered reply each. Changed since, with the prompt's text untouched:
+
+| Change | Why |
+| --- | --- |
+| `MAX_TOKENS` 1,200 (was 500) | The request thinks before it calls the form; a cut reply calls nothing. Unverified until the next run. |
+| A missing or misshapen part holds nothing | The rest of the form still counts. Before, the whole reply was void. |
+| `why` tells "no form" from "not the form" | The run's `no_answer_why` counts each. |
+| Unanswered lines shown apart | `must_be_quiet` gives quiet-of-answered and no-answer; `unanswered` lists the ids. |
+| Writes on by default | The founder, 3 Dec. `MVP_READER_WRITES=0` turns them off. |
+| Kept once | A line that holds, or is held by, a line already there or kept this turn is dropped as "there already". |
+| Checked in its own thread | `start_reader`'s thread runs `reader.check` too, so the judges below are asked beside the answer. |
+
+### 37.3z5 Two checks on a line about to be kept (mvp66, 3 Dec; A-033, Proposed)
+
+The founder, 3 Dec: "the never-mention final call and sensitive-line check from the app's context draft should also be added."
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| `never_mention_v1` | `brain/contextcheck.py` | One line and the entries in; `covered` yes or no out. An entry of the list. |
+| `notes.barred_line` | `brain/notes.py` | Their own words in the line: barred, nobody asked. Else, with a list and a judge: the model's say; no answer bars. |
+| `notes.private_line` | `brain/notes.py` | The word list picks. With a judge, only the model's "not private" keeps the line. |
+| `LineJudge` | `brainwire.py` | On the store beside the app's context. Finds the providers, applies the gate, remembers verdicts. |
+| `notes.judge_of` | `brain/notes.py` | The judge for one person, or None: no app context, or `MVP_CONTEXT_CHECKS=0`. |
+
+Where a line is checked.
+
+| Path | Check |
+| --- | --- |
+| `remember` tool | `notes.problem`, with the judge from `notes.load` |
+| `update_context` tool | `notes.ai_problem(judge=…)`; again in `NotesPort.apply`, from the remembered verdict |
+| The message reader | `reader.check` in the reader's thread |
+| A new never-mention entry | Code's word match removes covered AI lines, as before. No model. |
+
+What each answer does.
+
+| Case | Never-mention | Sensitive |
+| --- | --- | --- |
+| Code's match hits | Dropped, nobody asked | The model is asked |
+| Code's match misses | The model is asked, when the list is not empty | Kept, nobody asked |
+| Model: yes | Dropped | Dropped |
+| Model: no | Kept | Kept |
+| No answer, or no room under the cap | Held back | Dropped |
+| No model wired | Code alone | Dropped, as the list has it |
+
+The never-mention entries leave the device here for the first time: 30 entries of 60 characters at most, beside one line.
+They are not put on the turn's record. The sensitive check reuses `privacy_sentence_v1` and adds no prompt.
+
+Differences from the app's draft are listed in A-033. The one that needs the founders: the draft keeps a sensitive
+line the person stated; this code does not.
+
+The eval set: `evalset/context_checks.jsonl`, 40 made-up lines, 20 covered. The word match alone lets 18 of the 20 through.
+
+```bash
+python3 -m mvp.eval_context --dry-run
+```
+
+```bash
+python3 -m mvp.eval_context --out data/mvp/never_v1.json
+```
+
+```bash
+python3 -m mvp.eval_reader --out data/mvp/reader_v1b.json
+```

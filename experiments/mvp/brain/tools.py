@@ -2447,7 +2447,7 @@ def run_update_context(turn, a: UpdateContextArgs):
         raise ToolError(f"at most {NT.AI_PER_TURN} changes a turn", next="go on with the answer")
     h = turn.person["handle"]
     bad = NT.ai_problem(a.action, a.text, a.old, a.section, a.until, NT.lines_of(turn.bot.store, h, turn.today),
-                        NT.load(turn.bot.store, h)["never"], turn.today)
+                        NT.load(turn.bot.store, h)["never"], turn.today, judge=NT.judge_of(turn.bot.store, h))
     if bad:
         raise ToolError(bad, next="go on with the answer")
     # mvp64: with the app's context, a line the person wrote themselves is never changed by the assistant

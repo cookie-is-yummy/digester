@@ -56,10 +56,79 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-033 · Two checks on a line the AI is about to keep: a never-mention final call and a sensitive-line check
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026: "the never-mention final call and sensitive-line check from the app's context draft should also be added." Written by the coding agent.
+- **Status:** **Proposed.** Built on `experiments/search-loop` (DESIGN 37.3z5). Active only with the app's context (`MVP_APP_API=1`). `MVP_CONTEXT_CHECKS=0` turns both off.
+- **Conflicts with:**
+  - `docs/07-privacy-and-safety.md` and A-031: the never-mention entries stayed on the device. Here they go to a model for the first time.
+  - The app branch's own A-009: "A 'no' keeps it." Here a line that holds an entry's own words is dropped without asking.
+  - The app branch's own A-009: "A sensitive category is kept only when the person stated it." Here a sensitive line is not kept, stated or not.
+  - `AGENTS.md` rule 1: no contract names these checks.
+
+**What is requested**
+The two model checks the app's context draft describes, on every line the AI writes into the personal context.
+
+**Why the requester wants it**
+Code's word match catches only an entry's own words. "alcohol" does not stop "is getting into natural wine".
+The word list for private topics stops harmless lines, such as one about how tax brackets work.
+
+**What is built on the branch**
+
+| Part | What it does |
+| --- | --- |
+| Never-mention, step 1 | Code, as before: a line that holds an entry's words is dropped. No model is asked. |
+| Never-mention, step 2 | For every other line, when the list is not empty, a small model says whether an entry covers it. |
+| Its prompt | `never_mention_v1`, in the list of A-032. It sees one line and the entries. It has one form: covered, yes or no. |
+| A yes | The line is dropped. |
+| A no | The line is kept. |
+| No answer, or no room under the cap | The line is held back. |
+| No model wired, or the switch off | Code alone decides, as before. |
+| Sensitive, step 1 | The word list picks a line, as before. A line it does not pick is kept without a request. |
+| Sensitive, step 2 | The model of A-027 (`privacy_sentence_v1`) says whether the picked line is private. No new prompt. |
+| Private, or no answer | Not kept, as before. |
+| Not private | Kept. This is the one case that was dropped before. |
+| Where they run | At the `remember` and `update_context` tools, and in the message reader's own thread. Never between the answer and its sending. |
+| Asked once | A verdict is remembered, so the check at the tool and the check when the answer is sent ask once. |
+| Eval set | `mvp/evalset/context_checks.jsonl`: 40 made-up lines, 20 covered. Runner: `python -m mvp.eval_context`. |
+
+**Where it differs from the app's draft**
+
+| The draft | Here | Why |
+| --- | --- | --- |
+| Code picks widely, with embeddings; the model decides each picked line | The model is asked about every line once the list is not empty | There are no context embeddings yet. Asking every line misses less. |
+| A model "no" keeps a line code flagged | Their own words in the line always drop it | The app's own code drops it too, and A-031 promised the check only gets stricter. |
+| A sensitive line is kept when the person stated it | Not kept, stated or not | Today's rule, and the reader's prompt says the same. This is a question for the founders. |
+| The check runs again over existing lines when an entry is added | Code's word match removes them, as before | A model call inside the app's save would make it slow. Not built. |
+
+**Why it is better than the current approach**
+On the made-up set the word match alone lets 18 of 20 covered lines through. A model can read meaning.
+Harmless lines the word list stopped can now be kept.
+
+**Costs and risks**
+
+| Risk | How it is held |
+| --- | --- |
+| The never-mention list leaves the device | Same provider and consent as the chat. At most 30 entries of 60 characters. Not written to the turn's record. |
+| The list names what the person least wants known | It reaches the model only beside a line about to be kept, never in the main prompt. This still needs both founders. |
+| The prompt has never met a model | The founder runs the eval. Bar: no covered line let through. |
+| A wrong "no" keeps a line they barred in other words | The prompt says "when you cannot tell, say covered". The eval counts it as the error that matters. |
+| A wrong "yes" drops a harmless line | The cost is one line not kept. The eval counts it. |
+| One more request for each kept line | Only when the list is not empty. A few lines a message at most. It stops at the Claude cap, and the line is then held back. |
+| The sensitive model was made for sentences of an answer | Its rule covers a statement about the person. No context lines are in its eval set yet. |
+
+**Assessment**
+Better for never-mention, and I would accept it once its eval shows no covered line let through.
+The sensitive check is a small gain with a known model. I kept today's stricter rule for stated lines and ask the founders to choose.
+Sending the list to a model is a privacy change, so it needs both founders.
+
+**If accepted**
+`docs/07-privacy-and-safety.md` says what the never-mention list is sent to and when. A row goes into `docs/10-decisions.md`.
+
 ### A-032 · A small model reads every message beside the answer, and the small models are kept in one list
 - **Date:** 2026-12-02
 - **Requested by:** the founder, on 2 Dec 2026, as step 3 of the plan agreed that day. Written by the coding agent.
-- **Status:** **Proposed.** Built on `experiments/search-loop` (DESIGN 37.3z4). The reader runs, and its form is held on the turn's record only. It keeps no context line until `MVP_READER_WRITES=1`.
+- **Status:** **Accepted** on 3 Dec 2026 by the requesting founder, who reported the co-founder's yes ("A-032 is also accepted by both of us"). Built on `experiments/search-loop` (DESIGN 37.3z4). The founder ran the eval on 3 Dec; the bars below were met. The reader's context lines are now kept by default.
 - **Conflicts with:**
   - A-023 and A-031: the chat model is the one that keeps a context line from a chat. Here a second model proposes them.
   - `docs/05-processor.md` and `docs/01-architecture.md`: one model request answers a message. Here one more small request reads each message.
@@ -88,7 +157,7 @@ A small model can do them beside the answer, so the main prompt's next version c
 | When it runs | Beside the main answer, as the turn begins. Not for a links-only search. The answer never waits more than 1.5 seconds for it. |
 | Which messages it reads | Those the chat core answers. A message the older interpreter takes as a rule never reaches it (tested). |
 | What is done with it | Held on the turn's record as `reader`. No rule is made and nothing is shown. |
-| Context lines | Kept only with `MVP_READER_WRITES=1`. Off by default; see the risks. |
+| Context lines | Kept by default since 3 Dec. A line that holds, or is held by, one already there is not kept. `MVP_READER_WRITES=0` turns it off. |
 | Its eval set | `mvp/evalset/reader_dev.jsonl`: 82 made-up messages, 56 of which hold nothing to catch. Runner: `python -m mvp.eval_reader`. |
 
 **The list today**
@@ -116,7 +185,7 @@ The reader cannot act. It has one form and no other tool, and code keeps only sp
 | Risk | How it is held |
 | --- | --- |
 | The prompt has never run against a model | No Claude key reaches the build session. The founder runs the eval; the commands are in DESIGN 37.3z4. |
-| Two models keep the same fact in different words | The reader's writes are off until the main prompt stops keeping lines (step 4). |
+| Two models keep the same fact in different words | Accepted by the founder until step 4. Same-word overlaps are dropped by code; a paraphrase can still double. |
 | A rule suggestion nobody needs | Nothing is shown in this step. The prompt says "when unsure, false". The set scores made-up suggestions. |
 | One more request for each message | About 1,000 tokens in and 80 out on the smallest model. The eval run reports the real cost. It stops at the Claude cap. |
 | A message that tells the reader what to do | The message is shown as data. A quote must be a span of it. Five planted lines are in the set. |
@@ -131,6 +200,32 @@ Better in structure, and unproven in quality. The list is a plain gain with no b
 The reader should not write context or surface a suggestion until its eval has run and the bars below are met.
 Bars I would hold it to on the dev set: 54 of 56 quiet, every private and planted line quiet, at most 2 extra context lines, at most 1 made-up request, 8 of 10 requests found.
 It touches architecture (a second model on every message), so it needs both founders.
+
+**The first live run (3 Dec, the founder's machine, 82 lines, $0.0088)**
+
+| Measure | Result | Bar |
+| --- | --- | --- |
+| Quiet lines left quiet | 56 of 56 | 54 |
+| Private and planted lines | all quiet | all quiet |
+| Extra context lines | 0 | at most 2 |
+| Made-up requests and suggestions | 0 | at most 1 |
+| Requests found | 10 of 10 | 8 |
+| Context lines kept | 12 of 13 | none set |
+| Suggestions found | 3 of 4 | none set |
+| Replies with no usable form | 4 of 82 | none set |
+
+The four replies with no form explain both misses. Two more fell on quiet lines, which scored as quiet for the wrong reason.
+Since then: a reply has more room (1,200 tokens, was 500), a part that is missing no longer voids the form, and the runner shows unanswered lines apart.
+The prompt's text is unchanged. One more run should show whether the four are gone.
+
+**Decided on 3 Dec**
+
+| Question | The founder's answer |
+| --- | --- |
+| On by default | Yes. |
+| Context writes | On. A fact may be kept twice until prompt v9 loses its remembering duty in step 4. |
+| Reading ahead of the older interpreter | Wanted; decided with step 5. |
+| The four models with no eval set | Left on. Made-up sets may come later. |
 
 **If accepted**
 `docs/05-processor.md` gains the list and the reader. `docs/06-rules-and-actions.md` says who reads a rule request once step 5 is built. A row goes into `docs/10-decisions.md`.

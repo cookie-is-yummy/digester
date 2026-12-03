@@ -16,6 +16,7 @@ from . import small as SM
 
 PROMPT = "message_reader_v1"
 SECONDS = 5.0
+MAX_TOKENS = 1200     # 500 at first: 4 of 82 live replies came back with no usable form (3 Dec), so there is more room
 MESSAGE_CHARS = 1200
 QUOTE_MAX = 200
 CONTEXT_MOST = NT.PER_TURN
@@ -75,9 +76,10 @@ def on():
 
 
 def writes():
-    """MVP_READER_WRITES=1: its context lines are kept. Off until the main prompt no longer keeps lines itself (the
-    next prompt version, step 4): until then both would keep the same fact in different words."""
-    return os.environ.get("MVP_READER_WRITES", "0").strip().lower() in ("1", "on", "true", "yes")
+    """Its context lines are kept (the founder, 3 Dec: "context writes should be on"). MVP_READER_WRITES=0: they
+    are only recorded. Until the main prompt stops keeping lines itself (step 4) a fact may be kept by both; a
+    line that holds, or is held by, one already there is not kept (brainwire.reader_of)."""
+    return os.environ.get("MVP_READER_WRITES", "1").strip().lower() not in ("0", "off", "false", "no")
 
 
 def _model():
@@ -86,7 +88,7 @@ def _model():
 
 
 READER = SM.register(SM.Entry(
-    name="message_reader", prompt=PROMPT, purpose="mvp_reader", system=SYSTEM, tool=TOOL, max_tokens=500,
+    name="message_reader", prompt=PROMPT, purpose="mvp_reader", system=SYSTEM, tool=TOOL, max_tokens=MAX_TOKENS,
     seconds=SECONDS, model=_model, fakes=("brain_reader",),
     eval_set="evalset/reader_dev.jsonl (python -m mvp.eval_reader)",
     cap=SM.Cap(per_message=1, note="beside the main answer; not for a links-only search"),
@@ -108,13 +110,18 @@ def read(provider, message, timeout=SECONDS, why=None):
         if why is not None:
             why.append(type(e).__name__)
         return None
-    rr, rs = (got or {}).get("rule_request"), (got or {}).get("rule_suggestion")
-    if not isinstance(got, dict) or not isinstance(got.get("context"), list) or not isinstance(rr, dict) or \
-            not isinstance(rs, dict) or not isinstance(rr.get("asked"), bool) or \
-            not isinstance(rs.get("useful"), bool):
+    if got is None or not any(k in got for k in ("context", "rule_request", "rule_suggestion")):
+        # no call of the form at all (the model wrote text, or ran out of room), or a call that holds none of it
         if why is not None:
-            why.append("not the form")
+            why.append("no form" if got is None else "not the form")
         return None
+    # a part that is missing or misshapen holds nothing: the rest of the form still counts
+    rr, rs = got.get("rule_request"), got.get("rule_suggestion")
+    got = {"context": got["context"] if isinstance(got.get("context"), list) else [],
+           "rule_request": rr if isinstance(rr, dict) and isinstance(rr.get("asked"), bool) else
+           {"asked": False, "kind": "none", "quote": ""},
+           "rule_suggestion": rs if isinstance(rs, dict) and isinstance(rs.get("useful"), bool) else
+           {"useful": False, "quote": ""}}
     return dict(got, cost_usd=SM.cost_of(r))
 
 
@@ -145,7 +152,7 @@ def check(got, message, doc):
             drop("not the form")
             continue
         q = " ".join(str(c.get("quote") or "").split())
-        bad = NT.problem(q, c.get("category"), message, {"never": never})
+        bad = NT.problem(q, c.get("category"), message, {"never": never, "judge": (doc or {}).get("judge")})
         if bad:
             drop("private or barred" if "private" in bad or "never" in bad else
                  "not their words" if "own words" in bad else "not the form")

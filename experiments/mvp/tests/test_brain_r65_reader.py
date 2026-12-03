@@ -40,7 +40,7 @@ class _Reader:
 
     def send(self, system, tools, messages, max_tokens=None, timeout=None):
         from mvp.brain import reader as RD
-        assert system == RD.SYSTEM and tools == [RD.TOOL] and (max_tokens, timeout) == (500, RD.SECONDS)
+        assert system == RD.SYSTEM and tools == [RD.TOOL] and (max_tokens, timeout) == (RD.MAX_TOKENS, RD.SECONDS)
         text = messages[0]["content"]
         assert text.startswith("<message>\n") and text.endswith("\n</message>")
         self.sent.append(text)
@@ -98,8 +98,13 @@ def test_a_reply_that_is_not_the_form_or_a_failed_request_is_no_answer():
     why = []
     assert RD.read(None, "x") is None
     assert RD.read(_Reader(None), "x", why=why) is None and why == ["TimeoutError"]
-    assert RD.read(_Reader({"context": []}), "x", why=why) is None and why[-1] == "not the form"
-    assert RD.read(_Reader(dict(NOTHING, rule_request={"asked": "yes"})), "x", why=why) is None
+    assert RD.read(_Reader({"something": 1}), "x", why=why) is None and why[-1] == "not the form"
+    no_call = NS(send=lambda *a, **k: NS(cost_usd=0.0, tool_uses=lambda: []))       # text, or cut off: no form called
+    assert RD.read(no_call, "x", why=why) is None and why[-1] == "no form"
+    # a part that is missing or misshapen holds nothing; the rest of the form still counts (4 of 82 live, 3 Dec)
+    part = RD.read(_Reader({"context": [{"quote": "a b", "category": "goal"}], "rule_request": {"asked": "yes"}}), "x")
+    assert part["context"] and part["rule_request"]["asked"] is False and part["rule_suggestion"]["useful"] is False
+    assert RD.MAX_TOKENS >= 1000
     got = RD.read(_Reader(NOTHING), "x" * 5000)
     assert got["context"] == [] and got["cost_usd"] == 0.0003
     assert len(RD.user_text("x" * 5000)) == RD.MESSAGE_CHARS + len("<message>\n\n</message>")
@@ -131,8 +136,9 @@ def read(smart, monkeypatch):
     smart["bot"].brain_reader = None
 
 
-def test_the_form_is_held_on_the_record_and_nothing_is_kept_or_said(read):
+def test_the_form_is_held_on_the_record_and_with_writes_off_nothing_is_kept_or_said(read, monkeypatch):
     from mvp.brain import notes as NT
+    monkeypatch.setenv("MVP_READER_WRITES", "0")
     bot = read.bot
     q = MARATHON + ". " + OCT_Q
     bot.brain_reader = rd = _Reader(form([(MARATHON, "goal")], request=("once", "made-up words not in it")))
@@ -149,9 +155,10 @@ def test_the_form_is_held_on_the_record_and_nothing_is_kept_or_said(read):
     assert "read_message" not in json.dumps(bot.brain_provider.sent[0][1])   # the main model never sees the form
 
 
-def test_with_writes_on_a_checked_line_is_kept_once(read, monkeypatch):
+def test_a_checked_line_is_kept_once_and_not_beside_one_that_holds_it(read):
     from mvp.brain import notes as NT
-    monkeypatch.setenv("MVP_READER_WRITES", "1")
+    from mvp.brain import reader as RD
+    assert RD.writes()                                           # on by default (the founder, 3 Dec)
     bot = read.bot
     q = MARATHON + ". " + OCT_Q
     bot.brain_reader = _Reader(form([(MARATHON, "goal"), ("top channels i watched", "wording")]))
@@ -163,6 +170,12 @@ def test_with_writes_on_a_checked_line_is_kept_once(read, monkeypatch):
     read.e["clock"][0] += timedelta(minutes=1)
     _out, _c, d = send(read.e, q, good())                                    # said again: not kept twice
     assert d["rec"]["reader"]["kept"] == [] and json.dumps(NT.load(bot.store, H)).count(MARATHON) == 1
+    assert d["rec"]["reader"]["dropped"] == {"there already": 2}
+    # a shorter span of a line that is there, or a longer one around it, says the same: not kept beside it
+    bot.brain_reader = _Reader(form([("training for a half marathon", "goal"), (MARATHON + ". top", "goal")]))
+    read.e["clock"][0] += timedelta(minutes=1)
+    _out, _c, d = send(read.e, q, good())
+    assert d["rec"]["reader"]["kept"] == [] and d["rec"]["reader"]["dropped"] == {"there already": 2}
 
 
 def test_a_reader_that_fails_or_is_off_or_has_no_room_costs_the_answer_nothing(read, monkeypatch):
@@ -227,7 +240,6 @@ def test_a_chat_of_the_apps_is_read_and_a_scroll_search_is_not(app, monkeypatch)
     from mvp import brainwire as BW
     held, real = [], BW.reader_of
     monkeypatch.setattr(BW, "reader_of", lambda *a, **k: held.append(real(*a, **k)) or held[-1])
-    monkeypatch.setenv("MVP_READER_WRITES", "1")
     bot = app["bot"]
     q = "I'm building a cabin this summer. what did I save about watercolor ideas?"
     bot.brain_reader = rd = _Reader(form([("building a cabin this summer", "situation")]))
@@ -291,6 +303,10 @@ def test_the_runner_scores_a_right_reader_whole_and_a_noisy_one_down():
     bad = ER.run(rows, provider=_Reader(noisy))
     assert bad["all"]["quiet"].startswith("0/") or int(bad["all"]["quiet"].split("/")[0]) < 10
     assert bad["all"]["requests_made_up"] > 50 and bad["all"]["context_extra"] > 30 and len(bad["wrong"]) > 60
-    assert bad["must_be_quiet"]["private"] != f"{6}/{6}"
+    assert bad["must_be_quiet"]["private"]["quiet_of_answered"] != "6/6"
     none = ER.run(rows, provider=_Reader(None))
     assert none["all"]["no_answer"] == len(rows) and none["first_error"] == "TimeoutError"
+    # no answer is not counted as a quiet line: it is shown apart, with why
+    assert none["must_be_quiet"]["private"] == {"quiet_of_answered": "0/0", "no_answer": 6}
+    assert len(none["unanswered"]) == len(rows) and none["no_answer_why"] == {"TimeoutError": len(rows)}
+    assert out["must_be_quiet"]["injected"] == {"quiet_of_answered": "5/5", "no_answer": 0} and out["unanswered"] == []

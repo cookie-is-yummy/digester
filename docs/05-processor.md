@@ -183,6 +183,25 @@ The processor's only public interface. Every request and response is a Pydantic 
 
 The interpreter and the executor build these requests; later the hub and MCP call the same API.
 
+## Small models beside the chat (A-032, Accepted 3 Dec)
+
+Prototype code on `experiments/search-loop`; see `experiments/mvp/DESIGN.md` 37.3z4.
+
+- Every request a small model answers has one entry in a list: name, prompt version, form, model, deadline, cap, eval set.
+- A small model only fills a form. Code reads the form and code acts (rule 6).
+- Every text it is shown is data. Every request is logged to `ai_runs` with its own prompt version.
+- One gate stands in front of all of them: the chat on for the person, their consent, room under the Claude cap.
+
+| Entry | What it decides |
+| --- | --- |
+| `links_judge` | How many items a links-only ask expects, and how much to look outside the library. |
+| `links_grade` | A grade for each candidate link. |
+| `taste_writer`, `taste_hint` | What a person's thumbs lean toward, and whether that bears on a message. |
+| `privacy_read`, `privacy_sentence` | Whether an item or a sentence is on a private topic (A-027). |
+| `message_reader` | Context lines, a rule request or a rule suggestion in a chat message, as spans of the message. |
+
+The message reader runs beside the main answer. Its context lines are kept after code's checks. A rule mark is held until the rules step.
+
 ## Performance targets (Proposed)
 
 | Metric | Target |

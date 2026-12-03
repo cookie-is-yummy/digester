@@ -276,6 +276,8 @@ class AppChannel(WebChannel):
             from ..appstore import notes_port
             bot.store.context_port = notes_port.NotesPort(lambda: self.kept.context, self._context_evidence)
             self.kept.context.seed = notes_port.seed_from(bot.store)
+            from .. import brainwire as BW
+            bot.store.line_judge = BW.LineJudge(bot)   # mvp66: the small models' say on a line about to be kept
 
     def _context_evidence(self, h):
         """Where a line the chat core writes came from, as the app names it: the chat or scroll session in hand."""

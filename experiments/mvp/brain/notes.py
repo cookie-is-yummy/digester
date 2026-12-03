@@ -46,11 +46,39 @@ def _port(store):
     return getattr(store, "context_port", None)
 
 
+def judge_of(store, h):
+    """mvp66: the small models' say on a line about to be kept (brainwire.LineJudge, handed over by the channel
+    with the app's context), for this person. None: code's word matches decide alone."""
+    j = getattr(store, "line_judge", None)
+    return j.of(h) if j is not None and _port(store) is not None else None
+
+
+def private_line(text, judge=None):
+    """Whether a line is on a private topic. The word list picks; with a judge, the small model decides what the
+    list picked (A-027): only its "not private" lets the line through. No answer: private."""
+    from .. import outside as O
+    from .. import profile as P
+    if not (P.sensitive(text) or O.sensitive_topic([text])):
+        return False
+    return judge is None or judge.sensitive(text) is not False
+
+
+def barred_line(text, never, judge=None):
+    """Whether a line holds something they asked never to be mentioned. Their own words in the line always bar it.
+    With a judge and a list, the small model says whether an entry covers the line in other words; no answer bars
+    it too (the line is held back)."""
+    if _blocked(text, never):
+        return True
+    if judge is None or not never:
+        return False
+    return judge.covered(text, never) is not False
+
+
 def load(store, h):
     port = _port(store)
     if port is not None:   # the app's context is the one copy: read through it, in this module's shape
         return {"told": [], "never": port.never(h), "next": 1, "mine": "", "ai": [], "lines": port.lines(h),
-                "ver": port.version(h), "prev": None}
+                "ver": port.version(h), "prev": None, "judge": judge_of(store, h)}
     return load_kept(store, h)
 
 
@@ -81,8 +109,6 @@ def _blocked(text, never):
 
 def problem(quote, category, message, doc):
     """Why this line is not kept (code's words, for the tool's error result), or None."""
-    from .. import outside as O
-    from .. import profile as P
     q = str(quote or "").strip()
     if category not in CATEGORIES:
         return "category is not one of " + ", ".join(CATEGORIES)
@@ -90,9 +116,9 @@ def problem(quote, category, message, doc):
         return f"the quote must be {QUOTE_MIN} to {QUOTE_MAX} characters"
     if _squash(q) not in _squash(message) or len(_squash(q).split()) < 2:
         return "the quote is not their own words of this message, word for word"
-    if P.sensitive(q) or O.sensitive_topic([q]):
+    if private_line(q, doc.get("judge")):
         return "the quote names something private; it is not kept"
-    if _blocked(q, doc["never"]):
+    if barred_line(q, doc["never"], doc.get("judge")):
         return "the quote holds something they asked never to be mentioned; it is not kept"
     return None
 
@@ -415,10 +441,8 @@ def _find(lines, old):
     return part[0] if len(part) == 1 and len(o.split()) >= 2 else None
 
 
-def ai_problem(action, text, old, section, until, doc_lines, never_list, today):
+def ai_problem(action, text, old, section, until, doc_lines, never_list, today, judge=None):
     """Why the assistant's change is not kept (code's words), or None."""
-    from .. import outside as O
-    from .. import profile as P
     if action in ("replace", "remove") and _find(doc_lines, old) is None:
         return "`old` must be the text of exactly one line of the document"
     if action == "remove":
@@ -444,13 +468,13 @@ def ai_problem(action, text, old, section, until, doc_lines, never_list, today):
     if _AI_DIGIT.search(t):
         return ("write the line without digits (spell a small number out; a date goes in `until`): figures come from "
                 "the tools each time")
-    if P.sensitive(t) or O.sensitive_topic([t]):
-        return "the text names something private; it is not kept"
-    if _blocked(t, never_list):
-        return "the text holds something they asked never to be mentioned; it is not kept"
     have = {_squash(x["text"]) for x in doc_lines}
     if all(_squash(n) in have for n in new):
         return "that is already in the document"
+    if private_line(t, judge):
+        return "the text names something private; it is not kept"
+    if barred_line(t, never_list, judge):
+        return "the text holds something they asked never to be mentioned; it is not kept"
     if action == "add" and len(doc_lines) + len(new) > DOC_LINES:
         return "the document is full; replace or remove a line instead"
     return None
@@ -461,7 +485,7 @@ def ai_apply(store, h, edits, now):
     undo. -> what changed, for the line under the answer."""
     today = _today(now)
     if _port(store) is not None:
-        return _port(store).apply(h, edits, today)
+        return _port(store).apply(h, edits, today, judge=judge_of(store, h))
     lines_of(store, h)
     doc = load(store, h)
     doc["lines"] = aged(doc["lines"], today)
