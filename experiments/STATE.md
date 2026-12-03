@@ -4,11 +4,11 @@
 
 - **Asked for:** a full review of the app, a plan for what the backend lacks, and new A-037 rows.
 - **Read:** the app branch at `c3dd747` against `channels/app.py` and `appstore/`. By reading, not by running.
-- **Result:** most wired paths match. Eight things break or mislead today; all are small and need no amendment.
+- **Result:** most wired paths match. Eight things break or mislead today. All are small; four touch an accepted shape and need a yes first.
 - **Worst one:** a long chat answers 413 on every send, because the unread `history` counts against the body's cap.
 - **Missing on the backend:** ten areas. Events, tasks, digests, measured sessions, Tracker, projects in chat, boards, triggers, plugins, account.
 - **Tabled by the founder, recorded:** session digests (old and new), the task runner, live events for imports.
-- **Where:** `docs/research/2026-12-03-frontend-review-and-backend-plan.md`. A-037 gained 41 rows.
+- **Where:** `docs/research/2026-12-03-frontend-review-and-backend-plan.md`. A-037 gained 40 rows.
 - **Nothing is built or accepted by this note.** The order in it is a proposal around step 7.
 
 ## Founders' summary - step 6: one import job, estimated sessions, two plugins (3 Dec 2026; mvp72, `mvp/DESIGN.md` 37.3z10, A-038 Accepted)

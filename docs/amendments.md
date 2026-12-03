@@ -256,7 +256,6 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | A session with no listed items, and a cap of 200 listed | To draw an empty session with its count line. | Unverified. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A page of sessions that is gone (410) | To say so and start from the top. | Silent. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Minutes to one decimal | To show under a minute as such. | 0.4 reads "~1m". | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
-| No way to delete a session | Nothing yet. | Neither side has it. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | The import job knows which sources are still being added | For the Tracker later: `adding` and `pending` come from it. Keep `VITE_TRACKER_URL` unset. | With it set, the page shows a network error. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 
 **Across the app**
@@ -266,8 +265,8 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | One person, named by a setting | Sign-in, then a person with each request. | Everyone is that one person. | A-028, step 7 |
 | Kinds that stay on the device only | To keep them out of any server call. | Held by the local store. | A-029 |
 | Its own amendment numbers | One list before the branches merge. | Both branches use A-001 to A-009 for different things. | A-028 |
-| No events for the workspace, history, rules or plugins | To keep the four `_LIVE` settings off and read again on focus. | With one on, the stream answers 404 or 405. Plan B1. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
-| A chat's `flags` are never set, though the server knows which chat made a rule | Nothing until the server sends them. | The rule icon on a sidebar row never shows. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| No events for the workspace, history, rules or plugins | To keep the four `_LIVE` settings off and read again on focus. | With one on, the stream fails. Plan B1. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A chat's `flags` are never set, though the server knows which chat made a rule | Nothing until the server sends them. | The rule icon on a sidebar row never shows. Plan F13. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A board's `kind` is dropped on `chat.create` | To keep boards on the device until plan F2. | A board comes back as a plain chat. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | `GET /app/status`: ready or not, and what is served | To call it before the first request. | Never called. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | No account name, plan or kept preferences | To take them from sign-in. Model, effort and permission reset on reload. | Fixed text in the app. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |

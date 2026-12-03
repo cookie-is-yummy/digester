@@ -32,25 +32,25 @@ A few findings have two sides. They have a plan item and an A-037 row, each nami
 ## Summary
 
 - **Most of the wired paths match.** Chat, turns, feedback, feed search, the workspace, the personal context, rules, search, imports, history and plugins answer in the app's shapes.
-- **Eight things break or mislead on a path that is wired today.** They are small and need no amendment. Part 1.
+- **Eight things break or mislead on a path that is wired today.** All are small. Four need no amendment; four touch an accepted shape. Part 1.
 - **Ten areas are missing on the backend.** Most need an amendment by both founders, and four need a new prompt with an eval. Part 2.
 - **About forty gaps are the app's to close.** They are now rows in A-037.
 
 ## Part 1. Fixes to paths wired today
 
-None of these changes a contract shape. Each is one small commit with a test.
-None needs a new prompt, an eval or a live run.
+Each is one small commit with a test. None needs a new prompt, an eval or a live run.
+F1, F5, F7 and F8 change no shape. F2, F3, F4 and F6 touch something an accepted entry fixed, so each needs a yes first.
 
-| # | What goes wrong | Cause | Fix | Files |
-| --- | --- | --- | --- | --- |
-| F1 | A long chat stops working. Every send answers 413. | The app posts the whole `history` each turn. The server never reads it, but counts it against a 200 kB body cap. | Give `/app/chat` its own, larger cap. Read only `chatId`, `prompt` and `options`. | `channels/app.py` |
-| F2 | A board made with the workspace on the server comes back as a plain chat. | `chat.create` keeps `kind` only when it is `scroll`. | Keep `kind: "board"` too. The record is the app's own (A-029). Add the word to `03-data-contract.md`. | `appstore/workspace.py` |
-| F3 | A stopped or failed turn loses its answer. A dropped connection can lose or double one. | The app keeps its unfinished copy. The server then throws its own finished answer away. | When the app's copy has no answer, keep the server's finished turn and drop the app's copy instead. | `appstore/service.py` |
-| F4 | Some answers cannot be rated. The thumb lights, then snaps back. | Only an answer from the chat core gets a `response` id. Setup lines, commands and cap lines get none. | Send an id for every answer. Keep a rating of a code-made answer as a plain record. | `channels/app.py`, `appstore/service.py` |
-| F5 | A prompt over 2,000 characters is cut without a word. The turn can then show twice. | The cut is silent. Turns are paired by exact prompt. | Refuse in words (413) above the limit, or raise the limit. Pair on the cut text. | `channels/app.py` |
-| F6 | A find from outside the history reads "Open on Not from your history". | `siteName` carries that sentence. The app uses `siteName` as the site's name. | Send the real site name. Mark the find with a field of its own (`outside: true`). The app's side is an A-037 row. | `channels/app.py` |
-| F7 | "Show me more" can come back nearly empty. | Without a session, `exclude` is applied after the search's limit. | Skip excluded links before the limit, as the session path does. | `channels/app.py` |
-| F8 | Small stale things. | `/app/status` lists five fewer things than it serves. The catalog names an icon the app has no glyph for. A card with no title is sent as "Untitled". | Refresh the list. Use a glyph the app has. Leave the title out when there is none. | `channels/app.py`, `appstore/plugins_port.py` |
+| # | What goes wrong | Cause | Fix | Files | Amendment |
+| --- | --- | --- | --- | --- | --- |
+| F1 | A long chat stops working. Every send answers 413. | The app posts the whole `history` each turn. The server never reads it, but counts it against a 200 kB body cap. | Give `/app/chat` its own, larger cap. Read only `chatId`, `prompt` and `options`. | `channels/app.py` | None |
+| F2 | A board made with the workspace on the server comes back as a plain chat. | `chat.create` keeps `kind` only when it is `scroll`. | Keep `kind: "board"` too. The record is the app's own (A-029). Add the word to `03-data-contract.md`. | `appstore/workspace.py` | Both: a word in the contract |
+| F3 | A stopped or failed turn loses its answer. A dropped connection can lose or double one. | The app keeps its unfinished copy. The server then throws its own finished answer away. | When the app's copy has no answer, keep the server's finished turn and drop the app's copy instead. | `appstore/service.py` | Both: A-029 says the server's copy goes once the app keeps one |
+| F4 | Some answers cannot be rated. The thumb lights, then snaps back. | Only an answer from the chat core gets a `response` id. Setup lines, commands and cap lines get none. | Send an id for every answer. Keep a rating of a code-made answer as a plain record. | `channels/app.py`, `appstore/service.py` | Both, if the rating is a new kept record |
+| F5 | A prompt over 2,000 characters is cut without a word. The turn can then show twice. | The cut is silent. Turns are paired by exact prompt. | Refuse in words (413) above the limit, or raise the limit. Pair on the cut text. | `channels/app.py` | None |
+| F6 | A find from outside the history reads "Open on Not from your history". | `siteName` carries that sentence. The app uses `siteName` as the site's name. | Send the real site name. Mark the find with a field of its own (`outside: true`). The app's side is an A-037 row. | `channels/app.py` | Both: a new field on a shape A-028 took from the app |
+| F7 | "Show me more" can come back nearly empty. | Without a session, `exclude` is applied after the search's limit. | Skip excluded links before the limit, as the session path does. | `channels/app.py` | None |
+| F8 | Small stale things. | `/app/status` lists five fewer things than it serves. The catalog names an icon the app has no glyph for. A card with no title is sent as "Untitled". | Refresh the list. Use a glyph the app has. Leave the title out when there is none. | `channels/app.py`, `appstore/plugins_port.py` | None |
 
 Three more are choices, not defects. They are listed so nobody finds them again.
 
@@ -59,6 +59,11 @@ Three more are choices, not defects. They are listed so nobody finds them again.
 | F9 | A scroll session's `model` and `effort` are not read, even with the pickers on. | Follow them for a search when `MVP_APP_PICKERS=1`. |
 | F10 | A rule's `PATCH` is all-or-nothing. A title change sent with a refused field is lost. | Apply the allowed fields and say in words what was refused. |
 | F11 | The server knows video lengths (the `video_info` stage) and sends none on a card. | Send `duration` on media and feed items. Thumbnails still need an agreed source. |
+| F12 | A status line never carries `integration`, so the answer's "N integrations" never shows. | Send it when a step used a connector. |
+| F13 | A chat's `flags` are never set, though the server knows which chat made a rule. | Set `rule` on that chat's record. |
+| F14 | Deleting a project leaves its lines in the personal context. | Remove them with the project, or ask. |
+| F15 | A rule's `templateId` is not kept. | Keep it, once templates exist (B8). |
+| F16 | On "more", links are compared after trimming a slash only. A link can show twice. | Compare the links in one normal form. |
 
 ## Part 2. What the backend lacks
 
@@ -210,7 +215,7 @@ This does not reorder the plan of 2 Dec. Step 7 (sign-in) stays next. It is a pr
 
 | Order | What | Why here |
 | --- | --- | --- |
-| 1 | Part 1, F1 to F8 | Small, no amendment, and F1 to F4 lose a person's work |
+| 1 | Part 1: F1, F5, F7, F8 now; F2, F3, F4, F6 after a yes | Small. F1 to F4 lose a person's work |
 | 2 | B1, events | Small. Unblocks live import progress and every "read again on focus" row |
 | 3 | Step 7, sign-in, with B10's first half | Already planned. Events need its answer for streams |
 | 4 | B6, projects reach the chat | The app already promises it |
@@ -232,7 +237,7 @@ This does not reorder the plan of 2 Dec. Step 7 (sign-in) stays next. It is a pr
 | Suggested follow-ups as buttons | Nothing |
 | A generated chat title | The app cuts the prompt; so does the server |
 | A reason with a bad rating | Nothing |
-| Delete a history session | Local store only |
+| Delete a history session | Local store only. The server answers 405 |
 | Unread marks on chats | Nothing |
 | Home's "recent sessions" cards | Two fixed lists |
 | Plugin upload, a marketplace, a custom connector | Stubs |
@@ -259,3 +264,5 @@ These need no backend. They are here so the app's builder has one list.
 - Which model and effort names the picker table knows.
 - Whether a card's rating outside a kept session survives a restart.
 - How the app draws a session with no listed items.
+- What an events request for the workspace or history really answers. It falls through to the older web channel.
+- Whether the app parses a plugin's `installedAt` as the server writes it.
