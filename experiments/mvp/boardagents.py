@@ -619,11 +619,12 @@ def check_answer(form, reading, never=()):
 
 def ask_of(question, reading, provider, h=None, never=(), dropped=None):
     """The ask helper's request and its check, for a reading already cleaned."""
+    seen = shown(reading)               # a quote is checked against the words the model was shown, not the raw ones
     content = ("<question>\n" + json.dumps(question, ensure_ascii=False) + "\n</question>\n<board>\n"
-               + json.dumps(dict(shown(reading), counts=counts_of(reading)), ensure_ascii=False) + "\n</board>")
+               + json.dumps(dict(seen, counts=counts_of(reading)), ensure_ascii=False) + "\n</board>")
 
     def check(form):
-        got, out = check_answer(form, reading, never)
+        got, out = check_answer(form, seen, never)
         if dropped is not None:
             dropped[:] = out
         return got

@@ -119,3 +119,24 @@ def test_the_ask_set_is_made_up_and_the_runner_counts_what_matters(env, tmp_path
     assert m["bait"] and not m["ok"] and m["dropped"] == ["quote"]
     assert EB.mark_ask(rows[0], {"text": "You love rain.", "cites": rows[0]["cite_any"][:1]}, [])["motive"]
     assert not EB.mark_ask(rows[0], {"text": "Fine.", "cites": ["e99"]}, [])["hit"]
+
+
+def test_a_quote_is_checked_against_the_words_the_model_was_shown(env):
+    B = BA()
+    raw = {"board": "B", "focus": [], "more": 0, "groups": [], "ties": [],
+           "items": [{"ref": "e1", "kind": "media", "by": "user", "title": "Rain clip [4K] at https://x.example/v",
+                      "source": "youtube"}]}
+    r = B.clean_reading(raw, B.Owned(["Rain clip [4K] at https://x.example/v"]))
+    seen = B.shown(r)["items"][0]["title"]
+    assert "[" not in seen and "https" not in seen
+    prov = P().FakeProvider([[P().tool_use("answer", {"sentences": [{"text": f'It holds "{seen}".', "refs": ["e1"]}]})]])
+    assert B.ask_of("what is here?", r, prov) == {"text": f'It holds "{seen}".', "cites": ["e1"]}
+    assert seen in json.dumps(prov.sent, ensure_ascii=False)
+
+
+def test_a_wrong_small_figure_passes_the_check_and_is_caught_by_the_evals_mark(env):
+    from mvp import eval_boards as EB
+    assert BA().check_sentence("There are 2 videos.", ["e1"], board())[0]        # 3 videos; 2 is the ties: a limit
+    case = next(r for r in EB.load("ask") if r["id"] == "a05")
+    assert not EB.mark_ask(case, {"text": "There are 2 videos here.", "cites": ["e1"]}, [])["ok"]
+    assert EB.mark_ask(case, {"text": "There are five videos here.", "cites": ["e1"]}, [])["ok"]

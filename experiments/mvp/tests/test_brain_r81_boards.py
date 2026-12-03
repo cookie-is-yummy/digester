@@ -196,3 +196,39 @@ def test_a_readings_size_is_its_bytes_as_sent_not_as_escapes(env):
     r = reading(*[note(f"e{k + 1}", "\u65e5\u672c\u8a9e" * 100) for k in range(40)])
     assert B.size_of(r) < B.BYTES_MOST < len(__import__("json").dumps(r).encode())
     assert len(B.clean_reading(r, B.Owned([]), size=B.size_of(r))["items"]) == 40
+
+
+def test_a_friends_post_is_never_a_title_the_person_owns(brain, tmp_path):
+    import json
+    import shutil
+    from types import SimpleNamespace
+    from mvp import libview
+    B = BA()
+    person = brain["bot"].store.person(H)
+    lib = str(tmp_path / "copy_with_a_friends_post")
+    shutil.copytree(person["library"], lib)
+    path = os.path.join(lib, "corpus", "items.jsonl")
+    rows = [json.loads(l) for l in open(path, encoding="utf-8") if l.strip()]
+    mine = dict(rows[0])
+    friend = json.loads(json.dumps(rows[0]))
+    friend["id"] = "friend_post_1"
+    for k in ("caption", "first_line", "title", "text"):
+        if isinstance(friend.get(k), str):
+            friend[k] = "Words only a friend wrote under their reel"
+    friend.setdefault("caption", "Words only a friend wrote under their reel")
+    friend["platform_data"] = dict(friend.get("platform_data") or {}, owner_relation="friend")
+    from demo import library as LIB
+    assert LIB.is_friend(friend) and not LIB.is_friend(mine)
+    control = json.loads(json.dumps(friend).replace("only a friend wrote under their reel", "that I wrote under my own reel"))
+    control["id"] = "my_post_2"
+    control["platform_data"] = dict(control["platform_data"], owner_relation="self")
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(friend) + "\n" + json.dumps(control) + "\n")
+    view = libview.LibraryView(lib)
+    assert "friend_post_1" not in view.items and view.friends >= 1
+    owned = B.owned_of(SimpleNamespace(view=view, visible_ids=lambda: set(view.items)))
+    assert not owned.has("Words only a friend wrote under their reel")
+    assert "my_post_2" in view.items and owned.has("Words that I wrote under my own reel")   # the same row, mine
+    assert owned.has(" ".join(view.items[mine["id"]].first_line.split())) or not view.items[mine["id"]].first_line
+    r = B.clean_reading(reading(media("e1", "Words only a friend wrote under their reel", source="instagram")), owned)
+    assert r["items"] == [{"ref": "e1", "kind": "media", "by": "user", "source": "instagram", "named": False}]
