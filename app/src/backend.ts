@@ -19,6 +19,9 @@ import { WORKSPACE_SEED } from './mock/workspace';
 import { createHttpPluginsStore, createLocalPluginsStore } from './plugins/stores';
 import { createHttpRulesStore, createLocalRulesStore } from './rules/stores';
 import { createHttpSearch } from './search/remote';
+import { createHttpTrackerStore, createLocalTrackerStore } from './tracker/stores';
+import { makeConsumption, TOPIC_NAME } from './mock/consumption';
+import { PLATFORM_NAMES } from './components/embed/platforms';
 import { createHttpFeedSearch } from './selffeed/search';
 import { createHttpContextFileStore, createLocalContextFileStore } from './workspace/files';
 import { createHttpWorkspaceStore, createLocalWorkspaceStore } from './workspace/stores';
@@ -80,6 +83,19 @@ export const RULES = RULES_URL
 // The search (⌘K) looking in the records' text (search/remote.ts); else it looks on this device, loading chats' turns as it opens.
 const SEARCH_URL = url(env.VITE_SEARCH_URL);
 export const SEARCH = SEARCH_URL ? createHttpSearch({ url: SEARCH_URL }) : null;
+
+// The tracker's counts (tracker/stores.ts, A-012): the query API's history_stats and history_day; else counted on this device over a made-up history, with topics and records filling in a moment after the page first opens.
+const TRACKER_URL = url(env.VITE_TRACKER_URL);
+export const trackerPlatformName = (id: string) => (id === 'web' ? 'The web' : ((PLATFORM_NAMES as Record<string, string>)[id] ?? id));
+export const TRACKER = TRACKER_URL
+  ? createHttpTrackerStore({ url: TRACKER_URL })
+  : createLocalTrackerStore({
+      events: makeConsumption(),
+      platformName: trackerPlatformName,
+      topicName: (id) => TOPIC_NAME[id] ?? id,
+      readyIn: 2500,
+      delayMs: 120,
+    });
 
 // Plugins (plugins/stores.ts), with VITE_PLUGINS_LIVE=1 if the backend sends events; else this tab's memory.
 const PLUGINS_URL = url(env.VITE_PLUGINS_URL);

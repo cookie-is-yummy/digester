@@ -26,6 +26,7 @@ import { FeedViewer } from './components/selffeed/FeedViewer';
 import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
 import { SessionHistoryScreen } from './components/history/SessionHistoryScreen';
+import { TrackerScreen } from './components/tracker/TrackerScreen';
 import { useScrollHistory } from './history/useScrollHistory';
 import { RulesScreen } from './components/rules/RulesScreen';
 import { RulesActions } from './components/rules/RulesActions';
@@ -77,7 +78,7 @@ import { BoardCard } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRANSPORT, WORKSPACE } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -1792,6 +1793,8 @@ function Playground() {
               describeEvidence={describeEvidence}
               onOpenEvidence={openEvidence}
             />
+          ) : active === 'tracker' ? (
+            <TrackerScreen store={TRACKER} platformName={trackerPlatformName} onOpenRules={() => goTo('rules')} />
           ) : active === 'history' ? (
             <SessionHistoryScreen
               sessions={history.sessions}
