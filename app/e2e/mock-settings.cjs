@@ -18,6 +18,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
 
   // The New page's cards are the latest boards; "View all" opens Boards.
   ok((await p.locator('.sd-recent-sessions__title').innerText()) === 'Recent boards', 'the New page lists “Recent boards”');
+  ok((await p.locator('.sd-recent-sessions .sd-board-preview').count()) === 2, 'each card shows its board’s own preview');
   await p.locator('.sd-recent-sessions__view-all').click();
   await p.waitForSelector('.sd-rules-actions__new', { timeout: 5000 });
   ok(true, '“View all” opens the Boards page');

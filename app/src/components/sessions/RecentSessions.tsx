@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { SessionCard } from './SessionCard';
 import { SESSION_FLAGS, primaryFlag } from './sessionFlags';
 import type { SessionCardData } from './types';
@@ -8,6 +9,8 @@ export type RecentSessionsProps = {
   title?: string;
   onOpen?: (id: string) => void;
   onViewAll?: () => void;
+  /** A card's picture of its own (a board's preview), in place of its flag's illustration. */
+  mediaFor?: (session: SessionCardData) => ReactNode;
 };
 
 const SHORT_DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
@@ -20,9 +23,10 @@ function formatDate(d: Date): string {
 
 /**
  * "Recent sessions" on the ask screen: a heading with "View all", then a card
- * per session. Each session's flag picks its illustration.
+ * per session. Each session's flag picks its illustration, unless `mediaFor`
+ * gives it a picture of its own.
  */
-export function RecentSessions({ sessions, title = 'Recent sessions', onOpen, onViewAll }: RecentSessionsProps) {
+export function RecentSessions({ sessions, title = 'Recent sessions', onOpen, onViewAll, mediaFor }: RecentSessionsProps) {
   return (
     <section className="sd-recent-sessions" aria-label={title}>
       <div className="sd-recent-sessions__header">
@@ -43,7 +47,7 @@ export function RecentSessions({ sessions, title = 'Recent sessions', onOpen, on
               title={s.title}
               date={formatDate(s.updatedAt)}
               dateTime={s.updatedAt.toISOString()}
-              media={Illustration ? <Illustration /> : null}
+              media={mediaFor?.(s) ?? (Illustration ? <Illustration /> : null)}
               description={flag ? SESSION_FLAGS[flag].label : undefined}
               onOpen={onOpen ? () => onOpen(s.id) : undefined}
             />

@@ -55,6 +55,13 @@
   overflow: hidden;
   border: 0.65px solid var(--sd-guide);
   border-radius: 9px;
+}
+
+/* A board's picture (BoardPicture): what's on it, still, on its dotted ground. Here and on the New page's cards. */
+.sd-board-ground {
+  position: relative;
+  display: grid;
+  place-items: center;
   background-color: var(--sd-board-bg);
   background-image: radial-gradient(circle, var(--sd-board-dot) 0.8px, transparent 1px);
   background-size: 12px 12px;

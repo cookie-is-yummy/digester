@@ -282,7 +282,7 @@ src/
 │  ├─ useComments.tsx           comments: pins at screen scale (click to open, drag to move), the comment tool, and a pin's thread (reply, delete)
 │  ├─ BoardColour.tsx           choosing a colour: the palette, the person's own colours, and "+" for any colour (drag, hex, red/green/blue, or picked off the screen)
 │  ├─ BoardOverlay.tsx          at screen scale: selection and handles, hover, marquee, snapping guides, the link tool's dots, a tie being drawn
-│  ├─ BoardCard.tsx             a board on the Boards page, with a live preview drawn by the same views
+│  ├─ BoardCard.tsx             a board on the Boards page, with a live preview drawn by the same views; `BoardPicture`, that preview on the board's dotted ground, as wide as its box, is also each of the New page's recent-board cards (A-013 F44)
 │  ├─ BoardPage.tsx             an open board and its side panel (the in-app browser, with tabs), which slides in from the right and stays loaded while closed
 │  ├─ BoardPrompt.tsx           the prompt at the bottom (the chat's model and Auto pickers) and a line on what it's doing
 │  ├─ useBoardAgent.ts          the prompt's way through: the router, then the agent it picked (search, ask or change), with the board's reading for the last two

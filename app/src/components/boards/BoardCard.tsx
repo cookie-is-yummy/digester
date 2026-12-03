@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { drawnLinks, hiddenIds } from '../../boards/collections';
 import { inOrder } from '../../boards/edit';
 import { childIndex, elementBounds, unionBox } from '../../boards/geometry';
@@ -38,9 +38,7 @@ export function BoardCard({ board, doc, onOpen, onRename, onDuplicate, onDelete 
   return (
     <li className="sd-board-card-item" data-open={menu || undefined}>
       <button type="button" className="sd-board-tile__open" aria-label={`Open ${board.name}`} onClick={onOpen} />
-      <div className="sd-board-tile__preview" aria-hidden="true">
-        {doc && doc.elements.length > 0 ? <BoardPreview doc={doc} /> : <span className="sd-board-tile__empty">Empty</span>}
-      </div>
+      <BoardPicture doc={doc} className="sd-board-tile__preview" />
       <div className="sd-board-tile__foot">
         <span className="sd-board-tile__text">
           <span className="sd-board-tile__name">{board.name}</span>
@@ -72,11 +70,32 @@ export function BoardCard({ board, doc, onOpen, onRename, onDuplicate, onDelete 
   );
 }
 
-const PREVIEW_W = 400;
+/** A board's picture: what's on it drawn to fit, on the board's dotted ground, or "Empty". Follows the theme. */
+export function BoardPicture({ doc, className }: { doc: BoardDoc | undefined; className?: string }) {
+  return (
+    <div className={['sd-board-ground', className].filter(Boolean).join(' ')} aria-hidden="true">
+      {doc && doc.elements.length > 0 ? <BoardPreview doc={doc} /> : <span className="sd-board-tile__empty">Empty</span>}
+    </div>
+  );
+}
+
+/** The preview's height in its own units; its width follows the box it's drawn in (400 on the Boards page's tiles). */
 const PREVIEW_H = 230;
 
-/** A board drawn to fit a box, with the same views as the canvas, still. */
+/** A board drawn to fit the box it's in (as wide as that box is), with the same views as the canvas, still. */
 export const BoardPreview = memo(function BoardPreview({ doc }: { doc: BoardDoc }) {
+  const svg = useRef<SVGSVGElement>(null);
+  const [aspect, setAspect] = useState(400 / 230);
+  useLayoutEffect(() => {
+    const box = svg.current?.parentElement;
+    if (!box) return;
+    const measure = () => box.clientHeight > 0 && setAspect(box.clientWidth / box.clientHeight);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, []);
+  const PREVIEW_W = Math.round(PREVIEW_H * aspect);
   const { boxes, sorted, fit, links, index } = useMemo(() => {
     const index = childIndex(doc.elements);
     // What's in a closed collection and comments aren't drawn.
@@ -94,10 +113,10 @@ export const BoardPreview = memo(function BoardPreview({ doc }: { doc: BoardDoc 
       sorted: inOrder(shown),
       fit: { s, x: (PREVIEW_W - all.w * s) / 2 - all.x * s, y: (PREVIEW_H - all.h * s) / 2 - all.y * s },
     };
-  }, [doc]);
+  }, [doc, PREVIEW_W]);
   // Frames first (their sheets), then the ties, then the rest, as the canvas layers them.
   return (
-    <svg className="sd-board-preview" viewBox={`0 0 ${PREVIEW_W} ${PREVIEW_H}`} preserveAspectRatio="xMidYMid slice">
+    <svg ref={svg} className="sd-board-preview" viewBox={`0 0 ${PREVIEW_W} ${PREVIEW_H}`} preserveAspectRatio="xMidYMid meet">
       <foreignObject x="0" y="0" width={PREVIEW_W} height={PREVIEW_H}>
         <div className="sd-board-preview__world" style={{ transform: `translate(${fit.x}px, ${fit.y}px) scale(${fit.s})` }}>
           {sorted.filter((e) => e.kind === 'frame').map((e) => <BoardElementView key={e.id} element={e} still />)}

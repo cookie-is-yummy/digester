@@ -84,7 +84,7 @@ import { Reveal } from './components/swap/Reveal';
 import { BoardCanvas } from './components/boards/BoardCanvas';
 import { BoardPage } from './components/boards/BoardPage';
 import { enrichItem } from './selffeed/enrich';
-import { BoardCard } from './components/boards/BoardCard';
+import { BoardCard, BoardPicture } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
@@ -111,7 +111,8 @@ import { sidebarData, type SidebarDataOptions } from './workspace/sidebar';
 import { useWorkspace } from './workspace/useWorkspace';
 import { afterReady } from './chat/transports';
 import { DEFAULT_PROJECTS_QUERY, lastActivity, queryProjects, relativeDay, searchSessions, sessionsIn, titleFrom, type ProjectsQuery } from './workspace/projects';
-import type { ChatRecord, ProjectRecord } from './workspace/types';
+import type { ChatRecord, ProjectRecord, WorkspaceSnapshot } from './workspace/types';
+import type { BoardDoc } from './boards/types';
 import { ProjectGrid, ProjectsScreen } from './components/projects/ProjectsScreen';
 import { ProjectCard } from './components/projects/ProjectCard';
 import { ProjectPage } from './components/projects/ProjectPage';
@@ -303,13 +304,11 @@ const scrollSessionsOf = (chats: readonly ChatRecord[] | undefined): SessionCard
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, SCROLL_SESSION_CARDS)
     .map((c) => ({ id: c.id, title: c.title, updatedAt: new Date(c.updatedAt), flags: ['scroll'] }));
-/** The New page's cards: the latest boards, from the workspace, each with the board's picture (A-013 F39). */
-const recentBoardsOf = (chats: readonly ChatRecord[] | undefined): SessionCardData[] =>
-  (chats ?? [])
-    .filter((c) => c.kind === 'board')
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+/** The New page's cards: the latest edited boards, as the Boards page orders them (A-013 F39); each shows its own preview (F44). */
+const recentBoardsOf = (snapshot: WorkspaceSnapshot | null, docs: ReadonlyMap<string, BoardDoc>): SessionCardData[] =>
+  queryBoards(snapshot, docs, DEFAULT_BOARDS_QUERY)
     .slice(0, SCROLL_SESSION_CARDS)
-    .map((c) => ({ id: c.id, title: c.title, updatedAt: new Date(c.updatedAt), flags: ['board'] }));
+    .map(({ board, editedAt }) => ({ id: board.id, title: board.title, updatedAt: new Date(editedAt), flags: ['board'] }));
 /** How far through a kept session's results the next page is fetched. */
 const FEED_MORE_AT = 0.8;
 
@@ -701,7 +700,8 @@ function Playground() {
   };
   // Boards (A-010): the Boards page lists them; one opens on its canvas. Its name and project are in the workspace, what's on it in BOARDS.
   const [boardsQuery, setBoardsQuery] = useState<BoardsQuery>(DEFAULT_BOARDS_QUERY);
-  const { docs: boardDocs, reload: reloadBoards } = useBoardDocs(BOARDS, active === 'boards');
+  // Read on the Boards page and on the New page, whose cards are the latest boards.
+  const { docs: boardDocs, reload: reloadBoards } = useBoardDocs(BOARDS, active === 'boards' || ((active === null || active === 'new') && mode === 'ask'));
   const openBoard = useBoard(BOARDS, activeSession?.kind === 'board' ? activeSession.id : null);
   // A save of the open board to the server that failed (VITE_BOARDS_URL), in the server's words; said once, as it happens.
   const boardSaveError = openBoard.saveError;
@@ -2172,7 +2172,8 @@ function Playground() {
                   ) : (
                     <RecentSessions
                       title="Recent boards"
-                      sessions={recentBoardsOf(workspace.snapshot?.chats)}
+                      sessions={recentBoardsOf(workspace.snapshot, boardDocs)}
+                      mediaFor={(s) => <BoardPicture doc={boardDocs.get(s.id)} />}
                       onOpen={openSession}
                       onViewAll={() => setActive('boards')}
                     />
