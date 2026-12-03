@@ -325,8 +325,9 @@ def test_the_evals_set_is_made_up_and_its_marks_read_what_they_say():
     convs = EN.load(ET.CONVS)
     assert len(convs) == 10 and len({c["id"] for c in convs}) == 10
     assert all(d["by"] in ("you", "said", "assistant") for c in convs for d in c["doc"])
-    assert ET.ARMS == {"v9": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v9"},
-                       "v10": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"}}
+    assert {k: ET.ARMS[k] for k in ("v9", "v10")} == {"v9": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v9"},
+                                                      "v10": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"}}
+    assert ET.SETS["ten"] == (ET.CONVS, ("v9", "v10"))
     step = {"want": {"core": True, "uses": ["beginner"], "r0": True, "left_to_reader": True, "noted": True}}
     doc = ["still a beginner in the kitchen"]
 

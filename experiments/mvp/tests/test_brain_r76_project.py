@@ -108,6 +108,47 @@ def test_only_thirty_of_a_projects_lines_are_read(ported, ten):
     assert sum(1 for x in p["port"].lines(H) if x.get("project")) == NP.PROJECT_LINES == 30
 
 
+def r0_of(sent):
+    """The personal context in a turn's first request, as it was sent (it rides in the screen block)."""
+    text = json.loads(sent)[0]["content"]
+    assert isinstance(text, str) and "personal_context" in text
+    return text[text.index("personal_context"):text.index("</screen>")]
+
+
+def test_what_they_barred_stays_barred_with_the_memory_switch_off(ported, ten):
+    from mvp.brain import notes as NT
+    p = ported
+    fill(p)
+    p["ctx"].change(H, chg({"type": "never.add", "entry": {"id": "nvm_1", "text": "my ex"}}))
+    p["on"]()
+    before = NT.load(p["st"], H)["never"]
+    assert before == ["my ex"]
+    scoped(p, {"project": "pr_trip", "chain": ["pr_trip"], "memory": False}, {"name": "Trip"})
+    assert NT.load(p["st"], H)["never"] == before and p["port"].never(H) == before
+
+
+def test_the_evals_project_arm_puts_each_project_in_the_sheet(ported, ten, tmp_path):
+    from mvp import eval_next as EN
+    from mvp import eval_ten as ET
+    from mvp.brain import notes as NT
+    convs = EN.load(ET.SETS["project"][0])
+    assert len(convs) == 8 and all(c.get("project") for c in convs)
+    p = ported
+    by = {c["id"]: c for c in convs}
+    for cid, h in (("p03", "evalp03"), ("p04", "evalp04")):
+        ctx = ET.attach(p["bot"], str(tmp_path / cid), {h: by[cid]["project"]})
+        ET.seed(p["bot"], ctx, h, by[cid]["doc"], NOON.date())
+        sheet = NT.context_result(p["bot"], {"handle": h}, NOON)["sheet"]
+        assert sheet["project"]["name"] == by[cid]["project"]["name"]
+        if cid == "p03":
+            assert texts(sheet) == {by[cid]["doc"][0]["text"]}
+        else:
+            assert texts(sheet) == set() and "instructions" in sheet["project"]     # memory off: the general line is out
+        plain = ET.attach(p["bot"], str(tmp_path / (cid + "plain")), {})
+        ET.seed(p["bot"], plain, h, by[cid]["doc"], NOON.date())
+        assert "project" not in NT.context_result(p["bot"], {"handle": h}, NOON)["sheet"]
+
+
 def ws(app, **body):
     code, _h, raw = call(app, "/app/workspace/changes", dict(body, changeId="chg_" + os.urandom(4).hex(),
                                                              at="2026-12-03T10:00:00.000Z"))
@@ -157,6 +198,10 @@ def test_a_chat_in_a_project_is_sent_its_instructions_and_texts_and_another_chat
     assert ch.__dict__.get("app_project", {}).get(H) is None                     # lifted when the turn is over
     sent = ask(app, "c_out")
     assert all("KEEP-IT-TO-TWO-SENTENCES" not in s and "standing instructions" not in s for s in sent)
+    # a chat outside any project: the personal context it is sent is the same with the switch on as with it off
+    monkeypatch.delenv("MVP_APP_PROJECTS")
+    assert r0_of(ask(app, "c_out")[0]) == r0_of(sent[0])
+    monkeypatch.setenv("MVP_APP_PROJECTS", "1")
     # a chat this server has no record of yet may name a project it holds, and no other
     assert all("KEEP-IT-TO-TWO-SENTENCES" in s for s in ask(app, "c_new", projectId="pr_art"))
     assert all("KEEP-IT-TO-TWO-SENTENCES" not in s for s in ask(app, "c_new2", projectId="pr_nope"))

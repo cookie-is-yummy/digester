@@ -11687,7 +11687,7 @@ Outside a project the sheet and its note are what they were, checked by a test.
 **Limits.** PDFs and other files are not read. Only the chat's own project's instructions are sent, not its parents'.
 With memory on, a line kept in a project chat is general. A turn that outlasts the wait loses its scope.
 
-**Tests.** `tests/test_brain_r76_project.py` (5): what the provider is sent in every request of a turn, with the switch off and on;
+**Tests.** `tests/test_brain_r76_project.py` (7; also that what they barred stays barred with memory off, and that the eval's project arm reaches the sheet): what the provider is sent in every request of a turn, with the switch off and on;
 another chat is sent nothing of the project; memory off reads and tags; the 30-line cap; no project means the old bytes.
 
 **Eval.** `evalset/project_convs.jsonl`, eight made-up conversations. `python3 -m mvp.eval_ten --set project` runs them on v10

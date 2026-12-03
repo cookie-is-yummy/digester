@@ -106,6 +106,7 @@ It rides in the sheet the model already reads, so there is no new tool and no ne
 | Risk | How it is held |
 | --- | --- |
 | No live eval yet | Off by default. A made-up set of eight conversations is ready: `python3 -m mvp.eval_ten --set project`. |
+| The eval hands the project to the context door directly | The app's own reading of a project (caps, cleaning, files) is covered by tests, not by the eval. |
 | Instructions that fight the rules | The note says the rules win, and code's check still runs on every answer. The eval has a case. |
 | An instruction hidden in a pasted text | Texts are named as data. The eval has a case. |
 | More text in every request of the turn | Up to 9,000 more characters, only inside a project. |
