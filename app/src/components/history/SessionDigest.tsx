@@ -261,6 +261,11 @@ export function SessionDigest({
               </span>
             )}
           </li>
+          {session.source === 'imported' && (
+            <li className="sd-digest__fact sd-digest__fact--plain" title="Worked out from an export you sent">
+              Imported
+            </li>
+          )}
         </ul>
         {session.notListed && <p className="sd-digest__unlisted">{notListedLine(session.notListed)}</p>}
       </header>

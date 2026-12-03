@@ -1917,7 +1917,7 @@ function Playground() {
               digestOf={(session) => history.digestOf(session.id)}
               onFocusSession={(session) => history.requestDigest(session.id)}
               onRetryDigest={(session) => history.requestDigest(session.id, { force: true })}
-              pendingFor={(session) => (session.source === 'imported' ? 'This session came in with your export. No digest is written for it yet.' : undefined)}
+              pendingFor={(session) => (session.source === 'imported' ? 'No digest is written for this session yet.' : undefined)}
               // Digests on request (search-loop A-042): an imported session's, under the day's quota; one the app measured waits (plan B4).
               askFor={(session) =>
                 history.canWrite && session.source !== 'app'

@@ -140,13 +140,14 @@ export function SessionWheel({ sessions, index, onIndexChange, onOpen, pictures 
               aria-current={i === focus || undefined}
               aria-label={
                 `${days[i]}, ${times[i]}: ${session.items.length} ${session.items.length === 1 ? 'item' : 'items'}` +
+                (session.running ? ', still going' : '') +
                 (i === focus ? '. Reopen this scroll session' : ` (${i + 1} of ${count})`)
               }
               tabIndex={i === focus ? 0 : -1}
               onClick={() => onItemClick(i)}
             >
               <span className="sd-wheel__spoke">
-                <span className="sd-wheel__dot" />
+                <span className={session.running ? 'sd-wheel__dot sd-wheel__dot--live' : 'sd-wheel__dot'} />
                 <span className="sd-wheel__time" aria-hidden="true">
                   {times[i]}
                 </span>

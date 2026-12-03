@@ -144,6 +144,10 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--sd-wheel-dot-focus) calc(var(--f, 0) * 100%), var(--sd-wheel-dot));
 }
+/* A session still going (A-013 F27): the dot in green, focused or not. */
+.sd-wheel__dot--live {
+  background: var(--sd-flag-ok);
+}
 
 .sd-wheel__label {
   position: absolute;

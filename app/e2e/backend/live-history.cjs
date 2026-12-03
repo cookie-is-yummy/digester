@@ -24,6 +24,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   ok(reqs.includes('GET /app/history/digests'), 'today’s digests are read (GET /digests)');
   await p.waitForTimeout(800);
   ok(await p.locator('.sd-digest__fact').filter({ hasText: '~' }).count() === 1, 'its time is an estimate ("~")');
+  ok((await p.locator('.sd-digest__fact--plain').innerText()) === 'Imported', 'an imported session says so, as a chip in its facts (A-013 F25)');
 
   // The wheel moves on with the arrow keys, from the session in focus.
   const next = async () => {

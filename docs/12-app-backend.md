@@ -426,8 +426,8 @@ The History page: the person's sessions on a wheel, newest first, and the digest
 
 ### Is it right?
 
-Checked in a browser against the real routes (`app/e2e/backend/live-history.cjs`, 14 checks), with the made-up library's estimated sessions and a made-up digest model that cites the first item it's shown (`harness_test.py` › `digest_step`), three digests a day. These work:
-- the imported sessions on the wheel, each time an estimate ("~");
+Checked in a browser against the real routes (`app/e2e/backend/live-history.cjs`, 15 checks), with the made-up library's estimated sessions and a made-up digest model that cites the first item it's shown (`harness_test.py` › `digest_step`), three digests a day. These work:
+- the imported sessions on the wheel, each time an estimate ("~") and with an "Imported" chip;
 - today's quota read once as the page loads;
 - a session with a digest kept shows it, with no button;
 - a session with none: "Write a digest" and "3 of 3 left today"; then "Writing the digest of this session…", and the digest with its three headings and a title that opens what was watched, arriving as a `digest` event (no second read of the digest);
@@ -450,6 +450,10 @@ Found while checking:
 | H-B2 | **Don't count an attempt that failed on our side** (the model's error, a check that left no sentence), only the person's own asks that were written or refused for them. | A day's quota of five can go on failures the person can't help. | Small |
 | H-B3 | **Keep `digest.failed` past a restart** (today in memory). | A failure said once on the stream is lost on a restart; the session then shows "Write a digest" as if never tried, though the quota counted it. | Small |
 | H-B4 | **A digest of a measured session** (A-042's "Which sessions"), once the app measures (plan B4). | The app shows the button only for imported sessions for now. | Medium |
+| H-B5 | **Accounts that are the person's own** (A-013 F26). The DM adapter's own-account suggestion as `docs/05-processor.md` describes it (threads with a high share ratio, `own_accounts` `status: suggested`, one question to confirm; the contract already has `OwnAccount` and the `own_account` question), with routes for the app: `GET {history}/own-accounts` (suggested and confirmed, each with its counts of threads and shares, never message text) and `PUT …/own-accounts/{id}` `{status: "confirmed" \| "rejected"}`, and a way to name one the person knows. A confirmed account's thread becomes a self-share thread (`share_audience: "self"`) and the account's own posts stop counting as a friend's; sessions and the tracker are built again. | Things the person sends to their own accounts to keep are counted as shares to friends today, and an own account they follow both ways makes its posts "friends' posts", so they go unlisted and out of every digest. Fits the docs: nothing of it is built on search-loop. | Medium |
+| H-B6 | **A setting to list a session's private items** (A-013 F26): items hidden under the privacy level are the person's own; with the setting on, a session lists them, each marked `private: true`, and still leaves them out of a digest. A route to read and set it, beside C-B11's privacy level. Friends' posts stay counts: listing them is A-014 (Proposed). | The person chose to see everything they watched in their own history. | Small |
+| H-B7 | **Don't import a session the app measured** (A-013 F25). A scroll in the app's own scroll sessions is measured there (`source: "app"`); when the export that holds the same views comes in, the imported session that overlaps it (same items, same time) is left out, or its items folded into the measured one. | Otherwise a self-scroll shows twice on the wheel once the export comes. Only measured sessions are self-scrolls; imported ones are what was watched elsewhere. | Medium |
+| H-B8 | **The scroll's prompt tells two asks apart** (A-013 F28). A question typed during a self-scroll is routed: about the item on screen (answered in place, as S-B5), or a new chat that starts from that item, created already tied to the scroll session (`PUT {history}/sessions/{id}/chats/{chatId}` done by the backend) and opened by the app. The router answers `{route: "item" \| "chat", itemId, chatId?}` before any answer streams, and says which it chose so the app can offer the other. | A chat started after a scroll comes from the scroll session and should stay tied to it, with no linking by hand. | Medium (with S-B5) |
 
 ### What the app changed (3 Dec)
 
@@ -458,9 +462,9 @@ Found while checking:
 | A "write a digest" button and the call (A-042) | "Write a digest" where the digest would be, for a session that can have one (not `source: "app"`), only when `GET /digests` says `on` (`SessionDigest` `ask`, `useScrollHistory.writeDigest`) |
 | `GET /digests`: how many are left today | "2 of 3 left today" beside the button; "None left today" and the button waits (A-013 F24) |
 | A `digest.failed` event; 202, 429 with words, 409 | "Writing the digest of this session…", a line that glints, until the `digest` event (or, without events, until it can be read); a refusal's or failure's words on the session, with "Try again" |
-| `source: "imported"` on a session | Read. An imported session with no digest and none to ask for says it came in with the export; nothing else marks it beyond the "~" and its hover (A-013 F25) |
+| `source: "imported"` on a session | An "Imported" chip in its facts, whose hover says it's worked out from an export; the digest's own words don't mention it (A-013 F25). An imported session with no digest and none to ask for says only that none is written yet |
 | `notListed: {private, friends}` | A muted line under the facts: "1 private item and 2 friends’ posts aren’t listed." (A-013 F26) |
-| `status`, `endedAt`, and `session.ended` (A-043) | Read; a running session shows "Still going" with a dot in its facts (A-013 F27) |
+| `status`, `endedAt`, and `session.ended` (A-043) | Read; a running session shows "Still going" with a green dot in its facts, and its dot on the wheel is green (A-013 F27) |
 | `resync` on the history stream; a 410 for a page | The list is read again from the top |
 | No digest for a session (404) | Unchanged where nothing can be asked: the default line, or the export's |
 | (On the device) | The stand-in store writes digests on request, five a day, a little later as an event; its second session has none |
@@ -470,7 +474,9 @@ Found while checking:
 | A-037 row | Why it waits |
 | --- | --- |
 | Measuring a self-scroll and sending it (`PUT`, `seenAt`, `seconds`), the 409 after it ends, its limits | Plan B4: the self-scroll measures nothing yet |
-| Tying a chat to any session, removing a measured session | A-013 F28 |
+| Tying a chat to any session: "Link a chat" under "Linked chats", and "Link to a session" from the chat; removing a measured session from a "…" on the digest | A-013 F28, decided (c) and (d); the routes are there (`MVP_SESSIONS_LIVE=1`), the app's side is next. A chat started from the scroll's prompt is tied by the backend (H-B8) |
+| Listing private items, and saying which accounts are the person's own | A-013 F26: the backend's H-B6 and H-B5 first |
+| Listing friends' posts | A-014, Proposed: AGENTS.md rule 8 says counts only |
 | A digest's possible additions (a one-line `summary`, `themes`, a citation of the personal context, follow-ups) | For the founders with A-042 |
 | A session with no listed items, and a cap of 200 listed | Unverified: the made-up library has none |
 | Reopening a session from the wheel, opening a linked chat | Later, with the self-scroll's sessions (page 2) |

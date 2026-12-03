@@ -69,6 +69,10 @@
   background: var(--sd-chip);
   color: var(--sd-icon);
 }
+/* A fact with no glyph (an imported session's "Imported"): even padding. */
+.sd-digest__fact--plain {
+  padding: 0 8.6px;
+}
 .sd-digest__glyph {
   flex: none;
   fill: currentColor;
