@@ -268,6 +268,69 @@ One founder gave these. Each entry they lead to stays Proposed until both founde
 **To flag on B2.** "Permitted whenever the checker approves" changes rule 6 ("code checks and acts … only after the person's yes").
 It also drops the app's own line that deletes and sends to others still ask. That entry needs both founders, and a clear list of what the checker may never approve.
 
+## The app's list of 3 Dec, row by row (app-branch A-013 and `docs/12-app-backend.md`)
+
+The app branch listed what it needs from the server. Each row is here once, with where it stands.
+"Built" names the milestone; `docs/amendments.md` A-037 says what the app must do for it.
+
+| Row | What | Stands | Note |
+| --- | --- | --- | --- |
+| C-B1, S-B1 | Stop a turn or a search | Built, mvp83 | An explicit ask only. A closed stream stops nothing (A-039). |
+| C-B2 | Which models the picker may offer | Built, mvp82 | `pickers` on `/app/status`. |
+| C-B3 | A project's instructions, files and memory switch | Built, mvp76 | Off (`MVP_APP_PROJECTS`) until the consent text names it (W-B7). |
+| C-B4 | The chat body's cap back down | Next batch | A constant. |
+| C-B5 | `integration` on a step line | Waits | No chat step uses a connector yet. It comes with A-047's plugins. |
+| C-B6 | `context` and `rule.confirm` events | Built, mvp83 | "Not now" leaves the rule waiting. |
+| C-B7 | `Authorization` in CORS | Deferred | With step 7 (sign-in), which the founder put off. |
+| C-B8 | Check an answer while it streams | Deferred | Large. The check works on the whole answer. |
+| C-B9 | A source in the person's own words | Built, mvp83 | |
+| C-B10, C-B11 | Web consent and settings for the app | Built, mvp82 | |
+| C-B12 | The $20 daily cap, and usage | Built, mvp82 | |
+| C-B13 | A permission request in the stream | Needs an entry | A turn that waits on a yes is a new shape. It belongs with A-045 stage 2. |
+| S-B2 | A search reads `model` and `effort` | Said, not read | `pickers.search: false` tells the app. Read once the pickers are on. |
+| S-B3 | `exact` on a search's `total` | Next batch | |
+| S-B4 | A further page under the fakes | Tests only | Not needed for the combined version. |
+| S-B5 | A question about a paused item | Deferred | Needs A-017's video input and an eval. With H-B8. |
+| S-B6 | The `query` of a seeded session's first answer | Next batch | |
+| W-B1, P-B4 | Say which limit a 413 is | Next batch | |
+| W-B2 | Keep a file only for an item that holds it | Next batch | |
+| W-B3 | A chat's `flags` | Built, mvp84 | Worked out when the workspace is served. |
+| W-B4 | Read PDFs | Deferred | A-041 says later. |
+| W-B5 | All of a project's instructions | Built, mvp83 | 4,000 characters. |
+| W-B6 | All of a project's lines, combined past 30 | Not built | A prompt and an eval. The founder runs it. |
+| W-B7 | Consent text for what is added to a project | Founders | Wording is the founders' call. |
+| P-B1 | `authorization` on each plugin record | Next batch | |
+| P-B2 | An import's `sources` written early | Next batch | |
+| P-B3 | Stage notes worded for the person | Next batch | |
+| P-B5 | A Takeout in parts | Deferred | Medium. Not needed for the first combined run. |
+| P-B6 | One list of ids | Agreed | A-047, accepted 3 Dec. The rename is not done yet. |
+| P-B7 | Two switches for a source | Not built | The history switch goes where the library's view is made, with a test for each reader. |
+| P-B8 | Google's yes from the import card | Built, mvp83 | |
+| P-B9 | The right to act on a YouTube account | Deferred | Google's verification of the write scope is not worked out. |
+| P-B10 | A guide from the backend | Optional | The app keeps its own. |
+| H-B1 to H-B3 | Digest flag, failures not counted, `failed` kept | Built, mvp82 | |
+| H-B4 | A digest of a measured session | Not built | After H-B7. |
+| H-B5, H-B9 | The person's own accounts | Not built | Counts only until confirmed. Needs the DM adapter's suggestion first. |
+| H-B6 | List a session's private items | Built, mvp82 | Friends' posts listed (app-branch A-014) changes rule 8: it needs its entry on this branch. |
+| H-B7 | Don't import a session the app measured | Not built | Fold when sessions are built; raw stays as it is. Then the Tracker can count app sessions. |
+| H-B8 | The scroll's prompt tells two asks apart | Deferred | A router prompt and an eval. With S-B5. |
+| T-B1 | Two topics never share a name | Next batch | |
+| T-B2 | The entertainment notice | Not built | Large: a RuleSpec field and an action. Both founders agreed on the app branch; it needs its entry here. |
+| T-B3 | `theme_id` on a day's item | Next batch | |
+| T-B4 | Time a real library | Founders | A run on their machine. |
+| R-B1, R-B9 | What a run sent; a chat for every rule | Built, mvp84 | `runsChatId`; a run names its turn. |
+| R-B2 | A `run` event | Next batch | |
+| R-B3 | One event stream | Deferred | Medium. Five streams work for one person. |
+| R-B4 | Change a rule's words or time | Built, mvp84 | A new preview that waits. |
+| R-B5 | A task runner | Not built | A-045 stages 1 and 2, behind a switch. Stage 3 waits for both founders. |
+| R-B6 | Templates | Built, mvp83 | Three. |
+| R-B7 | Keep what the editor chose on create | Not built | Today the record shows what was kept. |
+| R-B8 | A title change beside refused words | Next batch | |
+| X-B1 | A rule waiting on the page holds no turn | Built, mvp83 | |
+| X-B2, X-B3 | Search a board's contents; best match first | Next batch | |
+| X-B4 | A board's save checks its base copy | Built, mvp83 | |
+| X-B5 | A media item's id in a board's reading | Not built | One field on `ReadItem`; with A-048. |
+
 ## Part 3. A proposed order
 
 This does not reorder the plan of 2 Dec. Update, 3 Dec: the founder moved step 7 (sign-in) to last. Rows 1, 2 and 4 are built.
