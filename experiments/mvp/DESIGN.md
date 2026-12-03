@@ -11664,7 +11664,7 @@ A change made anywhere is told: a chat, a rule's run, an import's stage, the tes
 
 ### 37.3z14 A chat reads its project (mvp76, 3 Dec; plan B6, A-041 Accepted)
 
-On; `MVP_APP_PROJECTS=0` switches it off. The founder's eval of 3 Dec is in A-041.
+Runs with `MVP_APP_PROJECTS=1`; off by default until the consent text names a project's text. The founder's eval of 3 Dec is in A-041.
 
 **How.** The scope lives in `NotesPort`, the one door every reader of the context document goes through.
 The channel tells the port which project a turn is in; the port filters lines and tags writes.
@@ -11694,5 +11694,5 @@ another chat is sent nothing of the project; memory off reads and tags; the 30-l
 with no project (arm `plain`) and with each one's project (arm `project`). The dry run passes; the live run is the founder's.
 
 **After the eval.** The check reads figures from code's own strings only, so "six" from a pasted brief failed and the answer went out as links.
-`verify._v_project_holds`: a figure or number word passes when the project's own text holds it whole and the sentence has a marker into r0.
+`verify._v_project_holds`: a figure or number word passes when the project's own text holds it whole and the sentence has a marker into `r0.project`.
 `Turn.project_words` carries the instructions and texts; it is empty outside a project. The note tells the model to cite the text.

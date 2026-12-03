@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-041 · A chat reads its project: the person's instructions, the texts they added, the project's own lines, and the memory switch
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "I agree to project instructions, files and the memory switch reaching the model: that is indeed how a chat's project should work."
-- **Status:** **Accepted** by both founders on 3 Dec 2026. Built (mvp76, DESIGN 37.3z14) and on; `MVP_APP_PROJECTS=0` switches it off. The founder ran the eval on 3 Dec; see the results below.
+- **Status:** **Accepted** by both founders on 3 Dec 2026. Built (mvp76, DESIGN 37.3z14). It runs with `MVP_APP_PROJECTS=1`, and stays off by default until the consent text names the text a person adds to a project. The founder ran the eval on 3 Dec; see the results below.
 - **Conflicts with:**
   - A-029: a project's instructions and files "are kept as the app's own data" and reach no model. A-031: "A line about one project: not read yet."
   - `docs/07-privacy-and-safety.md`: what a model is sent. A project's text is a new kind of text sent to Anthropic.
@@ -131,7 +131,7 @@ It rides in the sheet the model already reads, so there is no new tool and no ne
 
 Cost: $0.20 with the project against $0.16 without, for the eight.
 
-**The fix after the eval.** A figure the project's own text holds may be said in a sentence that cites that text.
+**The fix after the eval.** A figure the project's own text holds may be said in a sentence that cites the project's part of the sheet.
 The same figure with no citation, a figure the text does not hold, and any figure outside the project still fail.
 The note tells the model to cite. This is tested with a fake model; a second live run should confirm it.
 
@@ -377,7 +377,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | A rule that waits for a YES inside a chat | A confirm card. The stream has no event for one yet. | The YES is typed as a new prompt. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Answers with single line breaks (setup, a rule's preview) | To keep line breaks. Later, lists and links. | The lines run together. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Manual only decides whether a rule waits for a YES | Picker wording that says so. | The app says it asks before new tools and sites. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
-| A chat reads its project's instructions, plain texts, lines and memory switch (A-041) | To say that only plain-text files are read, and only 30 of a project's lines. To send the chat's `projectId` with `chat.create` before its first message. | A PDF in a project looks used and is not. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A chat reads its project's instructions, plain texts, lines and memory switch (A-041), once `MVP_APP_PROJECTS=1` is set | To say that only plain-text files are read, and only 30 of a project's lines. To send the chat's `projectId` with `chat.create` before its first message. | A PDF in a project looks used and is not. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Evidence marked `verbatim: true` on a context line | A shape for it. | Dropped. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Caps: 2,000 projects, 20,000 chats, 10,000 context items, 1.2 MB a change, 25 MB a file, 400 kB a turn | To show the server's words on a 409 or 413. | A turn over the cap is never kept; the app only logs it. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A daily spend cap, said as one plain line in a chat | A usage view, later. | One line. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |

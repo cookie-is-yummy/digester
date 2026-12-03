@@ -186,8 +186,7 @@ def test_a_chat_in_a_project_is_sent_its_instructions_and_texts_and_another_chat
     ch.kept.file_put(H, "ci_3", b"%PDF-BINARY", "application/pdf")
     ws(app, type="chat.create", chat={"id": "c_in", "title": "In", "projectId": "pr_art"})
     ws(app, type="chat.create", chat={"id": "c_out", "title": "Out"})
-    # switched off: nothing of the project is sent
-    monkeypatch.setenv("MVP_APP_PROJECTS", "0")
+    # off (the default): nothing of the project is sent
     sent = ask(app, "c_in")
     assert sent and all("KEEP-IT-TO-TWO-SENTENCES" not in s and "PASTED-BRIEF-TEXT" not in s for s in sent)
     monkeypatch.setenv("MVP_APP_PROJECTS", "1")
@@ -232,6 +231,7 @@ def test_a_figure_of_the_projects_own_text_passes_the_check_only_where_the_sente
     bare links."""
     monkeypatch.setenv("MVP_BRAIN_PROMPT", "brain_v10")
     monkeypatch.setenv("MVP_BRAIN_CONTEXT", "1")
+    monkeypatch.setenv("MVP_APP_PROJECTS", "1")
     ws(app, type="project.create", project={"id": "pr_d", "name": "Saturday dinner"})
     ws(app, type="context.add", projectId="pr_d",
        items=[{"id": "ci_1", "kind": "text", "name": "brief", "size": 12, "text": BRIEF}])
@@ -244,6 +244,15 @@ def test_a_figure_of_the_projects_own_text_passes_the_check_only_where_the_sente
     assert back and "'nine' has no marker" in back
     _out, back = said(app, "c_in", f"A dinner for six could start with {ITEM}.")
     assert back and "'six' has no marker" in back
+    # a citation of some other line of the personal context does not lend the project's figure
+    ch = app["ch"]
+    ch.kept.context.change(H, chg(add("ctu_g", "Lives in Lisbon")))
+    _out, back = said(app, "c_in", f"You live in Lisbon[r0.about[0]], and a dinner for six could start with {ITEM}.")
+    assert back and "'six' has no marker" in back
+    # a figure of the instructions, cited there
+    ws(app, type="project.instruct", id="pr_d", instructions="Plan for twelve guests.")
+    out, back = said(app, "c_in", f"You plan for twelve guests[r0.project.instructions], and {ITEM} fits.")
+    assert back is None and "twelve guests" in out, back
     # and outside the project nothing of it counts
     _out, back = said(app, "c_out", f"A dinner for six could start with {ITEM}.")
     assert back and "'six' has no marker" in back

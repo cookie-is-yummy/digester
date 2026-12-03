@@ -523,9 +523,10 @@ class Turn:
 
 def _v_project_holds(turn, markers, said):
     """mvp76: `said` (a figure or a number word) stands whole in the project's own text, and the sentence cites the
-    personal context (r0). Never true outside a project."""
+    project's part of the personal context (r0.project...). Never true outside a project."""
     words = getattr(turn, "project_words", None) or ()
-    if not words or not any(getattr(mk, "rid", "") == "r0" for mk in markers):
+    if not words or not any(getattr(mk, "rid", "") == "r0" and str(getattr(mk, "rest", "")).startswith("project")
+                            for mk in markers):
         return False
     rx = re.compile(r"(?<![\w.])" + re.escape(str(said).lower()) + r"(?![\w]|\.\d)")
     return any(rx.search(w) for w in words)

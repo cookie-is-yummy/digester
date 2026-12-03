@@ -169,7 +169,7 @@ The app tells the person that a project's instructions start every chat in it. T
 
 This changes the chat's prompt, so it needs an eval before and after.
 
-**Update, 3 Dec:** built and on (mvp76, A-041 Accepted by both founders; A-040 too). The founder decided: the memory switch covers the context document only; history, search and the taste record get their own settings (B10). Step 7 moves to last; session digests (B3) are next.
+**Update, 3 Dec:** built, run with `MVP_APP_PROJECTS=1` (mvp76, A-041 Accepted by both founders; A-040 too). The founder decided: the memory switch covers the context document only; history, search and the taste record get their own settings (B10). Step 7 moves to last; session digests (B3) are next.
 
 Earlier note: built behind `MVP_APP_PROJECTS=1`. Plain texts are read; other files are named as not read. The eval is ready and not yet run: `python3 -m mvp.eval_ten --set project`.
 It widens what reaches a model, so `07-privacy-and-safety.md` needs a line.
@@ -240,19 +240,19 @@ It also drops the app's own line that deletes and sends to others still ask. Tha
 
 ## Part 3. A proposed order
 
-This does not reorder the plan of 2 Dec. Step 7 (sign-in) stays next. It is a proposal for what sits around it.
+This does not reorder the plan of 2 Dec. Update, 3 Dec: the founder moved step 7 (sign-in) to last. Rows 1, 2 and 4 are built.
 
 | Order | What | Why here |
 | --- | --- | --- |
 | 1 | Part 1: F1, F5, F7, F8 now; F2, F3, F4, F6 after a yes | Small. F1 to F4 lose a person's work |
 | 2 | B1, events | Small. Unblocks live import progress and every "read again on focus" row |
-| 3 | Step 7, sign-in, with B10's first half | Already planned. Events need its answer for streams |
 | 4 | B6, projects reach the chat | The app already promises it |
 | 5 | B3 steps 1 to 3, digests of old sessions | The sessions exist. Needs the shape agreed |
 | 6 | B4, then B3 step 4 | Needs app work first |
 | 7 | B8, then B2 | Triggers before tasks |
 | 8 | B5, Tracker | The founder set it for later |
 | 9 | B7, boards; B9, plugins | Each waits on an agreed list or shape |
+| Last | Step 7, sign-in, with B10 | Moved to last by the founder on 3 Dec. B10 gains settings for history, search and the taste record |
 
 ## Part 4. Neither side has it
 
