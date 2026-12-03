@@ -11,7 +11,7 @@ The backend lists what it has that the app can't use yet in search-loop A-037. T
 | # | Page | State | Section |
 | --- | --- | --- | --- |
 | 1 | Chat (the New page, a chat, ratings, kept turns) | Checked live against the backend (fake model) on 3 Dec | [Chat](#1-chat) |
-| 2 | Self-scroll (feed search, scroll sessions, card ratings) | To do | |
+| 2 | Self-scroll (feed search, scroll sessions, card ratings) | Checked live against the backend (fake model) on 3 Dec | [Self-scroll](#2-self-scroll) |
 | 3 | Workspace and personal context (projects, chats, files, the context page) | To do | |
 | 4 | Plugins and imports | To do | |
 | 5 | History (sessions, digests) | To do | |
@@ -115,7 +115,7 @@ Read, not run:
 | --- | --- | --- | --- |
 | C-B1 | **Cancel a turn.** Stop the turn when its stream closes, or add `POST /app/chat/{chatId}/cancel`. | A new prompt in the app stops the answer still arriving, and leaving a chat stops it too. The server keeps answering the old turn. Its next turn waits up to 120 s behind it, then fails with "No answer came back in time". Today a quick follow-up can fail that way. | Medium (the handler runs the turn on another thread) |
 | C-B2 | **Know every model the picker offers, or say which it knows.** The table knows `haiku-5.5`, `sonnet-5.5`, `opus-5.5`; the app also offers `fable-5.2`, `opus-5`, `sonnet-5`, which quietly run the default. Add `fable-5.2` → `claude-fable-5-2`. Better: list `models` and `efforts` in `GET /app/status`, so the app offers only those. | The picker would say a model that isn't used. | Small |
-| C-B3 | **Read a project's instructions, files and memory switch** (search-loop plan B6). | The app's "Set project instructions" says they work in every session of the project. They're kept, not read. | Needs a prompt change and an eval |
+| C-B3 | **Read a project's instructions, files and memory switch** (search-loop plan B6). Built since, behind `MVP_APP_PROJECTS=1` (search-loop A-041, proposed); the app's side is in section 3. | The app's "Set project instructions" says they work in every session of the project. They're kept, not read. | Needs a prompt change and an eval |
 | C-B4 | **Bring the chat body's cap back down** (`CHAT_BODY`, 20 MB). | It was raised only because the app sent `history`. The app no longer does. 1 MB is plenty. | Small |
 | C-B5 | **Send `integration` on a step line that used a connector** (search-loop F12). | The answer's footer counts "N integrations" from it. | Small |
 | C-B6 | **An event for a rule waiting for a YES, and one for a context change, in the stream.** | The app can then show a confirm card and a note under the answer (A-037 rows). | Small per event, after the shape is agreed |
@@ -148,3 +148,80 @@ Read, not run:
 | Web lookup consent, the privacy level, the taste record, links-only answers | Only the test page has them, and their endpoints are the test page's. They need app endpoints first |
 | A daily spend cap | One line in the chat is enough until a usage view (search-loop B10) |
 | A chat's `flags` | Never set by the server (search-loop F13) |
+
+## 2. Self-scroll
+
+The New page's prompt box in "Scroll session" mode, a scroll session's page (its query bar, the feed, the thumbs on each card, the offer at the end), and a session reopened from the sidebar or the start screen's "Scroll sessions" cards.
+
+### What the app calls
+
+| Call | App code | Setting | Backend | Checked |
+| --- | --- | --- | --- | --- |
+| `POST {feed}` with `{query, options, sessionId, searchId}` → one search of a kept session | `selffeed/search.ts` › `createHttpFeedSearch` | `VITE_FEED_SEARCH_URL` = `…/app/feed-search` | `channels/app.py` › `_feed` › `app_session_search` | Live |
+| The same, with `more: true` → that search's next page | as above, from `useFeedSearch` › `more` | as above | as above | Live (the fake model answers 503) |
+| The same, with `exclude` and `includeOutside: true` → more beyond the saves | `useFeedSearch` › `extend` | as above | as above | Read |
+| `GET {feed}?sessionId=` → the session's searches and the one running | `selffeed/search.ts` › `createHttpFeedSessionLoader` | as above | `do_GET` › `kept.searches`, `app_progress` | Live |
+| `POST {suggestion-feedback}` with `{itemId, url, query, feedback, at}` | `selffeed/feedback.ts` | `VITE_SUGGESTION_FEEDBACK_URL` = `…/app/suggestion-feedback` | `app_rate_card` | Live |
+| A search with no session: `{query, options, exclude?}` → `{total, items, message?}` | as the first row, from a board's prompt | as above | `_feed` | Read |
+
+**The ids:**
+- `sessionId` is the scroll session's workspace record (`scroll_…`), made by `workspace.createChat(…, 'scroll')` as the search starts. The backend answers 400 for an id that's a chat's.
+- `searchId` is the app's (`q_` and 20 hex characters), one per search. The same id sent again is answered from what was kept, never run twice.
+- `itemId` on a thumb is the backend's own item id (`web-…`), kept as the card's id, so a thumb on a kept card is kept across a restart.
+
+**The answer to a session search:** `{searchId, total, items: [{id, url, title, source?, feedback?}], more, message?}`.
+- `total` is the links sent, not every match (A-028). The app says "24+ results" while `more` is true.
+- `message` comes with an empty page: "No more good matches were found."
+- `feedback` is `good` or `bad` on an item already rated.
+
+**A kept session** (`GET`): `{sessionId, searches: [{id, query, options: {includeOutside}, at, items, total, more, fromChatId?}], running: [{searchId, query, at, state, steps}]}`, or 404 when nothing is kept.
+
+**Refusals:** 400 (nothing to search for, a chat's id), 404 (`more` of an unknown search), 413 (the session holds no more searches), 503 (the search couldn't run), 500 (it failed).
+
+### Is it right?
+
+Checked in a browser against the real routes with the backend's fake model (`app/e2e/backend/live-scroll.cjs`, 11 checks). These work:
+- a session from the New page sends its session and search ids;
+- the cards drawn, the creator after a video's title, and "4+ results" while more may come;
+- a thumb sent under the backend's item id;
+- the next page asked for near the end;
+- a reload, then the session reopened from the server: not searched again, its thumb still lit;
+- a session left while a slow search ran and reopened: drawn as under way, then its result arrived with no new search.
+
+Read, not run:
+- a further page's items: the fake model can't make one, so the backend answers 503. The app tries twice, then stops paging and offers the end;
+- the end offer's search beyond the saves, with `exclude` (outside results come only for a person who consented on the test page, A-028);
+- a refusal's words in place of the results (413 for a full session);
+- a running search's step lines (the fake model's feed search sends none).
+
+The mock (no `VITE_FEED_SEARCH_URL`) still searches, and a session opened again searches again.
+
+### What the backend should change
+
+| # | Change | Why | Size |
+| --- | --- | --- | --- |
+| S-B1 | **Cancel a search** (as C-B1). Stop the search when its request closes. | A new search, or a new query in the bar, aborts the old request in the app. The server still runs it, and the next waits behind it. | With C-B1 |
+| S-B2 | **Read `model` and `effort` for a search, or say they aren't.** The app sends the pickers' choice; `_feed` reads only `includeOutside`. | The pickers sit under the scroll composer, so they look as if they apply. | Small |
+| S-B3 | **Say when `total` is a real count.** Send `exact: true`, or a count of all matches, when the backend knows it. | The app can drop the "+" then. Until then it's kept while `more` is true. | Small |
+| S-B4 | **A further page under the test fixtures.** The fake model answers a `more` page with 503. | So the harness can check the page's items. | Small (tests only) |
+
+### What the app changed (3 Dec)
+
+| A-037 row | Now |
+| --- | --- |
+| Sessions kept on the server | Each search names its session and search. Opening a session reads it back (`feed.open`) and shows its latest search as left; nothing kept, or no backend: it searches again. The start screen's "Scroll sessions" are the workspace's latest two, not stand-ins |
+| `more` | Asked for at 80% through what's shown (`FEED_MORE_AT`), while the backend says there's another page and a page brings something new; two failures in a row stop it. The end offer waits until there are no more pages |
+| A thumb already given (`feedback`) | Shown as given on a reopened session (`useSuggestionFeedback` › `seed`), unless rated again here since |
+| `total` is the links returned | "24+ results" while more may come |
+| A search's step lines | On a reopened running search, the latest step line shows in the bar and in the middle of the page, read every 1.2 s, its time counting from the search's `at` |
+| The creator, `source` | After a video's title, muted, unless the title names it already. History's cards wait for section 5 |
+| The server's words | A refusal's words show in place of the results. A search that found nothing shows `message`, else "Nothing you’ve watched or saved matched that." |
+
+### Still open on the app's side
+
+| A-037 row | Why it waits |
+| --- | --- |
+| `fromChatId`: a session started from a chat's answers | The app has no "open as a scroll session" on an answer yet. The call is one field on the first search |
+| A self-scroll measured and sent to History (`PUT /app/history/sessions/{id}`) | Section 5 |
+| "View all" scroll sessions | Goes nowhere yet. It should open History filtered to scroll sessions (section 5) |
+| Asking about the results (the box under the feed) | Logs a line. It needs the chat to take a session's results as its subject (search-loop plan) |

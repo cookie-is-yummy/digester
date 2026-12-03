@@ -210,6 +210,28 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* Title and creator share the title's room; the creator gives way first. */
+.sd-embed__name {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.sd-embed__name .sd-embed__title {
+  flex: 0 1 auto;
+}
+.sd-embed__creator {
+  flex: 0 10 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  color: var(--sd-ink-muted);
+  font-size: 12.38px;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .sd-embed__actions {
   display: flex;
   flex: none;

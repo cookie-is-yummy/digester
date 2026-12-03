@@ -97,6 +97,20 @@
   pointer-events: none;
 }
 
+.sd-feed__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 var(--sd-feed-gutter);
+  color: var(--sd-ink-muted);
+  font-family: var(--sd-font);
+  font-size: 12px;
+  line-height: var(--sd-status-line);
+  text-align: center;
+}
+
 .sd-feed__composer {
   isolation: isolate;
   position: absolute;

@@ -14,9 +14,12 @@ type FeedSearchState = ReturnType<typeof useFeedSearch>;
 export function useOutsideOffer(feed: FeedSearchState, includeOutside: boolean, setIncludeOutside: (value: boolean) => void) {
   const [startedAt, setStartedAt] = useState(0);
   const extending = feed.current?.extending ?? false;
+  // While a kept session's search has further pages, the end is not the end yet.
+  const paging = !!(feed.current?.more || feed.current?.paging);
 
-  const end =
-    !includeOutside || extending
+  const end = paging
+    ? undefined
+    : !includeOutside || extending
       ? ({ back, active }: { back: () => void; active: boolean }): ReactNode => (
           <FeedEndPrompt
             active={active}

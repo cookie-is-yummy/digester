@@ -4,6 +4,7 @@ import { SearchGlyph } from '../ask/glyphs';
 import { PromptIconButton } from '../ask/PromptIconButton';
 import { StatusLine } from '../chat/StatusLine';
 import type { ResponseStatus } from '../chat/types';
+import { plural } from './FeedLoadingStatus';
 import { PenIcon } from './glyphs';
 import type { FeedSearchStatus } from './types';
 import '../ask/PromptBox.css';
@@ -13,6 +14,8 @@ export type FeedQueryProps = {
   /** The query as sent. */
   query: string;
   status: FeedSearchStatus;
+  /** A kept session's search has further pages: the count is what's shown so far ("24+ results"). */
+  more?: boolean;
   /** Sends an edited query (trimmed, and different from the one shown). */
   onSubmit?: (query: string) => void;
   /**
@@ -22,14 +25,14 @@ export type FeedQueryProps = {
   arriving?: boolean;
 };
 
-function statusLine(status: FeedSearchStatus): ResponseStatus {
+function statusLine(status: FeedSearchStatus, more = false): ResponseStatus {
   if (status.state === 'searching') {
     return { type: 'status', id: 'feed', label: status.label ?? 'Searching', done: false, startedAt: status.startedAt };
   }
   if (status.state === 'failed') {
     return { type: 'status', id: 'feed', label: 'Search failed', done: true, seconds: status.seconds };
   }
-  const label = `${status.results} ${status.results === 1 ? 'result' : 'results'}`;
+  const label = plural(status.results, more);
   return { type: 'status', id: 'feed', label, done: true, seconds: status.seconds };
 }
 
@@ -45,7 +48,7 @@ function statusLine(status: FeedSearchStatus): ResponseStatus {
  * the text differs, the button becomes a search button, Enter sends it, and
  * Escape puts the query back.
  */
-export function FeedQuery({ query, status, onSubmit, arriving = false }: FeedQueryProps) {
+export function FeedQuery({ query, status, more = false, onSubmit, arriving = false }: FeedQueryProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(query);
   useEffect(() => setText(query), [query]); // a new query was sent
@@ -102,7 +105,7 @@ export function FeedQuery({ query, status, onSubmit, arriving = false }: FeedQue
         onKeyDown={onKeyDown}
       />
       <div className="sd-feed-query__end">
-        <StatusLine status={statusLine(status)} className="sd-feed-query__status" />
+        <StatusLine status={statusLine(status, more)} className="sd-feed-query__status" />
         <span className="sd-feed-query__button" inert={busy}>
           <PromptIconButton
             label={changed ? 'Search' : 'Edit'}

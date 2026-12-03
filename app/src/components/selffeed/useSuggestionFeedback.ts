@@ -19,7 +19,8 @@ export type SuggestionFeedbackSender = (event: SuggestionFeedbackEvent) => Promi
  * Ratings for the self-feed's suggestions. A rating shows at once and is
  * sent with `send`; if sending fails it goes back to what it was. Ratings
  * sent in quick succession for the same item go in order, and only the last
- * one's failure rolls back.
+ * one's failure rolls back. `seed` shows ratings given before (as a backend
+ * kept them), leaving any given here since.
  */
 export function useSuggestionFeedback(send?: SuggestionFeedbackSender) {
   const [ratings, setRatings] = useState<Record<string, EmbedFeedback | undefined>>({});
@@ -48,5 +49,16 @@ export function useSuggestionFeedback(send?: SuggestionFeedbackSender) {
     [send],
   );
 
-  return { ratings, rate };
+  const seed = useCallback((kept: Readonly<Record<string, EmbedFeedback>>) => {
+    const fresh = Object.entries(kept).filter(([id]) => !(id in confirmed.current) && !(id in latest.current));
+    if (!fresh.length) return;
+    for (const [id, value] of fresh) confirmed.current[id] = value;
+    setRatings((r) => {
+      const next = { ...r };
+      for (const [id, value] of fresh) if (!(id in r)) next[id] = value;
+      return next;
+    });
+  }, []);
+
+  return { ratings, rate, seed };
 }

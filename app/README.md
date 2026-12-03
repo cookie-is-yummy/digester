@@ -69,7 +69,7 @@ src/
 ├─ selffeed/                    talking to whatever finds results (no UI)
 │  ├─ results.ts                a list of links (bare, or with a title, picture, length…) checked and turned into the cards' items; `parseFeedResults` reads pasted links or JSON
 │  ├─ enrich.ts                 fills in missing titles, pictures and lengths from each site's oEmbed (YouTube, Vimeo, TikTok, Spotify); one line per site
-│  ├─ search.ts                 self-feed searches over HTTP (`VITE_FEED_SEARCH_URL`), answered with a list of links
+│  ├─ search.ts                 self-feed searches over HTTP (`VITE_FEED_SEARCH_URL`), answered with a list of links; kept sessions read back
 │  └─ feedback.ts               sending a rating on a result: to `VITE_SUGGESTION_FEEDBACK_URL`, or a mock that logs it
 ├─ chat/                        talking to whatever answers (no UI)
 │  ├─ protocol.ts               ChatRequest out, a stream of ResponseEvents back; builds the response from events
@@ -389,7 +389,7 @@ The thumbs on a media embed card work the same way: the rating shows at once and
 
 ### Self-feed results
 
-A self-feed search is posted as JSON to `VITE_FEED_SEARCH_URL`, which answers with the results to show, in order: links, bare or with what's already known about them. Only `url` is needed. `model` and `effort` are the model picked under the prompt box, which runs the scroll session (either may be absent, for the backend's default).
+A self-feed search is posted as JSON to `VITE_FEED_SEARCH_URL`, which answers with the results to show, in order: links, bare or with what's already known about them. Only `url` is needed. `model` and `effort` are the model picked under the prompt box (either may be absent, for the backend's default; the search-loop backend doesn't read them for a search yet).
 
 ```
 POST {"query":"things that might inspire my next project","options":{"includeOutside":false,"model":"haiku-5.5","effort":"low"}}
@@ -409,6 +409,28 @@ POST {"query":"…","options":{"includeOutside":true},"exclude":["https://www.yo
 ```
 
 This format is the app's draft, like the chat's: it should follow the query API (`docs/05-processor.md`) once that is built.
+
+#### Kept scroll sessions
+
+A search in a scroll session also names the session (its workspace record's id, `scroll_…`) and the search (`q_…`, made by the app). A backend that keeps sessions (search-loop A-030) answers with the search's id, whether there's a further page, its words when nothing (more) came, and the thumbs already given:
+
+```
+POST {"query":"…","options":{…},"sessionId":"scroll_…","searchId":"q_…"}
+200  {"searchId":"q_…","total":24,"items":[{"id":"…","url":"…","title":"…","source":"@creator","feedback":"good"}, …],"more":true,"message":"…"}
+POST {"query":"…","options":{…},"sessionId":"scroll_…","searchId":"q_…","more":true}     the next page of that search
+GET  {url}?sessionId=scroll_…   200 {"sessionId":"…","searches":[{"id":"q_…","query":"…","options":{"includeOutside":false},"at":"…","items":[…],"total":24,"more":true}, …],
+                                     "running":[{"searchId":"q_…","query":"…","at":"…","state":"running","steps":["…"]}]}
+                                404  nothing kept
+```
+
+- **Opening a session** reads it with the `GET` (`selffeed/search.ts` › `createHttpFeedSessionLoader`) and shows its latest search as it was left, joined with the searches just before it that had the same words, with its thumbs. Nothing kept (or no backend): its search runs again.
+- **A search still running** there is drawn as under way, counting from its `at`, with its latest step line in the bar and in the middle of the page. The `GET` is read every 1.2 s until it's done; a search started here gets its result from its own request.
+- **Further pages**: within the last fifth of what's shown, the next page is asked for with `more`, while the backend says there is one and a page brings something new. Two failures in a row stop it. The count reads "24+ results" meanwhile, since `total` is the links sent, not every match.
+- **The end offer** ("look beyond your watches and saves") waits until there are no more pages. Saying yes is a new search in the session, with `exclude`.
+- **A refusal** shows the server's words in place of the results (e.g. 413 "That session holds no more searches.").
+- **The creator** (`source`) shows after a video's title, in muted ink, unless the title already names it.
+
+`useFeedSearch` aborts the request of a search a newer one replaced, so the browser stops waiting; the server still finishes it (docs/12 › C-B1).
 
 ### Adding a kind of media
 

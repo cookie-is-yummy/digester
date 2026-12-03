@@ -43,6 +43,13 @@ def test_live(smart, monkeypatch):
     backend(smart)
     ch = AppChannel(port=int(os.environ.get("HARNESS_PORT", "0")), serve=True)
     ch.attach(bot)
+    # A feed search whose words hold "slow" takes as long as a slow chat turn, so a session can be left and reopened mid-search.
+    search = ch.app_search
+    def app_search(person, text, *a, **k):
+        if "slow" in text:
+            time.sleep(float(os.environ.get("HARNESS_SLOW_S", "8")))
+        return search(person, text, *a, **k)
+    ch.app_search = app_search
     bot.channel = ch
     ch.ready = True
     rt = Runtime(bot, ch, workers=0, join_seconds=0)

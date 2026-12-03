@@ -19,11 +19,15 @@ export type FeedSearchStatus =
       seconds: number;
       /** The results to show, in order (may be fewer than `results`). */
       items?: readonly EmbedItem[];
+      /** The backend's words when it found nothing, e.g. "No more good matches were found." */
+      message?: string;
     }
   | {
       /** It didn't finish: the bar says so, and the query can be sent again. */
       state: 'failed';
       seconds: number;
+      /** Why, in the server's words when it gave some (e.g. "That session holds no more searches."). */
+      message?: string;
     };
 
 /** What a search looks through, besides the query. */
@@ -44,4 +48,10 @@ export type FeedSearch = {
   status: FeedSearchStatus;
   /** Looking for more to add to what a done search found (useFeedSearch's extend), with `options`. */
   extending?: boolean;
+  /** The scroll session it belongs to (its workspace record's id), and its id there, when the backend keeps sessions. */
+  sessionId?: string;
+  searchId?: string;
+  /** The backend has a further page of it; `paging` while fetching that page. */
+  more?: boolean;
+  paging?: boolean;
 };

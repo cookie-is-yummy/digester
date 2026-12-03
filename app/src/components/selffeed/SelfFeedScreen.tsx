@@ -228,7 +228,9 @@ export function SelfFeedScreen({
   }, [done, searchKey, summaryHold]);
   const shown = done && revealed === searchKey;
   const loading = !arriving && (status?.state === 'searching' || (done && !shown));
-  const summary = status?.state === 'done' ? { results: status.results, seconds: status.seconds } : null;
+  const summary = status?.state === 'done' ? { results: status.results, seconds: status.seconds, more: search?.more } : null;
+  // A backend's step line, while it sends them, says what the search is doing in place of the turns of stock messages.
+  const stepLine = status?.state === 'searching' ? status.label : undefined;
 
   // Filling the page, the results run under the head; they keep clear of it by its height.
   const headRef = useRef<HTMLDivElement>(null);
@@ -311,7 +313,7 @@ export function SelfFeedScreen({
           <div ref={headRef} className="sd-feed__top">
             <div className="sd-feed__column sd-feed__head">
               <div ref={barRef} className="sd-feed__bar">
-                <FeedQuery query={search.query} status={search.status} arriving={arriving} onSubmit={(query) => onSearch(query, { ...search.options, includeOutside })} />
+                <FeedQuery query={search.query} status={search.status} more={search.more} arriving={arriving} onSubmit={(query) => onSearch(query, { ...search.options, includeOutside })} />
               </div>
               <div className="sd-feed__options" data-hidden={!options$.shown || undefined} {...options$.rowHandlers}>
                 <Switch checked={includeOutside} onChange={onIncludeOutsideChange} label="Include results outside of my watches and saves" />
@@ -335,6 +337,20 @@ export function SelfFeedScreen({
               )}
             </AnimatePresence>
             <AnimatePresence>
+              {/* A search that found nothing, or was refused, says so, in the backend's words when it gave some. */}
+              {((!results && shown && status?.state === 'done') || (status?.state === 'failed' && status.message)) && (
+                <motion.p
+                  key={`empty-${searchKey}`}
+                  className="sd-feed__empty"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: FADE }}
+                  exit={{ opacity: 0, transition: FADE }}
+                >
+                  {status.message ?? 'Nothing you’ve watched or saved matched that.'}
+                </motion.p>
+              )}
+            </AnimatePresence>
+            <AnimatePresence>
               {loading && (
                 <motion.div
                   key={searchKey} /* a new search starts from the first message */
@@ -343,7 +359,7 @@ export function SelfFeedScreen({
                   animate={{ opacity: 1, filter: 'blur(0px)', transition: WORD_IN }}
                   exit={{ opacity: 0, filter: 'blur(3px)', transition: WORD_IN }}
                 >
-                  <FeedLoadingStatus messages={loadingMessages} summary={summary} />
+                  <FeedLoadingStatus messages={stepLine ? [stepLine] : loadingMessages} summary={summary} />
                 </motion.div>
               )}
             </AnimatePresence>

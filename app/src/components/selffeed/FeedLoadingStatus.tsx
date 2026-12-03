@@ -8,15 +8,19 @@ export const FEED_LOADING_MESSAGES = ['Processing your request', 'Browsing your 
 
 export type FeedLoadingStatusProps = {
   messages?: readonly string[];
-  /** Once the search is done: what it found and how long it took ("Found 1,307 results 6s"), which takes over from the messages. */
-  summary?: { results: number; seconds: number } | null;
+  /**
+   * Once the search is done: what it found and how long it took ("Found 1,307
+   * results 6s"), which takes over from the messages. `more`: there are
+   * further pages to come ("Found 24+ results").
+   */
+  summary?: { results: number; seconds: number; more?: boolean } | null;
   /** How long each message stays, in ms. */
   every?: number;
 };
 
-/** "1 result", "1,307 results". */
-function plural(n: number): string {
-  return `${n.toLocaleString('en-US')} result${n === 1 ? '' : 's'}`;
+/** "1 result", "1,307 results", "24+ results". */
+export function plural(n: number, more = false): string {
+  return `${n.toLocaleString('en-US')}${more ? '+' : ''} result${n === 1 && !more ? '' : 's'}`;
 }
 
 /*
@@ -51,7 +55,7 @@ export function FeedLoadingStatus({ messages = FEED_LOADING_MESSAGES, every = 28
 
   const label = messages[index % messages.length] ?? '';
   const line = summary
-    ? { key: 'summary', status: { type: 'status' as const, id: 'feed-loading', label: `Found ${plural(summary.results)}`, done: true, seconds: summary.seconds } }
+    ? { key: 'summary', status: { type: 'status' as const, id: 'feed-loading', label: `Found ${plural(summary.results, summary.more)}`, done: true, seconds: summary.seconds } }
     : { key: `${index}-${label}`, status: { type: 'status' as const, id: 'feed-loading', label, done: false } };
   return (
     <div className="sd-feed-loading" role="status">

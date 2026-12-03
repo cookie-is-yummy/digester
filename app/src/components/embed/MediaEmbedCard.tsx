@@ -118,9 +118,21 @@ export function MediaEmbedCard({ item, feedback = null, onFeedback, holdPlayer =
         <span className="sd-embed__mark" title={name}>
           <PlatformMark platform={target.platform} favicon={site?.icon} />
         </span>
-        <h3 className="sd-embed__title" title={item.title}>
-          {item.title}
-        </h3>
+        {shape !== 'article' && item.source && !item.title.includes(item.source) ? (
+          // A video's creator, after its title (an article names its source in its byline).
+          <span className="sd-embed__name">
+            <h3 className="sd-embed__title" title={item.title}>
+              {item.title}
+            </h3>
+            <span className="sd-embed__creator" title={item.source}>
+              {item.source}
+            </span>
+          </span>
+        ) : (
+          <h3 className="sd-embed__title" title={item.title}>
+            {item.title}
+          </h3>
+        )}
         <span className="sd-embed__actions">
           {!OPEN_OVER[shape] && open(false)}
           <HintButton label="Good suggestion" aria-pressed={feedback === 'good'} className="sd-embed__rate" onClick={() => rate('good')}>

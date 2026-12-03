@@ -22,7 +22,7 @@ import { createHttpSearch } from './search/remote';
 import { createHttpTrackerStore, createLocalTrackerStore } from './tracker/stores';
 import { makeConsumption, TOPIC_NAME } from './mock/consumption';
 import { PLATFORM_NAMES } from './components/embed/platforms';
-import { createHttpFeedSearch } from './selffeed/search';
+import { createHttpFeedSearch, createHttpFeedSessionLoader } from './selffeed/search';
 import { createHttpContextFileStore, createLocalContextFileStore } from './workspace/files';
 import { createHttpWorkspaceStore, createLocalWorkspaceStore } from './workspace/stores';
 
@@ -105,6 +105,8 @@ export const PLUGINS = PLUGINS_URL
 // Self-feed searches (selffeed/search.ts), answering with a list of links; else a mock that finds the stand-in results.
 const FEED_SEARCH_URL = url(env.VITE_FEED_SEARCH_URL);
 export const FEED_SEARCH = FEED_SEARCH_URL ? createHttpFeedSearch({ url: FEED_SEARCH_URL, enrich: true }) : createMockFeedSearch();
+// What the backend kept of a scroll session (its searches, their pages and thumbs), read from the same address; on this device, nothing.
+export const FEED_SESSIONS = FEED_SEARCH_URL ? createHttpFeedSessionLoader({ url: FEED_SEARCH_URL, enrich: true }) : undefined;
 
 // The board's prompt (boards/router.ts): a router that says which agent takes it; else a few rules on its first words.
 // Searches from a board go where self-feed searches go; the mock answers sooner there.

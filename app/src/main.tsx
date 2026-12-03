@@ -80,7 +80,7 @@ import { BoardCard } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -102,7 +102,7 @@ import type { SidebarNavItemData } from './components/sidebar/types';
 import { sidebarData, type SidebarDataOptions } from './workspace/sidebar';
 import { useWorkspace } from './workspace/useWorkspace';
 import { DEFAULT_PROJECTS_QUERY, lastActivity, queryProjects, relativeDay, searchSessions, sessionsIn, titleFrom, type ProjectsQuery } from './workspace/projects';
-import type { ProjectRecord } from './workspace/types';
+import type { ChatRecord, ProjectRecord } from './workspace/types';
 import { ProjectGrid, ProjectsScreen } from './components/projects/ProjectsScreen';
 import { ProjectCard } from './components/projects/ProjectCard';
 import { ProjectPage } from './components/projects/ProjectPage';
@@ -292,11 +292,16 @@ const SESSIONS: SessionCardData[] = [
   { id: 's2', title: 'Upcoming Opportunities', updatedAt: new Date(2026, 10, 22), flags: ['calendar'] },
 ];
 
-// The self-feed's start screen lists recent scroll sessions instead.
-const SCROLL_SESSIONS: SessionCardData[] = [
-  { id: 'f1', title: 'Blender showreels', updatedAt: new Date(2026, 10, 27), flags: ['scroll'] },
-  { id: 'f2', title: 'Late-night design reels', updatedAt: new Date(2026, 10, 25), flags: ['scroll'] },
-];
+// The self-feed's start screen lists the latest scroll sessions instead, from the workspace.
+const SCROLL_SESSION_CARDS = 2;
+const scrollSessionsOf = (chats: readonly ChatRecord[] | undefined): SessionCardData[] =>
+  (chats ?? [])
+    .filter((c) => c.kind === 'scroll')
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, SCROLL_SESSION_CARDS)
+    .map((c) => ({ id: c.id, title: c.title, updatedAt: new Date(c.updatedAt), flags: ['scroll'] }));
+/** How far through a kept session's results the next page is fetched. */
+const FEED_MORE_AT = 0.8;
 
 /** Component playground. Not the app shell; just somewhere to see the parts. */
 function Playground() {
@@ -324,7 +329,8 @@ function Playground() {
   // Boards have a browser of their own, with tabs, kept open across boards.
   const boardBrowser = useInAppBrowser();
   const boardBrowserWidth = usePanelWidth({ key: 'sd.board-browser.width', initial: 420, min: 300, max: 820 });
-  const feed = useFeedSearch(FEED_SEARCH);
+  // A scroll session's searches are kept by a backend that keeps them, and read back when it's opened again (docs/12 › Self-scroll).
+  const feed = useFeedSearch(FEED_SEARCH, { load: FEED_SESSIONS });
   const history = useScrollHistory(HISTORY);
   const rules = useRules(RULES);
   const [rulesTab, setRulesTab] = useState('yours');
@@ -472,13 +478,22 @@ function Playground() {
   const [autoplay, setAutoplay] = useStoredSetting('autoplay');
   // The line over the query bar, filled as the results are scrolled through.
   const feedProgress = useRef<FeedProgressHandle>(null);
-  const onFeedProgress = useCallback((fraction: number) => feedProgress.current?.set(fraction), []);
+  // Near the end of what's shown, the next page of a kept session's search is fetched (when the backend says there's one).
+  const feedMore = useRef(feed.more);
+  feedMore.current = feed.more;
+  const onFeedProgress = useCallback((fraction: number) => {
+    feedProgress.current?.set(fraction);
+    if (fraction >= FEED_MORE_AT) feedMore.current();
+  }, []);
   const [suggestionSender] = useState(() =>
     SUGGESTION_FEEDBACK_URL
       ? createHttpSuggestionFeedback({ url: SUGGESTION_FEEDBACK_URL })
       : createMockSuggestionFeedback({ onSend: (e) => setLog(e.feedback ? `Sent: ${e.feedback} for ${e.itemId}.` : `Sent: rating of ${e.itemId} taken back.`) }),
   );
   const suggestions = useSuggestionFeedback(suggestionSender);
+  // Thumbs the backend kept on a session's cards show as given.
+  const { seed: seedRatings } = suggestions;
+  useEffect(() => seedRatings(feed.feedback), [feed.feedback, seedRatings]);
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const workspace = useWorkspace(WORKSPACE);
   const context = useContextDoc(CONTEXT);
@@ -633,7 +648,7 @@ function Playground() {
   const startScroll = (text: string, projectId: string | null) => {
     const id = workspace.createChat(titleFrom(text), projectId, 'scroll');
     setActive(id);
-    feed.search(text, scrollOptions());
+    feed.search(text, scrollOptions(), id);
     return id;
   };
   // Boards (A-010): the Boards page lists them; one opens on its canvas. Its name and project are in the workspace, what's on it in BOARDS.
@@ -678,8 +693,14 @@ function Playground() {
       return;
     }
     if (s.kind === 'scroll') {
-      feed.search(s.title, scrollOptions());
-      setLog(`Opened the scroll session “${s.title}” (here its search runs again).`);
+      // As the backend kept it; with nothing kept (or no backend), its search runs again.
+      void feed.open(id).then((had) => {
+        if (had) setLog(`Opened the scroll session “${s.title}” as it was left.`);
+        else {
+          feed.search(s.title, scrollOptions(), id);
+          setLog(`Opened the scroll session “${s.title}” (its search runs again).`);
+        }
+      });
       return;
     }
     browser.setOpen(false);
@@ -1890,25 +1911,25 @@ function Playground() {
                 submitIcon: <SearchGlyph />,
                 submitLabel: 'Search',
                 onSubmit: (text) => {
-                  feed.search(text, scrollOptions());
+                  feed.search(text, scrollOptions(), activeSession.id);
                   setLog(`Searched: “${text}”`);
                 },
               })}
               below={
                 <RecentSessions
                   title="Scroll sessions"
-                  sessions={SCROLL_SESSIONS}
-                  onOpen={(id) => setLog(`Open scroll session ${SCROLL_SESSIONS.find((s) => s.id === id)?.title}`)}
+                  sessions={scrollSessionsOf(workspace.snapshot?.chats)}
+                  onOpen={openSession}
                   onViewAll={() => setLog('View all scroll sessions')}
                 />
               }
-              onSearch={(query, options) => feed.search(query, options)}
+              onSearch={(query, options) => feed.search(query, options, activeSession.id)}
               includeOutside={feedOutside}
               progressRef={feedProgress}
               options={<Switch checked={autoplay} onChange={setAutoplay} label="Autoplay videos and audio" />}
               onIncludeOutsideChange={(value) => {
                 setFeedOutside(value);
-                if (feed.current) feed.search(feed.current.query, { ...feed.current.options, includeOutside: value });
+                if (feed.current) feed.search(feed.current.query, { ...feed.current.options, includeOutside: value }, activeSession.id);
               }}
               resultsLayout="fill"
               results={
@@ -1970,8 +1991,8 @@ function Playground() {
                   {newMode === 'scroll' ? (
                     <RecentSessions
                       title="Scroll sessions"
-                      sessions={SCROLL_SESSIONS}
-                      onOpen={(id) => setLog(`Open scroll session ${SCROLL_SESSIONS.find((s) => s.id === id)?.title}`)}
+                      sessions={scrollSessionsOf(workspace.snapshot?.chats)}
+                      onOpen={openSession}
                       onViewAll={() => setLog('View all scroll sessions')}
                     />
                   ) : (
