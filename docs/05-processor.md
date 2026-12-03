@@ -27,6 +27,7 @@
 | 2 · Index | Vectors, keyword index, facets | Cheap | Vectors only |
 | 3 · Organize | Stable two-level themes; trends | Cheap | Done incl. incremental assignment |
 | 4 · Personalize | Questions, corrections, per-user layers | Cheap | First test done |
+| History rollup *(MVP 2)* | Counts by day and hour for the tracker; records | Free | Prototyped in the app |
 | Query API | Search, themes, reports, direction for everything downstream | Cheap per call | Not started |
 
 ## Processor 1 · Adapters
@@ -180,8 +181,21 @@ The processor's only public interface. Every request and response is a Pydantic 
 | `what_changed` | `since` | New/rising/fading themes, new opportunities |
 | `similar` | `item_ids` (1+), `exclude_item_ids?`, `types?`, `platforms?`, `limit` | Items closest to the centroid of the given items ("more like these"), across all platforms and interaction kinds, with similarity scores |
 | `suggest_for_board` | `board_id`, `limit` | Like `similar` on the board's items (plus its saved query if set), excluding items already on the board or dismissed for it. *Later, with boards* |
+| `history_stats` *(MVP 2)* | `range: last_12_months \| all \| <year>`, `action?`, `filters: { platform?, source_kind?, theme_id?, creator?, weekday?, hour?, media_kind? }`, `sections?` | The tracker's page: sources, headline, heatmap, bars (topics, channels, weekdays, hours, each split by platform and source kind), breakdowns, records. Topics, channels and records may be `pending` |
+| `history_day` *(MVP 2)* | `date`, `action?`, `filters` | One day's interactions in time order (at most 200); friends' posts as a count only |
+| `history_trends` *(MVP 2)* | `period: last_month \| last_3_months \| last_12_months \| all`, `action?`, `filters` | Counts and estimated minutes by day, month (split by source) and year, a histogram of days, and the span before |
 
-The interpreter and the executor build these requests; later the hub and MCP call the same API.
+The interpreter and the executor build these requests; later the hub and MCP call the same API. The three `history_*` ops count, never generate: no model call, no `ai_runs` row. Their exact shapes, ranges, filters and trend rules are in `amendments.md` › A-012.
+
+## History rollup (MVP 2)
+
+Fills `consumption_hourly`, `history_records` and `history_status` (`03-data-contract.md` › History) for the tracker (A-012). Code in `processor/history/`, SQL in `db/history.py`. It runs as a queued job:
+1. **After an upload is adapted:** the days its interactions fall on are recomputed (delete and insert by user and day, in one transaction) with `theme_id` null; `counts` becomes ready within seconds. Other days, and other sources, are left alone. The upload's source goes from `adding` to `ready` in `history_status.sources`.
+2. **After themes are built, incrementally assigned or corrected:** `theme_id` is filled in on the touched days and the records are recomputed; `topics` and `records` become ready. A new source's items go through incremental assignment (Stage 3), never a re-cluster, so the topic bars stay as they were meanwhile.
+3. **After a measured session or a new batch of interactions:** only the affected days, then the records.
+4. **After a new `processor_version`:** a new set beside the old one.
+
+Channels are read from `interactions` joined to `items`, not rolled up; a `creator_daily` table is added only if the benchmark needs it. Each run logs to `job_runs`.
 
 ## Performance targets (Proposed)
 
@@ -191,6 +205,7 @@ The interpreter and the executor build these requests; later the hub and MCP cal
 | Full export (~20k items) processed | ≤ 60 minutes, in the background |
 | Live share → processed item | ≤ 30 seconds (tiers 0–1) |
 | `search` p95 | ≤ 500 ms without on-demand enrichment |
+| `history_stats`, `history_trends` p95 *(MVP 2)* | ≤ 150 ms for a year's data (trends: all time) |
 
 Process in priority order: self-shares and saves, then friend shares, then likes, then views. Every batch logs items, items/s and wall time to `job_runs`.
 

@@ -194,7 +194,7 @@ function TrendsBody({ trends, metric, colourBy, periodDays }: { trends: TrackerT
       <div className="sd-advanced__pair">
         <section className="sd-advanced__part" aria-label="How busy your days are">
           <h3 className="sd-tracker__subtitle">How busy your days are</h3>
-          <BarsChart bars={histogramBars} colourBy="none" axisName="days" all describe={(b) => `${b.label} a day`} />
+          <BarsChart bars={histogramBars} colourBy="none" axisName="days" slant={false} all describe={(b) => `${b.label} a day`} />
         </section>
         <section className="sd-advanced__part" aria-label="Year by year">
           <h3 className="sd-tracker__subtitle">Year by year</h3>

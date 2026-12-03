@@ -40,6 +40,8 @@
 | **MVP 2 / the app** | The second MVP (`11-app-mvp.md`). Terms below marked *MVP 2* belong to it. |
 | **Embed** | *MVP 2.* A platform shown inside the app in a webview, where the user is logged in on their own device. |
 | **Self-scroll** | *MVP 2.* A finite feed for a query, built from the user's own history, optionally with outside results. |
+| **Tracker** | *MVP 2.* The page of the person's consumption history as counts they can filter and explore ("Your consumption history"), served by the `history_*` query ops over the history rollup (A-012). |
+| **Entertainment notice** | *MVP 2.* An opt-in in-app notice when measured entertainment time passes a limit the person set; a preset rule (A-012). |
 | **Session / session digest** | *MVP 2.* One stretch of consumption, estimated from exports or measured in the app, and its summary. |
 | **Personal context** | *MVP 2.* The Markdown document of what the user is doing and working toward, read by every chat. It has fixed sections and a free User input section. It is stored as lines, written by the AI or by the user and kept apart, and is never rebuilt (A-009). |
 | **Context line** | *MVP 2.* One statement in the personal context, with its section, provenance, evidence and, optionally, a project and a link to a goal or theme. |

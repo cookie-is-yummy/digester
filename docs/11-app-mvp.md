@@ -67,6 +67,7 @@ Each line is the accepted form, including the conditions it was accepted with.
 - Before the app measures anything, sessions are estimated from export timestamps, shown as approximate ("~1h") with the basis on hover, and flagged as estimated in the data.
 - Once the user scrolls in the app, sessions are measured.
 - Charts state their basis ("from your exports") until measured data exists.
+- The **tracker** (A-012) is the consumption history as a page to explore: every part filters the rest, advanced stats show how it changed over time, and sources being read show as "adding…" until they join.
 - Reading history sources, each to be verified: publisher privacy exports, saved-article lists, read-later app integrations, a browser-history import filtered on the device to a list of media sites.
 
 **Boards (A-007)**
@@ -85,5 +86,5 @@ Looser than MVP 1. Derrick owns the app and the more technical work. Eason owns 
 - [ ] Desktop shell (Electron or Tauri), and how the Python backend and the app share the contract. UI components are being built in `app/` with React + TypeScript + Vite and `motion` (Proposed, 30 Nov); they run in either shell.
 - [ ] Which publishers offer a reading-history export.
 - [ ] Ranking and safety pass for results from outside the user's history.
-- [ ] Contract changes: sessions, feed feedback, agent tasks, context documents (specified in A-009), projects, board item fields, the embed capture source. None are made yet; `03-data-contract.md` changes when MVP 2 work starts.
+- [ ] Contract changes: context documents (A-009) and the history tables (A-012) are written into `03-data-contract.md`; still to come: sessions, feed feedback, agent tasks, projects, board item fields, the embed capture source.
 - [ ] What MVP 2's first slice is, and its gate.

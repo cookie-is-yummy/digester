@@ -42,6 +42,8 @@ New processor versions write derived rows **beside** the old ones; we compare on
 | `ThemeRelation` | pursue, practise, someday, enjoy, mute |
 | `Trend` | new, rising, steady, fading, dormant |
 | `Provenance` | stated, inferred, agent |
+| `SourceKind` *(MVP 2, A-012)* | social, streaming, browsing, news, other |
+| `HistoryAction` *(MVP 2, A-012)* | watched, saved, shared, liked, commented |
 | `ContextSection` | about, working_toward, right_now, interests, preferences, user_input |
 | `ContextActor` | person, chat, task, mcp |
 | `ActionState` | suggested, accepted, done, dismissed |
@@ -108,6 +110,8 @@ One piece of content, stored once per user however many times they touch it.
 | `session_id` | str? | Live captures |
 | `raw_record_id` | str | Traceability |
 
+Unique per user on `(item_id, kind, at)`, and on `(item_id, kind, collection_name)` where `at` is null, so an export that overlaps one already read adds nothing twice (A-012).
+
 **Weights (Agreed starting values; tune against what users act on):**
 
 | Kind | Weight | Processing depth |
@@ -156,6 +160,8 @@ One row per item per provider. Public-content enrichment is cached once in `cont
 | --- | --- |
 | instagram | `media_kind` (reel, post, carousel), `owner_handle`, `owner_name?`, `hashtags[]`, `collections[]` |
 | youtube | `video_id`, `channel_id?`, `channel_title?`, `duration_s?`, `playlist_id?`, `chapters?[]` (`{start_s, title}`), `watch_count?` |
+
+Every platform's `platform_data` also carries `source_kind` (`SourceKind`), set by its adapter (Instagram social; YouTube streaming), so the history rollup never branches on `platform` (A-012).
 
 ## Understanding (derived)
 
@@ -215,6 +221,18 @@ The frozen transform used to place items into themes, so new items can be assign
 ### Report — `reports`
 
 The first report and later refreshes. `{ id, user_id, kind: first | refresh, processor_version, built_from: {upload_ids, item_count}, sections: {...}, created_at }`. Sections are defined in `05-processor.md` › First report.
+
+## History (derived, MVP 2)
+
+The counts behind the tracker (A-012). All three are **Derived**: rebuilt by the history rollup (`05-processor.md` › History rollup), versioned by `processor_version`, never hand-edited, and holding no titles or third-party text.
+
+| Table | One row per | Holds |
+| --- | --- | --- |
+| `consumption_hourly` | `(user_id, processor_version, day, hour, platform, source_kind, media_kind, action, theme_id?, filter_class)`; only hours with something in them | `count`, `est_minutes`, `minutes_basis: estimated \| measured \| mixed`. `day` and `hour` are in the user's timezone (an exception to *Time* above: the page counts days as the person lived them). `action` is a `HistoryAction`. Indexed on `(user_id, processor_version, day)` |
+| `history_records` | `(user_id, processor_version, record)` | `{ value, ref?, date?, estimated }`. Records: `longest_streak`, `busiest_day`, `top_channel` (ref: a creator), `most_rewatched` and `oldest` (ref: an item id), `deepest_rabbit_hole` (ref: a theme id) |
+| `history_status` | `user_id` | `counts`, `topics`, `records`: each `ready \| pending` with `updated_at`; `undated` (interactions with no time); `sources: [{ platform, upload_id, status: adding \| ready, from?, to? }]` |
+
+`est_minutes` is the count times a fixed estimate per media kind (video 7, reel 0.4, post 0.15, article 4), versioned with the rollup; inside a measured session (A-002) the session's time is shared out instead, and the basis is `measured`.
 
 ## User model
 
@@ -329,7 +347,7 @@ Boards are core data (user-created): never regenerated. A rule can add to a boar
 
 | Table | Purpose | Key fields |
 | --- | --- | --- |
-| `users` | Account and settings | `timezone`, `plan`, `active_processor_version`, `digest_style`, `digest_frequency` |
+| `users` | Account and settings | `timezone`, `plan`, `active_processor_version`, `digest_style`, `digest_frequency`; `settings.entertainment_notice` *(MVP 2, A-012)*: `{ on, limit_minutes, period: day \| week, platforms?, rule_id }` |
 | `connections` | Linked accounts and integrations | `kind`, `scopes`, `encrypted_tokens`, `status` |
 | `ai_runs` | Every model call | `purpose`, `model`, `prompt_version`, `input_refs`, `output_refs`, `tokens_in`, `tokens_out`, `cost_usd`, `latency_ms` |
 | `job_runs` | Every batch job | `job`, `items`, `items_per_s`, `wall_s`, `status` |

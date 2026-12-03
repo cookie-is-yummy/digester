@@ -12,7 +12,7 @@
    No logged-in bot accounts, no scraping that evades blocks or rate limits, no downloading media where the platform's terms forbid it. If a route is unclear, flag it in the PR and in `09-roadmap-and-ownership.md` › Open questions.
 2. **Write raw, then stop.** One `raw_record` per entry with `source`, `kind`, `format_version`, `payload`. Never edit a raw record. Enqueue the IDs on `adapt.raw`.
 3. **Minimum necessary.** Extract only the files and fields listed below. Never read or store DM message text.
-4. **Idempotent.** Re-uploading the same export or receiving the same webhook twice must not create duplicates (hash payloads; the adapter dedups items by `dedup_key`).
+4. **Idempotent.** Re-uploading the same export or receiving the same webhook twice must not create duplicates (hash payloads; the adapter dedups items by `dedup_key`, and interactions by `(item_id, kind, at)`). A newer export that overlaps an older one adds only what's new, so the consumption history never counts anything twice (A-012).
 5. **Measure.** Log counts and timings per upload into `uploads.timings` and `job_runs`.
 
 ## Instagram

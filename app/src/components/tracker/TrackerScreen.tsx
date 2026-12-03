@@ -19,8 +19,8 @@ import './TrackerScreen.css';
 /*
  * The tracker (A-012): "Your consumption history", as in history.svg, made
  * to be explored. Every part is a filter on the rest: a kind of media in the
- * heatmap's header, a topic's column, a platform or kind of source in the
- * breakdowns. What's on shows as chips that each let go. A day (from the
+ * heatmap's header, a column of the bar chart (topic, channel, weekday,
+ * hour), a platform or kind of source in the breakdowns. What's on shows as chips that each let go. A day (from the
  * heatmap or a record) opens under the heatmap. Everything here is counts,
  * so it costs no model calls; sections that wait on processing say so and
  * fill in when they're ready.
@@ -373,12 +373,12 @@ export function TrackerScreen({ store, platformName, onOpenRules }: TrackerScree
               </div>
             </Section>
 
-            <Section title="Records">
-              <Records records={stats.records} onOpenDay={setOpenDay} />
-            </Section>
-
             <Section title="Advanced stats" note="How it changed over time. Follows the filters above, over its own period.">
               <AdvancedStats store={store} action={action} filters={filters} colourBy={settings.barColour} version={stats} />
+            </Section>
+
+            <Section title="Records">
+              <Records records={stats.records} onOpenDay={setOpenDay} />
             </Section>
           </div>
         )}

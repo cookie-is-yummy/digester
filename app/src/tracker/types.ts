@@ -1,11 +1,11 @@
 /*
- * The tracker (A-012, Proposed): the person's consumption history as stats
+ * The tracker (A-012): the person's consumption history as stats
  * they can explore. Every part of the page is a filter on the rest; the
  * backend answers with counts (the query API's `history_stats`,
  * `history_day` and `history_trends`), so a page load costs no model calls.
  *
- * Draft: these shapes follow A-012 and move to the contract once it's
- * accepted.
+ * These follow A-012's ops (`05-processor.md` › Query API), read as
+ * camelCase; they're generated from `schema/query.py` once it exists.
  */
 
 /** Which days the page covers. */

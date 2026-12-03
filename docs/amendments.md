@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-012 · The tracker: a page to explore your own consumption history, and an opt-in entertainment notice
 - **Date:** 2026-12-03
 - **Requested by:** Derrick
-- **Status:** Proposed (the page is prototyped in `app/` on `claude/adoring-mendel-0juis3` with synthetic data; no backend yet; not merged). Revised the same day: bar charts with a picker (topics, channels, days of the week, times of day), bars coloured by source, an advanced stats section, and how new uploads from another source join the history.
+- **Status:** Accepted (2026-12-03, by Derrick; Eason's acceptance as reported by Derrick), as revised the same day: bar charts with a picker (topics, channels, days of the week, times of day), bars coloured by source, an advanced stats section, and how new uploads from another source join the history. Built in the app (`app/src/tracker/`, `app/src/components/tracker/`) over synthetic data, and written into `03-data-contract.md` › History, `04-intake.md` (interaction dedup), `05-processor.md` › History rollup and Query API, `06-rules-and-actions.md` (the notice's event, `only_if` and `notify.in_app`), `07-privacy-and-safety.md`, `08-evals-and-quality.md` and `11-app-mvp.md`. `scrolldigest/schema/`, the migration and the backend follow when the backend is built (`AGENTS.md` rule 1).
 - **Conflicts with:**
   - `05-processor.md` › Query API: three new read-only ops, `history_stats`, `history_day` and `history_trends`.
   - `03-data-contract.md`: three new derived tables (`consumption_hourly`, `history_records`, `history_status`), `source_kind` in `platform_data`, and a user setting.

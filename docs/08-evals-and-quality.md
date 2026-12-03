@@ -8,6 +8,7 @@ AI and ML output can't be checked by unit tests alone. Every learned or generate
 | --- | --- | --- |
 | Unit tests | Parsers, adapters, schema validation, trend maths, rule validation, executor idempotency | Every PR |
 | Fixture tests | Synthetic export zip, Takeout folder and webhook bodies run end to end into items | Every PR |
+| History fixture *(MVP 2, A-012)* | A synthetic history with known answers (counts per day and hour, streaks, a rabbit hole, a friend's post, an undated collection, a clock change, a second source added later, an overlapping re-upload). The rollup, the three `history_*` ops and the app's `tracker/stats.ts` must match it exactly; no friend's title in any response | Every PR touching the rollup, the ops or `tracker/` |
 | Eval smoke test | Small eval subset on a synthetic user | Every PR touching `processor/`, `interpreter/` or prompts |
 | Full evals | All eval sets on consenting founders'/testers' data, locally | Before changing `processor_version`, model or prompt version |
 
@@ -29,7 +30,7 @@ Stored in `evals/` as JSONL. Sets built from real people's data stay outside git
 
 ## Benchmarks
 
-`job_runs` records items, items/s and wall time for every batch. Track against `05-processor.md` › Performance targets: upload → first report, full export, live share latency, search p95.
+`job_runs` records items, items/s and wall time for every batch. Track against `05-processor.md` › Performance targets: upload → first report, full export, live share latency, search p95, and *(MVP 2)* a full history rollup for 100k interactions and the `history_*` ops' latency.
 
 ## Cost
 

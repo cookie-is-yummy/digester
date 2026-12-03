@@ -625,9 +625,9 @@ button.sd-tile:hover {
 }
 
 .sd-bars__column {
+  /* Columns share the whole width, whatever their number. */
   flex: 1 1 0;
   min-width: 0;
-  max-width: 64px;
 }
 
 .sd-bars__button {
@@ -654,8 +654,9 @@ button.sd-tile:hover {
   display: flex;
   flex-direction: column-reverse;
   gap: 2px;
-  width: 100%;
-  max-width: 24px;
+  /* A bar takes most of its column, so few columns make wide bars. */
+  width: 64%;
+  max-width: 88px;
   margin-inline: auto;
   border-radius: 4px 4px 0 0;
   background: #d3bfb7;
@@ -714,10 +715,6 @@ button.sd-tile:hover {
   left: 50%;
   transform: translateX(-50%);
   font-size: 10.5px;
-}
-
-.sd-bars:not([data-slant]) .sd-bars__column {
-  max-width: 48px;
 }
 
 .sd-bars__button:hover .sd-bars__bar {

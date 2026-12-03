@@ -28,7 +28,7 @@ Users say what they want in plain language. We turn it into a **rule**: *when* s
 | `now` | — | One-off request answered immediately |
 | `once` | `at` (local datetime), `timezone` | "next Monday at 9" |
 | `schedule` | `cron`, `timezone` | "every Monday" |
-| `input_event` | `event` (`item.processed`), `filter` (types, themes, platforms, `share_text_contains`) | "when I share a recipe…" |
+| `input_event` | `event` (`item.processed`; *MVP 2:* `session.ended`, sent when a measured session ends), `filter` (types, themes, platforms, `share_text_contains`) | "when I share a recipe…" |
 | `deadline` | `facet_field` (e.g. `opportunity.deadline`), `offset` (ISO 8601, e.g. `-P3D`) | "remind me 3 days before deadlines" |
 
 ### `content`
@@ -36,6 +36,7 @@ Users say what they want in plain language. We turn it into a **rule**: *when* s
 Any query API request (`05-processor.md` › Query API), plus:
 - `new_since_last_run: true` → the executor excludes items already in this rule's `deliveries`. Without it, "5 gift ideas every Monday" sends the same five every week.
 - `summarize: { style }` → pass the results through `summarize`.
+- `only_if: { path, gt | lt }` *(MVP 2, A-012)* → the executor reads one number at `path` in the query's result and stops the run if the comparison is false. One fixed comparison, never code or a model. Used by the entertainment notice: `{ path: "headline.measured_minutes", gt: <limit> }`.
 
 ### `do`
 
@@ -66,6 +67,7 @@ ActionDef(
 | `calendar.create_event` | Google Calendar (OAuth) | All-day events for deadlines, timed blocks in free slots later. Deleting the event dismisses the action |
 | `instagram.reply` | Instagram messaging | Short confirmation after a DM share, inside the 24-hour window only |
 | `document.append` | Our own Document (hub) | The default output once the hub exists; until then, stored and returned as JSON |
+| `notify.in_app` *(MVP 2, A-012)* | None (our own app) | One in-app notice for the user, from a fixed template with numbers filled in, never generated. Used by the entertainment notice, a preset rule made from the tracker's options and shown on the Rules page; fires at most once per day or week |
 
 Later: Google Tasks (same Google sign-in), Notion, Apple Reminders (native app only), push notifications. Not possible via public APIs: Amazon wishlist (offer links instead). Avoid SMS for now (US carrier registration, per-message cost).
 

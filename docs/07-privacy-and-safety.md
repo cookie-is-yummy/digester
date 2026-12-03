@@ -45,3 +45,5 @@ Trust is the positioning: the user's data is theirs. These rules are requirement
 - Inferred statements are labelled as inferred, with evidence; no personality labels or psychological claims.
 - Don't overclaim: the Instagram export has engagement, not minutes. "Time spent" requires on-device data (later native app) and must not be estimated as if measured.
 - Entertainment is never shamed in outputs; watching is not wanting.
+- *(MVP 2, A-012)* The tracker's estimates (time, sessions, rabbit holes) say so where shown ("~"), and lose the "~" only when measured. Friends' posts are counted, never listed or shown as a channel.
+- *(MVP 2, A-012)* The entertainment notice is off unless the person turns it on and sets the limit. It counts measured time only, describes without judging ("about 2h of entertainment today, past the 1h30 you set"), never blocks, never goes to anyone else, and is an ordinary rule they can pause or delete.

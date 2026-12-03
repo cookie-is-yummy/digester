@@ -70,9 +70,7 @@ export const MESSAGES = MESSAGES_URL
 
 // The session history (history/stores.ts), with VITE_HISTORY_LIVE=1 if the backend sends events; else this tab's memory, with stand-in sessions dated from now.
 const HISTORY_URL = url(env.VITE_HISTORY_URL);
-export const HISTORY = HISTORY_URL
-  ? createHttpHistoryStore({ url: HISTORY_URL, live: env.VITE_HISTORY_LIVE === '1' })
-  : createLocalHistoryStore({ seed: mockHistory() });
+export const HISTORY = HISTORY_URL ? createHttpHistoryStore({ url: HISTORY_URL, live: env.VITE_HISTORY_LIVE === '1' }) : createLocalHistoryStore({ seed: mockHistory() });
 
 // Rules and scheduled tasks (rules/stores.ts), with VITE_RULES_LIVE=1 if the backend sends events.
 const RULES_URL = url(env.VITE_RULES_URL);
@@ -84,7 +82,7 @@ export const RULES = RULES_URL
 const SEARCH_URL = url(env.VITE_SEARCH_URL);
 export const SEARCH = SEARCH_URL ? createHttpSearch({ url: SEARCH_URL }) : null;
 
-// The tracker's counts (tracker/stores.ts, A-012): the query API's history_stats and history_day; else counted on this device over a made-up history, with topics and records filling in a moment after the page first opens, and TikTok's export arriving a few seconds after the rest.
+// The tracker's counts (tracker/stores.ts, A-012): the query API's history_stats, history_day and history_trends; else counted on this device over a made-up history, with topics and records filling in a moment after the page first opens, and TikTok's export arriving a few seconds after the rest.
 const TRACKER_URL = url(env.VITE_TRACKER_URL);
 export const trackerPlatformName = (id: string) => (id === 'web' ? 'The web' : ((PLATFORM_NAMES as Record<string, string>)[id] ?? id));
 export const TRACKER = TRACKER_URL
