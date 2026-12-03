@@ -84,7 +84,8 @@ def test_the_same_items_sent_again_do_not_keep_a_session_running(live):
     live["clock"][0] = T0 + 25 * MIN
     assert put(live, body(n=2, duration={"minutes": 9}))[0] == 200            # the same items, a new duration
     live["clock"][0] = T0 + 31 * MIN
-    assert page(live)[0]["status"] == "ended" and page(live)[0]["duration"]["minutes"] == 9
+    # the minutes are this server's flat figure a kind, never the app's own (A-046, 3 Dec): two articles of 4
+    assert page(live)[0]["status"] == "ended" and page(live)[0]["duration"]["minutes"] == 8
 
 
 def test_an_ended_session_keeps_its_items_and_can_be_sent_again_unchanged(live):

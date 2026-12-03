@@ -243,9 +243,10 @@ def estimate(row, length_of, rate, until=None):
     return {"minutes": round((listed + extra) / 60, 1), "basis": " ".join(parts), "per": per}
 
 
-def record(row, view, visible, lengths, rate, until=None):
+def record(row, view, visible, lengths, rate, until=None, list_private=False):
     """One stored session as the app's ScrollSessionRecord: titles and lengths resolved now, private items and
-    friends' posts counted in the time but never listed."""
+    friends' posts counted in the time but never listed. `list_private` (the person's own setting; app-branch
+    H-B6): their private items are listed too, each marked `private`. A friend's post is never listed."""
     from . import lengths as L
 
     def length_of(item_id):
@@ -264,7 +265,8 @@ def record(row, view, visible, lengths, rate, until=None):
         it = view.items.get(item)
         if it is None:
             continue
-        if not visible(item):
+        hidden = not visible(item)
+        if hidden and not list_private:
             private += 1
             continue
         url = str(it.url or "")
@@ -273,6 +275,8 @@ def record(row, view, visible, lengths, rate, until=None):
         one = {"id": f"{row['id']}-{k}", "url": url[:2000], "title": (it.first_line or "Untitled")[:160]}
         if it.creator:
             one["source"] = str(it.creator)[:80]
+        if hidden:
+            one["private"] = True
         _secs, length, progress = est["per"][k]
         if length:
             one["duration"] = _clock(length)
@@ -404,6 +408,59 @@ def _resolve(kept, handle, ident, items):
     return out, known
 
 
+def fold_replays(items):
+    """A video seen twice in one session is one item, marked as replayed (A-043, the founder's answer of 3 Dec).
+    The same link again folds into the first: `replays` counts the further times, its seconds add up, and the
+    furthest progress is kept."""
+    out, at = [], {}
+    for one in items:
+        key = one["url"].rstrip("/")
+        k = at.get(key)
+        if k is None:
+            at[key] = len(out)
+            out.append(dict(one))
+            continue
+        had = out[k]
+        had["replays"] = int(had.get("replays") or 0) + 1 + int(one.get("replays") or 0)
+        if "seconds" in one:
+            had["seconds"] = min(86_400, (had.get("seconds") or 0) + one["seconds"])
+        if "progress" in one:
+            had["progress"] = max(had.get("progress") or 0, one["progress"])
+    return out
+
+
+def kind_of_url(url):
+    """The kind of thing a link is, for the flat figure only: video, reel, post or article."""
+    u = url.lower()
+    if "/shorts/" in u or "/reel/" in u or "/reels/" in u:
+        return "reel"
+    if "youtube.com/" in u or "youtu.be/" in u:
+        return "video"
+    if "instagram.com/" in u:
+        return "post"
+    return "article"
+
+
+FLAT_BASIS = "Estimated at a flat figure for each kind of thing: " + ", ".join(
+    f"{k} {v:g} min" for k, v in PARAMS["kind_minutes"].items())
+
+
+def flat_duration(items):
+    """The minutes of a session the app scrolled, by the flat figure a kind (A-046, the founder's answer of
+    3 Dec): what the Tracker's own reference uses. A replay counts again. Always marked as an estimate, with the
+    figures, so the session's screen can show them."""
+    km = PARAMS["kind_minutes"]
+    mins = sum(km[kind_of_url(i["url"])] * (1 + int(i.get("replays") or 0)) for i in items)
+    return {"minutes": round(mins, 1), "estimated": True, "basis": FLAT_BASIS, "figures": dict(km)}
+
+
+def end_now(store, handle, sid):
+    """The app ends a session itself (the person closed the scroll). Once: a second call changes nothing."""
+    if not ID_OK.match(sid or "") or sid.startswith("imp_") or store.app_session(handle, sid) is None:
+        raise Refused("That session is not in your history.", 404)
+    return store.app_session_end_one(handle, sid, _now())
+
+
 def _same(a, b):
     return [(i["id"], i["url"]) for i in a] == [(i["id"], i["url"]) for i in b]
 
@@ -414,6 +471,7 @@ def put_live(store, kept, handle, ident, body):
     if kept is not None and kept.is_chat(handle, ident):
         raise Refused("That id is a chat's, not a scroll session's.")
     rec = clean(ident, body, timed=True)
+    rec["items"] = fold_replays(rec["items"])
     asked = rec.pop("chats", [])
     end_due(store, handle)
     old, st = store.app_session(handle, ident), store.app_session_state(handle, ident)
@@ -499,6 +557,7 @@ def chats_of(store, kept, handle, rows=()):
 def _measured(rec, st, chats):
     out = dict(rec, source="app")
     out.pop("chats", None)
+    out["duration"] = flat_duration(out.get("items") or [])
     if st is not None and st["ended_at"] is not None:
         out["status"], out["endedAt"] = "ended", _iso(st["ended_at"])
     else:
@@ -520,7 +579,9 @@ def one(bot, person, sid, kept, store=None):
             return None
         lib = N.Lib(bot, person)
         after = _epoch(rows[k - 1]["startedAt"]) - _epoch(rows[k]["startedAt"]) if k else None
-        rec = record(rows[k], lib.view, lib.is_visible, L.load(), meta["act_rate"], after)
+        from . import appsettings as AS
+        rec = record(rows[k], lib.view, lib.is_visible, L.load(), meta["act_rate"], after,
+                     AS.get(store, h, "listPrivate"))
         chats = chats_of(store, kept, h, rows).get(sid)
         return dict(rec, chats=chats) if chats else rec
     row = store.app_session(h, sid)
@@ -574,9 +635,11 @@ def page(bot, person, cursor=None, limit=None, kept=None):
         after = {r["id"]: (_epoch(rows[k - 1]["startedAt"]) - _epoch(r["startedAt"]) if k else None)
                  for k, r in enumerate(rows)}
         lengths, rate = L.load(), meta["act_rate"]
+        from . import appsettings as AS
+        list_private = AS.get(bot.store, h, "listPrivate")
     for _t, ident, kind in chosen:
         if kind == "imp":
-            rec = record(by_id[ident], lib.view, lib.is_visible, lengths, rate, after[ident])
+            rec = record(by_id[ident], lib.view, lib.is_visible, lengths, rate, after[ident], list_private)
             out.append(dict(rec, chats=chats[ident]) if chats and chats.get(ident) else rec)
         else:
             row = bot.store.app_session(h, ident)

@@ -100,6 +100,9 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("rule-run-answer", re.compile(rf"^/app/rules/{_ID}/runs/{_ID}/answer$")),
              ("rule-allowed", re.compile(rf"^/app/rules/{_ID}/allowed/{_ID}$")),
              ("search", re.compile(r"^/app/search$")),
+             # mvp82 (app-branch C-B10 to C-B12, H-B6): the app's settings, and what its use cost
+             ("settings", re.compile(r"^/app/settings$")),
+             ("usage", re.compile(r"^/app/usage$")),
              # mvp72 (step 6; A-038): an import as one job of stages (importjob.py), the sessions estimated from
              # the export (VITE_HISTORY_URL=<this server>/app/history) and the two sources as the app's plugins
              # (VITE_PLUGINS_URL=<this server>/app)
@@ -117,6 +120,7 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("history-sessions", re.compile(r"^/app/history/sessions$")),
              ("history-session", re.compile(rf"^/app/history/sessions/{_ID}$")),
              ("history-digest", re.compile(rf"^/app/history/sessions/{_ID}/digest$")),
+             ("history-session-end", re.compile(rf"^/app/history/sessions/{_ID}/end$")),
              ("history-session-chat", re.compile(rf"^/app/history/sessions/{_ID}/chats/{_ID}$")),
              ("history-digests", re.compile(r"^/app/history/digests$")),
              ("plugins", re.compile(r"^/app/plugins$")),
@@ -551,6 +555,12 @@ class AppChannel(WebChannel):
         return out
 
     def _chats_gone(self, BW, h, chats):
+        from .. import appsettings as AS
+        if AS.get(self.bot.store, h, "removeWithScroll"):
+            # A-043, the founder's third answer: separate unless their settings say otherwise. A scroll session's
+            # id in the workspace is its id in the history.
+            for c in chats:
+                self.bot.store.app_session_delete(h, c)
         with self.lock:
             if self.app_asked.get(h, 0):
                 # a turn of theirs is running or waiting, and writes the state of the chat in hand when it ends:
@@ -1247,6 +1257,23 @@ class AppChannel(WebChannel):
                         return self._app_json(200, TR.answer(ch.bot, person, ids[0], body), origin)
                     if name.startswith(("imports", "history", "plugin")):
                         return self._step6(name, method, ids, origin, person)
+                    if name in ("settings", "usage"):
+                        from .. import appsettings as AS
+                        try:
+                            if (name, method) == ("settings", "GET"):
+                                return self._app_json(200, AS.view(ch.bot, person), origin)
+                            if (name, method) == ("settings", "PATCH"):
+                                body = self._app_body(origin, 60_000)
+                                if body is None:
+                                    return
+                                with ch.bot.lock_for(h):
+                                    got = AS.patch(ch.bot, person, body)
+                                __import__("mvp.tracker", fromlist=["x"]).forget()   # what a day lists may change
+                                return self._app_json(200, got, origin)
+                            if (name, method) == ("usage", "GET"):
+                                return self._app_json(200, AS.usage(ch.bot, person), origin)
+                        except AS.Refused as e:
+                            return self._app_json(e.status, {"error": e.reason}, origin)
                 except (SV.Refused, CS.Refused, SES.Refused, PP.Refused) as e:
                     return self._app_json(e.status, {"error": e.reason}, origin)
                 self._app_json(405, {"error": "That is not something this address does."}, origin)
@@ -1313,6 +1340,12 @@ class AppChannel(WebChannel):
                                                   origin)
                     return self._app_json(200, {"session": dict(SES.put(bot.store, h, ids[0], body), source="app")},
                                           origin)
+                if (name, method) == ("history-session-end", "POST") and SES.live():
+                    # the app ends a session itself (A-043, 3 Dec); the stream then says `session.ended`, once
+                    with ch.history_lock(h):
+                        SES.end_now(bot.store, h, ids[0])
+                    return self._app_json(200, {"session": _digest_flags(
+                        ch, person, [SES.one(bot, person, ids[0], ch.kept)])[0]}, origin)
                 if name in ("history-session", "history-session-chat") and SES.live():
                     if (name, method) == ("history-session", "DELETE"):
                         SES.delete(bot.store, h, ids[0])
@@ -1536,12 +1569,15 @@ class AppChannel(WebChannel):
                                      "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
                                                 "workspace", "context-files", "chat-turns", "scroll-sessions",
                                                 "personal-context", "rules", "search", "imports", "history",
-                                                "plugins", "boards", "events", "tracker"] + (["digests"] if SD.on() else [])
+                                                "plugins", "boards", "events", "tracker", "settings", "usage"]
+                                     + (["digests"] if SD.on() else [])
                                      + (["sessions-live"] if __import__("mvp.sessions", fromlist=["x"]).live() else [])
                                      + (["board-agents"] if __import__("mvp.boardagents", fromlist=["x"]).on()
                                         else []),
                                      # mvp64: where the request in hand stands, for a search sent with no session id
-                                     "now": ch.app_in_hand(person["handle"])}, origin)
+                                     "now": ch.app_in_hand(person["handle"]),
+                                     # C-B2: the models and efforts the pickers may offer
+                                     "pickers": __import__("mvp.appsettings", fromlist=["x"]).models()}, origin)
 
             def do_POST(self):
                 if self._ws_route() is not None:
@@ -1637,7 +1673,10 @@ class AppChannel(WebChannel):
                         except OSError:
                             alive[0] = False
                 try:
-                    got = ch.app_turn(person, prompt, chat, links=False, tick=tick, options=body.get("options"))
+                    # mvp82 (C-B11): their own setting makes a chat turn answer with links only (A-024)
+                    links_only = __import__("mvp.appsettings", fromlist=["x"]).get(ch.bot.store, h, "linksOnly")
+                    got = ch.app_turn(person, prompt, chat, links=bool(links_only), tick=tick,
+                                      options=body.get("options"))
                 except Exception as e:  # noqa: BLE001 - the type only: a message can hold anything
                     ch.kept.turn_close(h, key)
                     emit({"type": "error", "message": "Something went wrong on the server (" + type(e).__name__ + ")."})

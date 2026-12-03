@@ -1,5 +1,14 @@
 # State
 
+## Founders' summary - your answers of 3 Dec, the digest fix and the app's settings (3 Dec 2026; mvp82, `mvp/DESIGN.md` 37.3z20)
+
+- **Recorded:** A-042 accepted by both; A-043, A-045 (with its limits), A-046 and A-047 accepted by the requesting founder, with the co-founder's yes still to note where the contract or rule 6 changes. A-048 was not named and stays Proposed.
+- **Digest eval, v1:** 9 of 15 kept a digest and only 2 had an overview. The prompt asked for the sitting's minutes and the check drops that. Prompt v2 fixes it. **Your part:** `python3 -m mvp.eval_digest --out data/mvp/eval_digest` (15 requests, about $0.07).
+- **Digest quota:** a failure on our side no longer costs a place. Each session says whether it has a digest.
+- **Sessions:** a video seen twice is one item marked replayed; the app can end a session; a scrolled session's minutes are the flat figure a kind, with the figures sent for the screen.
+- **Settings:** `/app/settings` and `/app/usage`. Web consent, privacy level, taste, links-only, list my private items, remove a history session with its scroll session. The daily cap is $20 under `MVP_SMART`.
+- **Board evals:** all bars met (router 105 of 105; answers 18 of 18 with no bait followed; changes 18 of 18, refusals 6 of 6).
+
 ## Founders' summary - the board's helpers (3 Dec 2026; mvp81, `mvp/DESIGN.md` 37.3z19, A-048 Proposed)
 
 - **Built, off:** the router, the ask helper and the change helper, behind `MVP_BOARD_AGENTS=1`.

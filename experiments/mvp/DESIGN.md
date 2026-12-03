@@ -11804,3 +11804,26 @@ a day, with a friend's post and a private item as counts; trends add up; the per
 
 Tests: `test_brain_r81_boards.py` (13), `test_brain_r81_board_routes.py` (14), `test_brain_r81_board_ask.py` (29).
 
+### 37.3z20 The founder's answers of 3 Dec, and the app's settings (mvp82; A-042, A-043, A-046; app-branch C-B2, C-B10 to C-B12, H-B1 to H-B3, H-B6)
+
+| Part | Where | What |
+| --- | --- | --- |
+| Digest prompt v2 | `sessiondigest.SYSTEM`, `SYSTEM_V1`, `user_text` | The model is not shown the sitting's minutes and is told the page shows them. A count is a figure with a marker. A theme is a word the rows use. v1 is kept for the record. |
+| Why | the founder's run of 3 Dec, replayed through `check` | 13 of 19 dropped sentences said time spent. With only the minutes out, 13 of 15 recorded answers keep an overview. |
+| A failure is not the person's | `give_back`, `fails_a_day`, `failed`; `channels/app.py` `digest_ask` | A failed attempt goes back to the quota and counts toward a ceiling of twice the quota. What failed is kept in `digests:<handle>`. |
+| A session's digest flag | `sessiondigest.flag`; `_digest_flags` | `digest: kept, writing, none` on every session sent, while digests are on. |
+| A replay | `sessions.fold_replays` | The same link again in one session folds into the first: `replays`, summed seconds, furthest progress. Live sessions only. |
+| The app ends a session | `sessions.end_now`, `store.app_session_end_one`; `POST …/sessions/{id}/end` | Once. The end is the server's clock, never before the last change. The stream says `session.ended` once. |
+| Minutes of a scrolled session | `sessions.flat_duration`, `kind_of_url` | Video 7, reel 0.4, post 0.15, article 4; a replay counts again. Always `estimated`, with `basis` and `figures`. The app's own `duration` is not served. |
+| Settings | `appsettings.py`; `GET`, `PATCH /app/settings` | One record of state a person for the new switches. Web consent, the privacy level and the taste record stay where they were. A bad change is refused whole. |
+| Taste off | `brainwire.taste_on` | No line is written and nothing reads the record. Thumbs are still kept, as under `MVP_TASTE=0`. |
+| Links only | the chat route | A chat turn of the app runs in the links-only mode while the setting is on. |
+| Private items listed | `sessions.record(list_private)`, `tracker.day(list_private)` | The person's own private items, marked `private`. Never in a digest, a bar or a record. A friend's post is still only counted. |
+| Remove with scroll | `AppChannel._chats_gone` | Off: the history session stays. On: it goes with the scroll session. |
+| Usage | `appsettings.usage`; `GET /app/usage` | Today's spend, the cap, what is left, 30 days. Read from the cost ledger. |
+| The daily cap | `config.DAILY_CAP_SMART_USD` | $20 under `MVP_SMART`, the founders' figure for testing. `MVP_DAILY_CAP_USD` still wins. The total Claude cap is separate and unchanged. |
+
+**Not built here.** The Tracker does not yet count sessions the app scrolled; that needs the fold with imported sessions (app-branch H-B7), or a scroll would count twice once its export comes in.
+Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no entry on this branch yet.
+
+**Tests.** `test_brain_r77_digest.py` (14), `test_brain_r82_sessions.py` (4), `test_brain_r82_settings.py` (9).

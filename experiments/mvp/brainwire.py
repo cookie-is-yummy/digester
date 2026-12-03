@@ -1803,7 +1803,14 @@ def taste_provider(bot, name="taste_writer"):
 
 def taste_may_ask(bot, h):
     """The small model is asked only where a turn of the chat core could be (small_may), and the switch on."""
-    return TS.on() and small_may(bot, h)
+    return taste_on(bot, h) and small_may(bot, h)
+
+
+def taste_on(bot, h):
+    """The switch, and the person's own setting (mvp82, app-branch C-B11): off means no line is written and
+    nothing reads the record. Their thumbs are still kept, as under MVP_TASTE=0."""
+    from . import appsettings as AS
+    return TS.on() and AS.get(bot.store, h, "taste")
 
 
 def taste_tick(bot, h, now, wait=0.0):
@@ -2233,7 +2240,7 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
         t_g = time.monotonic()
         cands = LK.candidates(found)
         try:   # mvp58: what their thumbs say, for the grader; and the cards they turned down, for code
-            tst = TS.load(bot.store, person["handle"]) if TS.on() else None
+            tst = TS.load(bot.store, person["handle"]) if taste_on(bot, person["handle"]) else None
             taste, turned_down = (TS.block(tst), TS.down_keys(tst)) if tst else (None, set())
         except Exception:  # noqa: BLE001 - the links go out without it
             tst, taste, turned_down = None, None, set()

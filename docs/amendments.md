@@ -926,6 +926,12 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | The board's three helpers, at `/app/board-agents/route`, `/ask` and `/propose` (A-048, off by default) | `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_URL` and `VITE_BOARD_CHANGE_URL` set to them. To show the `error` line of a 422 or 429, not only the status number. | The stand-ins answer. With the addresses set, a refusal reads "The server answered 422." | A-048 |
 | A media's title reaches a model only when it matches an item the person owns | `ReadItem` to carry the media's `itemId` or link. The board keeps both; the reading drops them. | A title the person edited, or one the server cannot match, is hidden from the helper. | A-048 |
 | The import job knows which sources are still being added | For the Tracker later: `adding` and `pending` come from it. Keep `VITE_TRACKER_URL` unset. | With it set, the page shows a network error. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| `digest` on each session (`kept`, `writing`, `none`), while digests are on | To read a digest only when it says `kept`, and stop asking for each session in focus. | One request a session, mostly 404s. | A-042; app-branch H-B1 |
+| A digest attempt that fails on our side is given back to the quota; a ceiling on failures answers 429 in words | To show that line. | Shown as any refusal. | A-042; app-branch H-B2 |
+| `replays` on an item of a session the app sent: the same link again folds into the first | To draw "replayed" on the item, and to expect fewer items back than it sent. | The count of items reads lower than the app's own. | A-043 |
+| `POST /app/history/sessions/{id}/end` | To call it when the person closes the scroll. | A session ends 30 minutes after its last change. | A-043 |
+| `duration` of a session the app sent is the server's: a flat figure a kind, `estimated: true`, with `basis` and `figures` | To show the figures on the session's screen, as the founder asked. Whatever `duration` the app sends is not kept. | The "~" and the hover text show; the figures do not. | A-046 |
+| `private: true` on a listed item, in a session and on a Tracker day, when the person's setting lists private items | To mark such an item. The setting is `history.listPrivate` at `/app/settings`. | Listed like any other. | app-branch H-B6, F31 |
 
 **Across the app**
 
@@ -941,6 +947,9 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | What is on a board, saved whole: `PUT`, `GET`, `DELETE /app/boards/{id}`, and `GET /app/boards` | A board store that saves the whole board at regular points (a timer, and on leaving the board), with `VITE_BOARDS_URL=<server>/app/boards`. To show a 409 or 413 in the server's words. | A board's contents stay on the device. | A-040 |
 | `GET /app/status`: ready or not, and what is served | To call it before the first request. | Never called. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | No account name, plan or kept preferences | To take them from sign-in. Model, effort and permission reset on reload. | Fixed text in the app. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| `GET` and `PATCH /app/settings`: web consent, privacy level, taste switch and clear, links-only, `history.listPrivate`, `history.removeWithScroll`, and the models the pickers may offer | The settings pop-up (app-branch F5), and the web consent asked once (F4). `PATCH` sends only what changes. | Set on the test page, or not at all. | app-branch C-B10, C-B11 |
+| `GET /app/usage`: today's spend, the cap ($20 a day while testing), what is left, and 30 days of spend | The usage view in settings (app-branch F6). | One line in the chat when the cap is reached. | app-branch C-B12 |
+| `pickers` on `GET /app/status`: the models and efforts this server runs, and whether it follows them | To offer only those. | The picker can name a model that runs as the default. | app-branch C-B2 |
 | `Idempotency-Key` is allowed and not read | Nothing. | A repeat is caught by the change's own id. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 
 **Why the requester wants it**

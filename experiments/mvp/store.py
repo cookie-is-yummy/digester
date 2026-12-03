@@ -304,6 +304,17 @@ class Store:
             self.db.commit()
             return rows
 
+    def app_session_end_one(self, handle, ident, at):
+        """The app ended this session itself (A-043, the founder's answer of 3 Dec). -> True when it ended in this
+        call; False when it had ended already or is not there. Its end is `at`, never earlier than its last change."""
+        with self.lock:
+            self.db.execute("INSERT OR IGNORE INTO app_session_state(handle,id,active_at) "
+                            "SELECT handle, id, at FROM app_sessions WHERE handle=? AND id=?", (handle, ident))
+            n = self.db.execute("UPDATE app_session_state SET ended_at=MAX(active_at, ?) WHERE handle=? AND id=? "
+                                "AND ended_at IS NULL", (at, handle, ident)).rowcount
+            self.db.commit()
+            return n > 0
+
     def app_session_delete(self, handle, ident):
         with self.lock:
             n = self.db.execute("DELETE FROM app_sessions WHERE handle=? AND id=?", (handle, ident)).rowcount

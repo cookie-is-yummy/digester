@@ -368,8 +368,9 @@ def stats(tab, body, now, adding=(), title_of=None):
     }
 
 
-def day(tab, body, item_of):
-    """What was consumed on one day: a friend's post and a private item as counts only."""
+def day(tab, body, item_of, list_private=False):
+    """What was consumed on one day: a friend's post and a private item as counts only. `list_private` (their own
+    setting; app-branch H-B6, F31): a private item is listed too, marked, with no topic and no channel."""
     action, f = _query({k: v for k, v in body.items() if k in ("action", "filters")} if isinstance(body, dict)
                        else body)
     try:
@@ -380,7 +381,7 @@ def day(tab, body, item_of):
     that = [e for e in tab["events"] if e.day == d and (not action or e.action == action) and not _fails(e, f)]
     items = []
     for e in that:
-        if e.friend or e.private or len(items) >= DAY_ITEMS:
+        if e.friend or (e.private and not list_private) or len(items) >= DAY_ITEMS:
             continue
         got = item_of(e.item)
         if got is None:
@@ -394,6 +395,8 @@ def day(tab, body, item_of):
             one["channel"] = e.channel
         if got.get("url"):
             one["url"] = got["url"]
+        if e.private:
+            one["private"] = True
         items.append(one)
     return {"date": _key(d), "total": len(that), "friends": sum(1 for e in that if e.friend),
             "private": sum(1 for e in that if e.private), "items": items}
@@ -481,7 +484,8 @@ def answer(bot, person, op, body, now=None):
         adding = sorted({s for i in IJ.view(bot.store, person["handle"]) if i.get("working") for s in i["sources"]})
         data = stats(tab, body, now, adding, lambda item: (item_of(item) or {}).get("title") or "")
     elif op == "history_day":
-        data = day(tab, body, item_of)
+        from . import appsettings as AS
+        data = day(tab, body, item_of, AS.get(bot.store, person["handle"], "listPrivate"))
     else:
         data = trends(tab, body, now)
     return {"data": data, "evidence": [],
