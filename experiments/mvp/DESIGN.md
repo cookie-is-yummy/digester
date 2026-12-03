@@ -11886,7 +11886,8 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 **Decisions.**
 - A task starts active, with no preview. A run changes nothing, so there is nothing to confirm first.
 - The run is written as `running` and the task moved to its next time before any request. A stop mid-run never runs it twice.
-- A timed run never waits for a person's turn. It is put off two minutes, up to five times, then recorded as not run.
+- A timed run never waits for a person. While a message of theirs is being handled it stays due and nothing is written. While a request of the app is in hand it is put off two minutes, up to five times, then recorded as not run.
+- A task's run is not "the request in hand" for the app: it cannot be stopped from a chat, and `now` on the workspace does not show it.
 - A run that cannot start (budget, paused, no consent) is `failed` with code's words. Nothing is said in any chat.
 - A card waiting in their chat does not stop a task. The task reads only and the card is not its own.
 - `outside: False` is this build's choice, not A-045's text. A task that should find new things needs the founders' word first: a site would be asked while the person is away.
@@ -11900,7 +11901,7 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 **Eval.** No prompt changed: a task runs on the chat's prompt in use. `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks` runs 8 made-up prompts on the made-up library (about 30 requests). It marks answered, cited, read-only, motive words and claims of an action. The dry run passes 8 of 8.
 
-**Tests.** `test_brain_r86_tasks.py` (5): switch off; a timed run and its turn; run now, pause, refusals, remove; a run that cannot run; a run put off.
+**Tests.** `test_brain_r86_tasks.py` (5): switch off; a timed run and its turn; run now with its key, pause, refusals, remove; a run that cannot run (budget, no answer, paused) and delete-my-data; a run put off, and a tick from another thread that returns at once.
 
 ### 37.3z23 Small rows of the app's list (mvp87; app-branch X-B2, R-B2, R-B7, P-B3)
 
@@ -11929,6 +11930,9 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 | Less than half shared: both stay | The export then holds things watched elsewhere in the same sitting. |
 | The Tracker is unchanged | It counts estimated sessions only (A-046), so the scroll is counted once there. |
 
-**Limits.** A digest asked for by the estimated session's id is still served. A measured session with no end is taken to last an hour.
+**Limits.**
+- A folded scroll has no digest button until measured sessions can be digested (H-B4). A digest asked for by the estimated session's id is still served.
+- A chat tied to the hidden estimated session is not shown on the measured one.
+- A measured session with no end is taken to last an hour.
 
 **Tests.** `test_brain_r88_fold.py` (2).

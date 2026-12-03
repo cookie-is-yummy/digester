@@ -16,6 +16,7 @@ from mvp.tests.test_brain_r36_wire import wired  # noqa: E402,F401
 from mvp.tests.test_brain_r41_doc import smart  # noqa: E402,F401
 from mvp.tests.test_brain_r61_app_api import LEAD, SAVES_Q, app, call, chat, events, ga, script, tu  # noqa: E402,F401
 from mvp.tests.test_brain_r62_appstore import req  # noqa: E402
+from mvp.tests.test_brain_r79_runnow import run as run_now  # noqa: E402
 from mvp.tests.test_slice2 import H  # noqa: E402
 
 SAID = "You saved Watercolor portrait lesson 1 on 3 October 2026"      # LEAD, as it is shown
@@ -114,11 +115,14 @@ def test_a_run_they_ask_for_runs_now_and_the_same_key_never_runs_twice(tasks):
     nxt = rules(app)["task_a1"]["nextRunAt"]
     script(app, [[tu("search", {"query": "watercolor ideas"})], [ga(LEAD)]])
     prov = app["bot"].brain_provider
-    code, _h, raw = req(app, "POST", "/app/rules/task_a1/run")
-    assert code == 200, raw
-    run = json.loads(raw)["run"]
+    code, got = run_now(app, "task_a1", "key_mh2k9x1ab3f")
+    assert code == 200, got
+    run = got["run"]
     assert run["status"] == "succeeded" and run["turnId"]
     n = len(prov.sent)
+    assert run_now(app, "task_a1", "key_mh2k9x1ab3f") == (200, got) and len(prov.sent) == n   # the same key: no run
+    assert len(js(req(app, "GET", "/app/rules/task_a1/runs"))["runs"]) == 1
+    assert app["ch"].app_in_hand(H) is None
     assert rules(app)["task_a1"]["nextRunAt"] == nxt and rules(app)["task_a1"]["status"] == "active"
     # paused: no timed run; set going again: its next time is worked out afresh
     assert js(req(app, "PATCH", "/app/rules/task_a1", {"status": "paused"}))["rule"]["status"] == "paused"
@@ -160,6 +164,16 @@ def test_a_run_that_cannot_run_is_recorded_in_codes_words_and_says_nothing_in_a_
     assert runs[0]["status"] == "failed" and "turnId" not in runs[0] and runs[0]["error"]
     assert len(app["ch"].threads.get(H, [])) == marks
     assert "runsChatId" not in rules(app)["task_a1"]
+    # everything paused: a recorded skip, and nothing asked
+    script(app, [[tu("search", {"query": "watercolor ideas"})], [ga(LEAD)]])
+    prov = app["bot"].brain_provider
+    app["bot"].store.x("UPDATE people SET paused=1 WHERE handle=?", (H,))
+    app["e"]["clock"][0] = datetime(2026, 11, 24, 18, 0, 30, tzinfo=timezone.utc)
+    runs = wait_run(app, n=3)
+    assert runs[0]["status"] == "failed" and "paused" in runs[0]["error"] and not prov.sent
+    # "delete my data" takes the tasks with it
+    app["bot"].store.delete_person_data(H)
+    assert app["ch"].rules.tasks.rows(H) == []
 
 
 def test_a_run_due_while_their_turn_is_being_answered_is_put_off_not_dropped(tasks):
@@ -170,12 +184,22 @@ def test_a_run_due_while_their_turn_is_being_answered_is_put_off_not_dropped(tas
     def first(messages):
         # their own turn is in hand: the task's time comes now, and the scheduler ticks beside it
         app["e"]["clock"][0] = datetime(2026, 11, 22, 18, 0, 30, tzinfo=timezone.utc)
-        seen["ran"] = app["ch"].tasks_tick(app["bot"].clock())
+        # from the scheduler's own thread: their message is being handled, so it returns at once, nothing written
+        import threading
+        box = {}
+        t = threading.Thread(target=lambda: box.update(ran=app["ch"].tasks_tick(app["bot"].clock())))
+        t0 = time.monotonic()
+        t.start()
+        t.join(timeout=5)
+        seen["other"] = (box.get("ran"), time.monotonic() - t0 < 2,
+                         app["ch"].rules.tasks.row(H, "task_a1")["nextRunAt"])
+        seen["ran"] = app["ch"].tasks_tick(app["bot"].clock())     # (this thread holds their lock: put off, kept)
         seen["runs"] = app["ch"].rules.tasks.row(H, "task_a1")["runs"]
         seen["next"] = app["ch"].rules.tasks.row(H, "task_a1")["nextRunAt"]
         return [tu("search", {"query": "watercolor ideas"})]
     code, _h, ev = chat(app, steps=[first, [ga(LEAD)], [tu("search", {"query": "watercolor ideas"})], [ga(LEAD)]])
     assert ev[-1]["type"] == "done"
+    assert seen["other"] == (0, True, "2026-11-22T18:00:00Z")
     assert seen["ran"] == 0 and seen["runs"] == [] and seen["next"].startswith("2026-11-22T18:02")     # put off, nothing started
     app["e"]["clock"][0] = datetime(2026, 11, 22, 18, 3, tzinfo=timezone.utc)
     run = wait_run(app)[0]

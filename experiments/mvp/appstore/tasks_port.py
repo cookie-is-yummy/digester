@@ -286,12 +286,15 @@ class Tasks:
             for row in self.rows(h):
                 cut = [r for r in row.get("runs") or [] if r["status"] == "running"
                        and self._at(r.get("firedAt")) is not None and now - self._at(r["firedAt"]) > STALE]
-                if cut:
-                    with self.bot.lock_for(h):
+                lock = self.bot.lock_for(h)
+                if cut and lock.acquire(blocking=False):     # never waited for: closed at a later tick otherwise
+                    try:
                         row = self.row(h, row["id"]) or row
                         row["runs"] = [dict(r, status="failed", error=WHY["cut"]) if r in cut else r
                                        for r in row.get("runs") or []]
                         self._put(h, row)
+                    finally:
+                        lock.release()
                 at = self._at(row.get("nextRunAt"))
                 if row.get("status") == "active" and at is not None and at <= now:
                     out.append((at, h, row["id"]))
@@ -306,7 +309,7 @@ class Tasks:
 
     def put_off(self, person, ident, now):
         """A timed run found a turn of theirs being answered: tried again shortly, a few times, then recorded as
-        not run and moved to its next time."""
+        not run and moved to its next time. Called with the person's lock held (never waited for)."""
         h = person["handle"]
         row = self.row(h, ident)
         if not row or row.get("status") != "active":

@@ -46,7 +46,7 @@ def words_of(blocks):
         if isinstance(x, dict):
             if x.get("type") == "text" and isinstance(x.get("text"), str):
                 text.append(x["text"])
-            if x.get("type") in ("source", "sources", "card", "cards", "chip") or "source" in x or "sources" in x:
+            if x.get("type") == "cite" and x.get("citations"):      # appstore/blocks.py: a sentence's sources
                 sources += 1
             for v in x.values():
                 walk(v)

@@ -820,8 +820,9 @@ class AppChannel(WebChannel):
 
     # ---------- mvp86 (A-045 stage 1; app-branch R-B5): a scheduled task's run ----------
     def tasks_tick(self, now):
-        """Called by the scheduler: every task whose time has come runs once. A person whose turn is being answered
-        is not waited for here: the run is put off and tried at a later tick."""
+        """Called by the scheduler: every task whose time has come runs once. Nothing here waits for a person: when
+        a request of theirs is in hand, or a message of theirs is being handled, the run is put off and tried at a
+        later tick, and the other people's sends go on."""
         from ..appstore import tasks_port as TP
         if self.rules is None or not TP.on():
             return 0
@@ -830,22 +831,23 @@ class AppChannel(WebChannel):
             person = self.bot.store.person(h)
             if not person:
                 continue
-            lock = self.app_lock(h)
-            if not lock.acquire(blocking=False):
-                self._task_put_off(person, ident, now)
-                continue
+            mine, theirs = self.app_lock(h), self.bot.lock_for(h)
+            if not theirs.acquire(blocking=False):
+                continue                    # a message of theirs is being handled: it stays due, nothing is written
             try:
-                if self._task_run(person, ident, "scheduled", None, wait=0.0) is None:
-                    self._task_put_off(person, ident, now)
-                else:
-                    ran += 1
+                if not mine.acquire(blocking=False):
+                    self.rules.tasks.put_off(person, ident, now)
+                    continue
+                try:
+                    if self._task_run(person, ident, "scheduled", None, wait=0.0) is None:
+                        self.rules.tasks.put_off(person, ident, now)
+                    else:
+                        ran += 1
+                finally:
+                    mine.release()
             finally:
-                lock.release()
+                theirs.release()
         return ran
-
-    def _task_put_off(self, person, ident, now):
-        with self.bot.lock_for(person["handle"]):
-            self.rules.tasks.put_off(person, ident, now)
 
     def task_run(self, person, ident, kind="manual", key=None):
         """A run the person asked for on the page. The caller holds their app lock (the route does)."""
@@ -855,75 +857,77 @@ class AppChannel(WebChannel):
         """One run of a task: its prompt through the chat core, asked directly (as a self-feed search is), with the
         read tools alone and no search outside their history. The prompt never reaches the handler, so no word of
         it is read as a command, and it is kept nowhere as a message of theirs. The answer is kept as a turn of the
-        task's own chat. -> the run as kept, or None (a turn of theirs is being answered: nothing was started)."""
+        task's own chat. -> the run as kept, or None (a turn of theirs is being answered: nothing was started).
+        `wait` 0: a timed run, whose caller holds the person's lock already and never waits for it."""
         from .. import brainwire as BW
         from ..appstore import blocks as BL
         tasks, h = self.rules.tasks, person["handle"]
-        if wait:
-            if not self._idle(h, wait):
-                return None
+        if wait and not self._idle(h, wait):
+            return None
         with self.lock:
             if self.busy.get(h, 0) or h in self.app_busy:
                 return None
             self.app_busy.add(h)
+            self.app_now_kind[h] = "task"        # no chat or session of theirs is in hand (app_in_hand)
         run = None
         try:
             with self.bot.lock_for(h):
-                now = self.bot.clock()
-                row = tasks.row(h, ident)
-                if not row:
-                    return None
-                over = tasks.many(h, now)
-                run = tasks.claim(person, ident, now, kind, key)     # before any request: never run twice
-                if run is None:
-                    return None
-                who = self.bot.store.person(h)
-                if not who or who["paused"]:
-                    return tasks.finish(person, ident, run["id"], "failed", why="paused")
-                if over:
-                    return tasks.finish(person, ident, run["id"], "failed", why="many")
-                BW.chat_scope(self.bot, h, TASK_CHAT, fresh=True)   # no chat's thread, window or opened topic
-                BW.turn_scope(self.bot, h, {"task": True, "links": False, "outside": False, "permission": "manual"})
-                BW.cancel_arm(self.bot, h)
-                tl = self.bot._tl   # what the handler sets for a message it takes (this thread is the scheduler's)
-                tl.received, tl.sens_said, tl.norm_of = None, False, None
-                tl.msg_t0, tl.brain_tried, tl.brain_last = time.monotonic(), False, None
-                for k in ("in_split", "merged_text", "setup_text", "code_only"):
-                    setattr(tl, k, None)
-                tl.lang = None
-                why = BW.not_eligible(self.bot, dict(who), now)
-                if why is not None:    # said on the run's record, never as a line in a chat
-                    return tasks.finish(person, ident, run["id"], "failed",
-                                        why=why if why in ("cap", "claude_cap", "consent", "switch", "no_key")
-                                        else "cut")
-                with self.lock:
-                    mark = len(self.threads.setdefault(h, []))
-                ref = BW.try_turn(self.bot, dict(who), row["text"], now, "TASK", "ask")
-                last = getattr(tl, "brain_last", None) or {}
-                cost = (last.get("rec") or {}).get("cost_usd") if isinstance(last.get("rec"), dict) else None
-                with self.lock:
-                    self.steps.pop(h, None)
-                    rows = [dict(m) for m in self.threads.get(h, [])[mark:] if m.get("dir") == "out"]
-                    # what it said is the task chat's alone: it never stands in their own thread
-                    del self.threads[h][mark:]
-                if ref is None or last.get("decision") != "sent" or last.get("line") or not rows:
-                    # no answer the check let through: a line of code's, if one was written, is not kept as one
-                    return tasks.finish(person, ident, run["id"], "failed", why="none", cost=cost)
-                events, _meta = answer_events(rows)
-                at, blocks = time.time() * 1000, []
-                for ev in events:
-                    blocks = BL.apply(blocks, ev, at)
-                return tasks.finish(person, ident, run["id"], "succeeded", blocks=BL.settle(blocks, at), cost=cost)
-        except Exception as e:  # noqa: BLE001 - the type only; the run is closed as not finished
-            print(f"task run: {type(e).__name__}", file=__import__("sys").stderr)
-            if run is not None:
-                with self.bot.lock_for(h):
-                    return tasks.finish(person, ident, run["id"], "failed", why="cut")
-            return None
+                try:
+                    now = self.bot.clock()
+                    row = tasks.row(h, ident)
+                    if not row:
+                        return None
+                    over = tasks.many(h, now)
+                    run = tasks.claim(person, ident, now, kind, key)     # before any request: never run twice
+                    if run is None:
+                        return None
+                    who = self.bot.store.person(h)
+                    if not who or who["paused"]:
+                        return tasks.finish(person, ident, run["id"], "failed", why="paused")
+                    if over:
+                        return tasks.finish(person, ident, run["id"], "failed", why="many")
+                    BW.chat_scope(self.bot, h, TASK_CHAT, fresh=True)   # no chat's thread, window or opened topic
+                    BW.turn_scope(self.bot, h, {"task": True, "links": False, "outside": False,
+                                                "permission": "manual"})
+                    BW.cancel_arm(self.bot, h)
+                    tl = self.bot._tl   # what the handler sets for a message it takes (this thread: the scheduler's)
+                    tl.received, tl.sens_said, tl.norm_of = None, False, None
+                    tl.msg_t0, tl.brain_tried, tl.brain_last = time.monotonic(), False, None
+                    for k in ("in_split", "merged_text", "setup_text", "code_only"):
+                        setattr(tl, k, None)
+                    tl.lang = None
+                    why = BW.not_eligible(self.bot, dict(who), now)
+                    if why is not None:    # said on the run's record, never as a line in a chat
+                        return tasks.finish(person, ident, run["id"], "failed",
+                                            why=why if why in ("cap", "claude_cap", "consent", "switch", "no_key")
+                                            else "cut")
+                    with self.lock:
+                        mark = len(self.threads.setdefault(h, []))
+                    ref = BW.try_turn(self.bot, dict(who), row["text"], now, "TASK", "ask")
+                    last = getattr(tl, "brain_last", None) or {}
+                    cost = (last.get("rec") or {}).get("cost_usd") if isinstance(last.get("rec"), dict) else None
+                    with self.lock:
+                        self.steps.pop(h, None)
+                        rows = [dict(m) for m in self.threads.get(h, [])[mark:] if m.get("dir") == "out"]
+                        # what it said is the task chat's alone: it never stands in their own thread
+                        del self.threads[h][mark:]
+                    if ref is None or last.get("decision") != "sent" or last.get("line") or not rows:
+                        # no answer the check let through: a line of code's, if one was written, is not kept as one
+                        return tasks.finish(person, ident, run["id"], "failed", why="none", cost=cost)
+                    events, _meta = answer_events(rows)
+                    at, blocks = time.time() * 1000, []
+                    for ev in events:
+                        blocks = BL.apply(blocks, ev, at)
+                    return tasks.finish(person, ident, run["id"], "succeeded", blocks=BL.settle(blocks, at),
+                                        cost=cost)
+                except Exception as e:  # noqa: BLE001 - the type only; the run is closed as not finished
+                    print(f"task run: {type(e).__name__}", file=__import__("sys").stderr)
+                    return tasks.finish(person, ident, run["id"], "failed", why="cut") if run is not None else None
         finally:
             BW.turn_scope(self.bot, h, None)
             with self.lock:
                 self.app_busy.discard(h)
+                self.app_now_kind.pop(h, None)
                 BW.cancel_arm(self.bot, h)
 
     def rule_sent(self, person, rule_id, run_id, mark):
@@ -1147,8 +1151,8 @@ class AppChannel(WebChannel):
     def app_in_hand(self, h):
         """The request of theirs being answered right now, with its step lines; None when there is none."""
         with self.lock:
-            if h not in self.app_busy:
-                return None
+            if h not in self.app_busy or self.app_now_kind.get(h) == "task":
+                return None             # (mvp86: a task's run is no chat or session of theirs)
             return {"id": self.app_now.get(h), "kind": self.app_now_kind.get(h) or "chat",
                     "steps": [r["text"] for r in self.steps.get(h, [])]}
 
