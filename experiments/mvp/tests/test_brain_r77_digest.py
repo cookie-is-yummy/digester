@@ -322,3 +322,20 @@ def test_deleting_their_data_takes_the_quota_and_the_list_names_the_digest_model
     store.delete_person_data(H)
     assert store.get_state(f"digests:{H}") is None
     assert any(row[0] == "session_digest" for row in SM.table())
+
+
+def test_a_part_handed_as_one_string_is_read_as_its_sentences(digests):
+    """The form asks for lists. A model sometimes hands a string, or a list's text with broken quotes (eval, 3 Dec)."""
+    from mvp import sessiondigest as SD
+    assert SD.lines([OVERVIEW, 3]) == [OVERVIEW] and SD.lines("") == [] and SD.lines(None) == [] and SD.lines({}) == []
+    assert SD.lines(OVERVIEW) == [OVERVIEW]
+    assert SD.lines(json.dumps([STOOD, SO])) == [STOOD, SO]
+    assert SD.lines('["' + STOOD + '", "' + SO + '"]') == [STOOD, SO]          # inner quotes not escaped
+    long = OVERVIEW + " " + STOOD + " " + SO
+    assert len(long) > SD.SENT_MAX and SD.lines(long) == [OVERVIEW, STOOD, SO]
+    d = digests
+    model(d, dict(GOOD, overview=OVERVIEW, stood_out='["' + STOOD + '"]', so_what=""))
+    assert post(d)[0] == 202
+    dg = wait_for(lambda: get(d)[0] == 200 and get(d)[1])
+    assert [s["id"] for s in dg["sections"]] == ["overview", "stood_out"]
+    assert [len(s["paragraphs"]) for s in dg["sections"]] == [1, 1]

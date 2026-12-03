@@ -60,7 +60,8 @@ def choose(rows, picks):
 
 
 def marks(form, rec, dropped, env):
-    sents = [s for key in ("overview", "stood_out", "so_what") for s in (form or {}).get(key) or []]
+    from mvp import sessiondigest as SD
+    sents = [s for key in ("overview", "stood_out", "so_what") for s in SD.lines((form or {}).get(key))]
     kept = [p for s in (rec or {}).get("sections") or [] for p in s["paragraphs"]]
     plain = ["".join(i["text"] for i in p["inlines"]) for p in kept]
     cited = sum(1 for s in sents if re.search(r"\[r1\.", s) and

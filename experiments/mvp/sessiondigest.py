@@ -432,6 +432,29 @@ def _inlines(sentence, ledger, ids):
     return [x for x in merged if x["text"]]
 
 
+def lines(value):
+    """A part of the form as a list of sentences. The form asks for a list; a model sometimes hands one string,
+    or a string that is a list's text. Each sentence still passes the same check afterwards."""
+    if isinstance(value, list):
+        return [x for x in value if isinstance(x, str)]
+    if not isinstance(value, str) or not value.strip():
+        return []
+    text = value.strip()
+    if text.startswith("[") and text.endswith("]"):
+        try:
+            got = json.loads(text)
+            if isinstance(got, list):
+                return [x for x in got if isinstance(x, str)]
+        except ValueError:
+            pass
+        inner = text[1:-1].strip()
+        if inner.startswith('"') and inner.endswith('"'):
+            return [x for x in re.split(r'"\s*,\s*"', inner[1:-1]) if x.strip()]
+    if len(text) <= SENT_MAX:
+        return [text]
+    return [x for x in re.split(r'(?<=[.!?])\s+(?=[A-Z"\u201c])', text) if x.strip()]
+
+
 def check(form, env, turn, never=(), mode=None):
     """The form against the session's rows -> (title or None, sections in the app's shape, sentences dropped)."""
     from . import brainwire as BW
@@ -457,7 +480,7 @@ def check(form, env, turn, never=(), mode=None):
         return s
     for key, heading, most in PARTS:
         paras = []
-        for s in (form.get(key) if isinstance(form.get(key), list) else [])[:most]:
+        for s in lines(form.get(key))[:most]:
             s = ok(s, SENT_MAX)
             if s:
                 inl = _inlines(s, ledger, ids)

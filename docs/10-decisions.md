@@ -4,6 +4,10 @@ Newest first. Don't reopen a decision without new evidence. To change one, propo
 
 | Date (2026) | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 3 Dec | A task does not search outside the person's history while they are away ([A-045](amendments.md)) | An outside query would leave the device with nobody there to see it | Decided (requesting founder: "Not for now") |
+| 3 Dec | A board has three helpers that only propose: organise, find links, write a brief ([A-048](amendments.md)). They stay off until their evals pass. | The newer board proposal replaces the older sketch | Accepted (requesting founder; co-founder's yes to record) |
+| 3 Dec | A friend's post may be listed in History as its link and handle only, behind a switch that is off by default, after own accounts are handled ([A-049](amendments.md)). Not built. | History is the person's own record; a caption stays a friend's text | Accepted |
+| 3 Dec | An entertainment notice inside the app, as a new trigger and an in-app notice ([A-050](amendments.md)). Not built. | The app's tracker page asks for it | Accepted |
 | 3 Dec | A digest of one session is written only on the person's request, under a daily quota, and every sentence passes the chat's check ([A-042](amendments.md)). It may cite the personal context and name themes; a one-line summary comes later; follow-up prompts are tabled. An attempt that fails on our side is not counted. | A session should turn into something, without paying for every old one | Accepted (both founders). Off until the v2 eval is read |
 | 3 Dec | A measured session: a video seen twice is one item marked as replayed; the app may end a session itself; removing a scroll session keeps its history session unless the person's settings say otherwise ([A-043](amendments.md)) | One behaviour for measured and estimated sessions | Accepted (requesting founder; co-founder to confirm) |
 | 3 Dec | Every rule has a chat of its own, where what its runs send is kept ([A-044](amendments.md); app-branch R-B9) | The app had nowhere to show what a run sent | Accepted (requesting founder) |

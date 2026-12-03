@@ -60,7 +60,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 - **Date:** 2026-12-03
 - **Requested by:** the founder (app-branch A-012 and A-013 F30; the app's list, row T-B2)
-- **Status:** Proposed on this branch. The app branch records that both founders agreed to the new field and action on 3 Dec. Nothing is built.
+- **Status:** **Accepted** on 3 Dec 2026. The requesting founder confirmed it here ("Confirmed."); the app branch records both founders' yes. Nothing is built: it comes after measured sessions.
 - **Conflicts with:**
   - `docs/03-data-contract.md`, RuleSpec: `when` has no trigger on time spent, and the action registry has no `notify.in_app`.
   - `docs/10-decisions.md`, 28 Oct: every request compiles to a RuleSpec. This holds; the RuleSpec grows.
@@ -92,7 +92,7 @@ Agree, after H-B7. The app's sessions must be counted once, not twice, before a 
 
 - **Date:** 2026-12-03
 - **Requested by:** the founder (app-branch A-014; the app's list, row H-B6)
-- **Status:** Proposed on this branch. The app branch records it as accepted by both founders on 3 Dec, with the limits below. `AGENTS.md` rule 8 on this branch is unchanged until that is confirmed here. Nothing is built.
+- **Status:** **Accepted** on 3 Dec 2026, with the limits below. The requesting founder confirmed it here ("Confirmed."); the app branch records both founders' yes. Nothing is built. `AGENTS.md` rule 8 and `docs/07-privacy-and-safety.md` change in the commit that builds it, not before.
 - **Conflicts with:**
   - `AGENTS.md` rule 8: "Friends' posts appear as counts only in any report."
   - `docs/07-privacy-and-safety.md`, Friends: counts only in every report, digest, log and eval.
@@ -123,7 +123,7 @@ Agree with the limits, and after H-B5. It needs both founders: rule 8 is one of 
 ### A-048 · The board's three helpers on the server: router, ask and change
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026, of app-branch A-011 against the older sketch: "the newer proposal should be the way to go."
-- **Status:** **Proposed**. It needs both founders: three new prompts, new JSON shapes, and a new place where a model's words reach the person. All three helpers are built on `experiments/search-loop` (mvp81, DESIGN 37.3z19) and stay off (`MVP_BOARD_AGENTS=1`) until both say yes, the three evals pass and the consent text names what is typed on a board.
+- **Status:** **Accepted** by the requesting founder on 3 Dec 2026 ("Yes, let's accept it."). It adds three prompts, new JSON shapes and a new place where a model's words reach the person, so the co-founder's yes is still to be recorded. All three helpers are built on `experiments/search-loop` (mvp81, DESIGN 37.3z19) and stay off (`MVP_BOARD_AGENTS=1`) until the three evals pass and the consent text names what is typed on a board.
 - **Conflicts with:**
   - `AGENTS.md` rule 6 and `docs/01-architecture.md`: the interpreter gains three forms.
   - `docs/03-data-contract.md`: the reading, the route, the answer and the proposal are new shapes. No table is added.
@@ -300,6 +300,7 @@ The one real change to A-012 is the minutes, and I think it is the right one.
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "It would mean that any requests, or valid requests to using tools and interacting with integrations should always be permitted as long as the auto-mode checker approves the request as not being malicious."
 - **Status:** **Agreed by the requesting founder** on 3 Dec 2026, with the limits on stage 3 below ("Agreed with the limitations"). It changes rule 6, adds a prompt and adds tables, so the co-founder's yes is still to be recorded. Stages 1 and 2 hold rule 6 as it stands and are being built behind a switch; stage 3 is not switched on before both say yes.
+- **No outside search while away (3 Dec):** a task reads the person's history only. Asked whether a task may search outside it while they are away, the founder said "Not for now". `access.outside` stays refused for a task.
 - **Stage 3's limits, as agreed:** the "may never approve" list in the table below stands. A checker never approves a delete, a send to anyone but the person, a spend, a change to a rule, task, permission or the never-mention list, a first use of an integration by the task, or an action whose text came from third-party text. Those always ask. A send to someone else can still run without a yes each time when the person has granted that permission themselves (A-047, answer 7); the checker cannot grant it.
 - **Conflicts with:**
   - `AGENTS.md` rule 6: "Anything that changes something is proposed as a card … and runs only after the person's yes. An LLM never calls an output integration directly."
