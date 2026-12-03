@@ -12,6 +12,8 @@
 }
 .sd-response__paragraph {
   margin: 0;
+  /* A single line break inside a paragraph is kept (the backend's setup lines and a rule's preview use them). */
+  white-space: pre-line;
 }
 
 /*

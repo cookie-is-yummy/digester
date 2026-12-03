@@ -1,3 +1,4 @@
+import { serverReason } from '../http';
 import { browserStorage, type KeyValueStorage } from '../storage';
 import { applyContextChange, ContextChangeError, EMPTY_CONTEXT, newContextId, pruneHistory, readLine, toContextSnapshot } from './changes';
 import { applyProposals, coveredLines, type ProposalOutcome } from './propose';
@@ -202,15 +203,8 @@ export function createLocalContextStore({
  */
 export function createHttpContextStore({ url, headers, live = false }: { url: string; headers?: Record<string, string>; live?: boolean }): ContextStore {
   const base = url.replace(/\/+$/, '');
-  const reason = async (res: Response): Promise<string> => {
-    try {
-      const body: unknown = await res.json();
-      if (body && typeof body === 'object' && 'error' in body && typeof body.error === 'string') return body.error;
-    } catch {
-      // No reason given.
-    }
-    return `The server answered ${res.status}.`;
-  };
+  const reason = serverReason;
+
   const get = async (path: string): Promise<unknown> => {
     const res = await fetch(`${base}${path}`, { headers: { Accept: 'application/json', ...headers } });
     if (!res.ok) throw new Error(await reason(res));

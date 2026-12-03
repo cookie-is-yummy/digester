@@ -78,6 +78,7 @@ src/
 │  ├─ messages.ts               each chat's turns as kept (a finished prompt and answer, and its rating): on this device, or the backend; see "Projects and chats" below
 │  └─ useKeptChat.ts            keeps a chat's turns as they finish (and when rated), and opens a kept chat with its turns
 ├─ backend.ts                   where everything is read from and kept: each store from the backend when its VITE_* URL is set, else on this device; see "Backend" below
+├─ http.ts                      what every HTTP store shares: the server's own words for a refusal (`{"error": …}`)
 ├─ storage.ts                   what a local store keeps its JSON in: localStorage, or anything that answers getItem and setItem (the desktop app's database, the dev API's file)
 ├─ mock/chatTurns.ts            kept turns for one seeded chat, so opening it shows a conversation
 ├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
@@ -343,11 +344,13 @@ src/
 | `VITE_BOARD_ASK_URL`, `VITE_BOARD_CHANGE_URL` | answers to questions about a board, and proposed changes to it | stand-ins that follow a few rules |
 | `VITE_CHAT_URL`, `VITE_FEEDBACK_URL`, `VITE_SUGGESTION_FEEDBACK_URL` | answers and ratings | mocks |
 
+What the real backend (`experiments/search-loop`) serves for each store, whether it works, and what each side still has to change is in `../docs/12-app-backend.md`, page by page. A refusal comes back as `{"error": "<words>"}`; every HTTP store shows those words (`src/http.ts`). `e2e/backend/` runs the built app against that backend with its fake model, with no keys.
+
 `npm run dev:api` starts the playground with `.env.api`, which points the projects section (workspace, context files, chat turns, rules), the personal context and the search at `/api`. `dev/api.ts` answers there, a Vite plugin for `vite` and `vite preview` only (never in the build): it runs the app's own local stores on the server, kept in `app/.dev-data/` (ignored by git), so the HTTP stores can be tried end to end before the real backend exists. It is not the backend: no sign-in, one person, stand-in data. The endpoints each store expects are under its heading below.
 
 ## Chat backend
 
-The playground answers every prompt with a hard-coded response through a mock transport. To use a real backend, set `VITE_CHAT_URL` (for example in `app/.env.local`) to an endpoint that takes a `ChatRequest` as a JSON POST and streams `ResponseEvent`s back, as Server-Sent Events or one JSON object per line (`src/chat/protocol.ts`):
+The playground answers every prompt with a hard-coded response through a mock transport. To use a real backend, set `VITE_CHAT_URL` (for example in `app/.env.local`) to an endpoint that takes a `ChatRequest` (`{chatId, prompt, options}`; no earlier turns, since the backend keeps each chat's own thread, and at most 8,000 characters of prompt) as a JSON POST and streams `ResponseEvent`s back, as Server-Sent Events or one JSON object per line (`src/chat/protocol.ts`). A refusal before the stream starts is `{"error": "…"}` with a 4xx or 5xx status, and the chat shows its words:
 
 ```
 {"type":"chat","chatId":"c_123","title":"Pasta recipes"}
@@ -362,7 +365,7 @@ The playground answers every prompt with a hard-coded response through a mock tr
 {"type":"done"}
 ```
 
-A `status` event adds a status line, or updates the one with the same `id` (send it again with `done: true` when the step ends; `seconds` is optional, the app counts it otherwise). Its `integration` names the app the step used (`integrations.ts`); the answer's footer counts them. A `media` event shows a link as a card (`kind` is `article`, `video` or `reel`); for YouTube and Instagram links the app finds the player itself, or the backend can send `embedUrl`. Text after a status line or a card starts a new paragraph.
+A `status` event adds a status line, or updates the one with the same `id` (send it again with `done: true` when the step ends; `seconds` is optional, the app counts it otherwise). A paragraph's text may hold single line breaks, which are kept. A media card from outside the person's history carries `"outside": true` (the backend's older `"siteName": "Not from your history"` is read the same way). Its `integration` names the app the step used (`integrations.ts`); the answer's footer counts them. A `media` event shows a link as a card (`kind` is `article`, `video` or `reel`); for YouTube and Instagram links the app finds the player itself, or the backend can send `embedUrl`. Text after a status line or a card starts a new paragraph.
 
 ### Feedback on answers
 
@@ -445,12 +448,13 @@ With `VITE_WORKSPACE_URL` set, a project's files and its chats' turns go to the 
 PUT    {url}/context/{itemId}/file       the file as the body, its type as Content-Type (may arrive before the context.add that names it)
 GET    {url}/context/{itemId}/file       the file; 404 if none is kept
 DELETE {url}/context/{itemId}/file       after a context.remove (the app works out which files were inside a removed folder)
-GET    {url}/chats/{chatId}/turns        200 {"turns":[{"id":"turn_…","prompt":"…","blocks":[…],"status":"done","responseId":"…","feedback":"good","at":"…"}]}; 404 for none
+GET    {url}/chats/{chatId}/turns        200 {"turns":[{"id":"turn_…","prompt":"…","blocks":[…],"status":"done","responseId":"…","feedback":"good","at":"…"}],
+                                          "running":[{"prompt":"…","at":"…","state":"running" | "waiting","steps":["…"]}]}; 404 for none
 PUT    {url}/chats/{chatId}/turns/{id}   one finished turn (done, stopped or error); the same id again replaces it (a new rating)
 DELETE {url}/chats/{chatId}/turns        a deleted chat's turns
 ```
 
-A turn's `blocks` are the answer as the chat shows it (paragraphs, status lines, media: `components/chat/types.ts`). A new chat's id is made by the app and sent as the `chatId` of its first `ChatRequest`, so the chat, its turns and its record share one id. Sending from the New page in Chat mode makes a chat record (in the picked project, if any), as sending from a project's page does; opening a chat from the sidebar or a project loads its turns.
+A turn's `blocks` are the answer as the chat shows it (paragraphs, status lines, media: `components/chat/types.ts`). A new chat's id is made by the app and sent as the `chatId` of its first `ChatRequest`, so the chat, its turns and its record share one id. Sending from the New page in Chat mode makes a chat record (in the picked project, if any), as sending from a project's page does; opening a chat from the sidebar or a project loads its turns. `running` (optional) lists turns the backend is still answering: a chat reopened meanwhile draws them from their step lines and reads the turns again every 2.5 seconds until they're kept. After a turn stopped or failed here, the chat is read again the same way, for up to five minutes, since the backend's finished answer takes that turn's place.
 
 This format is a draft too: projects and sessions are among the contract changes still to be made (`docs/11-app-mvp.md`), and these shapes should follow `docs/03-data-contract.md` once they're in it.
 

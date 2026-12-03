@@ -2,19 +2,26 @@
  * How the app talks to whatever answers a chat. The app sends a ChatRequest
  * and reads back a stream of ResponseEvents, which build up the response
  * block by block (paragraphs and status lines). A ChatTransport does the
- * sending: a local mock now, an HTTP backend later (see transports.ts).
+ * sending: a local mock, or the backend's `POST /app/chat` (transports.ts;
+ * docs/12-app-backend.md › Chat).
  *
  * Draft: the backend's chat endpoint is not in docs/03-data-contract.md yet.
  * When it is defined there, these shapes follow it.
  */
+
+/** The longest message the backend takes (8,000 characters); a longer one is refused in words (413). */
+export const CHAT_PROMPT_MAX = 8000;
 import type { CitationData, MediaPreview, ResponseBlock, ResponseFeedback, ResponseParagraph } from '../components/chat/types';
 
 export type ChatRequest = {
   /** Null for a new chat: the backend answers with a `chat` event naming it. */
   chatId: string | null;
   prompt: string;
-  /** Earlier turns, oldest first, as plain text. */
-  history: { role: 'user' | 'assistant'; text: string }[];
+  /**
+   * No `history`: the backend keeps each chat's own thread (search-loop
+   * A-028) and never read the earlier turns, which only counted against the
+   * body's size (A-037).
+   */
   options: ChatOptions;
 };
 
@@ -117,7 +124,7 @@ export function settleStatuses(blocks: ResponseBlock[], now = Date.now()): Respo
   return blocks.map((b) => (b.type === 'status' && !b.done ? { ...b, done: true, seconds: b.seconds ?? elapsed(b.startedAt, now) } : b));
 }
 
-/** A response as plain text: for the history sent with later turns, and for copying. */
+/** A response as plain text: for copying, and for a rating's record. */
 export function responseText(blocks: readonly ResponseBlock[]): string {
   return blocks
     .flatMap((b) => {

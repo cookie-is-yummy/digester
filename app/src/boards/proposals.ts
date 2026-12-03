@@ -1,3 +1,4 @@
+import { ensureOk } from '../http';
 import { PLATFORM_NAMES, type PlatformId } from '../components/embed/platforms';
 import type { AgentOptions } from './answers';
 import { applyOps, newBoardId } from './changes';
@@ -135,7 +136,7 @@ export function withIds(form: ProposalForm, key: ReadKey): ProposalForm {
 export function createHttpChanger({ url, headers }: { url: string; headers?: Record<string, string> }): BoardChanger {
   return async (request, reading, options) => {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ request, reading, options }) });
-    if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+    await ensureOk(res);
     return toProposalForm(await res.json(), reading);
   };
 }

@@ -1,3 +1,4 @@
+import { ensureOk } from '../http';
 import type { SuggestionFeedbackEvent, SuggestionFeedbackSender } from '../components/selffeed/useSuggestionFeedback';
 
 /*
@@ -13,7 +14,7 @@ export function createHttpSuggestionFeedback({ url, headers }: { url: string; he
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(event),
     });
-    if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+    await ensureOk(res);
   };
 }
 

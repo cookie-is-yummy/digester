@@ -1,3 +1,4 @@
+import { ensureOk } from '../http';
 /*
  * The board's prompt goes first to a router: a small model that reads it
  * and fills a short form saying which larger agent should take it (A-010,
@@ -57,7 +58,7 @@ export function createHttpRouter({ url, headers }: { url: string; headers?: Reco
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify({ prompt, context, options }),
     });
-    if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+    await ensureOk(res);
     return toRoute(await res.json());
   };
 }

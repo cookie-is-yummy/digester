@@ -1,3 +1,4 @@
+import { ensureOk, serverReason } from '../http';
 import type { ResponseBlock } from '../components/chat/types';
 import type { ChatRequest, ChatTransport, FeedbackTransport, ResponseEvent } from './protocol';
 
@@ -24,7 +25,8 @@ export function createHttpTransport({ url, headers }: HttpTransportOptions): Cha
       signal,
     });
     if (!res.ok || !res.body) {
-      yield { type: 'error', message: `The server answered ${res.status}.` };
+      // Refused before the stream began (400, 403, 413, 415, 503): the server's own words.
+      yield { type: 'error', message: res.ok ? 'The server sent no answer.' : await serverReason(res) };
       return;
     }
     const sse = (res.headers.get('Content-Type') ?? '').includes('text/event-stream');
@@ -45,7 +47,7 @@ export function createHttpFeedback({ url, headers }: HttpTransportOptions): Feed
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(request),
     });
-    if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+    await ensureOk(res);
   };
 }
 

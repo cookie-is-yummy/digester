@@ -1,0 +1,62 @@
+"""Live harness: the search-loop backend's app routes with its test fakes, held open for a browser to drive.
+Made-up library and fake model only (the backend's own test fixtures). Writes the port to $HARNESS_PORT_FILE and
+runs until $HARNESS_STOP_FILE exists."""
+import os, sys, threading, time, json
+EXP = os.environ["HARNESS_EXP"]
+sys.path.insert(0, EXP)
+from mvp.tests.test_mvp import env  # noqa: F401
+from mvp.tests.test_brain_tools import brain, built, no_real_keys  # noqa: F401
+from mvp.tests.test_brain_r36_wire import P, ga, tu, wired  # noqa: F401
+from mvp.tests.test_brain_r41_doc import smart  # noqa: F401
+from mvp.tests.test_brain_r38_search import ASK, LEAD, backend
+from mvp.tests.test_slice2 import H
+
+
+class Forever(list):
+    """A script that never ends: each request is answered by `step`."""
+    def __init__(self, step):
+        super().__init__([step])
+        self.step = step
+    def pop(self, i=-1):
+        return self.step
+    def __len__(self):
+        return 1
+
+
+def step(messages):
+    last = messages[-1] if messages else {}
+    content = last.get("content") if isinstance(last, dict) else None
+    text = json.dumps(messages[:1])
+    if isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
+        if "slow" in text:
+            time.sleep(float(os.environ.get("HARNESS_SLOW_S", "8")))
+        return [ga(LEAD)]
+    return [tu("search", {"query": "watercolor ideas"})]
+
+
+def test_live(smart, monkeypatch):
+    from mvp.channels.app import AppChannel
+    from mvp.runtime import Runtime
+    monkeypatch.setenv("MVP_APP_API", "1")
+    monkeypatch.setenv("MVP_APP_HANDLE", H)
+    bot = smart["bot"]
+    backend(smart)
+    ch = AppChannel(port=int(os.environ.get("HARNESS_PORT", "0")), serve=True)
+    ch.attach(bot)
+    bot.channel = ch
+    ch.ready = True
+    rt = Runtime(bot, ch, workers=0, join_seconds=0)
+    stop = threading.Event()
+    def loop():
+        while not stop.is_set():
+            rt.step()
+            stop.wait(0.02)
+    t = threading.Thread(target=loop, daemon=True)
+    t.start()
+    smart["state"]["answers"]["mvp_interpret"] = lambda u: ASK
+    bot.brain_provider = P().FakeProvider(Forever(step))
+    open(os.environ["HARNESS_PORT_FILE"], "w").write(str(ch.port))
+    stopfile = os.environ["HARNESS_STOP_FILE"]
+    while not os.path.exists(stopfile):
+        time.sleep(0.5)
+    stop.set(); t.join(timeout=5); ch.close()

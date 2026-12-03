@@ -76,6 +76,15 @@
   color: var(--sd-icon);
   font-size: 7.6px;
 }
+/* A find from outside the person's history says so, quietly, where the date goes. */
+.sd-media__text > .sd-media__outside {
+  margin-top: 4px;
+  color: var(--sd-icon);
+  font-size: 7.6px;
+}
+.sd-media__credit-by.sd-media__outside {
+  color: var(--sd-icon);
+}
 .sd-media__picture {
   position: relative;
   flex: 1;

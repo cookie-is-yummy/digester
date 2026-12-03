@@ -85,6 +85,21 @@
 .sd-prompt__spacer {
   flex: 1;
 }
+/* Near the backend's limit: how many characters, in the icon colour; over it, in the error ink. */
+.sd-prompt__count {
+  margin-right: 6px;
+  color: var(--sd-icon);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--sd-fade);
+}
+.sd-prompt__count[data-over] {
+  color: var(--sd-danger);
+}
+.sd-prompt-button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 
 .sd-prompt-button {
   display: grid;

@@ -1,3 +1,4 @@
+import { ensureOk } from '../http';
 import type { ResponseBlock, ResponseFeedback } from '../components/chat/types';
 import { browserStorage, type KeyValueStorage } from '../storage';
 import type { ChatTurn } from './useChat';
@@ -34,9 +35,26 @@ export type StoredTurn = {
   at: string;
 };
 
+/**
+ * A turn the backend is still answering, as its record of the chat lists it
+ * (`running`): one at a time is `running`, with its step lines so far; the
+ * rest wait behind it.
+ */
+export type RunningTurn = { prompt: string; at: string; state: 'running' | 'waiting'; steps: string[] };
+
+/** A chat's kept turns, and those the backend is still answering. */
+export type KeptChat = { turns: StoredTurn[]; running: RunningTurn[] };
+
 export type ChatMessagesStore = {
   /** A chat's turns, oldest first; none for a chat with nothing kept. */
   load: (chatId: string) => Promise<StoredTurn[]>;
+  /**
+   * The same, with the turns still being answered: only a store whose turns
+   * the backend answers and keeps has it. A chat that has it is read again
+   * while an answer is still coming, and after a turn stopped or failed here,
+   * since the backend's finished answer takes that turn's place (A-039).
+   */
+  loadKept?: (chatId: string) => Promise<KeptChat>;
   /** Keeps a finished turn, or replaces the one with its id. */
   save: (chatId: string, turn: StoredTurn) => Promise<void>;
   /** Forgets chats' turns, when the chats are deleted. */
@@ -82,6 +100,32 @@ export function readStoredTurns(raw: unknown): StoredTurn[] {
         typeof t.at === 'string',
     )
     .sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/** Turns still being answered, from JSON (the backend's `running`); anything else is left out. */
+export function readRunningTurns(raw: unknown): RunningTurn[] {
+  const list = isObject(raw) && Array.isArray(raw.running) ? raw.running : [];
+  return list
+    .filter((t): t is Record<string, unknown> => isObject(t) && typeof t.prompt === 'string' && typeof t.at === 'string')
+    .map((t) => ({
+      prompt: t.prompt as string,
+      at: t.at as string,
+      state: t.state === 'waiting' ? 'waiting' : 'running',
+      steps: Array.isArray(t.steps) ? t.steps.filter((x): x is string => typeof x === 'string') : [],
+    }));
+}
+
+/** A turn the backend is still answering, as the chat draws it: its step lines, the last under way. */
+export function fromRunningTurn(turn: RunningTurn, index: number): ChatTurn {
+  const steps = turn.state === 'waiting' ? ['Waiting for the answer before it'] : turn.steps.length ? turn.steps : ['Thinking'];
+  return {
+    id: `running_${index}_${turn.at}`,
+    prompt: turn.prompt,
+    blocks: steps.map((label, i) => ({ type: 'status' as const, id: `r${i}`, label, done: i < steps.length - 1 })),
+    status: 'waiting',
+    sentAt: turn.at,
+    onServer: true,
+  };
 }
 
 /** Every chat's turns, by chat id. */
@@ -138,7 +182,8 @@ export function createLocalChatMessagesStore({
 /**
  * Keeps chats' turns on the backend:
  *
- * - `GET {url}/chats/{chatId}/turns` answers `{ "turns": [StoredTurn, …] }` (404: none).
+ * - `GET {url}/chats/{chatId}/turns` answers `{ "turns": [StoredTurn, …], "running": [RunningTurn, …] }`
+ *   (404: none). `running` is optional: the turns the backend is still answering.
  * - `PUT {url}/chats/{chatId}/turns/{turnId}` keeps one (a StoredTurn as JSON). The
  *   same turn sent again replaces it, so a backend that keeps turns itself
  *   as it answers can take it as a no-op.
@@ -147,18 +192,19 @@ export function createLocalChatMessagesStore({
 export function createHttpChatMessagesStore({ url, headers }: { url: string; headers?: Record<string, string> }): ChatMessagesStore {
   const base = url.replace(/\/+$/, '');
   const turns = (chatId: string) => `${base}/chats/${encodeURIComponent(chatId)}/turns`;
-  const check = (res: Response) => {
-    if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+  const check = ensureOk;
+  const loadKept = async (chatId: string): Promise<KeptChat> => {
+    const res = await fetch(turns(chatId), { headers: { Accept: 'application/json', ...headers } });
+    if (res.status === 404) return { turns: [], running: [] };
+    await check(res);
+    const raw: unknown = await res.json();
+    return { turns: readStoredTurns(raw), running: readRunningTurns(raw) };
   };
   return {
-    load: async (chatId) => {
-      const res = await fetch(turns(chatId), { headers: { Accept: 'application/json', ...headers } });
-      if (res.status === 404) return [];
-      check(res);
-      return readStoredTurns(await res.json());
-    },
+    load: async (chatId) => (await loadKept(chatId)).turns,
+    loadKept,
     save: async (chatId, turn) => {
-      check(
+      await check(
         await fetch(`${turns(chatId)}/${encodeURIComponent(turn.id)}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', ...headers },
@@ -169,7 +215,7 @@ export function createHttpChatMessagesStore({ url, headers }: { url: string; hea
     remove: async (chatIds) => {
       for (const chatId of chatIds) {
         const res = await fetch(turns(chatId), { method: 'DELETE', headers });
-        if (res.status !== 404) check(res);
+        if (res.status !== 404) await check(res);
       }
     },
   };

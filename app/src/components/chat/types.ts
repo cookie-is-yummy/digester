@@ -54,6 +54,8 @@ export type MediaPreview = {
   date?: string;
   /** Names the link button, e.g. "NYT Cooking". Defaults to the site's name. */
   siteName?: string;
+  /** A find from outside the person's own history (the self-feed's or a chat's "include results from outside"). */
+  outside?: boolean;
   /**
    * The player to pop out when the card is clicked. Worked out from the URL
    * for YouTube and Instagram (embeds.ts) when it isn't given.
@@ -68,3 +70,13 @@ export type ResponseBlock = ResponseParagraph | ResponseStatus | ResponseMedia;
 
 /** How the person rated an answer. */
 export type ResponseFeedback = 'good' | 'bad';
+
+/**
+ * The backend's older way of marking a find from outside the history: the
+ * sentence in `siteName` (docs/12-app-backend.md › Chat). Read as `outside`,
+ * so the link button still names the site.
+ */
+export const OUTSIDE_SITE_NAME = 'Not from your history';
+
+/** Whether a card is a find from outside the person's history, by either marking. */
+export const isOutsideFind = (media: MediaPreview): boolean => media.outside === true || media.siteName === OUTSIDE_SITE_NAME;

@@ -1,3 +1,4 @@
+import { serverReason } from '../http';
 import { browserStorage, type KeyValueStorage } from '../storage';
 import { applyChange, EMPTY_WORKSPACE, toSnapshot } from './changes';
 import type { WorkspaceSnapshot, WorkspaceStore } from './types';
@@ -97,15 +98,7 @@ export function createLocalWorkspaceStore({
 export function createHttpWorkspaceStore({ url, headers, live = false }: { url: string; headers?: Record<string, string>; live?: boolean }): WorkspaceStore {
   const base = url.replace(/\/+$/, '');
 
-  const reason = async (res: Response): Promise<string> => {
-    try {
-      const body: unknown = await res.json();
-      if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string') return body.error;
-    } catch {
-      // No reason given.
-    }
-    return `The server answered ${res.status}.`;
-  };
+  const reason = serverReason;
 
   return {
     load: async () => {

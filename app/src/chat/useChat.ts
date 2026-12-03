@@ -16,6 +16,12 @@ export type ChatTurn = {
   feedback?: ResponseFeedback | null;
   /** When the prompt was sent (ISO 8601). */
   sentAt?: string;
+  /**
+   * Still being answered on the server, as its record of the chat says (a
+   * chat reopened while its answer is on the way): drawn from its step lines,
+   * never kept by the app, and replaced once the server keeps the answer.
+   */
+  onServer?: true;
 };
 
 export type Chat = {
@@ -39,6 +45,12 @@ export type Chat = {
    * through `feedback`; put back as it was if sending fails.
    */
   rate: (turnId: string, feedback: ResponseFeedback | null) => void;
+  /**
+   * Puts the chat's kept turns in place of the settled ones shown (the
+   * server's record read again), leaving any answer still arriving here as it
+   * is. For the chat that's open only.
+   */
+  refresh: (chatId: string, kept: ChatTurn[]) => void;
 };
 
 export type UseChatOptions = {
@@ -74,16 +86,12 @@ export function useChat(transport: ChatTransport, { feedback: sendFeedback }: Us
       const controller = new AbortController();
       abortRef.current = controller;
       const id = newTurnId();
-      const { chatId: currentId, turns: earlier } = stateRef.current;
-      const history = earlier.flatMap((t) => [
-        { role: 'user' as const, text: t.prompt },
-        { role: 'assistant' as const, text: responseText(t.blocks) },
-      ]);
+      const { chatId: currentId } = stateRef.current;
       setTurns((all) => [...all, { id, prompt, blocks: [], status: 'waiting', sentAt: new Date().toISOString() }]);
 
       void (async () => {
         try {
-          for await (const event of transport({ chatId: currentId, prompt, history, options }, controller.signal)) {
+          for await (const event of transport({ chatId: currentId, prompt, options }, controller.signal)) {
             if (controller.signal.aborted) break;
             if (event.type === 'chat') {
               setChatId(event.chatId);
@@ -144,9 +152,21 @@ export function useChat(transport: ChatTransport, { feedback: sendFeedback }: Us
     [sendFeedback],
   );
 
+  const refresh = useCallback((id: string, kept: ChatTurn[]) => {
+    if (stateRef.current.chatId !== id) return;
+    setTurns((all) => {
+      const live = all.filter((t) => !t.onServer && (t.status === 'waiting' || t.status === 'streaming'));
+      // A live turn is its own record: the server's copy of it (kept or still running) isn't drawn twice.
+      const next = [...kept.filter((k) => !live.some((t) => t.id === k.id || (k.onServer && t.prompt === k.prompt))), ...live];
+      stateRef.current = { chatId: id, turns: next };
+      return next;
+    });
+  }, []);
+
   useEffect(() => stop, [stop]); // stop streaming when the chat goes away
 
   const last = turns[turns.length - 1];
-  const busy = last?.status === 'waiting' || last?.status === 'streaming';
-  return { chatId, title, turns, busy, send, stop, reset, open, rate };
+  // A turn the server is still answering doesn't hold the box: a new prompt waits behind it there.
+  const busy = !last?.onServer && (last?.status === 'waiting' || last?.status === 'streaming');
+  return { chatId, title, turns, busy, send, stop, reset, open, rate, refresh };
 }

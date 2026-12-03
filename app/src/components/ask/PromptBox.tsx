@@ -17,7 +17,16 @@ export type PromptBoxProps = {
   submitLabel?: string;
   /** Beside "+": a control that sets what the box starts (the Chat · Scroll session toggle). */
   tools?: ReactNode;
+  /**
+   * The most characters the backend takes for what this box sends (8,000 for
+   * a chat message, 2,000 for a search). Near it a count shows; over it, the
+   * box won't send and says so.
+   */
+  maxLength?: number;
 };
+
+/** The count shows once this share of the limit is used. */
+const COUNT_FROM = 0.9;
 
 /**
  * The prompt box on the ask screen: a white box with a thin border and a
@@ -35,6 +44,7 @@ export function PromptBox({
   submitIcon = <SendArrowIcon />,
   submitLabel = 'Send',
   tools,
+  maxLength,
 }: PromptBoxProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
@@ -62,11 +72,14 @@ export function PromptBox({
     }
   };
 
-  const canSend = text.trim().length > 0;
+  const length = text.trim().length;
+  const hasText = length > 0;
+  const over = maxLength !== undefined && length > maxLength;
+  const showCount = maxLength !== undefined && length >= maxLength * COUNT_FROM;
 
   const send = () => {
     const value = text.trim();
-    if (!value || !onSubmit) return;
+    if (!value || !onSubmit || over) return;
     onSubmit(value);
     setText('');
     inputRef.current?.focus();
@@ -103,24 +116,30 @@ export function PromptBox({
         <PromptIconButton label="Add files, plugins, and more" icon={<PlusIcon />} onClick={onAdd} className="sd-prompt__add" />
         {tools && <div className="sd-prompt__tools">{tools}</div>}
         <div className="sd-prompt__spacer" />
+        {showCount && maxLength !== undefined && (
+          <span className="sd-prompt__count" data-over={over || undefined} role={over ? 'alert' : undefined}>
+            {over ? `Too long to send: ${length.toLocaleString()} of ${maxLength.toLocaleString()} characters` : `${length.toLocaleString()} / ${maxLength.toLocaleString()}`}
+          </span>
+        )}
         <PromptIconButton label="Dictation" icon={<MicIcon />} onClick={onDictate} />
         <PromptIconButton
-          label={canSend ? submitLabel : 'Use voice mode'}
+          label={over ? 'Too long to send' : hasText ? submitLabel : 'Use voice mode'}
+          disabled={over}
           icon={
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
-                key={canSend ? 'send' : 'voice'}
+                key={hasText ? 'send' : 'voice'}
                 className="sd-prompt__voice-icon"
                 initial={{ opacity: 0, scale: 0.7 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.7 }}
                 transition={{ duration: 0.16, ease: 'easeOut' }}
               >
-                {canSend ? submitIcon : <VoiceBarsIcon />}
+                {hasText ? submitIcon : <VoiceBarsIcon />}
               </motion.span>
             </AnimatePresence>
           }
-          onClick={canSend ? send : onVoiceMode}
+          onClick={hasText ? send : onVoiceMode}
           variant="solid"
           className="sd-prompt__voice"
         />

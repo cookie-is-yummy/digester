@@ -16,6 +16,7 @@ The project's design, written for the people and coding agents building it. Star
 | 09 | [Roadmap and ownership](09-roadmap-and-ownership.md) | Milestones, gates, who owns what, open questions |
 | 10 | [Decisions](10-decisions.md) | Decision log with reasons |
 | 11 | [MVP 2: the app](11-app-mvp.md) | The second MVP (agreed, not being built yet): chat, embed, self-scroll, sessions, agent tasks, boards |
+| 12 | [The app and its backend](12-app-backend.md) | Page by page: what each app page calls, what the backend serves, whether it works, and what each side still changes |
 | — | [Glossary](glossary.md) | Terms used everywhere |
 | — | [Amendments](amendments.md) | Requested changes that don't fit these docs: the reason, why it's better, and the decision |
 

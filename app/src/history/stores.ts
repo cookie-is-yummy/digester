@@ -1,3 +1,4 @@
+import { serverReason } from '../http';
 import { newestFirst, toDigestRecord, toHistoryEvent, toHistoryPage, toSessionRecord } from './records';
 import type { HistoryEvent, HistoryPage, HistoryStore, ScrollSessionRecord, SessionDigestRecord } from './types';
 
@@ -160,15 +161,7 @@ export function createLocalHistoryStore({
 export function createHttpHistoryStore({ url, headers, live = false }: { url: string; headers?: Record<string, string>; live?: boolean }): HistoryStore {
   const base = url.replace(/\/+$/, '');
 
-  const reason = async (res: Response): Promise<string> => {
-    try {
-      const body: unknown = await res.json();
-      if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string') return body.error;
-    } catch {
-      // No reason given.
-    }
-    return `The server answered ${res.status}.`;
-  };
+  const reason = serverReason;
 
   return {
     listSessions: async ({ cursor, limit = PAGE_SIZE } = {}) => {

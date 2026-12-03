@@ -20,6 +20,8 @@ import { BrowserToggle } from './components/browser/BrowserToggle';
 import { LinkOpenerProvider } from './components/browser/links';
 import { useInAppBrowser } from './components/browser/useInAppBrowser';
 import { useChat } from './chat/useChat';
+import { CHAT_PROMPT_MAX } from './chat/protocol';
+import { FEED_QUERY_MAX } from './selffeed/search';
 import { PromptBox } from './components/ask/PromptBox';
 import { SearchGlyph } from './components/ask/glyphs';
 import { FeedViewer } from './components/selffeed/FeedViewer';
@@ -273,8 +275,9 @@ const EFFORTS: EffortChoice[] = [
   { id: 'max', label: 'Max' },
 ];
 const PERMISSION_MODES: PermissionModeChoice[] = [
-  { id: 'manual', name: 'Manual', description: 'Asks before using new tools or opening new sites.' },
-  { id: 'auto', name: 'Auto', description: 'Runs on its own and pauses to ask if anything looks unsafe.' },
+  // What the backend does with them (docs/12-app-backend.md › Chat): Manual holds a rule the chat sets up until you say yes.
+  { id: 'manual', name: 'Manual', description: 'Asks before starting a rule this chat sets up.' },
+  { id: 'auto', name: 'Auto', description: 'Starts the rules this chat sets up without asking.' },
 ];
 
 // The chat's views, under its top bar.
@@ -301,11 +304,11 @@ function Playground() {
   const [active, setActive] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [log, setLog] = useState('Hover a row to see it respond. Click to select it.');
-  // As in the design: no project yet, Haiku 5.5 at low effort, Auto.
+  // The backend's defaults (docs/12-app-backend.md › Chat): no project yet, Sonnet 5.5 at medium effort, Manual.
   const [project, setProject] = useState<string | null>(null);
-  const [model, setModel] = useState('haiku-5.5');
-  const [effort, setEffort] = useState('low');
-  const [permission, setPermission] = useState('auto');
+  const [model, setModel] = useState('sonnet-5.5');
+  const [effort, setEffort] = useState('medium');
+  const [permission, setPermission] = useState('manual');
   const mod = modKey();
   const chat = useChat(TRANSPORT, { feedback: FEEDBACK });
   // Its turns are kept as they finish, and a chat opened again shows them (chat/messages.ts).
@@ -986,7 +989,10 @@ function Playground() {
     if (workspace.error) setLog(`Couldn’t save that: ${workspace.error}`);
   }, [workspace.error]);
   useEffect(() => {
-    if (kept.error) setLog(`Couldn’t keep or load the chat’s turns: ${kept.error}`);
+    if (!kept.error) return;
+    setLog(`Couldn’t keep or load the chat’s turns: ${kept.error}`);
+    toasts.show(`Couldn’t keep this chat: ${kept.error}`); // the server's own words (a chat over its cap, say)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kept.error]);
   const sourceGroups = useMemo(
     () => chat.turns.map((t) => ({ id: t.id, title: t.prompt, sources: collectSources(t.blocks) })),
@@ -1026,6 +1032,7 @@ function Playground() {
         submitIcon={box.submitIcon}
         submitLabel={box.submitLabel}
         tools={box.toggle}
+        maxLength={box.submitLabel === 'Search' ? FEED_QUERY_MAX : CHAT_PROMPT_MAX}
         onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
         onDictate={() => setLog('Dictation')}
         onVoiceMode={() => setLog('Voice mode')}
@@ -1754,6 +1761,7 @@ function Playground() {
                       submitIcon={projectMode === 'scroll' ? <SearchGlyph /> : undefined}
                       submitLabel={projectMode === 'scroll' ? 'Search' : undefined}
                       onSubmit={(text) => startInProject(p, text)}
+                      maxLength={projectMode === 'scroll' ? FEED_QUERY_MAX : CHAT_PROMPT_MAX}
                       onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
                       onDictate={() => setLog('Dictation')}
                       onVoiceMode={() => setLog('Voice mode')}

@@ -1,3 +1,4 @@
+import { ensureOk } from '../http';
 import { PLATFORM_NAMES, type PlatformId } from '../components/embed/platforms';
 import { nameOf, type BoardReading, type ReadItem } from './reading';
 
@@ -39,7 +40,7 @@ export function toAnswer(input: unknown, reading: BoardReading): BoardAnswer {
 export function createHttpAsker({ url, headers }: { url: string; headers?: Record<string, string> }): BoardAsker {
   return async (question, reading, options) => {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ question, reading, options }) });
-    if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+    await ensureOk(res);
     return toAnswer(await res.json(), reading);
   };
 }

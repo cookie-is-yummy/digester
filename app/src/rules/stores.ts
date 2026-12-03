@@ -1,3 +1,4 @@
+import { serverReason } from '../http';
 import { browserStorage, type KeyValueStorage } from '../storage';
 import { toList, toRuleRecord, toRuleRun, toRuleTemplate, toRulesEvent, toRunsPage } from './records';
 import { nextRunOf } from './schedule';
@@ -334,15 +335,7 @@ export function createHttpRulesStore({
 }): RulesStore {
   const base = url.replace(/\/+$/, '');
 
-  const reason = async (res: Response): Promise<string> => {
-    try {
-      const body: unknown = await res.json();
-      if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string') return body.error;
-    } catch {
-      // No reason given.
-    }
-    return `The server answered ${res.status}.`;
-  };
+  const reason = serverReason;
 
   const send = async (path: string, init: RequestInit = {}, { key }: { key?: string } = {}): Promise<unknown> => {
     const request = () =>

@@ -1,0 +1,150 @@
+# 12 · The app and its backend
+
+How each page of the app (MVP 2, `app/`) reaches the backend: what the page calls, the shapes, the setting that switches it on, what the backend on `experiments/search-loop` serves today, whether that works, and what must change on either side.
+
+The backend lists what it has that the app can't use yet in search-loop A-037. This doc goes the other way: it starts from the app's pages and covers both sides. Read A-037 again before each page: rows are added there as the backend is built.
+
+**Status:** a working record, filled in page by page, most important first. It changes no contract. Where a page needs a contract change, it names the amendment.
+
+## The pages, in the order they're checked
+
+| # | Page | State | Section |
+| --- | --- | --- | --- |
+| 1 | Chat (the New page, a chat, ratings, kept turns) | Checked live against the backend (fake model) on 3 Dec | [Chat](#1-chat) |
+| 2 | Self-scroll (feed search, scroll sessions, card ratings) | To do | |
+| 3 | Workspace and personal context (projects, chats, files, the context page) | To do | |
+| 4 | Plugins and imports | To do | |
+| 5 | History (sessions, digests) | To do | |
+| 6 | Tracker (app-branch A-012, accepted; search-loop plan B5) | To do. It moved up once A-012 was accepted | |
+| 7 | Rules | To do | |
+| 8 | Search (⌘K), boards (search-loop A-040, proposed), and what spans the app (status, sign-in) | To do | |
+
+## Running the two together
+
+The backend is `experiments/mvp/` on `experiments/search-loop`. Its app routes are off unless `MVP_APP_API=1`. They answer one person, named by `MVP_APP_HANDLE`, and only pages on `MVP_APP_ORIGINS`. That defaults to the app's dev and preview addresses on ports 5173 and 4173, so an app served on any other port is refused with 403.
+
+```bash
+MVP_APP_API=1 MVP_APP_HANDLE=<a handle of people.json> MVP_BRAIN=1 MVP_SMART=1 python -m mvp.bot --channel web
+```
+
+The app reads each store's address from a `VITE_*` setting at build time (`app/src/backend.ts`). A store with no address stays on the device.
+
+```bash
+B=http://127.0.0.1:8765
+VITE_CHAT_URL=$B/app/chat
+VITE_FEEDBACK_URL=$B/app/feedback
+VITE_FEED_SEARCH_URL=$B/app/feed-search
+VITE_SUGGESTION_FEEDBACK_URL=$B/app/suggestion-feedback
+VITE_WORKSPACE_URL=$B/app/workspace
+VITE_CONTEXT_URL=$B/app/context
+```
+
+**Checking the app against the real backend with no keys:** `app/e2e/backend/` holds a harness that runs the backend's app routes with its own test fixtures: a made-up library and a fake model that searches, then answers. It also holds browser checks that drive the built app against it. Its README gives the steps. Nothing in it reads real data.
+
+## What every page shares
+
+| Thing | What the backend does | What the app does |
+| --- | --- | --- |
+| **Refusals** | A JSON body `{"error": "<a sentence for the person>"}` with a 4xx or 5xx status. | Every HTTP store shows those words (`app/src/http.ts`: `serverReason`, `ensureOk`, `ServerError` with its status). A bare "The server answered N." only when no words came. |
+| **Who may ask** | A page of `MVP_APP_ORIGINS` only, sending JSON. The server's own address only (127.0.0.1). | Sends `Content-Type: application/json` and no credentials. |
+| **Who it answers for** | One person (`MVP_APP_HANDLE`) until sign-in (search-loop plan step 7). | Sends no identity. |
+| **One request at a time** | A person's second request waits behind the first, up to 120 s, then fails. | Each page must cancel an older request it no longer needs (a newer search, a stopped chat). Today only the browser side is aborted (see Chat). |
+| **Ids** | Ids are the app's own, `[A-Za-z0-9_-]{1,80}`. | Makes `chat_…`, `turn_…`, `change_…` ids with `crypto.randomUUID()`, which fit. |
+| **Live events** | Server-sent events at `{store}/events` for the workspace, history, rules, plugins and context (mvp75). At most 24 streams at once. | Each store listens only with its `VITE_*_LIVE=1`. |
+| **Headers** | CORS allows `Content-Type`, `Accept` and `Idempotency-Key`. | Sends only those. Sign-in will need `Authorization` added to the allowed list. |
+
+## 1. Chat
+
+The New page's prompt box, a chat's follow-ups, an answer's footer (thumbs), and a chat reopened from the sidebar.
+
+### What the app calls
+
+| Call | App code | Setting | Backend | Checked |
+| --- | --- | --- | --- | --- |
+| `POST {chat}` with a ChatRequest; the answer as server-sent `ResponseEvent`s | `chat/transports.ts` › `createHttpTransport` | `VITE_CHAT_URL` = `…/app/chat` | `channels/app.py` › `_chat` | Live |
+| `POST {feedback}` with a FeedbackRequest | `chat/transports.ts` › `createHttpFeedback` | `VITE_FEEDBACK_URL` = `…/app/feedback` | `app_rate_answer` | Live |
+| `GET {messages}/chats/{id}/turns` → `{turns, running}` | `chat/messages.ts` › `loadKept` | `VITE_MESSAGES_URL`, else the workspace's | `_ws` › `turns` | Live |
+| `PUT {messages}/chats/{id}/turns/{turnId}` with a StoredTurn | `chat/messages.ts` › `save` | as above | `service.turn_put` | Live |
+| `DELETE {messages}/chats/{id}/turns` | `chat/messages.ts` › `remove` | as above | `service.turns_delete` | Read |
+
+**ChatRequest** (`chat/protocol.ts`): `{chatId, prompt, options: {projectId, model, effort, permission}}`.
+- `chatId`: the app makes it before it sends, and sends `chat.create` to the workspace at the same time.
+- `prompt`: at most 8,000 characters (`CHAT_PROMPT_MAX`).
+- `history`: no longer sent. The server keeps each chat's own thread and never read it (search-loop A-028); it only counted against the body's size.
+
+**ResponseEvent**, in the order the backend sends them:
+
+| Event | What it carries |
+| --- | --- |
+| `chat` | The chat's id (and a title, which the app doesn't need, since it names the chat itself) |
+| `status` | `run` "Thinking", then each step line as `s1`, `s2`… (each closed when the next starts), and finally `run` "Finished" with its seconds |
+| `response` | The answer's id: `r<run>` for the chat core's answers, `n<hex>` for a line of code's (A-039) |
+| `text`, `paragraph`, `cite` | The checked answer, all at once. A paragraph may hold single line breaks |
+| `media` | The answer's cards |
+| `done` | The end |
+
+**After a refusal:**
+- *Before the stream starts:* JSON `{error}` with 400, 403, 413, 415 or 503.
+- *After it starts:* an `error` event and no `done`.
+- *Keep-alive:* comment lines (`: ping`) every 10 s, which the app skips.
+
+**Kept turns:**
+- The app keeps each finished, stopped or failed turn (`PUT`).
+- The server also keeps its own finished copy (`srv_…`), paired with the app's by `responseId`, else by the prompt.
+- A stopped or failed copy from the app gives way to the server's finished answer (A-039).
+- `running` lists the turns still being answered: `{prompt, at, state: running | waiting, steps}`.
+
+### Is it right?
+
+Checked in a browser against the real routes with the backend's fake model (`app/e2e/backend/live-chat.cjs`, 16 checks). These work:
+- the answer, its chip and its card;
+- the options as sent;
+- the turn kept with a `PUT`;
+- a rating that names `r…` and stays lit;
+- a reload, then the chat reopened from the server with its rating;
+- a chat left while a slow answer ran and reopened mid-answer: drawn as under way from `running`, then its answer arrived with no reload.
+
+Read, not run:
+- a 413 for a message over 8,000 characters;
+- the server's answer replacing a stopped turn;
+- a code line's `n…` rating.
+
+### What the backend should change
+
+| # | Change | Why | Size |
+| --- | --- | --- | --- |
+| C-B1 | **Cancel a turn.** Stop the turn when its stream closes, or add `POST /app/chat/{chatId}/cancel`. | A new prompt in the app stops the answer still arriving, and leaving a chat stops it too. The server keeps answering the old turn. Its next turn waits up to 120 s behind it, then fails with "No answer came back in time". Today a quick follow-up can fail that way. | Medium (the handler runs the turn on another thread) |
+| C-B2 | **Know every model the picker offers, or say which it knows.** The table knows `haiku-5.5`, `sonnet-5.5`, `opus-5.5`; the app also offers `fable-5.2`, `opus-5`, `sonnet-5`, which quietly run the default. Add `fable-5.2` → `claude-fable-5-2`. Better: list `models` and `efforts` in `GET /app/status`, so the app offers only those. | The picker would say a model that isn't used. | Small |
+| C-B3 | **Read a project's instructions, files and memory switch** (search-loop plan B6). | The app's "Set project instructions" says they work in every session of the project. They're kept, not read. | Needs a prompt change and an eval |
+| C-B4 | **Bring the chat body's cap back down** (`CHAT_BODY`, 20 MB). | It was raised only because the app sent `history`. The app no longer does. 1 MB is plenty. | Small |
+| C-B5 | **Send `integration` on a step line that used a connector** (search-loop F12). | The answer's footer counts "N integrations" from it. | Small |
+| C-B6 | **An event for a rule waiting for a YES, and one for a context change, in the stream.** | The app can then show a confirm card and a note under the answer (A-037 rows). | Small per event, after the shape is agreed |
+| C-B7 | **Allow `Authorization` in CORS** at sign-in. | The browser won't send it otherwise. | Small, with step 7 |
+
+### What the app changed (3 Dec)
+
+| A-037 row | Now |
+| --- | --- |
+| Manual is the server's default | The pickers start at Sonnet 5.5, Medium, Manual (`main.tsx`) |
+| Picker wording | Manual: "Asks before starting a rule this chat sets up." Auto: "Starts the rules this chat sets up without asking." That's all the server does with it |
+| `history` not read | Not sent (`chat/protocol.ts`, `useChat.ts`) |
+| 8,000-character limit | The prompt box counts near the limit and won't send over it. A search box stops at the feed's 2,000 (`PromptBox` `maxLength`) |
+| The server's words on a refusal | Every HTTP store (`http.ts`). A chat over its cap now shows its words in a toast, not only the log |
+| Hide the thumbs with no id | Thumbs show only under a finished answer, and every finished answer has an id (A-039). A failed turn shows its error instead |
+| A find from outside the history | `MediaPreview.outside`. The backend's "Not from your history" in `siteName` is read as it, so the corner names the site and the card says "Not from your history" under its title |
+| A personal chip | Its label and hover name what it rests on |
+| Single line breaks | Kept (`white-space: pre-line`) |
+| A turn still running when the chat is reopened | Drawn from `running`, with its step lines. The chat is read again every 2.5 s until the answer is kept (`useKeptChat`) |
+| A stopped or failed turn | Read again until the server's finished answer takes its place, for up to 5 minutes |
+
+### Still open on the app's side
+
+| A-037 row | Why it waits |
+| --- | --- |
+| Word-by-word reveal of a whole answer | Optional. The answer comes whole after code's check |
+| A note under an answer for what it changed in the personal context | No stream event yet (C-B6) |
+| A confirm card for a rule waiting for a YES | No stream event yet (C-B6). The YES is typed |
+| A Stop button | No cancel yet (C-B1) |
+| Web lookup consent, the privacy level, the taste record, links-only answers | Only the test page has them, and their endpoints are the test page's. They need app endpoints first |
+| A daily spend cap | One line in the chat is enough until a usage view (search-loop B10) |
+| A chat's `flags` | Never set by the server (search-loop F13) |

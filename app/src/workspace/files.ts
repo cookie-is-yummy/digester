@@ -1,3 +1,4 @@
+import { ensureOk } from '../http';
 /*
  * The files in projects' context, kept whole. The workspace (types.ts) keeps
  * each file's name, size and (for small text files) its text; a chat that
@@ -80,8 +81,8 @@ export function createLocalContextFileStore({ name = 'sd-context-files' }: { nam
 export function createHttpContextFileStore({ url, headers }: { url: string; headers?: Record<string, string> }): ContextFileStore {
   const base = url.replace(/\/+$/, '');
   const file = (id: string) => `${base}/context/${encodeURIComponent(id)}/file`;
-  const check = (res: Response) => {
-    if (!res.ok && res.status !== 404) throw new Error(`The server answered ${res.status}.`);
+  const check = async (res: Response) => {
+    if (res.status !== 404) await ensureOk(res);
   };
   return {
     put: async (itemId, blob) => {
@@ -90,16 +91,16 @@ export function createHttpContextFileStore({ url, headers }: { url: string; head
         headers: { 'Content-Type': blob.type || 'application/octet-stream', ...headers },
         body: blob,
       });
-      if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+      await ensureOk(res);
     },
     get: async (itemId) => {
       const res = await fetch(file(itemId), { headers });
       if (res.status === 404) return null;
-      check(res);
+      await check(res);
       return res.blob();
     },
     remove: async (itemIds) => {
-      for (const id of itemIds) check(await fetch(file(id), { method: 'DELETE', headers }));
+      for (const id of itemIds) await check(await fetch(file(id), { method: 'DELETE', headers }));
     },
   };
 }

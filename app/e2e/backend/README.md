@@ -1,0 +1,22 @@
+# The app against the real backend
+
+Browser checks of the built app against the backend on `experiments/search-loop`, with no keys and no real data: the backend's app routes run with its own test fixtures (a made-up library, and a fake model that searches, then answers; a prompt with "slow" in it takes 8 seconds). What each check covers is in `docs/12-app-backend.md`.
+
+1. A checkout of `experiments/search-loop` beside this one, and a Python with `experiments/mvp/requirements.txt`, `experiments/demo/requirements.txt` and `pytest` installed.
+2. Start the backend's routes on port 8765 (it runs until the stop file exists):
+
+   ```bash
+   HARNESS_EXP=<search-loop checkout>/experiments HARNESS_PORT=8765 HARNESS_PORT_FILE=/tmp/sd-port HARNESS_STOP_FILE=/tmp/sd-stop \
+     python -m pytest -q -s e2e/backend/harness_test.py -p no:cacheprovider --rootdir=<search-loop checkout>/experiments -c /dev/null
+   ```
+
+3. Build the app with the backend's addresses (`docs/12-app-backend.md` › Running the two together) into `dist-live`, and serve it on 4173, a port the backend allows:
+
+   ```bash
+   npx vite build --outDir dist-live && npx vite preview --outDir dist-live --port 4173 --strictPort
+   ```
+
+4. Run a check: `node e2e/backend/live-chat.cjs <folder for screenshots>`.
+5. `touch /tmp/sd-stop` ends the backend.
+
+`harness_test.py` imports the backend's own fixtures (`mvp.tests.*`), so it follows that branch's tests as they change.

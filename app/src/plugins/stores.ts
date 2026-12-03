@@ -1,3 +1,4 @@
+import { serverReason } from '../http';
 import { toActionGroups, toConnection, toPluginCatalog, toPluginDetail, toPluginRecord, toPlugins, toPluginsEvent } from './records';
 import type { ActionPermission, PluginCatalog, PluginConnection, PluginDetail, PluginRecord, PluginsEvent, PluginsStore } from './types';
 
@@ -154,15 +155,7 @@ export function createHttpPluginsStore({
   live?: boolean;
 }): PluginsStore {
   const base = url.replace(/\/+$/, '');
-  const reason = async (res: Response): Promise<string> => {
-    try {
-      const body: unknown = await res.json();
-      if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string') return body.error;
-    } catch {
-      // No reason given.
-    }
-    return `The server answered ${res.status}.`;
-  };
+  const reason = serverReason;
   const send = async (path: string, init: RequestInit = {}, key?: string): Promise<unknown> => {
     const request = () =>
       fetch(`${base}${path}`, {

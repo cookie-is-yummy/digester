@@ -6,7 +6,7 @@ import { ArrowUpRightGlyph, PlayGlyph } from './glyphs';
 import { MediaPopout } from './MediaPopout';
 import { SiteLogo } from './SiteLogo';
 import { siteFor } from './sites';
-import type { MediaPreview } from './types';
+import { isOutsideFind, OUTSIDE_SITE_NAME, type MediaPreview } from './types';
 import './MediaCard.css';
 import { scaled } from '../../styles/scale';
 
@@ -60,7 +60,8 @@ function LinkCorner({ label, href }: { label: string; href: string }) {
  */
 export function MediaCard({ media }: MediaCardProps) {
   const site = siteFor(media.url);
-  const siteName = media.siteName ?? (site ? site.name.charAt(0).toUpperCase() + site.name.slice(1) : 'Open');
+  const outside = isOutsideFind(media);
+  const siteName = (!outside && media.siteName) || (site ? site.name.charAt(0).toUpperCase() + site.name.slice(1) : 'Open');
   const logo = site?.icon ?? '';
   const picture = thumbnailFor(media);
   const embed = embedFor(media);
@@ -84,6 +85,7 @@ export function MediaCard({ media }: MediaCardProps) {
               </span>
             )}
             {media.date && <span className="sd-media__date">{media.date}</span>}
+            {outside && <span className="sd-media__outside">{OUTSIDE_SITE_NAME}</span>}
           </span>
           <span className="sd-media__picture">
             <MediaPicture src={picture} logo={logo} className="sd-media__image" />
@@ -140,8 +142,10 @@ export function MediaCard({ media }: MediaCardProps) {
               <CreatorAvatar name={media.creator.name} src={media.creator.avatar} />
               {media.creator.name}
               {media.date && <span className="sd-media__credit-date"> · {media.date}</span>}
+              {outside && <span className="sd-media__credit-date"> · {OUTSIDE_SITE_NAME}</span>}
             </span>
           )}
+          {!media.creator && outside && <span className="sd-media__credit-by sd-media__outside">{OUTSIDE_SITE_NAME}</span>}
         </span>
       </figcaption>
       {embed && (

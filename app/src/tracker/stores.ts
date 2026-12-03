@@ -1,3 +1,4 @@
+import { ensureOk } from '../http';
 import { dayOf, statsOf, trendsOf, type StatsOptions, type TrackerEvent } from './stats';
 import type { TrackerDay, TrackerQuery, TrackerStats, TrackerStore, TrackerTrends, TrackerTrendsQuery } from './types';
 
@@ -116,16 +117,7 @@ export function createHttpTrackerStore({ url, headers }: { url: string; headers?
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...headers },
       body: JSON.stringify(body),
     });
-    if (!res.ok) {
-      let reason = `The server answered ${res.status}.`;
-      try {
-        const err: unknown = await res.json();
-        if (isObject(err) && typeof err.error === 'string') reason = err.error;
-      } catch {
-        // No reason given.
-      }
-      throw new Error(reason);
-    }
+    await ensureOk(res);
     return res.json();
   };
   return {

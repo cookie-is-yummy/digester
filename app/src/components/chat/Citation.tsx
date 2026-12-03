@@ -27,7 +27,8 @@ export function Citation({ citation, onOpen }: CitationProps) {
   const site = first.kind === 'link' ? siteFor(first.url) : null;
   const name = first.kind === 'personal' ? 'personal context' : site?.name ?? 'source';
   const more = rest.length;
-  const label = `Source: ${first.kind === 'personal' ? 'personal context' : site?.domain ?? name}${more ? `, and ${more} more` : ''}`;
+  // A personal chip names what it rests on (an item of theirs with no link, or a fact about them) in its label and on hover.
+  const label = `Source: ${first.kind === 'personal' ? `personal context${first.title ? `, ${first.title}` : ''}` : site?.domain ?? name}${more ? `, and ${more} more` : ''}`;
   const title = first.title;
 
   const body = (

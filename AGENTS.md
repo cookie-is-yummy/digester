@@ -25,6 +25,7 @@ A second MVP, the app, is agreed: see [docs/11-app-mvp.md](docs/11-app-mvp.md). 
 | Personal data, third-party text, platform terms | [docs/07-privacy-and-safety.md](docs/07-privacy-and-safety.md) |
 | Tests, eval sets, benchmarks | [docs/08-evals-and-quality.md](docs/08-evals-and-quality.md) |
 | The app (MVP 2): chat, embed, self-scroll, agent tasks, boards | [docs/11-app-mvp.md](docs/11-app-mvp.md) |
+| How an app page reaches the backend, and what each side still lacks | [docs/12-app-backend.md](docs/12-app-backend.md) |
 | What to build next, who owns what | [docs/09-roadmap-and-ownership.md](docs/09-roadmap-and-ownership.md) |
 | Why something is the way it is | [docs/10-decisions.md](docs/10-decisions.md) |
 | A request that conflicts with the docs | [docs/amendments.md](docs/amendments.md) |

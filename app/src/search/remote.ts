@@ -1,3 +1,4 @@
+import { ensureOk } from '../http';
 import type { MatchRange, SearchKind } from './types';
 
 /*
@@ -67,7 +68,7 @@ export function createHttpSearch({ url, headers }: { url: string; headers?: Reco
       const params = new URLSearchParams({ q: query, limit: String(limit) });
       if (kind) params.set('kind', kind);
       const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}${params}`, { headers: { Accept: 'application/json', ...headers }, signal });
-      if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+      await ensureOk(res);
       return readRemoteHits(await res.json());
     },
   };

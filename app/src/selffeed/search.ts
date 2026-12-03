@@ -1,6 +1,10 @@
+import { ensureOk } from '../http';
 import type { FeedSearchRunner } from '../components/selffeed/useFeedSearch';
 import { enrichResults } from './enrich';
 import { toFeedResults } from './results';
+
+/** The longest search the backend reads (2,000 characters); it cuts a longer one, so the box stops there. */
+export const FEED_QUERY_MAX = 2000;
 
 /*
  * Where self-feed searches go, as chats do (chat/transports.ts): posted as
@@ -37,7 +41,7 @@ export function createHttpFeedSearch({ url, headers, enrich = false }: HttpFeedS
       headers: { 'Content-Type': 'application/json', ...headers },
       body: JSON.stringify(shown ? { query, options, exclude: shown.map((item) => item.url) } : { query, options }),
     });
-    if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+    await ensureOk(res);
     let results = toFeedResults(await res.json());
     if (enrich) results = await enrichResults(results);
     return { results: results.total, items: results.items };
