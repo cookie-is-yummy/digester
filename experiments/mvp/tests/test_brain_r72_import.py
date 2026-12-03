@@ -88,8 +88,9 @@ def test_a_later_stage_that_fails_or_is_skipped_stops_nothing_and_leaves_the_imp
     drop(fresh, fresh["ig_zip"])
     bot.refresher.poll()
     got = stages_of(bot)
-    assert got["video_info"]["status"] == "skipped" and got["video_info"]["note"] == "no YouTube key is set"
-    assert got["privacy"]["status"] == "failed" and got["privacy"]["note"] == "it stopped (KeyError)"
+    assert got["video_info"]["status"] == "skipped" and \
+        got["video_info"]["note"] == "YouTube details are not set up on this server"      # (mvp87: worded for them)
+    assert got["privacy"]["status"] == "failed" and got["privacy"]["note"] == IJ.STOPPED
     assert "caption" not in json.dumps(IJ.view(bot.store, H))
     assert ran == ["video_text", "themes", "sessions"]
     assert IJ.view(bot.store, H)[0]["status"] == "done"

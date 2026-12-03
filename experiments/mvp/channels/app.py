@@ -67,6 +67,7 @@ CHIP_SOURCES_MOST = 30        # sources one chip counts
 ITEMS_MOST = 600              # links one search of a scroll session may grow to (appstore.service.ITEMS_A_SEARCH)
 SEED_ASKS = 3                 # the chat's last questions a session started from it searches by
 SEED_MOST = 60                # cards a session started from a chat begins with
+RUN_KEY = "  runs"            # the rules stream's own key for the newest runs (no id of the app's has a space)
 TASK_CHAT = "task"            # the conversation state of a scheduled task's run (never a chat's; mvp86)
 FEED_CHAT = "feed"            # the conversation state of self-feed searches (never a chat's)
 CHAT_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")   # the same shape as every id of the workspace
@@ -138,7 +139,7 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("plugin-permissions", re.compile(rf"^/app/plugins/{_ID}/permissions$")))
 SESSION_BODY = 256_000            # one session the app measured itself
 RULE_BODY = 20_000               # one new rule or one change to a rule
-SEARCH_KINDS = ("chat", "scroll", "project", "rule")
+SEARCH_KINDS = ("chat", "scroll", "project", "rule", "board")
 
 
 def RP_NOT_BUILT():   # noqa: N802 - read when asked, like the other late imports of this module
@@ -371,12 +372,28 @@ def _ws_events(ch, person, before=None, now=None):
 
 
 def _rules_state(ch, person):
-    return {r["id"]: r for r in ch.rules.list(person)}
+    """Each record, and under RUN_KEY each one's newest run (mvp87, app-branch R-B2)."""
+    rules = {r["id"]: r for r in ch.rules.list(person)}
+    runs = {}
+    for i, r in rules.items():
+        if r.get("status") == "draft":
+            continue
+        try:
+            got = ch.rules.runs(person, i, None, 1)["runs"]
+        except Exception:  # noqa: BLE001 - the record is still told
+            got = []
+        if got:
+            runs[i] = got[0]
+    return dict(rules, **{RUN_KEY: runs})
 
 
 def _rules_events(ch, person, before, now):
-    return ([{"type": "rule", "rule": r} for i, r in now.items() if before.get(i) != r]
-            + [{"type": "rule.removed", "id": i} for i in before if i not in now])
+    was, new = before.get(RUN_KEY) or {}, now.get(RUN_KEY) or {}
+    return ([{"type": "rule", "rule": r} for i, r in now.items() if i != RUN_KEY and before.get(i) != r]
+            + [{"type": "rule.removed", "id": i} for i in before if i != RUN_KEY and i not in now]
+            # a run began or ended (a timed one too): its record, as GET .../runs lists it
+            + [{"type": "run", "run": r} for i, r in new.items()
+               if (was.get(i) or {}).get("id") != r["id"] or (was.get(i) or {}).get("status") != r["status"]])
 
 
 def _plugins_state(ch, person):

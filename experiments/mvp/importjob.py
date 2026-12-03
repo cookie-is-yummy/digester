@@ -53,6 +53,23 @@ def later_on():
     return os.environ.get("MVP_IMPORT_STAGES", "1").strip().lower() not in ("0", "off", "false", "no")
 
 
+# mvp87 (app-branch P-B3): a stage's note is shown to the person as it is, after "Skipped:" or "Stopped:". The short
+# reasons the stages raise are worded for them here; the rest already are.
+STOPPED = "something went wrong on our side"
+SAID = {
+    "no consent to Anthropic": "you have not agreed to send this to Anthropic yet",
+    "no YouTube key is set": "YouTube details are not set up on this server",
+    "no key is set for the readings": "the readings are not set up on this server",
+    "no Claude key is set": "the assistant is not set up on this server",
+    "not set up on this server": "this step is not set up on this server",
+    "the privacy read is turned off": "the private-topic check is turned off",
+}
+
+
+def said(why):
+    return SAID.get(why, why)
+
+
 class Skip(Exception):
     """A stage that has nothing to do or may not run: its row says why, in the words given (a fixed phrase)."""
 
@@ -287,7 +304,7 @@ def run_later(bot, job, handle, lib, stages, only=None):
             continue
         fn = stages.get(name)
         if fn is None:
-            job._put(name, status="skipped", note="not set up on this server")
+            job._put(name, status="skipped", note=said("not set up on this server"))
             continue
         job.begin(name)
         try:
@@ -295,9 +312,10 @@ def run_later(bot, job, handle, lib, stages, only=None):
             job.end(name, "done", note=got.get("note"), cost=got.get("cost"), done=got.get("done"),
                     total=got.get("total"))
         except Skip as e:
-            job.end(name, "skipped", note=str(e)[:80])
+            job.end(name, "skipped", note=said(str(e))[:80])
         except Exception as e:  # noqa: BLE001 - the type only; the library still answers without this stage
-            job.end(name, "failed", note=f"it stopped ({type(e).__name__})")
+            # mvp87 (app-branch P-B3): the person is told in plain words; the exception's name is the operator's
+            job.end(name, "failed", note=STOPPED)
             print(f"import stage {name}: {type(e).__name__}", file=sys.stderr)
 
 

@@ -268,6 +268,21 @@ def snippet(text, query, width=40):
     return {"text": cut, "match": {"start": utf16(before), "end": utf16(before) + utf16(line[m[0]:m[1]])}}
 
 
+BOARD_WORDS = ("text", "title", "name", "label", "query", "note")
+
+
+def board_text(doc):
+    """The words on a board, in the order it holds them: each element's own strings and each link's label."""
+    if not isinstance(doc, dict):
+        return ""
+    out = []
+    for group in ("elements", "links"):
+        for e in doc.get(group) or []:
+            if isinstance(e, dict):
+                out += [" ".join(e[k].split()) for k in BOARD_WORDS if isinstance(e.get(k), str) and e[k].strip()]
+    return " \n ".join(out)[:200_000]
+
+
 def turns_text(turns):
     """A chat's kept turns as the app reads them for its search: what was asked and the answer's text (never a
     citation or a card)."""
@@ -671,6 +686,14 @@ class Rules:
         if project is not None and not (isinstance(project, str) and ID.match(project)
                                         and self.kept.store.get(h, "project", project)):
             raise Refused("No such project.", 400)
+        # mvp87 (app-branch R-B7): what the editor chose and a rule cannot keep is refused in words, not dropped
+        if body.get("permission") not in (None, "manual"):
+            raise Refused(NOT_BUILT["permission"], 422)
+        if isinstance(body.get("notify"), dict) and body["notify"].get("on"):
+            raise Refused(NOT_BUILT["notify"], 422)
+        acc = body.get("access")
+        if isinstance(acc, dict) and (acc.get("outside") or acc.get("shared")):
+            raise Refused(NOT_BUILT["access"], 422)
         when = when_of(body.get("when"), person["timezone"])
         with self.bot.lock_for(h):
             got = self.bot.rule_from_page(person, " ".join(text.split()), when)
@@ -855,8 +878,13 @@ class Rules:
             if s:
                 hits.append((str(at or ""), {"kind": k, "id": ident, "snippet": s}))
 
+        docs = {d.get("id"): d for d in self.kept.boards(h)} if kind in (None, "board") else {}
         for c in snap["chats"]:
-            if c.get("kind") == "scroll":
+            if c.get("kind") == "board":
+                # mvp87 (app-branch X-B2): what is on a board (its text, notes, names, labels and the titles of its
+                # media, as the app saved them), listed as a board. It has no turns to search.
+                add("board", c["id"], c.get("title"), board_text(docs.get(c["id"])), c.get("updatedAt"))
+            elif c.get("kind") == "scroll":
                 body = " ".join(str(s.get("query") or "") for s in self.kept.searches(h, c["id"]))
                 add("scroll", c["id"], c.get("title"), body, c.get("updatedAt"))
             else:

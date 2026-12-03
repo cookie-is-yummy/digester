@@ -56,6 +56,70 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-050 · The entertainment notice: a rule that watches time in the app, and an in-app notice
+
+- **Date:** 2026-12-03
+- **Requested by:** the founder (app-branch A-012 and A-013 F30; the app's list, row T-B2)
+- **Status:** Proposed on this branch. The app branch records that both founders agreed to the new field and action on 3 Dec. Nothing is built.
+- **Conflicts with:**
+  - `docs/03-data-contract.md`, RuleSpec: `when` has no trigger on time spent, and the action registry has no `notify.in_app`.
+  - `docs/10-decisions.md`, 28 Oct: every request compiles to a RuleSpec. This holds; the RuleSpec grows.
+  - A-046: the tracker reads estimated sessions only. A notice needs the app's measured sessions (A-043).
+
+**What is requested**
+An opt-in setting. When entertainment in the app passes a limit the person chose, the app shows a notice.
+
+**Why the requester wants it**
+The tracker shows the past. The notice is the one part that acts while the person is scrolling.
+
+**Why it is better than the current approach**
+Today the app hides the notice on the backend, so the setting promises nothing false. A real notice needs the server.
+
+**Costs and risks**
+
+| Part | What it needs | Risk |
+| --- | --- | --- |
+| A trigger | A new `when` type: a daily total of one filter class passes N minutes. Code counts; no model. | A change to the contract and `schema/`. |
+| The count | Measured sessions the app sends (A-043), with each item's `filter_class`. | Estimated sessions cannot say "now". Imports are too late. |
+| The action | `notify.in_app`: one event on the app's stream, at most once a day. | A new action in the registry (A-047's id rule applies). |
+| The words | A fixed line written by code, with the minutes and the limit. | None: no model writes it. |
+| Privacy | Counts only. No item is named in the notice. | None beyond the tracker's. |
+
+**Agent's assessment**
+Agree, after H-B7. The app's sessions must be counted once, not twice, before a limit is measured on them. It is counting only, so it is cheap and adds no model call. Both founders decide: it changes the contract.
+
+### A-049 · A setting that lists friends' posts in the person's own History, as links and handles only
+
+- **Date:** 2026-12-03
+- **Requested by:** the founder (app-branch A-014; the app's list, row H-B6)
+- **Status:** Proposed on this branch. The app branch records it as accepted by both founders on 3 Dec, with the limits below. `AGENTS.md` rule 8 on this branch is unchanged until that is confirmed here. Nothing is built.
+- **Conflicts with:**
+  - `AGENTS.md` rule 8: "Friends' posts appear as counts only in any report."
+  - `docs/07-privacy-and-safety.md`, Friends: counts only in every report, digest, log and eval.
+  - A-046: "Friends' posts are counted, never listed."
+
+**What is requested**
+A setting, off by default. With it on, a session in History lists each friend's post as its link and its creator's handle.
+
+**Why the requester wants it**
+History is the person's own record. A count says time was spent on things they cannot see. Much of it is their own posts sent to their own accounts, read as friends' posts today.
+
+**Why it is better than the current approach**
+The person sees their whole session behind their own switch. Nothing is shown to anyone else.
+
+**Costs and risks**
+
+| Limit | Why |
+| --- | --- |
+| Own accounts first (H-B5, H-B9) | Most of the miscount may go away, and the switch may not be needed. |
+| Link and handle only, `friend: true`, no title, no caption | A caption is a friend's text. Rule 8 keeps it out of every output. |
+| History only | Never a digest, a search, the tracker, a board's reading, a helper, a task, a log or an eval. |
+| A test for each of those readers | Today friends' rows never leave `LibraryView`. This is the first path where they do. |
+| The link is kept, nothing is fetched | A post deleted since stays a dead link. |
+
+**Agent's assessment**
+Agree with the limits, and after H-B5. It needs both founders: rule 8 is one of the non-negotiable rules. The risk is a leak into a model's input through the new listing path, so the tests come with the code, not after.
+
 ### A-048 · The board's three helpers on the server: router, ask and change
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026, of app-branch A-011 against the older sketch: "the newer proposal should be the way to go."
@@ -977,6 +1041,10 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | `DELETE /app/rules/{id}` removes a task and its runs. Its chat stays. A rule answers 422: it is ended in a chat. | A "Remove" control on a task. | A task can be paused but never removed. | A-045 stage 1 |
 | A task runs on set times, a schedule or random times. `input_event` and `deadline` are refused (422). | To offer only those three for a task. | The other triggers are refused in words. | A-045 stage 1 |
 | No run of a task waits for an answer yet (`waiting`, `request`): stage 2 is not built. | Nothing yet. | `rule-run-answer` answers 404. | A-045 stage 2 |
+| `GET /app/search` finds what is on a board (text, notes, names, labels, media titles) and lists it as `kind: "board"`. `kind=board` filters. (mvp87) | To show a `board` hit and open the board. | A board hit is dropped or shown as a chat. | app-branch X-B2 |
+| The rules stream sends `{type: "run", run}` when a rule's or task's newest run starts or ends | To update the open rule's run list from it. | A timed run shows when the page is opened again. | app-branch R-B2 |
+| `POST /app/rules` refuses `permission: auto`, `notify.on`, and `access.outside` or `access.shared` in words (422) | To show the words, or not offer those for a rule. | They were dropped without a word. | app-branch R-B7 |
+| An import stage's `note` is worded for the person ("you have not agreed to send this to Anthropic yet", "something went wrong on our side") | Nothing: shown as it is. | Works. | app-branch P-B3 |
 
 **Why the requester wants it**
 The backend moves ahead of the app on purpose. Without a list, each gap is found again when the screens are built.

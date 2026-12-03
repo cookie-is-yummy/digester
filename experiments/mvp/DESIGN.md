@@ -11901,3 +11901,16 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 **Eval.** No prompt changed: a task runs on the chat's prompt in use. `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks` runs 8 made-up prompts on the made-up library (about 30 requests). It marks answered, cited, read-only, motive words and claims of an action. The dry run passes 8 of 8.
 
 **Tests.** `test_brain_r86_tasks.py` (5): switch off; a timed run and its turn; run now, pause, refusals, remove; a run that cannot run; a run put off.
+
+### 37.3z23 Small rows of the app's list (mvp87; app-branch X-B2, R-B2, R-B7, P-B3)
+
+| Row | Where | What |
+| --- | --- | --- |
+| X-B2 | `rules_port.search`, `board_text` | A board's own strings and its links' labels are searched. A hit is `kind: "board"`. The snippet goes only to the person's own app. |
+| R-B2 | `channels/app._rules_state`, `_rules_events` | The stream's state holds each rule's newest run. A new id or status sends `{type: "run", run}`. |
+| R-B7 | `rules_port.create` | `permission: auto`, `notify.on`, `access.outside` and `access.shared` are refused (422) before anything is compiled or paid for. |
+| P-B3 | `importjob.said`, `STOPPED` | A stage's note is worded for the person. The exception's name goes to the operator's log only. |
+
+**Limits.** No `asked` run event: no run waits yet. The run event costs one small read for each rule at each poll of the stream.
+
+**Tests.** `test_brain_r87_small.py` (3); `test_brain_r72_import.py` and `test_brain_r79_runnow.py` updated.

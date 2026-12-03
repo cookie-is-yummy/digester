@@ -301,7 +301,7 @@ The app branch listed what it needs from the server. Each row is here once, with
 | W-B7 | Consent text for what is added to a project | Founders | Wording is the founders' call. |
 | P-B1 | `authorization` on each plugin record | Built, mvp85 | |
 | P-B2 | An import's `sources` written early | Not built | Small. |
-| P-B3 | Stage notes worded for the person | Not built | Small. |
+| P-B3 | Stage notes worded for the person | Built, mvp87 | No exception names; the operator's log keeps them. |
 | P-B5 | A Takeout in parts | Deferred | Medium. Not needed for the first combined run. |
 | P-B6 | One list of ids | Agreed | A-047, accepted 3 Dec. The rename is not done yet. |
 | P-B7 | Two switches for a source | Not built | The history switch goes where the library's view is made, with a test for each reader. |
@@ -311,25 +311,25 @@ The app branch listed what it needs from the server. Each row is here once, with
 | H-B1 to H-B3 | Digest flag, failures not counted, `failed` kept | Built, mvp82 | |
 | H-B4 | A digest of a measured session | Not built | After H-B7. |
 | H-B5, H-B9 | The person's own accounts | Not built | Counts only until confirmed. Needs the DM adapter's suggestion first. |
-| H-B6 | List a session's private items | Built, mvp82 | Friends' posts listed (app-branch A-014) changes rule 8: it needs its entry on this branch. |
+| H-B6 | List a session's private items | Built, mvp82 | Friends' posts listed (app-branch A-014) changes rule 8: entry A-049 (Proposed here). |
 | H-B7 | Don't import a session the app measured | Not built | Fold when sessions are built; raw stays as it is. Then the Tracker can count app sessions. |
 | H-B8 | The scroll's prompt tells two asks apart | Deferred | A router prompt and an eval. With S-B5. |
 | T-B1 | Two topics never share a name | Built, mvp85 | The smaller bar reads "Name (2)". Merging the two themes is the processor's work, not done. |
-| T-B2 | The entertainment notice | Not built | Large: a RuleSpec field and an action. Both founders agreed on the app branch; it needs its entry here. |
+| T-B2 | The entertainment notice | Not built | Large: a RuleSpec field and an action. Entry A-050 (Proposed here). After H-B7. |
 | T-B3 | `theme_id` on a day's item | Built, mvp85 | |
 | T-B4 | Time a real library | Founders | A run on their machine. |
 | R-B1, R-B9 | What a run sent; a chat for every rule | Built, mvp84 | `runsChatId`; a run names its turn. |
-| R-B2 | A `run` event | Not built | Small. The rules stream already sends the rule again when a run ends. |
+| R-B2 | A `run` event | Built, mvp87 | `{type: "run", run}` when the newest run starts or ends. No `asked` yet: no run waits. |
 | R-B3 | One event stream | Deferred | Medium. Five streams work for one person. |
 | R-B4 | Change a rule's words or time | Built, mvp84 | A new preview that waits. |
 | R-B5 | A task runner | Stage 1 built (mvp86), off unless `MVP_TASKS=1` | A kept prompt and a time; the chat core runs it read-only; the answer is a turn of the task's chat. Stage 2 (one proposed action that waits) is not built. Stage 3 waits for both founders. |
 | R-B6 | Templates | Built, mvp83 | Three. |
-| R-B7 | Keep what the editor chose on create | Not built | Today the record shows what was kept. |
+| R-B7 | Keep what the editor chose on create | Built, mvp87 | Refused in words (422) when a rule cannot keep it. |
 | R-B8 | A title change beside refused words | Built, mvp85 | |
 | X-B1 | A rule waiting on the page holds no turn | Built, mvp83 | |
-| X-B2, X-B3 | Search a board's contents; best match first | Not built | A hit is the whole query found in one text, so "more of the words" needs the matching changed on both sides. |
+| X-B2, X-B3 | Search a board's contents; best match first | X-B2 built, mvp87 | `kind: "board"`. X-B3 not built: a hit is the whole query found in one text, so "more of the words" needs the matching changed on both sides. |
 | X-B4 | A board's save checks its base copy | Built, mvp83 | |
-| X-B5 | A media item's id in a board's reading | Not built | One field on `ReadItem`; with A-048. |
+| X-B5 | A media item's id in a board's reading | Not built | The app must say which id it sends. It widens what a helper reads, so it goes with A-048. |
 
 ## Part 3. A proposed order
 

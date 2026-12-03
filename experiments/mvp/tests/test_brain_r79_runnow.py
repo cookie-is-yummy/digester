@@ -140,11 +140,12 @@ def test_the_rules_stream_tells_the_run(app):
         time.sleep(0.2)
         before = len(s.got)
         assert run(app)[0] == 200
-        got = s.wait(before + 1)
-        end = time.monotonic() + 5      # (mvp84: the rule's own chat is made first, which is an event of its own)
-        while got[-1]["rule"].get("unseen") != 1 and time.monotonic() < end:
+        s.wait(before + 1)
+        end = time.monotonic() + 5      # (mvp84: the rule's own chat is made first, which is an event of its own;
+        got = []                        #  mvp87: the run is told as an event of its own too)
+        while not (got and got[-1]["rule"].get("unseen") == 1) and time.monotonic() < end:
             time.sleep(0.05)
-            got = list(s.got)
-        assert got[-1]["type"] == "rule" and got[-1]["rule"]["unseen"] == 1 and got[-1]["rule"]["lastRunAt"]
+            got = [e for e in list(s.got) if e["type"] == "rule"]
+        assert got[-1]["rule"]["unseen"] == 1 and got[-1]["rule"]["lastRunAt"]
     finally:
         s.close()
