@@ -17,6 +17,7 @@ def test_the_daily_cap_is_higher_in_the_one_switch_version_unless_set(monkeypatc
     monkeypatch.delenv("MVP_SMART", raising=False)
     assert config.daily_cap() == config.DAILY_CAP_USD
     monkeypatch.setenv("MVP_SMART", "1")
+    monkeypatch.setenv("MVP_BRAIN_PROMPT", "brain_v9")   # written for the prompt before brain_v10
     assert config.daily_cap() == config.DAILY_CAP_SMART_USD > config.DAILY_CAP_USD
     monkeypatch.setenv("MVP_DAILY_CAP_USD", "2")
     assert config.daily_cap() == config.DAILY_CAP_USD

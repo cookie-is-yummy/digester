@@ -273,6 +273,7 @@ def test_the_one_switch_gives_more_outside_searches_a_turn_and_a_day_and_the_sma
     from mvp.tests.test_brain_tools import turn
     assert config.outside_per_person() == 5 and BW.limits_of(BW.MODELS[0]) == (3, 7.0, 11.0, 15.0)
     monkeypatch.setenv("MVP_SMART", "1")
+    monkeypatch.setenv("MVP_BRAIN_PROMPT", "brain_v9")   # written for the prompt before brain_v10
     assert config.outside_per_person() == 40 and BW.limits_of(BW.MODELS[0]) == (6, 20.0, 35.0, 50.0)
     monkeypatch.setenv("MVP_OUTSIDE_PER_PERSON", "12")
     assert config.outside_per_person() == 12

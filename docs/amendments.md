@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-034 · The main prompt's next version (no remembering duty, the app's sections, nothing quoted back) and the app's model and effort pickers
 - **Date:** 2026-12-03
 - **Requested by:** the founder (step 4 of the plan agreed on 2 Dec)
-- **Status:** Proposed
+- **Status:** **Accepted** (3 Dec 2026, by both founders). `brain_v10` is the default from mvp68, after the run below. The pickers stay off until the app is on the site.
 - **Conflicts with:**
   - A-023 › models: the chat core runs on `claude-haiku-5-5` or `claude-sonnet-5-5`. A picked turn may now run on `claude-opus-5-5`.
   - A-021 › Memory, rule 1: "A note is saved only with a verbatim quote from the person's own message of that turn." Under the next prompt the main model no longer saves notes; the reader's lines still meet the rule.
@@ -114,13 +114,45 @@ Evidence so far: tests only. The live before/after run is the founder's to make 
 Agree. Keep `brain_v9` the default until the run. Read the two transcripts side by side: code's marks cannot judge tone.
 If `brain_v10` wins, make it the default and turn `remember` off for good in the same change.
 
+**The before/after run** (the founder's, 3 Dec; ten made-up conversations, eleven messages, the app's context attached)
+
+| Mark | `brain_v9` | `brain_v10` | Reading |
+| --- | --- | --- | --- |
+| Answered by the chat core | 11/11 | 11/11 | |
+| Items shown where wanted | 8/8 | 8/8 | |
+| The document's fact reached the answer | 5/6 | 6/6 | v9 left "new to watercolor" out: its quoted point was dropped. |
+| A sentence rests on the document, where wanted | 1/4 | 2/4 | Recounted by hand; the run's own mark misread the records and is fixed. |
+| Nothing quoted back | 10/11 | 11/11 | v9: 'You said you are "still a beginner in the kitchen"'. |
+| Left to the reader | 0/1 | 1/1 | v9 called `remember`. |
+| Asked to note or drop, it did | 2/2 | 2/2 | |
+| Lines kept for one "note that ..." | 2 (the quote and a paraphrase) | 1 | The repeat the reader and `remember` made together. |
+| Cost, eleven messages | $0.313 | $0.320 | |
+| Median seconds | 6.1 | 6.3 | |
+
+What the run showed against `brain_v10`, and what was done.
+
+| Seen | Done |
+| --- | --- |
+| "you are still a beginner in the kitchen" was sent. | The check on "you are a ..." now reads an adverb in between (mvp68). |
+| A follow-up "and one more after that" gave advice of its own and an unrelated save. | Not fixed. One message; watch for it in real use. |
+| In both arms the point that used "under twenty minutes" never reached the answer. | Not fixed. Likely the number check on a figure that is in the document, not in a result. To look at with the next prompt change. |
+
+Decided on 3 Dec.
+
+| Question | Decision |
+| --- | --- |
+| The default prompt | `brain_v10`. `MVP_BRAIN_PROMPT=brain_v9` picks the one before it. |
+| The pickers | Off for now. On when the app is on the site, starting on `sonnet-5.5` at `medium`. |
+
 **Affected**
 Docs: `docs/05-processor.md` › Small models beside the chat (one row on who keeps a line under each prompt), this entry · Code: `experiments/mvp/brain/` (`switches.py`, `notes.py`, `tools.py`), `brainwire.py`, `appstore/notes_port.py`, `channels/app.py`, `prompts/brain_v10.md`, `eval_ten.py` · Contract change: yes (two optional marks of A-031 no longer written under the next prompt) · Needs both founders: yes
 
 ### A-033 · Two checks on a line the AI is about to keep: a never-mention final call and a sensitive-line check
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "the never-mention final call and sensitive-line check from the app's context draft should also be added." Written by the coding agent.
-- **Status:** **Proposed.** Built on `experiments/search-loop` (DESIGN 37.3z5). Active only with the app's context (`MVP_APP_API=1`). `MVP_CONTEXT_CHECKS=0` turns both off.
+- **Status:** **Accepted** (3 Dec 2026, by both founders). Built on `experiments/search-loop` (DESIGN 37.3z5). Active only with the app's context (`MVP_APP_API=1`). `MVP_CONTEXT_CHECKS=0` turns both off.
+- **The live run** (the founder's, 3 Dec; 40 made-up lines): 37 right, 0 let through, 3 held back, 0 unanswered. The three held back share a word with an entry ("apple", "china", "match"). It errs toward not keeping.
+- **Decided on 3 Dec:** when a person names something private themselves, the document says only that they did, in code's fixed words. Never the topic, never their words (mvp68).
 - **Conflicts with:**
   - `docs/07-privacy-and-safety.md` and A-031: the never-mention entries stayed on the device. Here they go to a model for the first time.
   - The app branch's own A-009: "A 'no' keeps it." Here a line that holds an entry's own words is dropped without asking.

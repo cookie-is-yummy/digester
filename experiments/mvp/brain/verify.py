@@ -295,7 +295,7 @@ _CONSUME = re.compile(r"\byou(?:'ve| have|'d| had)?\s+(?:(?:first|last|also|just
 _COMPARATIVE = re.compile(r"\b(?:more|less|fewer)\b|\b\w+er than\b", re.I)
 # step 3.10
 PSYCH = re.compile(r"\byou(?:'re| are)? (?:really |clearly |truly |must )?(?:love|adore|obsessed|hooked|addicted|"
-                   r"passionate|crave|want to learn|want to be|dream|need)\b|\bobsess\w*|\byou are an?\b|\byou're an?\b|"
+                   r"passionate|crave|want to learn|want to be|dream|need)\b|\bobsess\w*|\byou(?:'re| are) (?:still |just |only |already |now |really |quite )?an?\b(?! (?:few|bit|little|lot|couple)\b)|"
                    r"\byour (?:passion|personality|identity|true self)\b|\baddict\w*", re.I)
 OUTCOME = re.compile(r"\bi(?:'ve| have)? (?:sent|set up|scheduled|saved|created|added|emailed|booked|made|deleted|"
                      r"turned on|turned off)\b|\b(?:done|all set)\b[.!]?$|\bsaved it\b|\bit'?s (?:done|sent|set)\b",

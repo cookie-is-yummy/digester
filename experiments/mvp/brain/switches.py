@@ -17,8 +17,9 @@ mvp41: MVP_SMART=1 is the whole version in one switch: the chat core for everyon
 MVP_BRAIN_PEOPLE lists), every part above, and the larger model unless MVP_BRAIN_MODEL names one. A part's own
 switch set to 0 still turns that part off.
 
-mvp67 (step 4 of the 2 Dec plan): MVP_BRAIN_PROMPT=brain_v10 picks the next prompt where the context part is on.
-The default stays the one in use until a before/after run says otherwise (next10 below).
+mvp67 (step 4 of the 2 Dec plan): the prompt brain_v10, where the context part is on.
+mvp68: it is the default there (the founders, 3 Dec, after the before/after run); MVP_BRAIN_PROMPT=brain_v9 picks
+the one before it by name (next10 below).
 """
 import os
 
@@ -44,10 +45,12 @@ def smart(environ=None):
 
 
 NEXT10 = "brain_v10"
+BEFORE10 = "brain_v9"
 
 
 def next10(environ=None):
-    """mvp67: the next prompt (prompts/brain_v10.md) is asked for by name and only with the context part on: the
-    document read in the app's own sections, no `remember` tool, `edit_context` in place of `update_context`."""
+    """mvp67: the prompt prompts/brain_v10.md, only with the context part on: the document read in the app's own
+    sections, no `remember` tool, `edit_context` in place of `update_context`. mvp68: the default there; the one
+    before it runs when it is asked for by name."""
     env = os.environ if environ is None else environ
-    return env.get("MVP_BRAIN_PROMPT") == NEXT10 and on("context", env)
+    return env.get("MVP_BRAIN_PROMPT") != BEFORE10 and on("context", env)

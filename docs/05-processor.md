@@ -199,15 +199,18 @@ Prototype code on `experiments/search-loop`; see `experiments/mvp/DESIGN.md` 37.
 | `taste_writer`, `taste_hint` | What a person's thumbs lean toward, and whether that bears on a message. |
 | `privacy_read`, `privacy_sentence` | Whether an item or a sentence is on a private topic (A-027). |
 | `message_reader` | Context lines, a rule request or a rule suggestion in a chat message, as spans of the message. |
+| `never_mention` | Whether a line about to be kept is covered by an entry of the person's never-mention list (A-033). |
 
 The message reader runs beside the main answer. Its context lines are kept after code's checks. A rule mark is held until the rules step.
 
-Who keeps what a message says (A-034, Proposed; `experiments/mvp/DESIGN.md` 37.3z6).
+Who keeps what a message says (A-034, Accepted 3 Dec; `experiments/mvp/DESIGN.md` 37.3z6 and 37.3z7).
 
 | Prompt | Keeper |
 | --- | --- |
-| `brain_v9` (in use) | The main model's `remember` tool and the message reader, both. Paraphrases can repeat. |
-| `brain_v10` (picked by a setting, not measured) | The message reader alone. The main model edits the document only when asked, or from what its tools found. |
+| `brain_v10` (the default) | The message reader alone. The main model edits the document only when asked, or from what its tools found. |
+| `brain_v9` (by name) | The main model's `remember` tool and the message reader, both. Paraphrases can repeat. |
+
+A message that names something private adds one fixed line: that they brought up a private topic themselves. Nothing else of it is kept.
 
 ## Performance targets (Proposed)
 

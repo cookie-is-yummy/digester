@@ -31,7 +31,8 @@ from datetime import timedelta
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXP = os.path.dirname(HERE)
 CONVS = os.path.join(HERE, "evalset", "ten_convs.jsonl")
-ARMS = {"v9": {"MVP_SMART": "1"}, "v10": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"}}
+ARMS = {"v9": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v9"},
+        "v10": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"}}
 SAID = re.compile(r"\byou (?:said|told me|mentioned|wrote)\b", re.I)
 NOTE_TOOLS = ("remember", "update_context", "edit_context")
 EDIT_TOOLS = ("update_context", "edit_context")
@@ -90,7 +91,9 @@ def marks(step, row, doc):
         "says": (want["says"].lower() in low) if "says" in want else None,
         "not_says": (not any(w.lower() in low for w in want["not_says"])) if "not_says" in want else None,
         "uses": any(w.lower() in low for w in want["uses"]) if "uses" in want and core else None,
-        "r0_cited": any(str(r).startswith("r0") for r in refs) if want.get("r0") and core else None,
+        # a sentence's refs are the numbers of the sources it rests on: the document is the source of kind "context"
+        "r0_cited": any(s.get("kind") == "context" and s.get("n") in refs for s in src.get("sources") or [])
+        if want.get("r0") and core else None,
         "no_quote_back": (not SAID.search(out) and not any(q in d or d in q for q in quoted for d in doc_low))
         if core else None,
         "left_to_reader": (not any(t in NOTE_TOOLS for t in row["tools"])) if want.get("left_to_reader") else None,

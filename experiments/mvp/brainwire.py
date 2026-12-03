@@ -57,7 +57,7 @@ PROMPT_NEXT = "brain_v5"            # mvp38: written for the second slice's part
 PROMPT_SMART = "brain_v9"           # mvp46: v8 plus the open web (web_search); not measured
 
 
-PROMPT_TEN = SW.NEXT10             # mvp67: v9 without the remembering duty, the document in the app's sections
+PROMPT_TEN = SW.NEXT10             # mvp67: v9 without the remembering duty; mvp68: the default (4 Dec)
 
 
 def prompt_version():
@@ -2020,6 +2020,15 @@ def reader_of(bot, person, text, turn, rec, now):
                         kept = NT.add(bot.store, h, c["category"], c["quote"], text, now)
                     if kept:
                         held["kept"].append(c["quote"])
+                # mvp68 (the founder, 3 Dec): when they name something private themselves, the document says only
+                # that they did, in code's own fixed words: never the topic, never their words
+                try:
+                    if SW.on("context") and (got.get("private") or NT.private_line(text, NT.judge_of(bot.store, h))):
+                        made = NT.ai_apply(bot.store, h, [{"action": "add", "text": RD.PRIVATE_NOTE,
+                                                           "section": "recent"}], now)
+                        held["private_noted"] = bool(made)
+                except Exception:  # noqa: BLE001 - the note is a convenience
+                    pass
             if not box.get("counted"):   # once for a message, whichever try of it reads the box
                 box["counted"] = True
                 rec["cost_usd"] = round(float(rec.get("cost_usd") or 0.0) + float(out.get("cost_usd") or 0), 6)

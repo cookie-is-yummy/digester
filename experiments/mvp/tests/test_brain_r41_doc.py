@@ -31,6 +31,7 @@ DOC = """I cook most nights
 def smart(wired, monkeypatch):
     from mvp.selftest import WordPool
     monkeypatch.setenv("MVP_SMART", "1")
+    monkeypatch.setenv("MVP_BRAIN_PROMPT", "brain_v9")   # written for the prompt before brain_v10
     wired["bot"].pool = WordPool()
     return wired
 
@@ -192,6 +193,7 @@ def test_one_switch_turns_everything_on_and_picks_the_larger_model(monkeypatch):
     from mvp import config
     from mvp.brain import switches as SW
     monkeypatch.setenv("MVP_SMART", "1")
+    monkeypatch.setenv("MVP_BRAIN_PROMPT", "brain_v9")   # written for the prompt before brain_v10
     assert all(SW.on(p) for p in SW.PARTS + SW.ALONE) and SW.smart()
     assert BW.model_of(dict(os.environ)) == "claude-sonnet-5-5" and config.brain_on(H)
     monkeypatch.setenv("MVP_BRAIN_WEB", "0")
@@ -379,6 +381,7 @@ def test_the_older_bots_key_points_are_not_shown_under_the_one_switch(monkeypatc
     call_it = lambda: "\n".join(fn(**{k: v for k, v in args.items() if k in params}))   # noqa: E731
     assert "Key points" in call_it()
     monkeypatch.setenv("MVP_SMART", "1")
+    monkeypatch.setenv("MVP_BRAIN_PROMPT", "brain_v9")   # written for the prompt before brain_v10
     out = call_it()
     assert "Key points" not in out and "dream bigger" not in out and "Boil the pasta" in out
 
@@ -419,6 +422,7 @@ def test_the_one_switch_allows_more_searches_a_turn_and_gives_the_larger_model_m
     from mvp.brain import tools as TL
     from mvp.tests.test_brain_tools import turn
     monkeypatch.setenv("MVP_SMART", "1")
+    monkeypatch.setenv("MVP_BRAIN_PROMPT", "brain_v9")   # written for the prompt before brain_v10
     t = turn(brain, "find me things")
     t.search = lambda *a: {"items": []}
     for _ in range(TL.SEARCH_SMART):

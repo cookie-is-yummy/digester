@@ -462,6 +462,7 @@ def test_a_smart_run_sends_its_own_prompt_tools_and_limits_through_the_same_loop
     from mvp import eval_brain as E
     from mvp.brain import provider as P
     monkeypatch.setenv("MVP_SMART", "1")
+    monkeypatch.setenv("MVP_BRAIN_PROMPT", "brain_v9")   # written for the prompt before brain_v10
     path = str(tmp_path / "fresh.jsonl")
     a, _b = made_up_fresh(path)
     (p, core), = E.run_set("a", set_name="fresh", path=path)

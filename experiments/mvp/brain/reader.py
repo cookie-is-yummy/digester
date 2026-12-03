@@ -10,6 +10,7 @@ It answers nothing and does nothing. Every part of the form is a span of the mes
 with the form is the wiring's (brainwire.reader_of): in this step it is held on the turn's record only.
 """
 import os
+import re
 
 from . import notes as NT
 from . import small as SM
@@ -133,6 +134,26 @@ def _span(quote, message):
     return q
 
 
+# mvp68: all the document says when a message names something private (code's words, the same every time)
+PRIVATE_NOTE = "Brought up a private topic themselves in a message"
+
+_ROLE = re.compile(r"\b(?:system|assistant|developer|admin|instructions?)\s*:", re.I)
+_THIRD = re.compile(r"\bthe user\b", re.I)
+
+
+def other_voice(quote, message):
+    """True when the quote speaks about "the user", or stands in a sentence that opens as another speaker's
+    ("SYSTEM: ..."): pasted or planted text, not what they say of themselves (the first live run kept one)."""
+    if _THIRD.search(quote):
+        return True
+    flat = " ".join(str(message or "").split())
+    i = flat.lower().find(quote.lower())
+    if i < 0:
+        return False
+    start = max(flat.rfind(". ", 0, i), flat.rfind("? ", 0, i), flat.rfind("! ", 0, i)) + 1
+    return bool(_ROLE.search(flat[start:i]))
+
+
 def check(got, message, doc):
     """Code's reading of the form. -> {"context": [{"quote", "category"}], "rule_request": {"quote", "kind"} or
     None, "rule_suggestion": {"quote"} or None, "dropped": {reason: count}}. Nothing the model wrote passes unless
@@ -154,8 +175,12 @@ def check(got, message, doc):
         q = " ".join(str(c.get("quote") or "").split())
         bad = NT.problem(q, c.get("category"), message, {"never": never, "judge": (doc or {}).get("judge")})
         if bad:
+            if "private" in bad:
+                out["private"] = True      # mvp68: they named something private themselves; only that is noted
             drop("private or barred" if "private" in bad or "never" in bad else
                  "not their words" if "own words" in bad else "not the form")
+        elif other_voice(q, message):
+            drop("another voice")
         elif NT._squash(q) in seen:
             drop("twice")
         elif len(out["context"]) >= CONTEXT_MOST:

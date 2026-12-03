@@ -25,6 +25,7 @@ def smart(wired, monkeypatch):
     from mvp.selftest import WordPool
     monkeypatch.setenv("MVP_BRAIN_NEXT", "1")
     monkeypatch.setenv("MVP_BRAIN_CONTEXT", "1")
+    monkeypatch.setenv("MVP_BRAIN_PROMPT", "brain_v9")   # written for the prompt before brain_v10
     monkeypatch.setenv("MVP_BRAIN_WEB", "1")
     wired["bot"].pool = WordPool()
     return wired
