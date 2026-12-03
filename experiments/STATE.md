@@ -1,5 +1,16 @@
 # State
 
+## Founders' summary - what the app's review asked for, first part (3 Dec 2026; mvp83 and mvp84, `mvp/DESIGN.md` 37.3z21)
+
+- **Stop:** the app can stop a chat turn or a search. Nothing is sent, and the next request runs at once.
+- **Under an answer:** a note for what the answer changed in your context, and a card for a rule waiting for its start. "Not now" leaves it waiting.
+- **"Your words":** a source is marked when the answer rests only on lines you said or typed.
+- **A chat for every rule:** what a rule sends is kept as a turn of its own chat. A run's row can open it.
+- **Changing a rule:** new words or a new time make a new preview. The rule runs as it was until you start the change.
+- **Also:** a board saved on two devices no longer loses work; "Allow and run them" for Google on an import; three rule templates; a chat reads 4,000 characters of a project's instructions.
+- **Not yet:** the task runner (A-045 stages 1 and 2), the two source switches, own accounts, the entertainment notice. `A-037` lists what the app needs for each row built.
+- **No new paid run is owed for this part.** The digest re-run from the summary below still is.
+
 ## Founders' summary - your answers of 3 Dec, the digest fix and the app's settings (3 Dec 2026; mvp82, `mvp/DESIGN.md` 37.3z20)
 
 - **Recorded:** A-042 accepted by both; A-043, A-045 (with its limits), A-046 and A-047 accepted by the requesting founder, with the co-founder's yes still to note where the contract or rule 6 changes. A-048 was not named and stays Proposed.

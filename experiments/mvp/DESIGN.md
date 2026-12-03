@@ -11827,3 +11827,34 @@ Tests: `test_brain_r81_boards.py` (13), `test_brain_r81_board_routes.py` (14), `
 Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no entry on this branch yet.
 
 **Tests.** `test_brain_r77_digest.py` (14), `test_brain_r82_sessions.py` (4), `test_brain_r82_settings.py` (9).
+
+### 37.3z21 What the app's review asked of the server, first part (mvp83, mvp84; app-branch A-013 and `docs/12-app-backend.md`)
+
+| Row | Where | What |
+| --- | --- | --- |
+| C-B1, S-B1 | `brainwire.cancel_*`, `StopAtSearch`, `AppChannel.app_cancel` | The app asks to stop the request in hand. The turn ends before its next request to the model and sends nothing. The ask is set and cleared under the channel's lock, with the request's own cleanup. |
+| X-B1, F2 | `brainwire.holds_turn`, `card_waits`, `handler` (ENDS_PENDING) | A rule made on the Rules page, or one the app drew a card for, holds no turn. Another message is answered as usual and leaves it waiting. A plain yes or no is still read first. |
+| C-B6 | `channels/app.py` `context_notes`, `rule_confirm`; `notes_port.apply` (`lineId`) | Two events after the answer's blocks, kept on the turn as `notes` and `confirm`. Only what code applied is in a note. |
+| C-B9 | `brain/sources.py` `_own_words`; `cite_of` | The context source is marked when every cited line there is one the person said or typed. |
+| X-B4 | `service.board_put(base=)` | A save names the copy it was made from. Another copy kept: 409 with that copy. |
+| P-B8 | `/app/imports/consent` | Sets `consent_video:<handle>` and runs the stages that skipped for want of it. It never takes the yes back. |
+| R-B6 | `rules_port.TEMPLATES` | Three rules to start from. Each is made like any rule of the page. |
+| W-B5 | `PROJECT_INSTRUCTIONS = 4000` | A chat reads all the box can hold. |
+| R-B9, R-B1 | `outputs.deliver` (hook after `_deliver`), `AppChannel.rule_sent`, `rules_port.runs_chat`, `sent`, `service.server_turn` | What a rule's run sent is copied, after the send, as one turn of the rule's own chat. The chat is made through the workspace's change the first time. The run's record names the chat and turn. The copy can never fail a send. |
+| W-B3 | `AppChannel.snapshot`, `rules_port.flagged` | The rule flag is worked out when the workspace is served, never kept. |
+| R-B4 | `handler.rule_from_page(change_of=)`, `page_change_yes`; `rules_port._change_started`, `_change_draft` | A change of words or time is read and previewed like a new rule and waits as a `confirm_rule` with `change_of` and `page`. The rule keeps its spec until the Start. A waiting rule is changed where it is. |
+
+**Decisions.**
+- A closed stream still does not stop a turn (A-039). Only the explicit ask does.
+- `chatId` on a rule stays "where it was set up". The rule's own chat is `runsChatId`.
+- The rule chat is made at the first send, not at the start, so no empty chat is listed.
+- Words are kept once, in the chat's turn. A run older than the newest 300 keeps its count only.
+- One thing waits a person. A change is refused (409) while another rule waits for its start.
+
+**Limits.**
+- A follow-up typed in a rule's chat is a plain chat turn. It does not know the run's picks.
+- The start line of a rule is not copied to its chat.
+- The chat core does not know a card is waiting. A change to a waiting rule is made on the Rules page.
+- No eval project holds instructions past 3,000 characters, so W-B5 is not measured by `eval_ten --set project`.
+
+**Tests.** `test_brain_r83_cancel.py` (3), `test_brain_r83_events.py` (4), `test_brain_r83_small.py` (3), `test_brain_r84_rulechat.py` (3), `test_brain_r84_change.py` (4).
