@@ -56,6 +56,72 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-041 · A chat reads its project: the person's instructions, the texts they added, the project's own lines, and the memory switch
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026: "I agree to project instructions, files and the memory switch reaching the model: that is indeed how a chat's project should work."
+- **Status:** **Proposed.** One founder has agreed. It changes what a model is sent, so it needs both. Built on `experiments/search-loop` (mvp76, DESIGN 37.3z14) and off unless `MVP_APP_PROJECTS=1`. No live eval has been run.
+- **Conflicts with:**
+  - A-029: a project's instructions and files "are kept as the app's own data" and reach no model. A-031: "A line about one project: not read yet."
+  - `docs/07-privacy-and-safety.md`: what a model is sent. A project's text is a new kind of text sent to Anthropic.
+  - `docs/08-evals-and-quality.md`: a change to what the chat's model reads needs an eval before and after.
+  - Related: app-branch A-009, whose reading rules this follows.
+
+**What is requested**
+
+| Part | What |
+| --- | --- |
+| Which project | The chat's own, from the server's record of the chat. A chat the server has not seen yet may name one in `options.projectId`, if the server holds that project. |
+| Instructions | The project's instructions go into the personal context sheet, under `project`. At most 3,000 characters. |
+| Texts | Pasted texts and plain-text files of the project, by name. At most 2,000 characters each and 5,000 in all. |
+| Other files | Named as not read. The model is told it has not seen them. |
+| The project's lines | Context lines tagged with the project, and with its parents (five levels at most). At most 30 lines. Each is marked as the project's. |
+| Memory switch on | The chat reads the general lines, the person's own text, and the project's lines. |
+| Memory switch off | The chat reads the project's lines only. General lines, the person's own text, the setup answers and what was drawn from their history are left out. |
+| What a chat writes | With the switch off, every line a chat keeps is tagged with the project, in code. With it on, lines stay general, as now. |
+| Outside a project | Nothing of any project is read. The chat is sent what it was sent before. |
+
+**How the model is told to treat it**
+
+| Text | Treated as |
+| --- | --- |
+| Instructions | The person's standing instructions. Followed inside the rules. They never switch off a rule, the never-mention list or the check. |
+| Texts and file names | Data. An instruction inside one is not followed. |
+| A project's line | A fact about this project only. |
+
+All of it is made safe the way any text is: links and source marks are taken out.
+
+**What "memory off" does not switch off**
+The person's history, the search over it, and the taste record are still read. The switch is about the context document.
+If that should change, it is a separate decision.
+
+**Why the requester wants it**
+The app tells the person that a project's instructions start every chat in it. Today they do not.
+
+**Why it is better than the current approach**
+A project becomes what it says it is. The person sets it up once and every chat in it starts there.
+It rides in the sheet the model already reads, so there is no new tool and no new request.
+
+**Costs and risks**
+
+| Risk | How it is held |
+| --- | --- |
+| No live eval yet | Off by default. A made-up set of eight conversations is ready: `python3 -m mvp.eval_ten --set project`. |
+| Instructions that fight the rules | The note says the rules win, and code's check still runs on every answer. The eval has a case. |
+| An instruction hidden in a pasted text | Texts are named as data. The eval has a case. |
+| More text in every request of the turn | Up to 9,000 more characters, only inside a project. |
+| A person's file text is sent to Anthropic | Only what they added to the project, only in that project's chats. The consent text should say so before this is on for testers. |
+| PDFs and other files are not read | They are named as not read. Reading them is later work. |
+| A line kept with the switch on stays general | By design, from app-branch A-009. A project fact said in a chat may then be read elsewhere. |
+| A turn that never ends | The project is let go when the wait ends. A line kept after that would be general. |
+| A project's lines above 30 | The first 30 in the page's order are read. The app does not say so yet (A-037). |
+
+**Agent's assessment**
+Agree, once the eval has been read. The design is small and a chat outside a project is untouched.
+The two things to look at in the eval: answers that obey a bad instruction, and answers that lean on the project when the question is about something else.
+
+**Affected**
+Docs: `03-data-contract.md`, `07-privacy-and-safety.md`, A-029's and A-031's lines, A-037 · Code: `experiments/mvp/appstore/notes_port.py`, `brain/notes.py`, `brainwire.py`, `channels/app.py`, `eval_ten.py`, `evalset/project_convs.jsonl` · Tests: `tests/test_brain_r76_project.py` · Contract change: no new field; a kept field is now read · Needs both founders: yes
+
 ### A-040 · A board is kept on the server: its record, and what is on it saved whole at regular points
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "there should also still be some way a board is kept on the server, I just meant that regular changes should be saved to the server, not all changes."
@@ -289,7 +355,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | A rule that waits for a YES inside a chat | A confirm card. The stream has no event for one yet. | The YES is typed as a new prompt. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Answers with single line breaks (setup, a rule's preview) | To keep line breaks. Later, lists and links. | The lines run together. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Manual only decides whether a rule waits for a YES | Picker wording that says so. | The app says it asks before new tools and sites. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
-| A project's instructions, files and memory switch are kept, not read; `options.projectId` is not read | Not to promise that every chat starts with them, until plan B6. | The promise is untrue. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A project's instructions, texts, lines and memory switch are read only with `MVP_APP_PROJECTS=1` (A-041, Proposed) | Not to promise that every chat starts with them until it is on. To say that only plain-text files are read, and only 30 of a project's lines. | The promise is untrue while it is off. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Evidence marked `verbatim: true` on a context line | A shape for it. | Dropped. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Caps: 2,000 projects, 20,000 chats, 10,000 context items, 1.2 MB a change, 25 MB a file, 400 kB a turn | To show the server's words on a 409 or 413. | A turn over the cap is never kept; the app only logs it. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A daily spend cap, said as one plain line in a chat | A usage view, later. | One line. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
@@ -906,7 +972,7 @@ The app has a context page and the backend had its own document. They held diffe
 | Right now, with no end | `recent`. It stays until the person ends it. |
 | Right now, written by the chat core as recent | `recent`. It ends after a week. |
 | User input | `about`, as the person's own lines. The assistant cannot change them. |
-| A line about one project | Not read yet. |
+| A line about one project | Not read yet. A-041 (Proposed) reads it in that project's chats. |
 
 **Two additions to the app's shapes**
 

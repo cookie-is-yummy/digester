@@ -11662,3 +11662,33 @@ A change made anywhere is told: a chat, a rule's run, an import's stage, the tes
 
 **Tests:** `tests/test_brain_r75_events.py` (5). Fakes only.
 
+### 37.3z14 A chat reads its project (mvp76, 3 Dec; plan B6, A-041 Proposed)
+
+Off unless `MVP_APP_PROJECTS=1`. No live eval has been run.
+
+**How.** The scope lives in `NotesPort`, the one door every reader of the context document goes through.
+The channel tells the port which project a turn is in; the port filters lines and tags writes.
+The project's own text rides in the personal context sheet (r0) under `project`.
+Outside a project the sheet and its note are what they were, checked by a test.
+
+| Part | Where | What |
+| --- | --- | --- |
+| Which project | `channels/app.py: _project_for` | The chat record's `projectId`. Else `options.projectId`, if the server holds it and has no record of the chat. |
+| Scope of a turn | `_app_turn`, `_project_scope` | `{project, chain, memory}`, set for the turn and lifted in its `finally`. The chain is the project and up to five parents. |
+| The sheet's part | `_project_sheet` | `name`, `instructions` (3,000), `texts` (2,000 each, 5,000 in all), `not_read` (names of other files). All through `results.neutral`. |
+| Lines read | `appstore/notes_port.py: lines` | Memory on: general lines, the person's text, the chain's lines (30 at most, marked `project`). Off: the chain's lines only. |
+| Lines written | `notes_port._tag` | Memory off: `projectId` is set in code on every add (`remember`, the reader's line, the assistant's note). |
+| The sheet | `brain/notes.py: context_sheet10` | Adds `project`; with memory off, `setup` and `from_history` are emptied. |
+| The note | `notes.PROJECT_NOTE`, `context_note` | Instructions are standing instructions inside the rules; texts and file names are data. Added only when a project is in the sheet. |
+| Size | `PROJECT_CHARS` 9,000 | Added to the result's cap only when a project is in the sheet. |
+
+**Not changed by the memory switch:** history, search and the taste record.
+
+**Limits.** PDFs and other files are not read. Only the chat's own project's instructions are sent, not its parents'.
+With memory on, a line kept in a project chat is general. A turn that outlasts the wait loses its scope.
+
+**Tests.** `tests/test_brain_r76_project.py` (5): what the provider is sent in every request of a turn, with the switch off and on;
+another chat is sent nothing of the project; memory off reads and tags; the 30-line cap; no project means the old bytes.
+
+**Eval.** `evalset/project_convs.jsonl`, eight made-up conversations. `python3 -m mvp.eval_ten --set project` runs them on v10
+with no project (arm `plain`) and with each one's project (arm `project`). The dry run passes; the live run is the founder's.

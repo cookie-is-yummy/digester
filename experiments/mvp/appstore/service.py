@@ -2,7 +2,8 @@
 
 Everything is one person's, named by the caller (the channel). What the app sends is kept as the app's own data and
 handed back only to that person: a turn's text, a context file and a project's instructions are never read by code
-here and never reach a model, the check or the thumbs record (using them in answers is a later, measured change)."""
+here. They reach no model, check or thumbs record, with one exception behind a switch (mvp76, A-041 Proposed): with
+MVP_APP_PROJECTS=1 the channel reads a project's instructions and plain texts for a chat of that project."""
 import json
 import re
 import threading

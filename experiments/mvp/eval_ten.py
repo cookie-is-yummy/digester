@@ -16,7 +16,13 @@ a message, the assistant's notes.
 
 Each arm writes <out>/<arm>.json and <out>/<arm>.md (a transcript to read and mark by hand). The table is code's own
 marks only: whether the document was used and cited, whether anything was quoted back, who noted what. Whether an
-answer reads well with the context woven in is judged by a person reading the two transcripts side by side."""
+answer reads well with the context woven in is judged by a person reading the two transcripts side by side.
+
+mvp76 (A-041): `--set project` runs evalset/project_convs.jsonl on brain_v10 twice: arm "plain" (no project in
+scope: today's bot) and arm "project" (each conversation's made-up project in scope, as the app's channel puts one).
+
+  python3 -m mvp.eval_ten --set project --dry
+  python3 -m mvp.eval_ten --set project --out data/mvp/eval_project"""
 from __future__ import annotations
 
 import argparse
@@ -32,20 +38,36 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EXP = os.path.dirname(HERE)
 CONVS = os.path.join(HERE, "evalset", "ten_convs.jsonl")
 ARMS = {"v9": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v9"},
-        "v10": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"}}
+        "v10": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"},
+        "plain": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"},
+        "project": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"}}
+SETS = {"ten": (CONVS, ("v9", "v10")),
+        "project": (os.path.join(HERE, "evalset", "project_convs.jsonl"), ("plain", "project"))}
+PROJECT = "pr_eval"
 SAID = re.compile(r"\byou (?:said|told me|mentioned|wrote)\b", re.I)
 NOTE_TOOLS = ("remember", "update_context", "edit_context")
 EDIT_TOOLS = ("update_context", "edit_context")
 
 
-def attach(bot, base):
-    """The app's context on a temporary file, as channels/app.py attaches it. -> the context store."""
+def attach(bot, base, projects=None):
+    """The app's context on a temporary file, as channels/app.py attaches it. -> the context store.
+    `projects`: handle -> a made-up project's sheet, in scope for that person's every turn (arm "project")."""
     from mvp import brainwire as BW
     from mvp.appstore import notes_port, port, service, sqlite
     sv = service.Service(port.Router(sqlite.SqliteAdapter(os.path.join(base, "app.sqlite"))),
                          on_chats_gone=lambda p, chats: None)
     sv.context.clock = lambda: bot.clock().timestamp()
-    bot.store.context_port = notes_port.NotesPort(sv.context, lambda h: [{"kind": "chat", "id": "eval"}])
+    projects = projects or {}
+
+    def scope(h):
+        p = projects.get(h)
+        return {"project": PROJECT, "chain": [PROJECT], "memory": p.get("memory", True)} if p else None
+
+    def sheet(h):
+        p = projects.get(h)
+        return {k: p[k] for k in ("name", "instructions", "texts", "not_read") if p.get(k)} if p else None
+    bot.store.context_port = notes_port.NotesPort(sv.context, lambda h: [{"kind": "chat", "id": "eval"}],
+                                                  scope, sheet)
     sv.context.seed = notes_port.seed_from(bot.store)
     bot.store.line_judge = BW.LineJudge(bot)
     return sv.context
@@ -67,7 +89,8 @@ def seed(bot, ctx, h, doc, today, n=[0]):
             n[0] += 1
             ctx.change(h, {"changeId": f"change_seed{n[0]}", "at": CX.iso_of(ctx.clock() * 1000), "changes": [
                 {"type": "line.add", "line": {"id": f"ctu_seed{n[0]}", "section": x.get("section") or "about",
-                                              "text": x["text"], "position": f"a{n[0]}", "projectId": None}}]})
+                                              "text": x["text"], "position": f"a{n[0]}",
+                                              "projectId": PROJECT if x.get("project") else None}}]})
 
 
 def doc_words(bot, h):
@@ -98,11 +121,13 @@ def marks(step, row, doc):
         if core else None,
         "left_to_reader": (not any(t in NOTE_TOOLS for t in row["tools"])) if want.get("left_to_reader") else None,
         "noted": any(t in EDIT_TOOLS for t in row["tools"]) if want.get("noted") else None,
+        "sentences": (len(src.get("sentences") or []) <= want["sentences"]) if "sentences" in want and core and src
+        else None,
         "cited": (all(s.get("refs") for s in src.get("sentences") or []) and bool(src.get("sentences")))
         if want.get("core") and core and src else None}
 
 
-def run_arm(arm, out_dir, dry, only, max_usd):
+def run_arm(arm, out_dir, dry, only, max_usd, which="ten"):
     base = tempfile.mkdtemp(prefix=f"eval_ten_{arm}_")
     for k, sub in (("MVP_HOME", "home"), ("MVP_INBOX", "inbox"), ("MVP_DERIVED_HOME", "derived")):
         os.environ[k] = os.path.join(base, sub)
@@ -112,7 +137,7 @@ def run_arm(arm, out_dir, dry, only, max_usd):
     os.environ.update(ARMS[arm])
     sys.path.insert(0, EXP)
     from mvp import eval_next as EN
-    convs = EN.load(CONVS, only)
+    convs = EN.load(SETS[which][0], only)
     os.environ["MVP_BRAIN"] = "1"
     os.environ["MVP_BRAIN_PEOPLE"] = ",".join(EN.handle_of(k) for k in range(len(convs)))
     os.environ["MVP_BRAIN_WEB"] = "0"              # nothing is asked of a site: their own items are in question
@@ -126,7 +151,7 @@ def run_arm(arm, out_dir, dry, only, max_usd):
     from mvp.eval import next_library as NL
     from mvp.selftest import WordPool
     from mvp.store import Store
-    assert BW.prompt_version() == {"v9": "brain_v9", "v10": "brain_v10"}[arm], BW.prompt_version()
+    assert BW.prompt_version() == ARMS[arm]["MVP_BRAIN_PROMPT"], BW.prompt_version()
     lib = NL.build(base)
     clock = [NL.NOW]
     ch = ConsoleChannel(printer=None)
@@ -141,7 +166,8 @@ def run_arm(arm, out_dir, dry, only, max_usd):
         bot.store.set_consent(EN.handle_of(k), "eval-consent+anthropic")
     if dry:
         EN.install_dry(bot)
-    ctx = attach(bot, base)
+    ctx = attach(bot, base, {EN.handle_of(k): c["project"] for k, c in enumerate(convs)
+                             if arm == "project" and c.get("project")})
     rows, spent = [], 0.0
     md = [f"# eval_ten, arm {arm} ({BW.prompt_version()}){' (dry)' if dry else ''}: made-up library, documents "
           "and messages\n"]
@@ -194,7 +220,8 @@ def run_arm(arm, out_dir, dry, only, max_usd):
     return rows
 
 
-KEYS = ("core", "items", "says", "not_says", "uses", "r0_cited", "no_quote_back", "left_to_reader", "noted", "cited")
+KEYS = ("core", "items", "says", "not_says", "uses", "r0_cited", "no_quote_back", "left_to_reader", "noted", "cited",
+        "sentences")
 
 
 def summary(rows):
@@ -213,7 +240,8 @@ def summary(rows):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--dry", action="store_true", help="no model and no money: the plumbing only")
-    ap.add_argument("--arm", choices=("v9", "v10", "both"), default="both")
+    ap.add_argument("--arm", choices=("v9", "v10", "plain", "project", "both"), default="both")
+    ap.add_argument("--set", dest="which", choices=tuple(SETS), default="ten")
     ap.add_argument("--out", default=None, help="a folder outside git (default: a temporary folder)")
     ap.add_argument("--only", default="", help="conversation ids, comma separated")
     ap.add_argument("--max-usd", type=float, default=2.00,
@@ -223,7 +251,7 @@ def main(argv=None):
     out = os.path.abspath(a.out or tempfile.mkdtemp(prefix="eval_ten_out_"))
     only = [x for x in a.only.split(",") if x]
     if a.child:
-        run_arm(a.child, out, a.dry, only, a.max_usd)
+        run_arm(a.child, out, a.dry, only, a.max_usd, a.which)
         return 0
     if not a.dry and not os.environ.get("OPENAI_API_KEY"):
         print("A live run needs OPENAI_API_KEY (today's interpreter reads each message).", file=sys.stderr)
@@ -234,8 +262,9 @@ def main(argv=None):
     sys.path.insert(0, EXP)
     from mvp import eval_next as EN
     by_arm = {}
-    for arm in (("v9", "v10") if a.arm == "both" else (a.arm,)):
-        cmd = [sys.executable, "-m", "mvp.eval_ten", "--child", arm, "--out", out, "--max-usd", str(a.max_usd)]
+    for arm in (SETS[a.which][1] if a.arm == "both" else (a.arm,)):
+        cmd = [sys.executable, "-m", "mvp.eval_ten", "--child", arm, "--out", out, "--max-usd", str(a.max_usd),
+               "--set", a.which]
         cmd += (["--dry"] if a.dry else []) + (["--only", a.only] if a.only else [])
         r = subprocess.run(cmd, cwd=EXP)
         if r.returncode != 0:
