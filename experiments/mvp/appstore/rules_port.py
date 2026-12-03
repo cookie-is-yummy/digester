@@ -392,7 +392,7 @@ class Rules:
         if p["payload"].get("page") and p["payload"].get("preview"):
             # made on the page: its preview has been shown to nobody yet. The app must show this before its Start
             # button (A-036). Not a field of the app's record today.
-            out["preview"] = {"text": p["payload"]["preview"]}
+            out["preview"] = {"text": p["payload"]["preview"], "seen": bool(p["payload"].get("seen"))}
         return out
 
     def list(self, person):
@@ -495,13 +495,14 @@ class Rules:
             got = self.bot.rule_from_page(person, " ".join(text.split()), when)
             if got.get("error"):
                 raise Refused(got["error"], got.get("status") or 422)
-            row = dict(self._app(h, DRAFT), appId=ident, page=True)       # (the handler made the draft's row)
+            p = self._pending(h)
+            row = dict(self._app(h, DRAFT), appId=ident, page=True, at=p.get("at"))   # (the draft's own row)
             if title and title.strip():
                 row["title"] = " ".join(title.split())
             if project:
                 row["projectId"] = project
             self._app_put(h, DRAFT, row)
-            return self._draft(person, self._pending(h))
+            return self._draft(person, p)
 
     def change(self, person, ident, body):
         """PATCH: the rule as kept afterwards. Every field of the change is checked before anything is written."""
@@ -509,11 +510,14 @@ class Rules:
         if not isinstance(body, dict) or not body:
             raise Refused("Send what to change.", 400)
         known = ("title", "text", "when", "status", "permission", "model", "allowed", "connectors", "access",
-                 "notify", "projectId")
+                 "notify", "projectId", "previewSeen")
         if any(k not in known for k in body):
             raise Refused("That is not something a rule has.", 400)
         if self._key(h, ident) == DRAFT:
             return self._change_draft(person, body)
+        body = {k: v for k, v in body.items() if k != "previewSeen"}   # (a Start sent again, once it has started)
+        if not body:
+            raise Refused("Send what to change.", 400)
         row = self._row(h, ident)
         ident = rid(row["id"])
         for k in ("text", "when", "model", "allowed", "connectors", "access", "notify"):
@@ -554,12 +558,18 @@ class Rules:
 
     def _change_draft(self, person, body):
         h = person["handle"]
-        if set(body) != {"status"} or body["status"] != "active":
+        if not {"status"} <= set(body) <= {"status", "previewSeen"} or body["status"] != "active":
             raise Refused("It is waiting for its YES: start it here, or change it in its chat.", 409)
         with self.bot.lock_for(h):
             p = self._pending(h)
             if not p:
                 raise Refused("No such rule.", 404)
+            if p["payload"].get("page") and not p["payload"].get("seen"):
+                # made on the page: no recurring rule starts on a preview nobody saw (06 > Safety limits)
+                if body.get("previewSeen") is not True:
+                    raise Refused("Show its preview first, then start it.", 409)
+                p = dict(p, payload=dict(p["payload"], seen=True))
+                self.bot.store.set_pending(h, "confirm_rule", p["payload"], at=datetime.fromisoformat(p["at"]))
             before = {r["id"] for r in self.bot.store.rules(h, statuses=SHOWN)}
             self.bot._confirm(person, p)      # the same YES as in the chat: its start line goes to the thread
             made = [r for r in self.bot.store.rules(h, statuses=SHOWN) if r["id"] not in before]

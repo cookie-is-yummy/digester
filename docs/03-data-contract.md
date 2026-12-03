@@ -273,6 +273,22 @@ Boards are core data (user-created): never regenerated. A rule can add to a boar
 | `job_runs` | Every batch job | `job`, `items`, `items_per_s`, `wall_s`, `status` |
 | `events` | Audit and triggers | `type`, `subject`, `created_at` |
 
+## The app's records (accepted 3 Dec 2026)
+
+These are kept behind one store interface, by person, kind, scope and id.
+The shapes are the app's drafts. Each entry in [amendments.md](amendments.md) holds its shape and limits.
+
+| Kind | Where it may be kept | Shape in |
+| --- | --- | --- |
+| Project; chat or scroll session record | May sync | A-029 |
+| Chat turn; context item and file; a turn finished after the app left | Device only | A-029 |
+| Scroll session: its searches, pages and kept links | Device only | A-030 |
+| Personal context: lines, the person's own text, never-mention, suggestions, history | Device only | A-031 |
+| The chat, rating and self-feed requests and replies | Not stored as such | A-028 |
+
+The table of every kind and its place is in A-029. The founders may change a place there.
+The app's part of a rule (`rule_app`) is proposed in A-035 and A-036 and is not accepted yet.
+
 ## Example: one item, end to end
 
 ```json

@@ -1562,6 +1562,12 @@ class HandlerMixin:
 
     def _confirm(self, person, pending):
         h = person["handle"]
+        pl = pending.get("payload") or {}
+        if pending["kind"] == "confirm_rule" and pl.get("page") and not pl.get("seen"):
+            # mvp70 (A-036): made on the Rules page, so its preview has been shown to nobody. A YES in a chat shows
+            # it and waits for the next YES; the page's own Start must say the preview was shown (rules_port).
+            self.store.set_pending(h, "confirm_rule", dict(pl, seen=True), at=datetime.fromisoformat(pending["at"]))
+            return self.send(h, T.page_preview(pl.get("preview") or ""))
         self.note(intent="confirm")
         self.store.clear_pending(h)
         self._tl.draft_at = pending.get("at")   # mvp69: the app's note of this draft goes to the rule it becomes
@@ -1805,6 +1811,9 @@ class HandlerMixin:
             return {"error": "Set up the assistant in a chat first.", "status": 409}
         if self._over_cap(person):
             return {"error": "Today's limit is reached. Try again tomorrow.", "status": 429}
+        waiting = self._live_pending(h, now)
+        if waiting and waiting["kind"] != "confirm_rule":   # a question of theirs is open in a chat: never dropped
+            return {"error": "Something is waiting for your answer in a chat. Answer it there first.", "status": 409}
         rules = self.store.rules(h)
         try:
             it, _ = interpret(text, person, rules, None, None, now, about=P.about_lines(self.store, h, text),
@@ -1829,6 +1838,11 @@ class HandlerMixin:
             self._rule_words(spec, text)
         except ValueError:
             return {"error": "That time cannot be used for this rule.", "status": 422}
+        # a place in one of their own apps is granted by a YES to lines the chat shows (the app, the list, the
+        # caps); the page has no place for those lines, so such a rule is not held here
+        if self._place_note(person, text, spec) is not None or spec.place is not None:
+            return {"error": "A rule that adds to another app, or emails someone else, is set up in a chat for now.",
+                    "status": 422}
         never = self._never_sends(person, spec, now)
         if never:
             return {"error": never, "status": 422}
@@ -1837,6 +1851,7 @@ class HandlerMixin:
             preview, run_id = self._held_line(person, spec, now, ask=False), None
         else:
             lang, self._tl.lang = getattr(self._tl, "lang", None), None
+            self._tl.auto_outside = False
             try:
                 preview, run_id, _n = self.run(person, spec, "preview", request_text=text)
             finally:

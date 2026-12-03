@@ -11457,7 +11457,7 @@ So the split the founder describes exists. In the full chat the agent itself dec
 | `PATCH /app/rules/{id}` | Pause, resume, rename, file under a project. On `draft`: `active` is the YES. |
 | `GET /app/rules/{id}/runs` | Scheduled and manual runs, newest first, `limit` and `cursor`. |
 | `POST .../seen`, `POST .../runs/{run}/seen` | The person's seen marks (`rule_app` row). |
-| `POST /app/rules`, `POST .../run` | 422 with the reason. |
+| `POST /app/rules`, `POST .../run` | 422 with the reason. (From mvp70 a rule can be created: 37.3z9.) |
 | `GET /app/rule-templates` | An empty list. |
 | `GET /app/search` | Bodies only. The app matches titles itself. |
 
@@ -11490,7 +11490,7 @@ A one-off or own-words reminder then goes to `_hold_rule`: a `confirm_rule` pend
 
 `DOING` gained "whenever", "once a week" and "mark": the free arm showed three made-up lines going to the chat core.
 
-**Not built.** The Tracker (no shape on the app branch). Creating a rule or a task from the page. Rule events. Showing a run's output.
+**Not built.** The Tracker (no shape on the app branch). Creating a task from the page (a rule: 37.3z9). Rule events. Showing a run's output.
 
 
 ### 37.3z9 A rule made on the page, one id, Manual by default (mvp70, 3 Dec; A-036 Proposed)
@@ -11507,6 +11507,9 @@ A one-off or own-words reminder then goes to `_hold_rule`: a `confirm_rule` pend
 | The time | `spec.when` is replaced by the editor's, then `finish_all` and `_rule_words`. |
 | The preview | A repeating library rule: `self.run(..., "preview")`. A once, on-request, note or to-do rule: `_held_line(ask=False)`. |
 | The hold | `pending` of kind `confirm_rule` with `page: True` and `preview`. `_confirm` starts it, as for any rule. |
+| The preview was seen | `_confirm` starts a page rule only with `seen` in its payload. The page's PATCH sets it from `previewSeen: true`, else 409. A chat YES shows the preview (`T.page_preview`), sets it, and waits for the next YES. |
+| A place | `_place_note` or `spec.place`: 422. The grant lines have no place on the page. |
+| Another question open | A live pending that is not a rule: 409. |
 | Locks | `channel.app_lock(h)` then `bot.lock_for(h)`, as the page's PATCH. |
 
 **One id.** `rules_port.draft_row` gives every waiting rule an `appId` in its `rule_app` row.

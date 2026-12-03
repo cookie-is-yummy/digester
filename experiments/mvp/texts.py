@@ -469,6 +469,11 @@ def when_lead(when):
     return when.rstrip(",") + ","
 
 
+def page_preview(preview):
+    """mvp70: a YES in a chat for a rule set up on the Rules page: its preview first, then the YES it waits for."""
+    return f"This is the rule you set up on the Rules page:\n\n{preview}\n\nReply YES to start it."
+
+
 def held_rule(what, when, ask=True):
     """mvp69: the app's Manual mode: what would start, and the YES it waits for (`ask` False: on the Rules page,
     where a button is the YES)."""

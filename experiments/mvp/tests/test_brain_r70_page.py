@@ -82,6 +82,7 @@ def reads(app, answer):
     return seen
 
 
+START = {"status": "active", "previewSeen": True}
 PASTA = {"intent": "new_rule", "spec": pasta_spec({"type": "schedule", "times": ["07:00"]})}
 NOTE = {"intent": "new_rule", "spec": note_spec({"type": "schedule", "times": ["07:00"]}, "water the cactus")}
 
@@ -109,7 +110,7 @@ def test_starting_it_keeps_its_id_and_the_same_post_again_makes_nothing_and_pays
     req(app, "POST", "/app/rules", new())
     again = json.loads(req(app, "POST", "/app/rules", new())[2])["rule"]       # a retry, while it waits
     assert again["id"] == "rule_a1" and again["status"] == "draft" and len(seen) == 1
-    code, _h, body = req(app, "PATCH", "/app/rules/rule_a1", {"status": "active"})
+    code, _h, body = req(app, "PATCH", "/app/rules/rule_a1", START)
     r = json.loads(body)["rule"]
     assert code == 200 and r["id"] == "rule_a1" and r["status"] == "active" and r["source"] == "self"
     assert "preview" not in r and r["nextRunAt"]
@@ -128,7 +129,7 @@ def test_a_reminder_made_on_the_page_is_held_with_a_line_that_asks_for_no_reply(
     r = json.loads(req(app, "POST", "/app/rules", new("rule_b2", "remind me to water the cactus"))[2])["rule"]
     assert r["status"] == "draft" and "water the cactus" in r["preview"]["text"]
     assert "Reply YES" not in r["preview"]["text"] and app["bot"].store.pending(H)["payload"]["run_id"] is None
-    assert json.loads(req(app, "PATCH", "/app/rules/rule_b2", {"status": "active"})[2])["rule"]["id"] == "rule_b2"
+    assert json.loads(req(app, "PATCH", "/app/rules/rule_b2", START)[2])["rule"]["id"] == "rule_b2"
 
 
 def test_what_does_not_read_as_a_rule_is_refused_and_nothing_is_written(app):
@@ -168,11 +169,43 @@ def test_a_draft_from_the_page_replaces_one_waiting_in_a_chat_and_only_one_waits
 def test_another_person_cannot_reach_a_rule_by_the_id_the_page_gave_it(app):
     reads(app, PASTA)
     req(app, "POST", "/app/rules", new("rule_f6"))
-    req(app, "PATCH", "/app/rules/rule_f6", {"status": "active"})
+    assert req(app, "PATCH", "/app/rules/rule_f6", START)[0] == 200
     other = RP.Rules(app["bot"], app["bot"].channel.kept)
     assert other._key("+15550009999", "rule_f6") is None
     with pytest.raises(Refused):
         other._row("+15550009999", "rule_f6")
+
+
+def test_a_page_rule_never_starts_on_a_preview_nobody_saw(app):
+    reads(app, PASTA)
+    req(app, "POST", "/app/rules", new("rule_g7"))
+    code, _h, body = req(app, "PATCH", "/app/rules/rule_g7", {"status": "active"})     # today's app: no mark
+    assert code == 409 and "preview" in json.loads(body)["error"] and app["bot"].store.rules(H) == []
+    assert rules(app)[0]["preview"]["seen"] is False
+    out = turn(app, "yes", "manual")                               # a YES in a chat: the preview first
+    said = "".join(e.get("text", "") for e in out if e["type"] == "text")
+    assert "Rules page" in said and "Reply YES to start it" in said and app["bot"].store.rules(H) == []
+    (d,) = rules(app)
+    assert d["id"] == "rule_g7" and d["status"] == "draft" and d["preview"]["seen"] is True
+    turn(app, "yes", "manual")                                     # now it was shown: this YES starts it
+    (r,) = rules(app)
+    assert r["id"] == "rule_g7" and r["status"] == "active" and len(app["bot"].store.rules(H)) == 1
+
+
+def test_a_rule_that_names_one_of_their_apps_or_someone_elses_email_is_not_held_from_the_page(app):
+    reads(app, PASTA)
+    for text in ("add quick pasta ideas to my ticktick list", "email quick pasta ideas to sam@example.com"):
+        code, _h, body = req(app, "POST", "/app/rules", new("rule_h8", text))
+        assert code == 422 and "in a chat" in json.loads(body)["error"], text
+        assert app["bot"].store.pending(H) is None
+    assert app["bot"].store.rules(H) == []
+
+
+def test_a_question_open_in_a_chat_is_not_dropped_by_a_rule_from_the_page(app):
+    seen = reads(app, PASTA)
+    app["bot"].store.set_pending(H, "clarify", {"text": "send me things"}, at=app["bot"].clock())
+    code, _h, body = req(app, "POST", "/app/rules", new("rule_i9"))
+    assert code == 409 and seen == [] and app["bot"].store.pending(H)["kind"] == "clarify"
 
 
 # ---------------------------------------------------------------- Manual unless the app says auto

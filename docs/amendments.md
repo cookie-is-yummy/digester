@@ -76,7 +76,8 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | The backend has | The app needs | Until then | From |
 | --- | --- | --- | --- |
 | A rule that waits for its YES, sent with `status: draft` and a `statusNote` | A waiting state with a Start button. Start is `PATCH {status: "active"}`. | Shown as "On hold". Resume happens to start it. | A-035 |
-| A waiting rule's preview, in `preview.text` of its record | A field for it, and a place to show it before Start. | The preview is not seen. Start would confirm it unseen. | A-036 |
+| A waiting rule's preview, in `preview.text` of its record | A field for it, a place to show it, and `previewSeen: true` on Start. | Start answers 409 for a rule made on the page. A YES in a chat shows the preview there. | A-036 |
+| A rule that adds to one of their apps is set up in a chat only | A place for the grant lines (the app, the list, the caps). | Create answers 422 for such a rule. | A-036 |
 | An id that stays the same from draft to running | Nothing new. Its own id is kept for a rule made on the page. | Works. | A-036 |
 | Create takes seconds and can be refused in words (422, 429, 502) | To wait for the answer, show the server's words, and drop its own early copy. | An early copy may show a rule that was refused. | A-036 |
 | Create keeps `id`, `title`, `text`, `when`, `projectId` only | To read `access`, `permission`, `notify` and `model` back from the answer. | What the editor chose for these is not kept. | A-036 |
@@ -88,6 +89,8 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | No "run now"; a run's record is a count, with no output | To hide Run now. Later, a place for what a run sent. | Run now answers 422. A run reads "Sent 3 picks". | A-035 |
 | No scheduled tasks | To hide the task kind until a runner is decided. | Create answers 422. | A-035, A-036 |
 | No templates, grants or connectors on a rule | Nothing. The lists are empty. | Empty. | A-035 |
+| A rule's sends and its start line go to the bot's thread | A place in the app for what a rule says: a chat, or the run's page. | The page shows that a rule ran, not what it sent. | A-035 |
+| The Rules page's own address | `VITE_RULES_URL=<server>/app`. | The app's mock records. | A-035 |
 
 **Chat**
 
@@ -98,6 +101,9 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | An answer sent whole, after code's check | Its own word-by-word effect, if wanted. | The answer appears at once. | A-028 |
 | A turn still being answered, listed under `running` with its steps | To draw it when a chat is reopened, and read again until it is kept. | A reopened chat shows nothing until the answer is kept. | A-029 |
 | What a turn changed in the personal context | A note under the answer. The stream has no event for it yet. | Seen only on the context page. | A-031 |
+| Its own thread for each chat; the app's `history` is not read | Nothing, unless chats must survive a new server. | Works. | A-028 |
+| Web lookup only for a person who consented | A consent screen. | Outside results come only for a person who consented on the test page. | A-028 |
+| Settings only the test page has: the privacy level, the taste record, links-only answers | Screens for them. The endpoints are the test page's, not the app's. | Set on the test page. | A-025, A-026 |
 
 **Scroll sessions, search, context**
 
@@ -109,6 +115,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | The personal context, kept in the app's shape | Two settings lines (`VITE_CONTEXT_URL`, `VITE_CONTEXT_LIVE`). | The app's local copy. | A-031 |
 | Lines that end after a week (`expiresAt`) | A small "ends on" label. | No label. | A-034 |
 | No thumbnails or durations | An agreed source for them. | The app fills what it can from the link. | A-028 |
+| A feed's `total` is the links returned, not all matches | To not show it as a count of everything. | Reads low for a wide search. | A-028 |
 
 **Across the app**
 
@@ -127,6 +134,8 @@ The gaps were spread over eight entries and two notes under `docs/research/`. On
 **Costs and risks**
 - The list goes stale if a row is not added with the code. The rule is: same commit.
 - It was made by reading the app branch at one commit. The app may have moved since.
+- It was gathered from A-028 to A-036, DESIGN 37.3x to 37.3z9 and the two notes of 2 Dec. A gap none of them names is not here.
+- Gaps on the backend's side are not rows: project instructions and project lines are kept but not read by the chat core.
 - The older note `docs/research/2026-12-02-frontend-integration-list.md` holds the shapes. This list points at what is missing, not how to build it.
 
 **Agent's assessment**
@@ -144,7 +153,7 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
   - A-035 › The app's field `id`: "`r<number>` for a rule; `draft` for the one waiting". Here a waiting rule has its own id and keeps it.
   - A-035 › The permission mode: "`auto` (the app's default)". Here Manual is the default on the server.
   - `docs/03-data-contract.md` › `rules`: the `rule_app` row gains `appId` and `page`. A pending rule's payload gains `page` and `preview`.
-  - `docs/06-rules-and-actions.md` › Safety limits: "No recurring rule becomes active without a confirmed preview". **Holds.** The preview is made and kept; the page must show it.
+  - `docs/06-rules-and-actions.md` › Safety limits: "No recurring rule becomes active without a confirmed preview". **Holds, and the server enforces it.** A page rule starts only after its preview was shown (below).
 
 **What is requested**
 
@@ -165,7 +174,10 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 | Triggers refused | Any other event, a deadline, any other cron line: 422. |
 | The preview | A repeating rule over the library runs its preview, as in a chat. A reminder gets one line saying what it would do. |
 | Where the preview goes | Into the waiting rule, and out as `preview.text` on its record. Nothing is said in any chat. |
-| The YES | `PATCH {status: "active"}` on the page, or YES in a chat. Both run the same code as before. |
+| The YES on the page | `PATCH {status: "active", previewSeen: true}`. Without `previewSeen` it answers 409 and nothing starts. |
+| A YES in a chat | The first YES shows the preview in that chat and waits. The next YES starts it. |
+| A rule that adds to one of their apps, or emails someone else | 422. Its grant lines are shown in a chat only. |
+| A question open in a chat | 409. The page never drops a question the person was asked. |
 | The same create sent twice | Answers the kept rule. No second model call. |
 | Limits | The daily cap is checked first (429). A model failure answers 502. One request of a person runs at a time. |
 | What is kept from the request | `id`, `title`, `text`, `when`, `projectId`. The rest is read back from what the engine does. |
@@ -179,9 +191,12 @@ An id that stays lets the app keep one record from draft to running. Before, the
 Manual as the default means nothing starts on a turn that forgot to say which mode it is in.
 
 **Costs and risks**
-- **The app has no place for the preview yet.** Until it shows `preview.text`, Start confirms a preview nobody saw. It is the first row of A-037.
+- **The app has no place for the preview yet.** Until it shows `preview.text` and sends `previewSeen`, a page rule cannot be started from the page. A YES in a chat still works.
+- The server cannot see the screen. `previewSeen` is the app's word that it showed the text.
+- The offer to add new videos from outside is not made for a page rule. The heads-up about a thin supply is not shown either.
 - **Scheduled tasks are still refused.** No part of this server runs a stored prompt on a schedule. That needs its own decision; A-021 is still Proposed.
 - A page rule replaces a rule waiting in a chat, and a chat rule replaces one waiting from the page. One waits at a time.
+- A waiting rule is the person's, not a chat's. A plain "yes" in any chat within 24 hours reaches it.
 - Create costs one interpreter call and, for a library rule, one preview. A refused create still cost the first.
 - The model's reading of the time is dropped even when the text names one. The editor's time wins.
 - `permission`, `access`, `notify`, `model` and `templateId` in the request are not kept.
@@ -192,7 +207,7 @@ Manual as the default means nothing starts on a turn that forgot to say which mo
 
 **Agent's assessment**
 Agree. It adds a door to the same engine, with the same preview and the same YES.
-The app should not offer Start for a page rule until it shows the preview.
+The server refuses Start for a page rule until the app says it showed the preview.
 Tasks should stay refused until the founders decide what may run a stored prompt.
 
 **Affected**

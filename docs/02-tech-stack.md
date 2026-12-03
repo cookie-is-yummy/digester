@@ -12,6 +12,7 @@
 | Data models / validation | Pydantic v2 | The data contract in code. Also validates every LLM output |
 | Settings | `pydantic-settings` | Env vars only; `.env` for local, never committed |
 | Database | Supabase Postgres + `pgvector` | One database for rows and vectors |
+| The app's per-person records | One store interface; a local SQLite adapter for now ([A-029](amendments.md)) | Projects, chats and context. Device-only kinds are never given to a cloud adapter. The Postgres adapter is not built. |
 | DB access | `psycopg` 3 (+ thin repository functions in `scrolldigest/db/`) | No ORM required; SQL lives only in `db/` |
 | Migrations | SQL files in `supabase/migrations/` (Supabase CLI) | Source of truth for tables |
 | Queues | Supabase Queues (`pgmq`) | Postgres-native; no extra service |
