@@ -971,6 +971,12 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | `theme_id` beside `topic` on a Tracker day's item. Two topic bars with one name: the smaller reads "Name (2)". | Nothing new. | Works. | app-branch T-B3, T-B1 |
 | A title or project sent with new words or a new time is taken first, on its own | Nothing. | The title is kept even when the words are refused. | app-branch R-B8 |
 | `Idempotency-Key` is allowed and not read | Nothing. | A repeat is caught by the change's own id. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| With `MVP_TASKS=1`: `POST /app/rules` takes `kind: task` (prompt, time). It is active at once, with no preview. Off: 422 as before. (mvp86) | The "New scheduled task" form to send it, and to show the 422 words when the server has tasks off. | The form is refused in words. | app-branch R-B5; A-045 stage 1 |
+| A task's record: `access` is history only, `permission` is `manual`, `allowed` and `connectors` are empty. A change to any of those is refused in words (422). | To hide or disable those controls for a task, or show the words. | The controls show and are refused. | A-045 stage 1 |
+| A task's run: `running`, `succeeded` or `failed`. `error` says why in code's words (budget used up, paused, an answer was being written, nothing it could stand behind). `chatId` and `turnId` open the answer. | Nothing new for the row. The answer is a turn with an empty prompt in the task's own chat (`runsChatId`), as a rule's is. | Works with the rule-chat support of mvp84. | A-045 stage 1 |
+| `DELETE /app/rules/{id}` removes a task and its runs. Its chat stays. A rule answers 422: it is ended in a chat. | A "Remove" control on a task. | A task can be paused but never removed. | A-045 stage 1 |
+| A task runs on set times, a schedule or random times. `input_event` and `deadline` are refused (422). | To offer only those three for a task. | The other triggers are refused in words. | A-045 stage 1 |
+| No run of a task waits for an answer yet (`waiting`, `request`): stage 2 is not built. | Nothing yet. | `rule-run-answer` answers 404. | A-045 stage 2 |
 
 **Why the requester wants it**
 The backend moves ahead of the app on purpose. Without a list, each gap is found again when the screens are built.

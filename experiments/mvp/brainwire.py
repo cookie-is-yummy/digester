@@ -229,10 +229,17 @@ def system_text():
         return f.read()
 
 
-def tool_list(web=False, open_web=False):
+def tool_list(web=False, open_web=False, task=False):
     """The measured list; with the notes part on, `remember` beside the read tools (sorted, give_answer last).
     mvp40: `update_context` with the context part, `outside_search` for a person who allowed it (`web`); and with
-    either, `learned` is left out (it has no backend here, and a call to it declines the turn)."""
+    either, `learned` is left out (it has no backend here, and a call to it declines the turn).
+    mvp86 (A-045 stage 1): `task`: a scheduled task's run. Nobody is there, so no tool that keeps or changes a
+    word of theirs is offered (remember, update_context, edit_context): the read tools alone."""
+    if task:
+        tools = BL.tool_list()
+        more = TL.schemas(kinds=(("web",) if web else ()) + (("openweb",) if open_web else ())) \
+            if (web or open_web) else []
+        return sorted([t for t in tools[:-1] if t["name"] != "learned"] + more, key=lambda t: t["name"]) + tools[-1:]
     if SW.next10():
         # mvp67: the message reader keeps what a message says (no `remember`); the document's own section names
         kinds = ("context", "context10") + (("web",) if web else ()) + (("openweb",) if open_web else ())
@@ -869,6 +876,11 @@ def turn_scope_of(bot, h):
     return (getattr(bot, "app_scope", None) or {}).get(h)
 
 
+def task_scoped(bot, h):
+    """mvp86 (A-045 stage 1): this turn is a scheduled task's run, not a message of the person's."""
+    return bool((turn_scope_of(bot, h) or {}).get("task"))
+
+
 def chat_scope(bot, h, chat, fresh=False):
     """Puts the conversation state of `chat` in hand (STATE), keeping the one it replaces under its own chat's key:
     what one chat opened (a private topic, a window, a thread) is not carried into another. `fresh`: the chat starts
@@ -1066,8 +1078,9 @@ def not_eligible(bot, person, now):
     tl = bot._tl
     if any(getattr(tl, k, None) for k in ("in_split", "merged_text", "setup_text", "code_only")):
         return "open"
-    if holds_turn(bot._live_pending(h, now), bot, h) or bot.open_draft(h, now) is not None or _setup_open(bot, h):
-        return "open"
+    if not task_scoped(bot, h) and (holds_turn(bot._live_pending(h, now), bot, h)
+                                    or bot.open_draft(h, now) is not None or _setup_open(bot, h)):
+        return "open"   # (mvp86: a task's run reads only; a card waiting in their chat is neither its nor in its way)
     if bot._over_cap(person):
         return "cap"
     if llm.spent_claude() + config.TOTAL_CAP_MARGIN_USD >= config.CLAUDE_CAP_USD:
@@ -1477,8 +1490,9 @@ def run(bot, person, text, now, st):
             said = []
         hint_box = start_hint(bot, person, text, said, now)
     # mvp65: a small model reads the message beside the answer, for what else it holds (not a links-only search)
-    reader_box = None if SW.on("search") and links_on(bot, person["handle"]) else \
-        start_reader(bot, person, text, now)
+    # mvp86: nor a task's stored prompt: it is no new message of theirs, and nothing of it is kept as one
+    reader_box = None if (SW.on("search") and links_on(bot, person["handle"])) or \
+        task_scoped(bot, person["handle"]) else start_reader(bot, person, text, now)
     screen = screen_for(st, now, tz)
     last = window_of(st)
     carry = (st or {}).get("carry")
@@ -1580,7 +1594,9 @@ def run(bot, person, text, now, st):
             screen = dict(screen, showing_hint={"note": TS.HINT_NOTE, "prefer": hint})
         t_run = time.monotonic()
         rec = BL.run_turn(prov, turn, text, screen, rounds=rounds, soft_s=soft_s, deep_s=deep_s, hard_s=hard_s,
-                          system=system_text(), tools=tool_list(web, turn.web is not None), check=CHECK)
+                          system=system_text(),
+                          tools=tool_list(web, turn.web is not None, task=task_scoped(bot, person["handle"])),
+                          check=CHECK)
         pick = turn_pick(bot, person["handle"], asked=True)
         if pick.get("asked"):
             # mvp67: what the app's pickers asked for and what ran (a fake stands in for any model in a test)

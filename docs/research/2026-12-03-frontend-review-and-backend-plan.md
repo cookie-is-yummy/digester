@@ -322,7 +322,7 @@ The app branch listed what it needs from the server. Each row is here once, with
 | R-B2 | A `run` event | Not built | Small. The rules stream already sends the rule again when a run ends. |
 | R-B3 | One event stream | Deferred | Medium. Five streams work for one person. |
 | R-B4 | Change a rule's words or time | Built, mvp84 | A new preview that waits. |
-| R-B5 | A task runner | Not built | A-045 stages 1 and 2, behind a switch. Stage 3 waits for both founders. |
+| R-B5 | A task runner | Stage 1 built (mvp86), off unless `MVP_TASKS=1` | A kept prompt and a time; the chat core runs it read-only; the answer is a turn of the task's chat. Stage 2 (one proposed action that waits) is not built. Stage 3 waits for both founders. |
 | R-B6 | Templates | Built, mvp83 | Three. |
 | R-B7 | Keep what the editor chose on create | Not built | Today the record shows what was kept. |
 | R-B8 | A title change beside refused words | Built, mvp85 | |

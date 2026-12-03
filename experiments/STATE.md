@@ -1,5 +1,15 @@
 # State
 
+## Founders' summary - scheduled tasks, stage 1 (3 Dec 2026; mvp86, `mvp/DESIGN.md` 37.3z22, A-045)
+
+- **Built, off:** a task is a prompt and a time. Switch it on with `MVP_TASKS=1`.
+- **A run only reads.** The chat core answers the prompt from your history. It keeps nothing you "said", proposes nothing and searches no site.
+- **The answer** is a turn of the task's own chat, opened from the run's row. A task that cannot run says why on the row, never in a chat.
+- **On the page:** make, pause, start again, run now, remove. A task shows in the rules list and the search.
+- **Not built:** stage 2 (an action that waits for your yes) and stage 3 (waits for both founders).
+- **Your part:** `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks` (about 30 requests, made-up data only).
+- **To decide:** may a task search outside your history while you are away? It is off.
+
 ## Founders' summary - what the app's review asked for, first part (3 Dec 2026; mvp83 and mvp84, `mvp/DESIGN.md` 37.3z21)
 
 - **Stop:** the app can stop a chat turn or a search. Nothing is sent, and the next request runs at once.

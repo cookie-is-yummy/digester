@@ -67,6 +67,7 @@ CHIP_SOURCES_MOST = 30        # sources one chip counts
 ITEMS_MOST = 600              # links one search of a scroll session may grow to (appstore.service.ITEMS_A_SEARCH)
 SEED_ASKS = 3                 # the chat's last questions a session started from it searches by
 SEED_MOST = 60                # cards a session started from a chat begins with
+TASK_CHAT = "task"            # the conversation state of a scheduled task's run (never a chat's; mvp86)
 FEED_CHAT = "feed"            # the conversation state of self-feed searches (never a chat's)
 CHAT_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")   # the same shape as every id of the workspace
 ROUTES = ("/app/chat", "/app/feedback", "/app/feed-search", "/app/suggestion-feedback", "/app/status")
@@ -513,6 +514,7 @@ class AppChannel(WebChannel):
                                     on_chats_gone=lambda h, chats: self._chats_gone(BW, h, chats))
         from ..appstore import rules_port
         self.rules = rules_port.Rules(bot, self.kept)
+        self.rules.tasks.runner = self.task_run      # mvp86 (A-045 stage 1): a task's run goes through this channel
         # mvp64: the personal context is the app's: the chat core's document reads and writes it (brain/notes.py)
         if on():
             from ..appstore import notes_port
@@ -798,6 +800,114 @@ class AppChannel(WebChannel):
                     self.__dict__.get("app_project", {}).pop(h, None)
                     self.app_busy.discard(h)
                     BW.cancel_arm(self.bot, h)
+
+    # ---------- mvp86 (A-045 stage 1; app-branch R-B5): a scheduled task's run ----------
+    def tasks_tick(self, now):
+        """Called by the scheduler: every task whose time has come runs once. A person whose turn is being answered
+        is not waited for here: the run is put off and tried at a later tick."""
+        from ..appstore import tasks_port as TP
+        if self.rules is None or not TP.on():
+            return 0
+        ran = 0
+        for h, ident in self.rules.tasks.due(now):
+            person = self.bot.store.person(h)
+            if not person:
+                continue
+            lock = self.app_lock(h)
+            if not lock.acquire(blocking=False):
+                self._task_put_off(person, ident, now)
+                continue
+            try:
+                if self._task_run(person, ident, "scheduled", None, wait=0.0) is None:
+                    self._task_put_off(person, ident, now)
+                else:
+                    ran += 1
+            finally:
+                lock.release()
+        return ran
+
+    def _task_put_off(self, person, ident, now):
+        with self.bot.lock_for(person["handle"]):
+            self.rules.tasks.put_off(person, ident, now)
+
+    def task_run(self, person, ident, kind="manual", key=None):
+        """A run the person asked for on the page. The caller holds their app lock (the route does)."""
+        return self._task_run(person, ident, kind, key, wait=QUEUE_WAIT_S)
+
+    def _task_run(self, person, ident, kind, key, wait):
+        """One run of a task: its prompt through the chat core, asked directly (as a self-feed search is), with the
+        read tools alone and no search outside their history. The prompt never reaches the handler, so no word of
+        it is read as a command, and it is kept nowhere as a message of theirs. The answer is kept as a turn of the
+        task's own chat. -> the run as kept, or None (a turn of theirs is being answered: nothing was started)."""
+        from .. import brainwire as BW
+        from ..appstore import blocks as BL
+        tasks, h = self.rules.tasks, person["handle"]
+        if wait:
+            if not self._idle(h, wait):
+                return None
+        with self.lock:
+            if self.busy.get(h, 0) or h in self.app_busy:
+                return None
+            self.app_busy.add(h)
+        run = None
+        try:
+            with self.bot.lock_for(h):
+                now = self.bot.clock()
+                row = tasks.row(h, ident)
+                if not row:
+                    return None
+                over = tasks.many(h, now)
+                run = tasks.claim(person, ident, now, kind, key)     # before any request: never run twice
+                if run is None:
+                    return None
+                who = self.bot.store.person(h)
+                if not who or who["paused"]:
+                    return tasks.finish(person, ident, run["id"], "failed", why="paused")
+                if over:
+                    return tasks.finish(person, ident, run["id"], "failed", why="many")
+                BW.chat_scope(self.bot, h, TASK_CHAT, fresh=True)   # no chat's thread, window or opened topic
+                BW.turn_scope(self.bot, h, {"task": True, "links": False, "outside": False, "permission": "manual"})
+                BW.cancel_arm(self.bot, h)
+                tl = self.bot._tl   # what the handler sets for a message it takes (this thread is the scheduler's)
+                tl.received, tl.sens_said, tl.norm_of = None, False, None
+                tl.msg_t0, tl.brain_tried, tl.brain_last = time.monotonic(), False, None
+                for k in ("in_split", "merged_text", "setup_text", "code_only"):
+                    setattr(tl, k, None)
+                tl.lang = None
+                why = BW.not_eligible(self.bot, dict(who), now)
+                if why is not None:    # said on the run's record, never as a line in a chat
+                    return tasks.finish(person, ident, run["id"], "failed",
+                                        why=why if why in ("cap", "claude_cap", "consent", "switch", "no_key")
+                                        else "cut")
+                with self.lock:
+                    mark = len(self.threads.setdefault(h, []))
+                ref = BW.try_turn(self.bot, dict(who), row["text"], now, "TASK", "ask")
+                last = getattr(tl, "brain_last", None) or {}
+                cost = (last.get("rec") or {}).get("cost_usd") if isinstance(last.get("rec"), dict) else None
+                with self.lock:
+                    self.steps.pop(h, None)
+                    rows = [dict(m) for m in self.threads.get(h, [])[mark:] if m.get("dir") == "out"]
+                    # what it said is the task chat's alone: it never stands in their own thread
+                    del self.threads[h][mark:]
+                if ref is None or last.get("decision") != "sent" or last.get("line") or not rows:
+                    # no answer the check let through: a line of code's, if one was written, is not kept as one
+                    return tasks.finish(person, ident, run["id"], "failed", why="none", cost=cost)
+                events, _meta = answer_events(rows)
+                at, blocks = time.time() * 1000, []
+                for ev in events:
+                    blocks = BL.apply(blocks, ev, at)
+                return tasks.finish(person, ident, run["id"], "succeeded", blocks=BL.settle(blocks, at), cost=cost)
+        except Exception as e:  # noqa: BLE001 - the type only; the run is closed as not finished
+            print(f"task run: {type(e).__name__}", file=__import__("sys").stderr)
+            if run is not None:
+                with self.bot.lock_for(h):
+                    return tasks.finish(person, ident, run["id"], "failed", why="cut")
+            return None
+        finally:
+            BW.turn_scope(self.bot, h, None)
+            with self.lock:
+                self.app_busy.discard(h)
+                BW.cancel_arm(self.bot, h)
 
     def rule_sent(self, person, rule_id, run_id, mark):
         """mvp84 (app-branch R-B9, R-B1; the founder on A-044): what a run of a rule just sent (this thread's rows
@@ -1573,6 +1683,10 @@ class AppChannel(WebChannel):
                     key = self.headers.get("Idempotency-Key")
                     with ch.app_lock(person["handle"]):     # never under a turn of theirs still being answered
                         return self._app_json(200, rules.run_now(person, ids[0], key), origin)
+                if (name, method) == ("rule", "DELETE"):
+                    with ch.app_lock(person["handle"]):
+                        rules.remove(person, ids[0])        # mvp86: a task goes; a rule is ended in a chat
+                    return self._app_json(200, {"ok": True}, origin)
                 if (name, method) in (("rule-run-answer", "POST"), ("rule-allowed", "DELETE")):
                     # no run of this server waits for an answer, and no action is "always allowed" from the page
                     return self._app_json(404, {"error": "There is nothing like that to answer."}, origin)

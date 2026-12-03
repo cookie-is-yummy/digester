@@ -312,7 +312,14 @@ class Rules:
     """What /app/rules and /app/search answer. `bot`: the handler (its store and clock); `kept`: appstore's Service."""
 
     def __init__(self, bot, kept):
+        from . import tasks_port
         self.bot, self.kept = bot, kept
+        self.tasks = tasks_port.Tasks(bot, kept)     # mvp86 (A-045 stage 1): records of `kind: task`
+
+    def _task(self, h, ident):
+        """mvp86: the tasks module when this id is a task's and tasks are on, else None."""
+        from . import tasks_port
+        return self.tasks if tasks_port.on() and self.tasks.has(h, ident) else None
 
     # ---------- the app's own part of a rule ----------
     def _app(self, h, ident):
@@ -413,6 +420,9 @@ class Rules:
                 if not r or r["handle"] != h or r["status"] not in SHOWN:
                     continue
             out.update(c for c in (row.get("chatId"), row.get("runsChatId")) if c)
+        from . import tasks_port
+        if tasks_port.on():
+            out |= self.tasks.flagged(h)
         return out
 
     # ---------- reading ----------
@@ -516,6 +526,9 @@ class Rules:
             d = self._draft(person, p)
             if d:
                 out.append(d)
+        from . import tasks_port
+        if tasks_port.on():
+            out += self.tasks.list(person)
         return out
 
     def _row(self, h, ident):
@@ -527,6 +540,8 @@ class Rules:
 
     def runs(self, person, ident, cursor=None, limit=RUNS_PAGE):
         h = person["handle"]
+        if self._task(h, ident):
+            return self.tasks.runs(person, ident, cursor, limit)
         if self._key(h, ident) == DRAFT:
             p = self._pending(h)
             if not p:
@@ -554,6 +569,8 @@ class Rules:
     # ---------- what the person does on the page ----------
     def seen(self, person, ident):
         h = person["handle"]
+        if self._task(h, ident):
+            return self.tasks.seen(person, ident)
         if self._key(h, ident) == DRAFT:
             return
         row = self._row(h, ident)
@@ -565,6 +582,8 @@ class Rules:
 
     def run_seen(self, person, ident, run):
         h = person["handle"]
+        if self._task(h, ident):
+            return self.tasks.run_seen(person, ident, run)
         row = self._row(h, ident)
         m = re.fullmatch(r"n(\d{1,12})", run or "")
         got = self.bot.store.run_of_rule(h, row["id"], int(m.group(1))) if m else None
@@ -583,6 +602,8 @@ class Rules:
         from ..channels.base import SendUncertain
         from ..schema import RuleSpec
         h, bot = person["handle"], self.bot
+        if self._task(h, ident):
+            return self.tasks.run_now(person, ident, key)
         if self._key(h, ident) == DRAFT:
             raise Refused("It is waiting for its YES. Start it first.", 409)
         name = rid(self._row(h, ident)["id"])
@@ -628,7 +649,10 @@ class Rules:
         if not isinstance(body, dict):
             raise Refused("Send a rule.", 400)
         if body.get("kind") == "task":
-            raise Refused(NOT_BUILT["task"], 422)
+            from . import tasks_port
+            if not tasks_port.on():
+                raise Refused(NOT_BUILT["task"], 422)
+            return self.tasks.create(person, body)      # mvp86 (A-045 stage 1)
         ident, text = body.get("id"), body.get("text")
         if not (isinstance(ident, str) and ID.match(ident)) or ident == DRAFT or engine_id(ident) is not None:
             raise Refused("That rule has no usable id.", 400)
@@ -666,6 +690,8 @@ class Rules:
         h = person["handle"]
         if not isinstance(body, dict) or not body:
             raise Refused("Send what to change.", 400)
+        if self._task(h, ident):
+            return self.tasks.change(person, ident, body)
         known = ("title", "text", "when", "status", "permission", "model", "allowed", "connectors", "access",
                  "notify", "projectId", "previewSeen", "change")
         if any(k not in known for k in body):
@@ -804,6 +830,13 @@ class Rules:
             return self._record(person, made[0])   # (handler._app_rule moved the draft's row to it)
 
     # ---------- the search (⌘K): bodies only; the app matches titles itself ----------
+    def remove(self, person, ident):
+        """mvp86: DELETE /rules/{id}. A task goes with its runs. A rule is ended in a chat, as before."""
+        if self._task(person["handle"], ident):
+            return self.tasks.remove(person, ident)
+        self._row(person["handle"], ident)
+        raise Refused("A rule is ended in a chat: ask for it to stop.", 422)
+
     def search(self, person, query, kind=None, limit=60):
         h = person["handle"]
         q = (query or "").strip()

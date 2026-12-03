@@ -11858,3 +11858,46 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 - No eval project holds instructions past 3,000 characters, so W-B5 is not measured by `eval_ten --set project`.
 
 **Tests.** `test_brain_r83_cancel.py` (3), `test_brain_r83_events.py` (4), `test_brain_r83_small.py` (3), `test_brain_r84_rulechat.py` (3), `test_brain_r84_change.py` (4).
+
+### 37.3z22 Scheduled tasks, stage 1: a kept prompt run read-only (mvp86; A-045, app-branch R-B5)
+
+**What it is.** A task is a prompt of the person's and a time. At that time the chat core runs the prompt. The answer is kept as a turn of the task's own chat. Nothing else changes. Off unless `MVP_TASKS=1`.
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| The record | `appstore/tasks_port.Tasks` (kind `task`) | Prompt, title, project, time, status, next time, the newest 100 runs. |
+| The routes | `rules_port.Rules` hands over by id | `POST`, `PATCH`, `DELETE /app/rules/{id}`, runs, seen, run now. A task is in the rules list and the search. |
+| The time | `schedule.next_run` | The rule engine's own clock: time zone, quiet hours, random moments. |
+| The tick | `scheduler.tick` → `AppChannel.tasks_tick` | Every due task runs once. A missed stretch runs it once. |
+| The run | `AppChannel._task_run` → `brainwire.try_turn` (site `TASK`) | The prompt goes to the chat core directly, as a self-feed search does. It never reaches the handler. |
+| The answer | `tasks_port.finish` → `service.server_turn` | One turn with an empty prompt, in a chat made at the first answer. |
+
+**What makes the run read-only.**
+
+| Guard | Where |
+| --- | --- |
+| No tool that keeps or changes a word of theirs is offered (`remember`, `update_context`, `edit_context`) | `brainwire.tool_list(task=True)` |
+| No propose tool exists in the chat core's list | `brain/tools.schemas` (their `run` is None) |
+| The message reader does not read the prompt, so no line of it is kept | `brainwire.run` |
+| No search outside their history | the turn's scope: `outside: False` |
+| The run's rows are taken out of the person's thread | `_task_run` |
+| A line of code's ("ask me again") is never kept as an answer | `_task_run` reads `brain_last` |
+
+**Decisions.**
+- A task starts active, with no preview. A run changes nothing, so there is nothing to confirm first.
+- The run is written as `running` and the task moved to its next time before any request. A stop mid-run never runs it twice.
+- A timed run never waits for a person's turn. It is put off two minutes, up to five times, then recorded as not run.
+- A run that cannot start (budget, paused, no consent) is `failed` with code's words. Nothing is said in any chat.
+- A card waiting in their chat does not stop a task. The task reads only and the card is not its own.
+- `outside: False` is this build's choice, not A-045's text. A task that should find new things needs the founders' word first: a site would be asked while the person is away.
+- Limits: 20 tasks a person, 24 runs in 24 hours across their tasks. Every request is in `ai_runs` under the person's caps.
+
+**Limits.**
+- The task's answer becomes the last answer on record, as a rule's send does. Their chats keep their own state.
+- A project's instructions are not read by a task filed under it.
+- Stage 2 (one proposed action that waits for a yes) is not built. The chat core has no propose tool to offer a run.
+- No push or email says a task ran. The Rules page shows `unseen`.
+
+**Eval.** No prompt changed: a task runs on the chat's prompt in use. `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks` runs 8 made-up prompts on the made-up library (about 30 requests). It marks answered, cited, read-only, motive words and claims of an action. The dry run passes 8 of 8.
+
+**Tests.** `test_brain_r86_tasks.py` (5): switch off; a timed run and its turn; run now, pause, refusals, remove; a run that cannot run; a run put off.

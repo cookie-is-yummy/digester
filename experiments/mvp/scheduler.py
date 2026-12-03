@@ -74,6 +74,12 @@ class SchedulerMixin:
                 slot = progress.get("slot") or datetime.fromisoformat(rule.get("slot_at") or rule["next_run_at"])
                 self._retry_or_skip(self.store.rule(rule["id"]) or rule, now, slot)
         sent += self._tick_todos(now)   # due to-dos remind once (todos.py)
+        try:   # mvp86 (A-045 stage 1): scheduled tasks whose time has come (off unless MVP_TASKS=1)
+            ch = getattr(self, "channel", None)
+            if hasattr(ch, "tasks_tick"):
+                ch.tasks_tick(now)
+        except Exception as e:  # noqa: BLE001 - the type only; timed sends go on
+            print(f"tasks: {type(e).__name__}", file=__import__("sys").stderr)
         sent += self.drafts_tick(now)   # round 9, slice A: a held send that is due (W4); old drafts cleared
         # ---------- round 10, slice Y: an open YouTube sign-in code, a rest-tomorrow, old subscription lists ------
         try:
