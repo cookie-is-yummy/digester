@@ -60,7 +60,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-014 · Let the person list friends' posts in their own History
 - **Date:** 2026-12-03
 - **Requested by:** Derrick
-- **Status:** Proposed
+- **Status:** Accepted (3 Dec, by both founders), with the agent's changes: own accounts confirmed first, at the start; the list off by default, links and handles only, History only. `AGENTS.md` rule 8, `docs/07-privacy-and-safety.md` › Friends and `docs/10-decisions.md` are updated. Nothing is built yet: it waits on H-B5 and H-B6 (`docs/12-app-backend.md`).
 - **Conflicts with:** `AGENTS.md` rule 8 ("Friends' posts appear as counts only in any report") and `docs/07-privacy-and-safety.md` › Friends ("posts by mutual follows and shares received from friends are counts only in every report, digest, log and eval. Their captions are never shown or sent to an LLM"), and the tracker's line under A-012 ("Friends' posts are counted, never listed").
 
 **What is requested**
@@ -81,13 +81,16 @@ The person sees their whole session, in their own History, behind their own swit
 **Agent's assessment**
 Agree with changes, and later. Do H-B5 first and see how much is still counted as friends' posts. If the switch is still wanted: off by default, links and handles only, never captions, and History only (not the tracker, a digest or any agent). Rule 8 is in `AGENTS.md`'s non-negotiable list, so it needs both founders.
 
+**Decision (3 Dec)**
+Both founders agree, with the changes above, "especially confirming which accounts are yours at the start". Also asked for: a page for each such platform where the person crosses off or adds accounts on their list, and exports from more than one account of theirs (A-013 F32; `docs/12-app-backend.md` H-B5, H-B9).
+
 **Affected**
 Docs: `AGENTS.md` rule 8, `docs/07-privacy-and-safety.md` › Friends, A-012's tracker line, `docs/12-app-backend.md` (H-B6) · Code: search-loop `sessions.record` (friends' rows are dropped there), the app's History list · Contract change: no (a `friend: true` mark on a listed item, in the app's session shape) · Needs both founders: yes
 
 ### A-013 · One list of the UI decisions the backend work is waiting on
 - **Date:** 2026-12-03
 - **Requested by:** Derrick
-- **Status:** F1–F18 decided by the requester on 3 Dec (none touches the contract): the "Decided" column. F19–F23 (page 4) added and decided on 3 Dec. F24–F28 (page 5) added and decided on 3 Dec; F26's listing of friends' posts is A-014 (Proposed). F29–F31 (page 6) added on 3 Dec, open; F30 is built with its recommendation, to be changed if decided otherwise. Still a standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
+- **Status:** F1–F18 decided by the requester on 3 Dec (none touches the contract): the "Decided" column. F19–F23 (page 4) added and decided on 3 Dec. F24–F28 (page 5) added and decided on 3 Dec; F26's listing of friends' posts is A-014 (Proposed). F29–F31 (page 6) added and decided on 3 Dec. F32 (own accounts, from A-014's decision) added on 3 Dec, open. Still a standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
 - **Conflicts with:** nothing yet. Each row asks how a screen should show something the backend now does (or will). A row whose answer changes a doc says which.
 
 **What is requested**
@@ -155,9 +158,10 @@ Collect, in one place, every point of the backend integration where the app need
 
 | # | Decision | Needs | Options | Recommendation | Decided |
 | --- | --- | --- | --- | --- | --- |
-| F29 | **Is YouTube streaming or social?** (search-loop A-046's question to the founders: `docs/03-data-contract.md` says streaming, the app's made-up history says social; the backend says streaming) | Now | (a) streaming; (b) social; (c) by what it was: Shorts social, longer videos streaming (this changes `docs/03-data-contract.md`, where the adapter sets one `source_kind` a platform) | (a) for now, as the docs and the backend say; (c) once Shorts are told apart from other videos in the export | |
-| F30 | **The entertainment notice while the backend can't send it** (A-012; search-loop A-046: not built) (built with the recommendation) | Now | (a) not offered on the backend, still on the device's stand-in; (b) offered, greyed, "Not yet"; (c) offered as it is | (a): it would promise a notice nothing sends | |
-| F31 | **Private items on a Tracker day** (a day counts them, as History does: F26) | H-B6 | (a) listed under the same setting as History's; (b) History only | (a): one setting for "show me my private items" | |
+| F29 | **Is YouTube streaming or social?** (search-loop A-046's question to the founders: `docs/03-data-contract.md` says streaming, the app's made-up history says social; the backend says streaming) | Now | (a) streaming; (b) social; (c) by what it was: Shorts social, longer videos streaming (this changes `docs/03-data-contract.md`, where the adapter sets one `source_kind` a platform) | (a) for now, as the docs and the backend say; (c) once Shorts are told apart from other videos in the export | 3 Dec: (a), streaming for now. The device's made-up history now says so too |
+| F30 | **The entertainment notice while the backend can't send it** (A-012; search-loop A-046: not built) (built with the recommendation) | Now | (a) not offered on the backend, still on the device's stand-in; (b) offered, greyed, "Not yet"; (c) offered as it is | (a): it would promise a notice nothing sends | 3 Dec: (a). Built. The backend's new RuleSpec field and action for it (T-B2) agreed by both founders |
+| F31 | **Private items on a Tracker day** (a day counts them, as History does: F26) | H-B6 | (a) listed under the same setting as History's; (b) History only | (a): one setting for "show me my private items" | 3 Dec: (a) |
+| F32 | **The person's own accounts** (A-014, accepted: confirmed at the start; a page to add or cross off accounts; exports from several accounts) | H-B5, H-B9 | Asking at the start: (a) a card on the source's page once its first export is in, "Are these yours?", each suggested account with Yes / No; (b) a step in onboarding. The page: (c) a "Your accounts" section on each source plugin's page (Instagram, YouTube), listing confirmed and suggested accounts, each with a cross to remove, "Add an account" by handle, and which account each export came from; (d) one settings page for all platforms | (a) and (c): the question comes when there's something to ask about, and the list lives with the source it belongs to, beside its exports | |
 
 **What the backend needs for the decisions** (rows of `docs/12-app-backend.md`, where each is described)
 
@@ -186,6 +190,7 @@ Collect, in one place, every point of the backend integration where the app need
 | F28 | H-B8, S-B5 | The scroll's prompt routes a question: about the item on screen, or a new chat from it, tied to the session by the backend |
 | F30 | T-B2 | Measure what's scrolled in the app, a rule that watches it, and `notify.in_app` (both founders) |
 | F31 | H-B6 | The same setting lists a day's private items in `history_day` |
+| F32 | H-B5, H-B9 | Own accounts suggested, added and crossed off; exports from more than one of the person's accounts |
 
 **Built (3 Dec)**, checked against the mock and, where the backend sends it, live: F1 (`PromptBox` `onStop`), F2 and F3 (`AnswerNotes`), F7 (`ResponseText` `reveal`), F8 (`ResponseFooter` "Scroll through these", `fromChatId`), F11, F13 (`InstructionsDialog`), F14 and F16's reminder (`ContextDialog`), F15 (`MemoryDialog`), F17 (`Citation`, `describeEvidence`), F18 (`lastDay`). Page 4: F19 (`ImportCard`, `imports/view.ts`, the `showCosts` setting), F20 (c) (`ImportCard` `ask`, `ImportsStore.consent`), F21 (`PluginConnection` history switch, `HistoryOffDialog`, Disable in `PluginRow` and `PluginHeader`), F22 (`signIn` on the page), F23 (`useImports` `send` of several files). Page 5: F24 (`SessionDigest` `ask`, `useScrollHistory.writeDigest`), F25 (the "Imported" chip), F26 (a) (`notListedLine`), F27 ("Still going", and the green dot on the wheel, `SessionWheel`). Page 6: F30 (a) (`TrackerScreen` `notice`, `TRACKER_NOTICE`). With page 4's decisions, how to get the file: `ExportGuideCard`, `plugins/exportGuides.ts` (Takeout: YouTube only, history as JSON, no videos, .zip; Instagram: JSON, all time, no messages).
 

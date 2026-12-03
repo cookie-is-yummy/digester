@@ -6,7 +6,7 @@ Trust is the positioning: the user's data is theirs. These rules are requirement
 
 - **Minimum necessary.** Intake extracts only the export files and fields listed in `04-intake.md`.
 - **DM messages:** only shared-post objects (link, share text, original owner, sender, time) and per-thread counts are kept. Message text is never stored, logged or sent to an LLM. Thread identifiers are salted hashes.
-- **Friends:** posts by mutual follows and shares received from friends are counts only in every report, digest, log and eval. Their captions are never shown or sent to an LLM. The recipient of a friend share is not stored on the interaction.
+- **Friends:** posts by mutual follows and shares received from friends are counts only in every report, digest, log and eval. Their captions are never shown or sent to an LLM. The recipient of a friend share is not stored on the interaction. *(MVP 2, A-014)* The one exception: the person may turn on a list of friends' posts in their own History page, off by default, showing each post's link and its creator's handle only, never the caption. That list never reaches a digest, search, the tracker, a board's reading, an agent, a log or an eval.
 - **Sensitive categories** (health, relationships, money) are tagged on item cards and hidden from agents and digests unless the user opts in.
 - **No real exports in the repo.** Real data lives in `data/` (gitignored) or in the database. Fixtures are synthetic or sanitized by hand (no real handles, names or captions from private accounts).
 - **Logs** carry IDs and counts, never captions, message content or tokens.

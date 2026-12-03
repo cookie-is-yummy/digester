@@ -192,7 +192,7 @@ export const TOPIC_NAME: Record<string, string> = Object.fromEntries(TOPICS.map(
 const PLATFORMS: Record<string, { platform: string; sourceKind: SourceKind; kinds: [MediaKind, number][] }> = {
   youtube: {
     platform: 'youtube',
-    sourceKind: 'social',
+    sourceKind: 'streaming',
     kinds: [
       ['video', 85],
       ['reel', 15],
