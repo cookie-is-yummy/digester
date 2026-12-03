@@ -539,6 +539,7 @@ class AppChannel(WebChannel):
                 # a turn of theirs is running or waiting, and writes the state of the chat in hand when it ends:
                 # the chats are forgotten once it is over (_turn_over), while which chat is in hand is still known
                 self.app_gone.setdefault(h, set()).update(chats)
+                self.bot.store.session_chats_gone(h, chats)   # mvp78: a deleted chat is tied to no session
                 return
         with self.bot.lock_for(h):
             BW.chat_forget(self.bot, h, chats)
@@ -871,6 +872,10 @@ class AppChannel(WebChannel):
                     "steps": [r["text"] for r in self.steps.get(h, [])]}
 
     # ---------- a scroll session's searches (mvp63) ----------
+    def history_lock(self, h):
+        with self.lock:
+            return self.__dict__.setdefault("app_history_locks", {}).setdefault(h, threading.Lock())
+
     def session_lock(self, h):
         with self.lock:
             return self.app_session_locks.setdefault(h, threading.RLock())
@@ -1250,7 +1255,7 @@ class AppChannel(WebChannel):
                     if body is None:
                         return
                     if SES.live():                      # mvp78 (A-043 Proposed): it runs, ends once, then stays
-                        with ch.session_lock(h):
+                        with ch.history_lock(h):     # its own: a search holds session_lock for as long as it runs
                             return self._app_json(200, {"session": SES.put_live(bot.store, ch.kept, h, ids[0], body)},
                                                   origin)
                     return self._app_json(200, {"session": dict(SES.put(bot.store, h, ids[0], body), source="app")},

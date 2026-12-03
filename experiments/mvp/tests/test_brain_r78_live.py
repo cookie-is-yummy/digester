@@ -140,6 +140,24 @@ def test_a_tie_follows_an_estimated_session_whose_id_a_rebuild_changed(live):
     assert {s["id"]: s for s in page(live)}[row["id"]]["chats"] == [{"id": "c3", "title": "Kept"}]
     live["store"].session_chat_put(H, "imp_bbbbbbbbbbbb", "c3", "1999-01-01T00:00:00Z")   # of no session: not shown
     assert sum(1 for s in page(live) if s.get("chats")) == 1
+    assert call(live, f"/app/history/sessions/{row['id']}/chats/c3", {}, method="PUT")[0] == 200   # no second tie
+    assert call(live, f"/app/history/sessions/{row['id']}/chats/c3", method="DELETE")[0] == 200    # let go by the new id
+    assert not any(s.get("chats") for s in page(live))
+
+
+def test_a_chat_deleted_while_a_turn_of_theirs_runs_is_tied_to_nothing_and_a_put_never_waits_for_a_search(live):
+    change(live, type="chat.create", chat={"id": "c6", "title": "Talk"})
+    put(live, body())
+    assert call(live, "/app/history/sessions/s1/chats/c6", {}, method="PUT")[0] == 200
+    ch = live["ch"]
+    ch.app_asked[H] = 1                                     # a turn of theirs is being answered
+    try:
+        assert change(live, type="chat.delete", id="c6")[0] == 200
+        assert live["store"].session_chats(H) == []
+        with ch.session_lock(H):                            # a search of theirs is running
+            assert put(live, body(n=2))[0] == 200
+    finally:
+        ch.app_asked[H] = 0
 
 
 def test_an_item_this_server_showed_in_the_sessions_searches_takes_its_title_from_them(live):

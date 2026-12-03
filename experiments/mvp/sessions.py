@@ -426,10 +426,10 @@ def put_live(store, kept, handle, ident, body):
     else:
         rec["items"], known = _resolve(kept, handle, ident, rec["items"])
         moved = was is None or rec["items"] != was.get("items")
-        if was is None or rec != was:
+        if moved or st is None:                     # the row and this server's notes on it, in one step
+            store.app_session_active(handle, ident, _now(), json.dumps(known), rec["startedAt"], json.dumps(rec))
+        elif rec != was:
             store.app_session_put(handle, ident, rec["startedAt"], json.dumps(rec))
-        if moved or st is None:
-            store.app_session_active(handle, ident, _now(), json.dumps(known))
     for c in asked:
         try:
             tie(store, kept, {"handle": handle}, ident, c["id"])
@@ -486,6 +486,7 @@ def chats_of(store, kept, handle, rows=()):
             sid = next((i for a, n, i in spans if a <= t <= a + n), None)
             if sid is None:
                 continue                            # kept, and shown again if a later build brings the session back
+            store.session_chat_move(handle, r["session_id"], r["chat_id"], sid)   # so it can be let go by this id
         rec = kept.store.get(handle, "chat", r["chat_id"]) if kept is not None else None
         if rec is None:
             continue

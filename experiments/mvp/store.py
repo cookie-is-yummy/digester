@@ -272,9 +272,13 @@ class Store:
     def app_session_states(self, handle):
         return {r["id"]: r for r in self.q("SELECT * FROM app_session_state WHERE handle=?", (handle,))}
 
-    def app_session_active(self, handle, ident, at, known):
-        """The session's items changed at `at`. Never moves one that has ended."""
+    def app_session_active(self, handle, ident, at, known, started_at=None, record=None):
+        """The session's items changed at `at`. Never moves one that has ended. With `record`, the session's row
+        is written in the same step, so nothing reads the row without its notes."""
         with self.lock:
+            if record is not None:
+                self.db.execute("INSERT OR REPLACE INTO app_sessions(handle,id,started_at,record,at) "
+                                "VALUES(?,?,?,?,?)", (handle, ident, started_at, record, time.time()))
             self.db.execute("INSERT OR IGNORE INTO app_session_state(handle,id,active_at) VALUES(?,?,?)",
                             (handle, ident, at))
             self.db.execute("UPDATE app_session_state SET active_at=?, known=? WHERE handle=? AND id=? "
@@ -321,6 +325,15 @@ class Store:
     def session_chat_delete(self, handle, session_id, chat_id):
         return self.x("DELETE FROM session_chats WHERE handle=? AND session_id=? AND chat_id=?",
                       (handle, session_id, chat_id)).rowcount > 0
+
+    def session_chat_move(self, handle, old, chat_id, new):
+        """A tie made under an estimated session's old id now names the session it follows."""
+        with self.lock:
+            self.db.execute("UPDATE OR IGNORE session_chats SET session_id=? WHERE handle=? AND session_id=? "
+                            "AND chat_id=?", (new, handle, old, chat_id))
+            self.db.execute("DELETE FROM session_chats WHERE handle=? AND session_id=? AND chat_id=?",
+                            (handle, old, chat_id))
+            self.db.commit()
 
     def session_chats_gone(self, handle, chats):
         for c in chats:

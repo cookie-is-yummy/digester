@@ -11742,9 +11742,9 @@ Off unless `MVP_SESSIONS_LIVE=1`. Without it a `PUT` is kept as before (A-038).
 | Events | `channels/app.py: _history_state`, `_history_events` | `session` on any change; `session.ended` once. |
 | Gone | `store.app_session_delete`, `session_chats_gone`, `delete_person_data` | A session, a deleted chat, and delete-my-data clear both tables. |
 
-**Tests.** `tests/test_brain_r78_live.py` (10): off by default; running, the gap and one end; the same items do not keep it running;
+**Tests.** `tests/test_brain_r78_live.py` (11): off by default; running, the gap and one end; the same items do not keep it running;
 an ended session's items; ties on both kinds with the workspace's title; chats named in a `PUT`; a tie through a changed id;
-the server's titles; the stream; deleting.
+the server's titles; the stream; deleting; a chat deleted during a turn, and a `PUT` beside a running search.
 
 **Not built.** A digest of a measured session, a server-made duration, any trigger on the end.
 
