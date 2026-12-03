@@ -385,7 +385,7 @@ def _history_events(ch, person, before, now):
     from .. import sessiondigest as SD
     for sid, at in now.get("digests", {}).items():       # mvp77: a digest written, in the app's own event
         if before.get("digests", {}).get(sid) != at:
-            got = SD.kept(person, sid)
+            got = SD.kept(person, sid, SD.never_of(ch.bot, person["handle"]))
             if got:
                 out.append({"type": "digest", "digest": got})
     for sid, why in now.get("failed", {}).items():
@@ -717,7 +717,7 @@ class AppChannel(WebChannel):
         from .. import brainwire as BW
         from .. import sessiondigest as SD
         h, bot = person["handle"], self.bot
-        got = SD.kept(person, sid)
+        got = SD.kept(person, sid, SD.never_of(bot, h))
         if got is not None:
             return 200, {"status": "kept", "digest": got}
         flights = self.__dict__.setdefault("app_digesting", set())
@@ -728,30 +728,26 @@ class AppChannel(WebChannel):
         if not BW.small_may(bot, h):
             return 403, {"error": "Digests need the chat to be on for you, and room under today's limit."}
         now = bot.clock()
+        prov = BW.small(bot, "session_digest")
+        if prov is None:
+            return 503, {"error": "Digests cannot be written right now."}
         try:
-            if not sid.startswith("imp_"):
-                raise SD.Refused("A digest can only be written for a session from your import for now.", 409)
-            _row, _turn, env = SD.build(bot, person, sid, now)
-            if not env["sheet"]["items"]:
-                raise SD.Refused("There is nothing in that session a digest could be written from.", 409)
-            if SD.quota(bot.store, person, now)["left"] <= 0:
-                raise SD.Refused(f"You have used today's {SD.a_day()} digests. More can be written tomorrow.", 429)
+            with self.lock:
+                if (h, sid) in flights:
+                    return 202, {"status": "writing"}
+            with self.__dict__.setdefault("app_digest_lock", threading.Lock()):
+                taken = SD.take(bot, person, sid, now)   # one at a time: the last of the quota is not shared
         except SD.NoSession:
             return 404, {"error": "That session is not in your history."}
         except SD.Refused as e:
             return e.status, {"error": e.reason, "quota": SD.quota(bot.store, person, now)}
-        prov = BW.small(bot, "session_digest")
-        if prov is None:
-            return 503, {"error": "Digests cannot be written right now."}
         with self.lock:
-            if (h, sid) in flights:
-                return 202, {"status": "writing"}
             flights.add((h, sid))
             failed.get(h, {}).pop(sid, None)
 
         def work():
             try:
-                SD.write(bot, person, sid, now, prov)
+                SD.write(bot, person, sid, now, prov, taken=taken)
             except SD.Refused as e:
                 with self.lock:
                     failed.setdefault(h, {})[sid] = (time.time(), e.reason)
@@ -1208,7 +1204,7 @@ class AppChannel(WebChannel):
                     return self._app_json(200, SES.page(bot, person, q.get("cursor"), q.get("limit")), origin)
                 if (name, method) == ("history-digest", "GET"):
                     # reading never writes one and never spends (mvp77, A-042 Proposed; off unless MVP_DIGESTS=1)
-                    got = SD.kept(person, ids[0]) if SD.on() else None
+                    got = SD.kept(person, ids[0], SD.never_of(bot, h)) if SD.on() else None
                     if got is None:
                         return self._app_json(404, {"error": "No digest is written for that session."}, origin)
                     return self._app_json(200, got, origin)

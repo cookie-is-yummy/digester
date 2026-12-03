@@ -18,7 +18,7 @@ from mvp.tests.test_brain_r64_notes import chg  # noqa: E402
 from mvp.tests.test_brain_r75_events import Listen  # noqa: E402
 from mvp.tests.test_slice2 import H  # noqa: E402
 
-OVERVIEW = ("This sitting ran about 5[r1.session.minutes] minutes over 4[r1.session.items] videos on gaming, "
+OVERVIEW = ("This sitting ran about 5[r1.session.estimated_minutes] minutes over 4[r1.session.items] videos on gaming, "
             "cooking and drawing.")
 STOOD = "You opened \"Digital drawing hands #80\"[r1.items[2]] from Pixel Pencil[r1.items[2].channel]."
 SO = "\"Weeknight cooking pasta #60\"[r1.items[1]] is one part of a series, so its next part is a place to pick up."
@@ -188,7 +188,7 @@ def test_a_friends_post_and_a_private_item_are_counts_only(digests):
     assert env["sheet"]["not_shown"] == {"private": 1, "friends_posts": 1, "beyond_the_cap": 0}
     assert len(env["sheet"]["items"]) == 3 and env["sheet"]["session"]["items"] == 3
     assert "Gaming clutch moment #36" not in sent and hidden not in sent and "_rows" not in sent
-    assert len(env["_rows"]) == 3
+    assert sorted(env["_rows"]) == sorted(x["item_id"] for x in env["sheet"]["items"])
 
 
 def test_a_digest_stands_for_the_session_as_it_was_and_a_barred_word_drops_its_sentence(digests):
@@ -205,3 +205,81 @@ def test_a_digest_stands_for_the_session_as_it_was_and_a_barred_word_drops_its_s
     rec["fingerprint"] = "0" * 16
     json.dump(rec, open(path, "w"))
     assert get(d)[0] == 404
+
+
+def test_a_sentence_with_no_marker_is_dropped_however_harmless_it_reads(digests):
+    d = digests
+    model(d, dict(GOOD, stood_out=["You were clearly winding down after a long day."], so_what=[]))
+    assert post(d)[0] == 202
+    dg = wait_for(lambda: get(d)[0] == 200 and get(d)[1])
+    assert [s["id"] for s in dg["sections"]] == ["overview"] and "winding down" not in json.dumps(dg)
+
+
+def long_row(d, n):
+    """A made-up sitting of `n` different items the person may see, two minutes apart."""
+    from mvp.brain import tools as TL
+    bot, person = d["bot"], d["person"]
+    turn = TL.Turn(bot, person, bot.clock(), message="")
+    ids = [i for r in d["rows"] for (i, *_rest) in r["events"] if i and turn.lib.is_visible(i)]
+    ids = list(dict.fromkeys(ids))[:n]
+    assert len(ids) == n
+    row, meta, _after = SD().find(person, d["sid"])
+    events = [[i, 120 * k, "watch", turn.lib.view.items[i].platform, "video"] for k, i in enumerate(ids)]
+    return turn, dict(row, events=events), meta
+
+
+def test_a_long_sitting_is_capped_and_its_counts_and_citations_are_of_the_rows_sent(digests):
+    d = digests
+    turn, row, meta = long_row(d, 75)
+    env = SD().session_result(turn, row, meta, None)
+    sheet = env["sheet"]
+    n = len(sheet["items"])
+    assert 40 < n <= SD().ITEMS_MOST and sheet["session"]["items"] == n       # by the row cap or the size cap
+    assert sheet["not_shown"]["beyond_the_cap"] == 75 - n and len(env["_rows"]) == n
+    assert sum(p["items"] for p in sheet["platforms"]) == n and not env["meta"].get("truncated")
+    assert len(SD().user_text(env)) < 40000
+    for c in sheet["channels"]:
+        assert c["items"] == sum(1 for x in sheet["items"] if x["channel"] == c["name"]) >= 2
+    # a citation of row 40 is the app's id of that very event; the forms the prompt teaches all pass the check
+    it, ch = sheet["items"][40], sheet["channels"][0]
+    k = next(i for i, e in enumerate(row["events"]) if e[0] == it["item_id"])
+    day = __import__("datetime").datetime.strptime(it["when"][:10], "%Y-%m-%d")
+    said = f"{day.day} {day.strftime('%B %Y')}"
+    form = {"title": "A long one", "so_what": [],
+            "overview": [f"On {said}[r1.items[40].when] you opened \"{it['title']}\"[r1.items[40]].",
+                         f"{ch['items']}[r1.channels[0].items] of the {n}[r1.session.items] came from "
+                         f"{ch['name']}[r1.channels[0].name]."],
+            "stood_out": []}
+    title, sections, dropped = SD().check(form, env, turn)
+    assert dropped == [] and len(sections[0]["paragraphs"]) == 2, dropped
+    cite = [i for i in sections[0]["paragraphs"][0]["inlines"] if i["type"] == "cite"]
+    assert cite == [{"type": "cite", "text": f'"{it["title"]}"', "ref": {"kind": "item", "itemId": f"{row['id']}-{k}"}}]
+    # a wrong day, and a count that is not the cell's, are dropped
+    bad = dict(form, overview=[f"On 1 January 2020[r1.items[40].when] you opened \"{it['title']}\"[r1.items[40]].",
+                               f"{ch['items'] + 7}[r1.channels[0].items] came from {ch['name']}[r1.channels[0].name]."])
+    assert len(SD().check(bad, env, turn)[2]) == 2
+
+
+def test_a_word_barred_later_is_left_out_when_the_digest_is_read(digests):
+    d = digests
+    model(d, GOOD)
+    assert post(d)[0] == 202
+    dg = wait_for(lambda: get(d)[0] == 200 and get(d)[1])
+    assert "pasta" in json.dumps(dg).lower()
+    d["ch"].kept.context.change(H, chg({"type": "never.add", "entry": {"id": "nvm_1", "text": "pasta"}}))
+    code, later = get(d)
+    assert code == 200 and "pasta" not in json.dumps(later).lower()
+    assert later["title"] == "Saturday 17 October" and [s["id"] for s in later["sections"]] == ["overview", "stood_out"]
+
+
+def test_deleting_their_data_takes_the_quota_and_the_list_names_the_digest_model(digests):
+    from mvp.brain import small as SM
+    d = digests
+    model(d, GOOD)
+    assert post(d)[0] == 202 and wait_for(lambda: get(d)[0] == 200)
+    store = d["bot"].store
+    assert store.get_state(f"digests:{H}")["n"] == 1
+    assert os.path.isdir(SD().folder(d["person"]["library"]))        # in the library's folder: removed with it
+    store.delete_person_data(H)
+    assert store.get_state(f"digests:{H}") is None
+    assert any(row[0] == "session_digest" for row in SM.table())

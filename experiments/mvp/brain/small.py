@@ -55,7 +55,7 @@ def register(entry):
 def load():
     """Every module that owns an entry, imported (each registers its own as it loads)."""
     from . import contextcheck, links, reader, taste   # noqa: F401
-    from .. import privacyread          # noqa: F401
+    from .. import privacyread, sessiondigest   # noqa: F401
     return REGISTRY
 
 

@@ -132,6 +132,8 @@ def run(out_dir, dry, only, max_usd):
             md.append("\n_stopped: the run reached its spending limit_\n")
             break
         _row, turn, env = SD.build(bot, person, row["id"], NL.NOW)
+        if not env["sheet"]["items"]:
+            continue          # nothing the person may see in it: no digest is asked for, so it is not in the count
         seen = {"form": None, "dropped": []}
         real_check = SD.check
 
@@ -145,6 +147,7 @@ def run(out_dir, dry, only, max_usd):
             rec = SD.write(bot, person, row["id"], NL.NOW, prov)
         except SD.Refused as e:
             err = e.reason
+            spent += float(getattr(e, "cost_usd", 0.0) or 0.0)     # a failed attempt spent too
         finally:
             SD.check = real_check
         cost = 0.0
@@ -159,7 +162,7 @@ def run(out_dir, dry, only, max_usd):
                     "items": len(env["sheet"]["items"]), "error": err, "form": seen["form"], "digest": rec,
                     "dropped": seen["dropped"], "cost_usd": cost, "marks": m})
         s = env["sheet"]["session"]
-        md += [f"\n## {pid}: {s['weekday']} {s['started']}, about {s['minutes']} minutes, "
+        md += [f"\n## {pid}: {s['weekday']} {s['started']}, about {s['estimated_minutes']} minutes, "
                f"{len(env['sheet']['items'])} items\n\n"]
         md += [f"- {i['title']} · {i.get('channel') or ''} · {i['how']}"
                + (f" · {i['minutes']} min" if i.get("minutes") else "") + "\n" for i in env["sheet"]["items"]]

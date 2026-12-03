@@ -11707,18 +11707,20 @@ What passes is cut into the app's inlines; a named title becomes a citation of t
 
 | Part | Where | What |
 | --- | --- | --- |
-| The result | `session_result` | `session` (start, weekday, minutes, items), `items`, `channels`, `platforms`, `not_shown`. 60 rows at most. |
-| Code's side list | `env["_rows"]` | The app's id of each row shown. Never sent. |
+| The result | `session_result` | `session` (start, weekday, `estimated_minutes`, items), `items`, `channels`, `platforms`, `not_shown`. 60 rows and 15,000 characters at most. |
+| Code's side list | `env["_rows"]` | Item id to the app's id of the row. Never sent. |
 | The prompt | `SYSTEM`, `session_digest_v1` | Insight, not a list. Markers on every figure, title, channel and date. No motives, no clock times. |
 | The form | `write_digest` | `title`, `overview` (2), `stood_out` (2), `so_what` (1). |
-| The model | the small-model list, `session_digest` | Sonnet by default; `MVP_DIGEST_MODEL`. 45 seconds. |
-| The check | `check` | Drops a sentence that fails, holds a link, or a barred word. No sentence left: nothing kept. |
+| The model | the small-model list, `session_digest` | Sonnet by default; `MVP_DIGEST_MODEL`. 45 seconds. `small.load()` imports the module, so the list names it. |
+| The check | `check` | Drops a sentence that fails, has no marker into r1, holds a link, or a barred word. No sentence left: nothing kept. |
+| Shown again | `kept(person, sid, never)` | A paragraph with a word barred since is left out at read time. |
 | Kept | `<library>/digests-v1/<session>.json` | Tied to the session by a hash of its events and to the version. |
-| Quota | `quota`, state key `digests:<handle>` | Attempts by the person's own day. Five by default. |
+| Quota | `quota`, state key `digests:<handle>` | Attempts by the person's own day, counted in `take` under `app_digest_lock`. Five by default. |
 | The routes | `channels/app.py: digest_ask`, `digest_view` | `POST` starts a thread and answers 202. One in flight a session. |
 | Events | `_history_state`, `_history_events` | `digest` when a file appears or changes; `digest.failed` with the reason. |
 
-**Tests.** `tests/test_brain_r77_digest.py` (7): off by default; written, checked, kept and told; what the model is sent;
-a failed sentence dropped; nothing kept when all fail; the quota; only imported sessions; friends' posts and private items as counts; a barred word; a changed session.
+**Tests.** `tests/test_brain_r77_digest.py` (11): off by default; written, checked, kept and told; what the model is sent;
+a failed sentence dropped; nothing kept when all fail; the quota; only imported sessions; friends' posts and private items as counts; a barred word; a changed session;
+a sentence with no marker; a long sitting (the cap, counts, date and channel markers); a word barred later; delete-my-data clears the quota.
 
 **Eval.** `python3 -m mvp.eval_digest --dry` passes here. The live run is the founder's. The made-up sittings hold four items at most.

@@ -73,7 +73,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 | Reading | `GET` on the same address: the kept digest, or 404. Reading never writes one and never spends. |
 | While it is written | The `POST` answers 202. A `digest` event follows on the history stream. If it fails, a `digest.failed` event says why in words. |
 | Asked again | A session with a current digest answers 200 with it, free. One request at a time for a session. |
-| Quota | Five a day for each person (`MVP_DIGESTS_A_DAY`), by their own day. Every attempt counts, also one that fails. Over it: 429 in words. |
+| Quota | Five a day for each person (`MVP_DIGESTS_A_DAY`), by their own day. Every attempt counts, also one that fails. It is counted at the request, under a lock, so two requests cannot share one place. Over it: 429 in words. |
 | Where the quota stands | `GET /app/history/digests`: today's quota, what is being written, what failed. |
 | Which sessions | Sessions from an import only, for now. One the app measured itself waits for plan B4. |
 | Other limits | The chat must be on for the person, with their consent to Anthropic and room under the Claude cap. |
@@ -87,14 +87,17 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 | What a video says about itself, where the import read it (`about`, `tags`, `gist`) | A friend's post: counted only (rule 8) |
 | Counts by channel and platform | The personal context, the taste record, other sessions |
 
-At most 60 rows are shown. The rest are counted, and the model is told so.
+At most 60 rows are shown, and fewer where the sheet would pass 15,000 characters. The rest are counted, and the model is told so.
+The minutes are named `estimated_minutes`, since an import can only estimate them.
 
 **How it is checked (rule 6)**
 
 The session is handed to the chat core's own check as a result of a turn.
-Every sentence carries markers into the session's rows, as a chat answer does.
+Every sentence must carry at least one marker into the session, as a chat answer does. One with none is dropped.
+Only a named title becomes a citation; a date or a channel stays plain text.
 A sentence with a figure, title, channel or date that does not match its cell is dropped.
 So is one with a link, or with a word from the never-mention list.
+The never-mention list is also read each time a kept digest is shown, so a word barred later is left out.
 A digest with no sentence left is not kept. The headings are code's own words.
 A title that does not pass is replaced by the day of the sitting.
 
@@ -121,7 +124,7 @@ It reuses the check the chat already trusts, so no second checker has to be kept
 
 | Risk | How it is held |
 | --- | --- |
-| No live eval yet | Off by default. `python3 -m mvp.eval_digest` runs 16 made-up sittings and marks them. |
+| No live eval yet | Off by default. `python3 -m mvp.eval_digest` runs 15 made-up sittings and marks them. |
 | The made-up sittings are small (four items at most) | The eval says little about long sittings. A richer made-up set is needed before testers. |
 | No "before" to compare with | The marks stand alone: cited, nothing dropped, no guessing at motives, brief. The transcript is read by hand. |
 | A guess at why they watched | The prompt forbids it. The eval counts motive words. Code cannot check it. |
