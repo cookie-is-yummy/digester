@@ -56,10 +56,152 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-037 · One list of what the backend has that the app has no structure for yet
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026: "keep track of what changes or implementation the backend has that the frontend will need to accommodate for and does not have the structure for currently. all of those should go into amendments."
+- **Status:** **Proposed.** It is a record. It changes no code and no contract on this branch.
+- **Conflicts with:**
+  - The app's drafts on the branch `claude/adoring-mendel-0juis3` (`app/src/rules/`, `app/src/chat/`, `app/src/selffeed/`, `app/src/search/`). Each row below is a place where the backend does something those drafts have no shape for.
+  - `AGENTS.md` › What we are building: the frontend is deferred. This list asks for nothing to be built now.
+
+**What is requested**
+One standing list. A row is added whenever the backend gains something the app cannot yet show, send or read.
+A row leaves the list when the app has it. The entry that made the row is named, so the reasons stay there.
+
+**How to read it**
+"Needs" is what the app must gain. "Until then" is what a person sees today. Nothing here blocks the backend.
+
+**Rules page**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| A rule that waits for its YES, sent with `status: draft` and a `statusNote` | A waiting state with a Start button. Start is `PATCH {status: "active"}`. | Shown as "On hold". Resume happens to start it. | A-035 |
+| A waiting rule's preview, in `preview.text` of its record | A field for it, and a place to show it before Start. | The preview is not seen. Start would confirm it unseen. | A-036 |
+| An id that stays the same from draft to running | Nothing new. Its own id is kept for a rule made on the page. | Works. | A-036 |
+| Create takes seconds and can be refused in words (422, 429, 502) | To wait for the answer, show the server's words, and drop its own early copy. | An early copy may show a rule that was refused. | A-036 |
+| Create keeps `id`, `title`, `text`, `when`, `projectId` only | To read `access`, `permission`, `notify` and `model` back from the answer. | What the editor chose for these is not kept. | A-036 |
+| One waiting rule for a person. A new one replaces it. | To read the list again after a create and after a chat turn. | A replaced draft stays on the page until a reload. | A-035, A-036 |
+| No live events for rules | To read the list again on focus, or on a timer. | A rule made in a chat shows after a reload. | A-035 |
+| Schedules cron cannot say (every N days or weeks, a window, two minutes, the last day of a month) | A way to show a schedule in words, read-only. Later, an editor for them. | Shown as a one-off at the next send. The title says the schedule. | A-035 |
+| Rules that run when asked (`on_request`) | A trigger of that kind. | Left off the page. | A-035 |
+| No change of a running rule's words or time | To turn the editor off for these, or show the refusal. | A save answers 422 with the reason. | A-035 |
+| No "run now"; a run's record is a count, with no output | To hide Run now. Later, a place for what a run sent. | Run now answers 422. A run reads "Sent 3 picks". | A-035 |
+| No scheduled tasks | To hide the task kind until a runner is decided. | Create answers 422. | A-035, A-036 |
+| No templates, grants or connectors on a rule | Nothing. The lists are empty. | Empty. | A-035 |
+
+**Chat**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| Manual as the default: a turn that does not say `auto` waits for a YES before any rule starts | To start in Manual and send `permission` with each turn. | The app starts in `auto` and sends it, so its default wins. | A-036 |
+| Model and effort pickers, off on the server (`MVP_APP_PICKERS`) | To start at `sonnet-5.5` and `medium`. A name the server does not know runs the default. | The app starts at `haiku-5.5` and `low`. The server ignores both. | A-034 |
+| An answer sent whole, after code's check | Its own word-by-word effect, if wanted. | The answer appears at once. | A-028 |
+| A turn still being answered, listed under `running` with its steps | To draw it when a chat is reopened, and read again until it is kept. | A reopened chat shows nothing until the answer is kept. | A-029 |
+| What a turn changed in the personal context | A note under the answer. The stream has no event for it yet. | Seen only on the context page. | A-031 |
+
+**Scroll sessions, search, context**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| Sessions kept on the server: several searches, more pages, a session from a chat | To send `sessionId` and `searchId`, read `GET /app/feed-search`, and send `more`. | Each search stands alone and nothing is kept. | A-030 |
+| A thumb already given, on each kept item (`feedback`) | To draw it. | Not drawn on reopened sessions. | A-030 |
+| Search over what chats, projects, rules and sessions say | `VITE_SEARCH_URL`. Titles are matched by the app itself. | The app's own local search. | A-035 |
+| The personal context, kept in the app's shape | Two settings lines (`VITE_CONTEXT_URL`, `VITE_CONTEXT_LIVE`). | The app's local copy. | A-031 |
+| Lines that end after a week (`expiresAt`) | A small "ends on" label. | No label. | A-034 |
+| No thumbnails or durations | An agreed source for them. | The app fills what it can from the link. | A-028 |
+
+**Across the app**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| One person, named by a setting | Sign-in, then a person with each request. | Everyone is that one person. | A-028, step 7 |
+| Kinds that stay on the device only | To keep them out of any server call. | Held by the local store. | A-029 |
+| Its own amendment numbers | One list before the branches merge. | Both branches use A-001 to A-009 for different things. | A-028 |
+
+**Why the requester wants it**
+The backend moves ahead of the app on purpose. Without a list, each gap is found again when the screens are built.
+
+**Why it is better than the current approach**
+The gaps were spread over eight entries and two notes under `docs/research/`. One table is quicker to check.
+
+**Costs and risks**
+- The list goes stale if a row is not added with the code. The rule is: same commit.
+- It was made by reading the app branch at one commit. The app may have moved since.
+- The older note `docs/research/2026-12-02-frontend-integration-list.md` holds the shapes. This list points at what is missing, not how to build it.
+
+**Agent's assessment**
+Agree. Keep it as the one place, and keep the detail in the entry each row names.
+
+**Affected**
+Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
+
+### A-036 · A rule can be made on the app's Rules page; a waiting rule keeps one id; an app turn is Manual unless it says auto
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026: "ensure that the backend mechanisms are in place for that" (rules made on the page) and "the app's default should be manual".
+- **Status:** **Proposed.** Built on `experiments/search-loop` (mvp70, DESIGN 37.3z9). Served only with `MVP_APP_API=1`.
+- **Conflicts with:**
+  - A-035 › What is refused: "`POST /rules` with `kind: rule`: 422". Here it is answered.
+  - A-035 › The app's field `id`: "`r<number>` for a rule; `draft` for the one waiting". Here a waiting rule has its own id and keeps it.
+  - A-035 › The permission mode: "`auto` (the app's default)". Here Manual is the default on the server.
+  - `docs/03-data-contract.md` › `rules`: the `rule_app` row gains `appId` and `page`. A pending rule's payload gains `page` and `preview`.
+  - `docs/06-rules-and-actions.md` › Safety limits: "No recurring rule becomes active without a confirmed preview". **Holds.** The preview is made and kept; the page must show it.
+
+**What is requested**
+
+| Part | What it does |
+| --- | --- |
+| `POST /app/rules` with `kind: rule` | Compiles the text, sets the time from the editor, makes the preview, and holds the rule as a draft. |
+| One id | A draft gets an id at once: the app's own for a page rule, `d_…` for a chat rule. It keeps it once started. |
+| Manual by default | An app turn waits for a YES before any rule starts, unless it sends `permission: "auto"`. |
+
+**How a page rule is made**
+
+| Step | Detail |
+| --- | --- |
+| Who reads the text | The interpreter, called directly. No code-read helper runs, so nothing the text says is done. |
+| What is accepted | A request to send something. Anything else answers 422 and writes nothing. |
+| Who sets the time | Code, from the editor's trigger. The model's own reading of a time is dropped. |
+| Triggers taken | `once`; `schedule` in the editor's cron shapes; `random` a week; `input_event` for `item.saved`. |
+| Triggers refused | Any other event, a deadline, any other cron line: 422. |
+| The preview | A repeating rule over the library runs its preview, as in a chat. A reminder gets one line saying what it would do. |
+| Where the preview goes | Into the waiting rule, and out as `preview.text` on its record. Nothing is said in any chat. |
+| The YES | `PATCH {status: "active"}` on the page, or YES in a chat. Both run the same code as before. |
+| The same create sent twice | Answers the kept rule. No second model call. |
+| Limits | The daily cap is checked first (429). A model failure answers 502. One request of a person runs at a time. |
+| What is kept from the request | `id`, `title`, `text`, `when`, `projectId`. The rest is read back from what the engine does. |
+
+**Why the requester wants it**
+The page's "New" button answered an error. The founder wants the server ready before the screens are.
+
+**Why it is better than the current approach**
+A rule made on the page and a rule made in a chat are the same row, read by the same model, started by the same YES.
+An id that stays lets the app keep one record from draft to running. Before, the id changed on Start.
+Manual as the default means nothing starts on a turn that forgot to say which mode it is in.
+
+**Costs and risks**
+- **The app has no place for the preview yet.** Until it shows `preview.text`, Start confirms a preview nobody saw. It is the first row of A-037.
+- **Scheduled tasks are still refused.** No part of this server runs a stored prompt on a schedule. That needs its own decision; A-021 is still Proposed.
+- A page rule replaces a rule waiting in a chat, and a chat rule replaces one waiting from the page. One waits at a time.
+- Create costs one interpreter call and, for a library rule, one preview. A refused create still cost the first.
+- The model's reading of the time is dropped even when the text names one. The editor's time wins.
+- `permission`, `access`, `notify`, `model` and `templateId` in the request are not kept.
+- The app sends `auto` today, so its turns stay as they were until the app's own default changes.
+- Three code-read helpers still start a rule at once in any mode: "send me this later" on an answer, the cancel helper's check reminder, and the trends rule on new saves. Export reminders too.
+- A draft's row holds its id. If that row were lost, a chat draft would read as `draft` again until started.
+- No live model has read a page request. The tests use a made-up interpreter.
+
+**Agent's assessment**
+Agree. It adds a door to the same engine, with the same preview and the same YES.
+The app should not offer Start for a page rule until it shows the preview.
+Tasks should stay refused until the founders decide what may run a stored prompt.
+
+**Affected**
+Docs: `03-data-contract.md`, `06-rules-and-actions.md`, `10-decisions.md`, once accepted · Code: `experiments/mvp/appstore/rules_port.py`, `channels/app.py`, `handler.py`, `texts.py`, tests `test_brain_r70_page.py`, `test_brain_r69_rules.py` · Contract change: **yes** · Needs both founders: **yes**
+
 ### A-035 · The app's Rules page and search answered by the one rules engine; a rule waits for a YES in Manual mode; the reader may read ahead of the interpreter
 - **Date:** 2026-12-03
 - **Requested by:** the founder (step 5 of the plan agreed on 2 Dec; "let's move on to step 5", 3 Dec)
-- **Status:** **Proposed**. Built on `experiments/search-loop` (mvp69). The reader-first part is off until its eval has run.
+- **Status:** **Proposed**. Built on `experiments/search-loop` (mvp69). The requesting founder wrote "it looks good to me" on 3 Dec and is waiting on the co-founder. Both runs are in (below); reader-first stays off until this entry is accepted. Three rows are changed by A-036: the id, a rule made on the page, and the default mode.
 - **Conflicts with:**
   - `docs/03-data-contract.md` › `rules`, `rule_runs`: the app's rule record has fields the contract lacks (title, project, chat, permission, access, notify, seen marks). Its trigger is cron; ours is the `When` model.
   - `docs/06-rules-and-actions.md` › Interpreter: one model call reads every request. Here a smaller model may read first and send plain questions past it.
@@ -181,6 +323,23 @@ Next for rules: creating from the page (compile, preview and confirm without a c
 | --- | --- |
 | `python -m mvp.eval_first --out first.json` | `after.lost` is 0. `after.slow` is well under `before.slow` (17 of 48). `over_the_wait` is near 0. |
 | `MVP_READER_FIRST=1 python -m mvp.eval_reader --out reader_v2.json` | No worse than `reader_v1b.json`: 0 unanswered, quiet 54 of 56. |
+
+**The two runs, 3 Dec** (the founder's machine; made-up lines only)
+
+| Run | Result |
+| --- | --- |
+| Routing, before | 31 of 48 right, 0 lost, 17 slow. |
+| Routing, after | 48 of 48 right, 0 lost, 0 slow, none over the wait. Median 1.32 s, worst 2.98 s. Cost under 1 cent. |
+| Reader set under the second prompt | 82 lines, 1 unanswered (a provider error). Quiet 55 of 56. Context 13 of 13. Requests 10 of 10. Suggestions 4 of 4. |
+
+Both hold: nothing was lost, and the reader set is no worse than under the first prompt.
+The worst read took 2.98 s against a 3 s wait. On a slow day some reads will fall back to the interpreter.
+The default stays off until both founders accept this entry. Older tests that pin the first prompt change then.
+
+**Extension point: schedules cron cannot say** (the founder, 3 Dec: "noted down as a future extension point")
+Every N days or weeks, a window, two minutes, and the last day of a month run correctly today.
+The app shows them as a one-off at the next send, with the schedule in the title.
+Later the app's trigger needs a shape for them, and the page an editor. Nothing is built for this now. See A-037.
 
 **Who acts on the reader's rule marks**
 The interpreter. A marked request is routed to it, and it compiles, previews and asks as before.
@@ -541,7 +700,7 @@ Docs: this entry, DESIGN 37.3z3, the two notes of 2 Dec under `docs/research/`. 
 ### A-030 · Scroll sessions kept on the server: several searches, further pages, a session from a chat
 - **Date:** 2026-12-02
 - **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.
-- **Status:** **Proposed.** Built as a prototype on `experiments/search-loop` (DESIGN 37.3z2). Served only with `MVP_APP_API=1`.
+- **Status:** **Accepted** on 3 Dec 2026 by the requesting founder, who reported the co-founder's yes ("A-028, A-029 and A-030 are agreed upon by both of us"). Built on `experiments/search-loop` (DESIGN 37.3z2). Served only with `MVP_APP_API=1`.
 - **Conflicts with:**
   - `AGENTS.md` rule 1 and `docs/03-data-contract.md`: a scroll session and its searches are in no contract.
   - The app's own draft (`app/src/selffeed/search.ts` on the branch `claude/adoring-mendel-0juis3`): the request gains fields and the address gains a `GET`. A request without the new fields is answered as before.
@@ -605,7 +764,7 @@ Worth doing. It is the server half of four things the founder asked for, and it 
 ### A-029 · A per-person store behind one interface, with some records kept on the device only
 - **Date:** 2026-12-02
 - **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.
-- **Status:** **Proposed.** Built as a prototype on `experiments/search-loop` (DESIGN 37.3y). Served only with `MVP_APP_API=1`.
+- **Status:** **Accepted** on 3 Dec 2026 by the requesting founder, who reported the co-founder's yes ("A-028, A-029 and A-030 are agreed upon by both of us"). Built on `experiments/search-loop` (DESIGN 37.3y). Served only with `MVP_APP_API=1`.
 - **Conflicts with:**
   - `AGENTS.md` rule 1 and `docs/03-data-contract.md`: projects, chats, chat turns and context items are in no contract. The shapes are the app's drafts (`app/src/workspace/types.ts`, `app/src/chat/messages.ts` on the branch `claude/adoring-mendel-0juis3`).
   - `docs/02-tech-stack.md`: "Supabase Postgres" is the one database. This keeps rows in a SQLite file on the person's computer, and says some kinds must never be in a server database at all.
@@ -672,7 +831,7 @@ Worth doing: it is the base for no-replay, projects and scroll sessions. The int
 ### A-028 · Serve the app's draft chat, rating and self-feed endpoints from the chat core
 - **Date:** 2026-12-02
 - **Requested by:** the founder, on 2 Dec 2026. Written by the coding agent.
-- **Status:** **Proposed.** Built as a prototype on `experiments/search-loop` (DESIGN 37.3x). Off unless `MVP_APP_API=1`.
+- **Status:** **Accepted** on 3 Dec 2026 by the requesting founder, who reported the co-founder's yes ("A-028, A-029 and A-030 are agreed upon by both of us"). Built on `experiments/search-loop` (DESIGN 37.3x). Off unless `MVP_APP_API=1`.
 - **Conflicts with:**
   - `AGENTS.md` › What we are building: "Current focus: the backend only. The frontend (hub, onboarding screens) is deliberately deferred."
   - `AGENTS.md` rule 1 and `docs/03-data-contract.md`: the request and reply shapes of these four endpoints are in no contract. They are drafts in `app/README.md` on the branch `claude/adoring-mendel-0juis3`.

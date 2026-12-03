@@ -1765,7 +1765,7 @@ class HandlerMixin:
         return ((getattr(self, "app_scope", None) or {}).get(h) or {}).get("permission") == "manual"
 
     def _hold_rule(self, person, text, spec, now):
-        h, c = person["handle"], spec.content
+        h = person["handle"]
         never = self._never_sends(person, spec, now)
         if never:
             return self.send(h, never)
@@ -1773,6 +1773,11 @@ class HandlerMixin:
                                                    "held": True}, at=now)
         self._tl.made_pending = True
         self._app_rule(h)
+        return self.send(h, self._held_line(person, spec, now))
+
+    def _held_line(self, person, spec, now, ask=True):
+        """What a rule that needs no preview would do, in one line (`ask`: with the YES it waits for)."""
+        h, c = person["handle"], spec.content
         if c.source == "note":
             what = f"a reminder, \"{c.text}\""
         elif c.source == "todos":
@@ -1786,7 +1791,63 @@ class HandlerMixin:
             when = "when you ask for it"
         else:
             when = describe(spec.when)
-        return self.send(h, T.held_rule(what, when))
+        return T.held_rule(what, when, ask)
+
+    def rule_from_page(self, person, text, when):
+        """mvp70 (A-036): a rule made on the app's Rules page. The interpreter compiles what it sends from `text`
+        (never a code-read helper: nothing the text says is done); code sets the time from the page's own editor
+        (`when`, a stored When). It then waits for its YES like any other, with its preview held for the page to
+        show. -> {"preview": text}, or {"error": words, "status": n} with nothing written."""
+        from .interpret import finish_all
+        from .schema import Interpretation, When
+        h, now = person["handle"], self.clock()
+        if not person.get("consent_version") or person.get("paused"):
+            return {"error": "Set up the assistant in a chat first.", "status": 409}
+        if self._over_cap(person):
+            return {"error": "Today's limit is reached. Try again tomorrow.", "status": 429}
+        rules = self.store.rules(h)
+        try:
+            it, _ = interpret(text, person, rules, None, None, now, about=P.about_lines(self.store, h, text),
+                              store=self.store, shown=for_interpreter(text))
+            it = profile_guard(it, text, P.get(self.store, h), None, rules)
+            it = recap_rule(it, text, rules)
+        except Exception as e:  # noqa: BLE001
+            self.store.add_run(handle=h, kind="interpret", status="error", error=type(e).__name__)
+            if budget_stop(e):
+                return {"error": "Today's limit is reached. Try again tomorrow.", "status": 429}
+            print(failure_line("reading a rule from the page", e), file=sys.stderr)
+            return {"error": "That could not be read just now. Try again in a moment.", "status": 502}
+        if it.intent == "library_stats":
+            return {"error": "A question about your history cannot be sent on a schedule yet.", "status": 422}
+        if it.intent not in ("new_rule", "ask") or it.spec is None:
+            return {"error": "That did not read as something to send. Say what it should send you.", "status": 422}
+        try:
+            spec = it.spec
+            spec.when = When.model_validate(when)                 # the page's editor says when, not the model
+            spec = finish_all(Interpretation(intent="new_rule", spec=spec, lang=it.lang), now,
+                              person["timezone"]).spec
+            self._rule_words(spec, text)
+        except ValueError:
+            return {"error": "That time cannot be used for this rule.", "status": 422}
+        never = self._never_sends(person, spec, now)
+        if never:
+            return {"error": never, "status": 422}
+        c = spec.content
+        if spec.when.type in ("once", "on_request") or c.source in ("note", "todos"):
+            preview, run_id = self._held_line(person, spec, now, ask=False), None
+        else:
+            lang, self._tl.lang = getattr(self._tl, "lang", None), None
+            try:
+                preview, run_id, _n = self.run(person, spec, "preview", request_text=text)
+            finally:
+                self._tl.lang = lang
+            preview = str(preview)        # (a message of parts: the page gets its words, links written out)
+            if self._run_failed(run_id):
+                return {"error": preview, "status": 422}
+        self.store.set_pending(h, "confirm_rule", {"text": text, "spec": spec.stored(), "run_id": run_id, "more": [],
+                                                   "page": True, "preview": preview}, at=now)
+        self._app_rule(h)
+        return {"preview": preview}
 
     def _app_rule(self, h, rule_id=None):
         """Tells the app's channel that a rule was made (`rule_id`) or is waiting for its YES (None). Any other

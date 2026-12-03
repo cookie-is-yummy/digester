@@ -340,16 +340,15 @@ class AppChannel(WebChannel):
     # ---------- who ----------
     def rule_made(self, h, rule_id=None, at=None):
         """mvp69 (handler._app_rule): a rule was made (`rule_id`) or one waits for its YES (None). `at`: the waiting
-        rule's own moment. What the app knew of that very draft goes to the rule it became; a rule made in a turn
-        of the app keeps its chat."""
+        rule's own moment. A waiting rule gets an id of its own that it keeps once it starts (the app keys its
+        records by id); a rule made in a turn of the app keeps its chat."""
         from ..appstore import rules_port as RP
         if self.rules is None:
             return
         with self.lock:
             chat = self.app_now.get(h) if self.app_now_kind.get(h) == "chat" else None
         if rule_id is None:
-            self.rules.forget_draft(h)        # a new draft replaces the one before
-            self.rules.made_in(h, RP.DRAFT, chat, at)
+            self.rules.draft_row(h, chat, at)
             return
         if at:
             self.rules.draft_became(h, rule_id, at)
@@ -469,9 +468,10 @@ class AppChannel(WebChannel):
                     BW.chat_scope(self.bot, h, chat, fresh=fresh)
                     # mvp67: the app's model and effort pickers go with this one turn (brainwire.pick_of)
                     # mvp69: the permission picker goes with it too ("manual": a rule waits for a YES; handler)
+                    # mvp70: Manual unless the app says "auto" in so many words (the founder, 3 Dec)
                     perm = (options or {}).get("permission") if isinstance(options, dict) else None
                     BW.turn_scope(self.bot, h, {"links": links, "outside": outside, "pick": BW.pick_of(options),
-                                                "permission": perm if perm in ("manual", "auto") else None})
+                                                "permission": "auto" if perm == "auto" else "manual"})
                     before = BW.last_run(self.bot, h)
                 with self.lock:
                     mark = len(self.threads.get(h, []))
@@ -866,7 +866,8 @@ class AppChannel(WebChannel):
                     body = self._app_body(origin, RULE_BODY)
                     if body is None:
                         return
-                    return self._app_json(200, {"rule": rules.create(person, body)}, origin)
+                    with ch.app_lock(person["handle"]):     # one paid request of theirs at a time
+                        return self._app_json(200, {"rule": rules.create(person, body)}, origin)
                 if (name, method) == ("rule", "PATCH"):
                     body = self._app_body(origin, RULE_BODY)
                     if body is None:

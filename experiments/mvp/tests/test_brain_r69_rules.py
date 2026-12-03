@@ -122,13 +122,11 @@ def test_pausing_renaming_and_filing_a_rule_are_kept_and_what_the_engine_cannot_
     assert req(app, "PATCH", "/app/rules/nope", {"status": "paused"})[0] == 404
 
 
-def test_a_rule_or_a_task_made_on_the_page_is_refused_in_plain_words_and_nothing_is_made(app):
+def test_a_task_made_on_the_page_is_refused_in_plain_words_and_nothing_is_made(app):
     new = {"id": "rule_x", "kind": "task", "title": "T", "text": "each morning, plan my day",
            "when": {"type": "schedule", "cron": "0 9 * * *"}, "permission": "manual", "projectId": None}
     code, _h, body = req(app, "POST", "/app/rules", new)
     assert code == 422 and "not built" in json.loads(body)["error"]
-    code, _h, body = req(app, "POST", "/app/rules", dict(new, kind="rule"))
-    assert code == 422 and "in a chat" in json.loads(body)["error"]
     assert rules(app) == [] and app["bot"].store.rules(H) == []
     say(app, "every monday at 9 remind me to water the cactus", REMIND)
     assert req(app, "POST", "/app/rules/r1/run")[0] == 422
@@ -184,15 +182,20 @@ def test_in_manual_mode_a_reminder_waits_for_a_yes_and_the_page_shows_it_on_hold
     assert "Reply YES to start it" in said and "take the laundry out" in said
     assert app["bot"].store.rules(H) == []                          # nothing was made
     (d,) = rules(app)
-    assert d["id"] == "draft" and d["status"] == "draft" and d["statusNote"] and d["chatId"] == "chat_1"
+    did = d["id"]                                   # mvp70: its own id from the start, kept once it starts
+    assert did.startswith("d_") and d["status"] == "draft" and d["statusNote"] and d["chatId"] == "chat_1"
     assert d["when"]["type"] == "once" and d["title"] == "Take the laundry out"
-    assert json.loads(req(app, "GET", "/app/rules/draft/runs")[2]) == {"runs": []}
-    assert req(app, "PATCH", "/app/rules/draft", {"title": "Mine"})[0] == 409      # start it, or change it in chat
-    code, _h, body = req(app, "PATCH", "/app/rules/draft", {"status": "active"})   # the page's YES
+    assert json.loads(req(app, "GET", f"/app/rules/{did}/runs")[2]) == {"runs": []}
+    assert req(app, "PATCH", f"/app/rules/{did}", {"title": "Mine"})[0] == 409     # start it, or change it in chat
+    code, _h, body = req(app, "PATCH", f"/app/rules/{did}", {"status": "active"})  # the page's YES
     r = json.loads(body)["rule"]
-    assert code == 200 and r["id"] == "r1" and r["status"] == "active" and r["chatId"] == "chat_1"
-    assert app["bot"].store.pending(H) is None and [x["id"] for x in rules(app)] == ["r1"]
+    assert code == 200 and r["id"] == did and r["status"] == "active" and r["chatId"] == "chat_1"
+    assert app["bot"].store.pending(H) is None and [x["id"] for x in rules(app)] == [did]
+    assert app["bot"].store.rule(1)["status"] == "active"
     assert req(app, "PATCH", "/app/rules/draft", {"status": "active"})[0] == 404   # there is none any more
+    r = json.loads(req(app, "PATCH", f"/app/rules/{did}", {"status": "paused"})[2])["rule"]   # the same id, after
+    assert r["id"] == did and r["status"] == "paused" and app["bot"].store.rule(1)["status"] == "paused"
+    assert req(app, "GET", f"/app/rules/{did}/runs")[0] == 200 and req(app, "POST", f"/app/rules/{did}/seen")[0] == 200
 
 
 def test_a_yes_in_the_chat_starts_the_held_rule_and_auto_mode_starts_a_reminder_at_once(app):
@@ -201,10 +204,10 @@ def test_a_yes_in_the_chat_starts_the_held_rule_and_auto_mode_starts_a_reminder_
     out = turn(app, "yes", "manual")
     assert "remind you" in "".join(e.get("text", "") for e in out if e["type"] == "text")
     (r,) = rules(app)
-    assert r["id"] == "r1" and r["status"] == "active" and r["chatId"] == "chat_1"
+    assert r["id"].startswith("d_") and r["status"] == "active" and r["chatId"] == "chat_1"
     out = turn(app, "remind me in 2 hrs to take the laundry out", "auto", chat_id="chat_2")
     assert "Reply YES" not in "".join(e.get("text", "") for e in out if e["type"] == "text")
-    assert [x["id"] for x in rules(app)] == ["r1", "r2"] and rules(app)[1]["chatId"] == "chat_2"
+    assert [x["id"] for x in rules(app)] == [r["id"], "r2"] and rules(app)[1]["chatId"] == "chat_2"
 
 
 def test_a_declined_draft_leaves_nothing_for_the_next_rule_to_inherit(app):

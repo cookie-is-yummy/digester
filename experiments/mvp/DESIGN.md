@@ -11492,3 +11492,31 @@ A one-off or own-words reminder then goes to `_hold_rule`: a `confirm_rule` pend
 
 **Not built.** The Tracker (no shape on the app branch). Creating a rule or a task from the page. Rule events. Showing a run's output.
 
+
+### 37.3z9 A rule made on the page, one id, Manual by default (mvp70, 3 Dec; A-036 Proposed)
+
+**`POST /app/rules` with `kind: rule`** is answered by `handler.rule_from_page(person, text, when)`.
+
+| Step | Code |
+| --- | --- |
+| The request's checks | `rules_port.Rules.create`: id, text (up to 2,000 characters), title, project. |
+| The trigger | `rules_port.when_of(trigger, tz)`: the app's trigger as a stored `when`, or 422. |
+| The cap | `_over_cap` first: 429. |
+| The read | `interpret(...)`, `profile_guard`, `recap_rule`. Never `on_message`, so no helper acts on the text. |
+| What passes | `new_rule` or `ask` with a spec. Else 422, nothing written. |
+| The time | `spec.when` is replaced by the editor's, then `finish_all` and `_rule_words`. |
+| The preview | A repeating library rule: `self.run(..., "preview")`. A once, on-request, note or to-do rule: `_held_line(ask=False)`. |
+| The hold | `pending` of kind `confirm_rule` with `page: True` and `preview`. `_confirm` starts it, as for any rule. |
+| Locks | `channel.app_lock(h)` then `bot.lock_for(h)`, as the page's PATCH. |
+
+**One id.** `rules_port.draft_row` gives every waiting rule an `appId` in its `rule_app` row.
+A page rule's is the app's own id; a chat rule's is `d_` and twelve hex digits.
+`draft_became` hands the row to the rule it becomes, so `_record` keeps sending that id.
+`_key(h, ident)` finds the row for an id the app names. It reads only that person's rows.
+A rule made before mvp70, or started at once, is still `r<number>`.
+
+**Manual by default.** `channels/app.py` sets the turn's permission to `auto` only for the word `auto`.
+The app sends `auto` today, so its turns are unchanged until the app's own default changes.
+
+**Not built.** Scheduled tasks (no runner; A-021 is Proposed). A place in the app for `preview.text`.
+Editors for the schedules cron cannot say. What the app lacks is kept in one list: A-037.

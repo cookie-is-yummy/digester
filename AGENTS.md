@@ -8,7 +8,7 @@ Guidance for coding agents (and humans) working in this repository. Read this fi
 
 The paid core is access for the user's own AI agent (MCP). The platform must still be useful on its own without one.
 
-Current focus: **the backend only.** The frontend (hub, onboarding screens) is deliberately deferred.
+Current focus: **the backend only.** The frontend (hub, onboarding screens) is deliberately deferred. The backend does serve the endpoints the app's draft calls ([A-028](docs/amendments.md)); what the app still lacks for them is listed in A-037.
 
 ## Read before coding
 

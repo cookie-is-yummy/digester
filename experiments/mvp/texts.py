@@ -469,9 +469,10 @@ def when_lead(when):
     return when.rstrip(",") + ","
 
 
-def held_rule(what, when):
-    """mvp69: the app's Manual mode: what would start, and the YES it waits for."""
-    return f"Ready to set up: {what}, {when}. Reply YES to start it, or tell me what to change."
+def held_rule(what, when, ask=True):
+    """mvp69: the app's Manual mode: what would start, and the YES it waits for (`ask` False: on the Rules page,
+    where a button is the YES)."""
+    return f"Ready to set up: {what}, {when}." + (" Reply YES to start it, or tell me what to change." if ask else "")
 
 
 def preview_tail(when, what, first=None, heads="", offer=""):
