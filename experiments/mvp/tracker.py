@@ -8,10 +8,11 @@ from either store. What differs is said in A-046:
   flat figure a kind, so the Tracker and the History page add up;
 - days, weekdays and hours are the person's own (their time zone);
 - every bar and part carries its `label`: the app's HTTP store has no names of its own;
-- a friend's post and a private item are counted, never named: no title, no channel, no topic.
+- a friend's post and a private item are counted, never named: no title, no channel, no topic. Which items are
+  private is read at each request, never kept with the table.
 
 The table of events is DERIVED and held in memory only: it is built again whenever the sessions, the themes or the
-time zone change.
+time zone change, and dropped when a person deletes their data.
 """
 import os
 import threading
@@ -55,8 +56,24 @@ def _stamp(path):
         return None
 
 
+def forget():
+    with _LOCK:
+        _TABLES.clear()
+
+
+def private(tab, is_visible):
+    """The table's events as this request may read them: an item hidden now has no topic and no channel, and is
+    marked private. Read at every request: what is hidden can change with no rebuild of anything else."""
+    hidden = {i for i in tab["items"] if not is_visible(i)}
+    if not hidden:
+        return tab
+    return dict(tab, events=[e._replace(topic=None, channel=None, private=True) if e.item in hidden else e
+                             for e in tab["events"]])
+
+
 def table(bot, person):
-    """-> {"events": [E] oldest first, "themes": the build or None, "sessions": whether they are built}."""
+    """-> {"events": [E] oldest first, "themes": the build or None, "sessions": whether they are built, "items":
+    the ids of the items in it}. No event is marked private here (see `private`)."""
     from . import lengths as L
     from . import themes as T
     from .brain import names as N
@@ -69,24 +86,24 @@ def table(bot, person):
         if got and got[0] == key:
             return got[1]
     zone = ZoneInfo(tz)
-    view = N.Lib(bot, person)
-    items, visible = view.view.items, view.is_visible
+    items = bot.view(lib).items
     rows, meta = SES.load(lib)
     out = []
 
     def add(t, item, kind, platform, media, minutes):
         at = datetime.fromtimestamp(t, zone)
         it = items.get(item) if item is not None else None
-        friend = item is None or it is None
-        private = not friend and not visible(item)
-        named = not friend and not private
+        if item is not None and it is None:
+            return                                     # an item the library no longer has: not a friend's post
+        friend = item is None
+        named = not friend
         media = media if media in MEDIA else ("video" if platform == "youtube" else "post")
         tid = th.theme_id(item) if th is not None and named else None
         topic = str(tid) if tid is not None and th.shown(tid) else None
         out.append(E(t, at.date().toordinal(), (at.weekday() + 1) % 7, at.hour, platform or "other",
                      SOURCE_KIND.get(platform, "other"), media, ACTION[kind],
                      topic, (str(it.creator)[:TEXT] if named and it.creator else None),
-                     item if not friend else None, friend, private, minutes))
+                     item if not friend else None, friend, False, minutes))
 
     if rows and meta:
         lengths, rate = L.load(), meta["act_rate"]
@@ -105,13 +122,14 @@ def table(bot, person):
                     add(start + off, item, kind, platform, media, secs / 60.0)
     else:                                              # no sessions yet: the acts themselves, a flat figure a kind
         km = SES.PARAMS["kind_minutes"]
-        for t, item, kind, platform, media in SES.events(view.view):
+        for t, item, kind, platform, media in SES.events(bot.view(lib)):
             if kind in ACTION:
                 add(t, item, kind, platform, media,
                     km.get(media if media in km else ("video" if platform == "youtube" else "post"), km["post"])
                     if kind in SES.SEEN else 0.0)
     out.sort(key=lambda e: e.t)
-    got = {"events": out, "themes": th, "sessions": bool(rows and meta), "tz": tz}
+    got = {"events": out, "themes": th, "sessions": bool(rows and meta), "tz": tz,
+           "items": {e.item for e in out if e.item is not None}}
     with _LOCK:
         _TABLES[lib] = (key, got)
     return got
@@ -247,7 +265,7 @@ def stats(tab, body, now, adding=(), title_of=None):
         lo, hi = today - 364, today
     elif rng == "all":
         lo, hi = (evs[0].day if evs else today - 364), today
-    elif isinstance(rng, str) and rng.isdigit() and 1990 <= int(rng) <= 2200:
+    elif isinstance(rng, str) and rng.isdigit() and 1990 <= int(rng) <= date.fromordinal(today).year:
         lo, hi = date(int(rng), 1, 1).toordinal(), min(date(int(rng), 12, 31).toordinal(), today)
     else:
         raise Refused("That is not a range the tracker has.")
@@ -447,8 +465,9 @@ def answer(bot, person, op, body, now=None):
     if not person.get("library"):
         raise Refused("Nothing has been imported yet.", 409)
     now = now or bot.clock()
-    tab = table(bot, person)
-    view = N.Lib(bot, person).view
+    lib = N.Lib(bot, person)
+    tab = private(table(bot, person), lib.is_visible)
+    view = lib.view
 
     def item_of(item):
         it = view.items.get(item)

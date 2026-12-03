@@ -210,7 +210,7 @@ Every session is marked `estimated`, with its basis in words.
 
 Prototype code on `experiments/search-loop`; see `experiments/mvp/DESIGN.md` 37.3z4.
 
-- The tracker's three ops (`history_stats`, `history_day`, `history_trends`) only count; see A-046.
+- Proposed (A-046), built on the experiments branch: the tracker's three ops (`history_stats`, `history_day`, `history_trends`), which only count.
 - Every request a small model answers has one entry in a list: name, prompt version, form, model, deadline, cap, eval set.
 - A small model only fills a form. Code reads the form and code acts (rule 6).
 - Every text it is shown is data. Every request is logged to `ai_runs` with its own prompt version.

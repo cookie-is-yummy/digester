@@ -98,6 +98,7 @@ def test_a_filter_narrows_everything_but_its_own_breakdown_and_a_bad_one_is_refu
         code, got = ask(tr, "history_stats", **bad)
         assert code == 400 and got["error"], bad
     assert call(tr, "/app/tracker/history_everything", {})[0] in (403, 404)       # no such op
+    assert ask(tr, "history_stats", range="2999")[0] == 400                     # a year still to come
     y = stats(tr, rng="2025")
     assert y["to"] == "2025-12-31" and y["from"] <= "2025-01-01" and y["headline"]["total"] < whole["headline"]["total"]
 
@@ -117,8 +118,9 @@ def test_a_day_lists_what_was_consumed_and_only_counts_a_friends_post_and_a_priv
     view = tr["bot"].view(tr["person"]["library"])
     at = datetime.fromisoformat(d["items"][0]["at"].replace("Z", "+00:00")).isoformat()
     monkeypatch.setattr(view, "friend_events", list(view.friend_events) + [("fr_x", "share_friend", at, "instagram", "reel")])
+    assert hidden not in call(tr, "/app/tracker/history_day", {"date": busiest["date"]})[2]   # hidden at once: no rebuild
+    assert d["items"][0]["title"] not in json.dumps(stats(tr))
     tr["SES"].build(tr["person"]["library"], tr["person"].get("timezone") or "UTC", view=view)
-    TR()._TABLES.clear()
     code, d2 = ask(tr, "history_day", date=busiest["date"], range="all", filters={})
     assert d2["total"] == d["total"] + 1 and d2["friends"] == 1 and d2["private"] >= 1
     assert len(d2["items"]) == d2["total"] - d2["friends"] - d2["private"]
@@ -175,3 +177,6 @@ def test_nothing_is_asked_of_a_model_and_nothing_is_written(tr):
         assert ask(tr, op, **body)[0] == 200
     assert bot.store.q("SELECT COUNT(*) AS n FROM runs")[0]["n"] == runs
     assert "tracker" in json.loads(call(tr, "/app/status")[2])["serves"]
+    assert TR()._TABLES
+    bot.store.delete_person_data(H)                                     # their history is not kept in memory
+    assert TR()._TABLES == {}

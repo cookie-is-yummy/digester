@@ -83,8 +83,10 @@ Each answers `{data, evidence, meta}` in snake_case, as the app's HTTP store exp
 | Storage | Three derived tables | A table of events held in memory, built again when the sessions, themes or time zone change | Nothing new to migrate. It is derived and rebuildable either way. |
 | Days and hours | The app sends no zone | The person's own time zone | A day must be their day. |
 | Names | The app's store has no names | Every bar, part and source carries a `label` | The page cannot name a platform or a topic itself. |
-| Private items | Not said | Counted; never named: no title, channel or topic. A day says how many | The same rule as the History page. |
+| Private items | Not said | Counted; never named: no title, channel or topic. A day says how many. Which items are private is read at each request | The same rule as the History page. An item hidden a moment ago is hidden here at once. |
 | Bars | All of them | The top 100 topics and channels | A long history has thousands of channels. |
+| A year still to come | Not said | Refused | It has no days. |
+| The table in memory | Not said | Dropped when a person deletes their data | It holds their item ids and channel names. |
 | Measured sessions | `basis` may be `measured` or `mixed` | Always `export` | Nothing is measured yet (A-043). |
 | The entertainment notice | A setting, a preset rule, `session.ended`, `only_if`, `notify.in_app` | Not built | It needs A-043, a new RuleSpec field and a new action: both founders. |
 
@@ -98,7 +100,7 @@ Each answers `{data, evidence, meta}` in snake_case, as the app's HTTP store exp
 
 | Risk | How it is held |
 | --- | --- |
-| A large history is counted in Python on each request | One pass over the events for each request. The table is cached. To measure on a real library before testers. |
+| A large history is counted in Python on each request | Timed on a made-up table of 200,000 acts: stats over all time 0.9 s, the last 12 months 0.14 s, trends 0.4 s, a day 0.01 s. Not yet timed on a real library, where reading which items are private adds to each request. |
 | The table is rebuilt after every import | It takes one pass over the sessions. |
 | A topic's name can change when themes are built again | A `theme_id` filter the app holds may then name another topic. The app should read the bars again after an import. |
 | Titles on a day are third-party text | They are shown on the person's own page, as on the History page. No model reads them here. |

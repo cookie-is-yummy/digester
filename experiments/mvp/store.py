@@ -912,6 +912,8 @@ class Store:
         # that fails, the delete fails as a whole and says so, with nothing half done
         from .appstore.sqlite import forget_beside
         forget_beside(self.path, handle)
+        from . import tracker                 # mvp80: the tracker's table of their history, held in memory
+        tracker.forget()
         with self.lock:
             libraries = self.person_libraries(handle)
             rule_ids = [r["id"] for r in self.q("SELECT id FROM rules WHERE handle=?", (handle,))]
