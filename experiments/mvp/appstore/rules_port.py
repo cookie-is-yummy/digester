@@ -275,6 +275,32 @@ def turns_text(turns):
     return " ".join(parts)
 
 
+# mvp83 (app-branch R-B6): a few rules to start from. Each is words the person can change before saving: it is
+# made like any rule of the page (interpreted, previewed, started by them). Only kinds this engine runs.
+TEMPLATES = (
+    {"id": "tpl_weekly_saves", "title": "A weekly pick from what I saved",
+     "description": "Three things you saved this week, sent on Sunday evening.",
+     "text": "send me 3 things I saved this week", "cron": "0 18 * * 0", "icon": "digest"},
+    {"id": "tpl_old_saves", "title": "Something I saved and forgot",
+     "description": "One thing you saved a while ago, a few times a week at a time you will not expect.",
+     "text": "send me one thing I saved more than a month ago", "random": 3, "icon": "trend"},
+    {"id": "tpl_reminder", "title": "A reminder that repeats",
+     "description": "A line of your own, sent each Monday morning. Change the words and the time.",
+     "text": "remind me to look through what I saved", "cron": "0 9 * * 1", "icon": "bell"},
+)
+
+
+def templates(person):
+    tz = person.get("timezone") or "UTC"
+    out = []
+    for t in TEMPLATES:
+        when = {"type": "random", "perWeek": t["random"]} if t.get("random") else \
+            {"type": "schedule", "cron": t["cron"], "timezone": tz}
+        out.append({"id": t["id"], "kind": "rule", "title": t["title"], "description": t["description"],
+                    "text": t["text"], "when": when, "icon": t["icon"]})
+    return out
+
+
 class Rules:
     """What /app/rules and /app/search answer. `bot`: the handler (its store and clock); `kept`: appstore's Service."""
 

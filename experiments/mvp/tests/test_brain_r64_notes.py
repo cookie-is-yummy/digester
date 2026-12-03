@@ -136,8 +136,10 @@ def test_the_assistants_lines_are_proposals_and_an_edit_of_the_persons_line_is_o
     # the person's own lines: never changed and never removed by the assistant; they are shown a suggestion
     got = NT.ai_apply(st, H, [{"action": "replace", "old": "Lives in Lisbon", "text": "Lives in Porto"},
                               {"action": "remove", "old": "Vegetarian"}], T)
-    assert got == [{"action": "suggested", "text": "Lives in Lisbon", "to": "Lives in Porto"},
-                   {"action": "suggested", "text": "Vegetarian", "to": None}]
+    assert [{k: v for k, v in c.items() if k != "lineId"} for c in got] == [
+        {"action": "suggested", "text": "Lives in Lisbon", "to": "Lives in Porto"},
+        {"action": "suggested", "text": "Vegetarian", "to": None}]
+    assert all(c["lineId"] for c in got)                              # mvp83: the line each is about
     snap = p["ctx"].snapshot(H)
     assert {"Lives in Lisbon", "Vegetarian"} <= {x["text"] for x in snap["lines"]}
     assert [(s["lineId"], s["op"], s.get("text")) for s in snap["suggestions"]] == [

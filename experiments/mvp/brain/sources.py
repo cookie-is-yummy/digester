@@ -71,12 +71,29 @@ def _count(ledger, rid):
             "base": meta.get("base"), "window": meta.get("window_said"), "filters": meta.get("filters_said")}
 
 
+OWN_LINE = re.compile(r"^r\d+\.(\w+)\[(\d+)\]")
+
+
+def _own_words(ledger, rid, path):
+    """Whether a cited path of the personal context is a line in the person's own words (they said or typed it)."""
+    m = OWN_LINE.match(path)
+    r = ledger.get(rid)
+    try:
+        row = r.sheet[m.group(1)][int(m.group(2))]
+    except Exception:  # noqa: BLE001 - not a line (their setup, a guess from history): not their words
+        return False
+    if not isinstance(row, dict) or m.group(1) in ("setup", "from_history"):
+        return False
+    return row.get("source") in ("said", "you") if "source" in row else row.get("by") == "you" or "by" not in row
+
+
 def build(ledger, cited, links=None, cards=(), most=None):
     """`cited`: the record's list (loop._finish); `cards`: the answer's item cards (the model's picks), which are
     sources too, after the cited ones."""
     if not isinstance(ledger, V.Ledger):
         ledger = V.Ledger(ledger)
     sources, by_ref, sentences = [], {}, []
+    own = {}     # mvp83 (app-branch C-B9): per context result, whether each cited line is the person's own words
 
     def add(ref, make):
         if ref in by_ref:
@@ -114,11 +131,16 @@ def build(ledger, cited, links=None, cards=(), most=None):
             else:
                 m = RID.match(path)
                 n = add(m.group(1), lambda rid=m.group(1): _count(ledger, rid)) if m else None
+                if n and sources[n - 1]["kind"] == "context":
+                    own.setdefault(n, []).append(_own_words(ledger, m.group(1), path))
             if n and n not in refs:
                 refs.append(n)
         # `counted`: the refs this sentence reaches only through a count (it names none of them)
         sentences.append({"where": c.get("where"), "index": c.get("index"), "refs": refs,
                           **({"counted": counted} if counted else {})})
+    for n, marks in own.items():
+        if marks and all(marks):
+            sources[n - 1]["verbatim"] = True   # every line the answer rests on there is one they said or typed
     for card in cards or []:
         ref = card.get("ref")
         if isinstance(ref, str) and ITEM.match(ref):

@@ -185,6 +185,14 @@ class NotesPort:
         _snap, out = self.context.propose(h, [p])
         return t if out and out[0]["result"] == "kept" else None
 
+    def _id_of(self, h, text):
+        """mvp83 (app-branch C-B6): the id of the line now holding these words, so the app's note can open it."""
+        want = NT._squash(text)
+        for x in self.context.peek(h)["lines"]:
+            if NT._squash(x["text"]) == want:
+                return {"lineId": x["id"]}
+        return {}
+
     def apply(self, h, edits, today, judge=None):
         """The assistant's changes of one sent answer (each checked again by notes.ai_problem, then by the app's
         rules). -> what changed, for the line under the answer; "suggested" when it was one of their own lines."""
@@ -203,9 +211,9 @@ class NotesPort:
                 _s, out = self.context.propose(h, [{"op": "remove", "lineId": was["id"],
                                                     "baseVersion": was["version"]}])
                 if out[0]["result"] == "kept":
-                    changes.append({"action": "removed", "text": was["text"]})
+                    changes.append({"action": "removed", "text": was["text"], "lineId": was["id"]})
                 elif out[0]["result"] == "suggested":
-                    changes.append({"action": "suggested", "text": was["text"], "to": None})
+                    changes.append({"action": "suggested", "text": was["text"], "to": None, "lineId": was["id"]})
                 continue
             sec, until = e.get("section"), e.get("until") or None
             app = e.get("app") if e.get("app") in CX.LINE_SECTIONS else None   # mvp67: the section as the app names it
@@ -221,7 +229,7 @@ class NotesPort:
                 _s, out = self.context.propose(h, adds)
                 kept = [o["proposal"]["text"] for o in out if o["result"] == "kept"]
                 if kept:
-                    changes.append({"action": "added", "text": "\n".join(kept),
+                    changes.append({"action": "added", "text": "\n".join(kept), **self._id_of(h, kept[0]),
                                     "section": NT.APP_TITLES[app or SECTION_OUT[sec]] if SW.next10()
                                     else NT.TITLES[sec]})
                 continue
@@ -231,7 +239,8 @@ class NotesPort:
                                                     "text": " ".join(new)[:NT.LINE_MAX],
                                                     "evidence": self._evidence(h)}])
                 if out[0]["result"] == "suggested":
-                    changes.append({"action": "suggested", "text": was["text"], "to": " ".join(new)[:NT.LINE_MAX]})
+                    changes.append({"action": "suggested", "text": was["text"], "to": " ".join(new)[:NT.LINE_MAX],
+                                    "lineId": was["id"]})
                 continue
             same_place = sec == was["sec"] and (until or None) == (was.get("until") or None) and \
                 (app or was.get("app")) == was.get("app")
@@ -241,6 +250,7 @@ class NotesPort:
             _s, out = self.context.propose(h, first + adds[1 if same_place else 0:])
             if out[0]["result"] == "kept":
                 changes.append({"action": "changed", "text": was["text"], "to": "\n".join(new),
+                                **({"lineId": was["id"]} if same_place else self._id_of(h, new[0])),
                                 "section": NT.APP_TITLES[app or SECTION_OUT[sec]] if SW.next10()
                                 else NT.TITLES[sec]})
         return changes

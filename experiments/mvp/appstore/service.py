@@ -269,7 +269,9 @@ class Service:
     def _is_board(self, person, board):
         return any(c["id"] == board and c.get("kind") == "board" for c in self.store.rows(person, "chat"))
 
-    def board_put(self, person, board, doc, size):
+    def board_put(self, person, board, doc, size, base=None):
+        """`base` (mvp83, app-branch X-B4): the `updatedAt` of the copy the device last read or saved. A save made
+        from another copy than the one kept is refused (409) and the refusal carries the kept one (`e.board`)."""
         if not isinstance(board, str) or not ID.match(board):
             raise Refused("That board has no usable id.")
         if size > BOARD_BYTES:
@@ -285,6 +287,10 @@ class Service:
             if not self._is_board(person, board):
                 raise Refused("No such board.", 404)
             had = self.store.get(person, "board_doc", board)
+            if had is not None and base is not None and str(had.get("updatedAt") or "") != base:
+                e = Refused("This board changed on another device.", 409)
+                e.board = had
+                raise e
             if had is not None and str(had.get("updatedAt") or "") > doc["updatedAt"]:
                 raise Refused("A newer save of this board is kept.", 409)
             keep = {k: doc[k] for k in ("id", "elements", "links", "settings", "updatedAt")}

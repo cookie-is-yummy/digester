@@ -165,6 +165,9 @@ class Ticking:
         return False
 
 
+NO_GOOGLE = "no consent to Google"
+
+
 def google_ok(ctx):
     """The two video stages send to Google: public video ids to YouTube's API, and each video's public text to
     Gemini (A-024). The consent text names Google only in the sentence about asking a video (videoask.consent_note),
@@ -174,7 +177,7 @@ def google_ok(ctx):
         return
     if ctx.person.get("consent_version") and ctx.bot.store.get_state(f"consent_video:{ctx.handle}"):
         return
-    raise Skip("no consent to Google")
+    raise Skip(NO_GOOGLE)
 
 
 # ---------------------------------------------------------------- the later stages, as they run for real

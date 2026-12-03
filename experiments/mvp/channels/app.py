@@ -114,6 +114,7 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("board", re.compile(rf"^/app/boards/{_ID}$")),
              ("imports", re.compile(r"^/app/imports$")),
              ("imports-resume", re.compile(r"^/app/imports/resume$")),
+             ("imports-consent", re.compile(r"^/app/imports/consent$")),
              # mvp80 (plan B5; A-046): the tracker's three read-only ops (VITE_TRACKER_URL=<this server>/app/tracker)
              ("tracker", re.compile(r"^/app/tracker/(history_stats|history_day|history_trends)$")),
              # mvp81 (plan B7; A-048, Proposed): the board's helpers, only with MVP_BOARD_AGENTS=1
@@ -159,7 +160,7 @@ def projects_on():
     return os.environ.get("MVP_APP_PROJECTS", "").strip() == "1"
 
 
-PROJECT_INSTRUCTIONS = 3000      # characters of a project's instructions a chat reads
+PROJECT_INSTRUCTIONS = 4000      # characters of a project's instructions a chat reads
 PROJECT_TEXT = 2000              # of one pasted text or text file
 PROJECT_TEXTS = 5000             # of all of them together
 PROJECT_PARENTS = 5              # how far up a sub-project's lines are read
@@ -177,6 +178,26 @@ def chat_id_of(value):
 
 
 # ---------------------------------------------------------------- the answer, as the app's events
+RULE_PREVIEW_MAX = 4000
+NOTE_ACTIONS = ("added", "changed", "removed", "suggested")
+
+
+def context_notes(changes):
+    """mvp83 (app-branch C-B6): what a sent answer changed in the personal context, in the shape the app's note
+    reads: [{action, text, lineId?, to?}]. Only what code applied (notes.ai_apply), never the model's own claim."""
+    out = []
+    for c in changes or []:
+        if not isinstance(c, dict) or c.get("action") not in NOTE_ACTIONS or not str(c.get("text") or "").strip():
+            continue
+        note = {"action": c["action"], "text": str(c["text"])[:600]}
+        if isinstance(c.get("lineId"), str):
+            note["lineId"] = c["lineId"]
+        if isinstance(c.get("to"), str) and c["to"].strip():
+            note["to"] = c["to"][:600]
+        out.append(note)
+    return out
+
+
 def cite_of(src):
     """One source of the footer as a CitationSource: a link when it has one, else something known about them."""
     if not isinstance(src, dict):
@@ -187,7 +208,9 @@ def cite_of(src):
     if src.get("kind") in ("item", "web"):
         return {"kind": "personal", "title": str(src.get("title") or "")[:200]}
     what = " · ".join(str(x) for x in (src.get("what"), src.get("window")) if x)
-    return {"kind": "personal", "title": what[:200] or "Your history"}
+    # mvp83 (app-branch C-B9): a sentence that rests only on lines they said or typed: the chip reads "Your words"
+    return {"kind": "personal", "title": what[:200] or "Your history",
+            **({"verbatim": True} if src.get("kind") == "context" and src.get("verbatim") is True else {})}
 
 
 TWO_PART_ENDINGS = {"co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "org.au", "edu.au", "co.nz", "co.jp",
@@ -762,6 +785,31 @@ class AppChannel(WebChannel):
                 self.__dict__.get("app_project", {}).pop(h, None)
                 self.app_busy.discard(h)
 
+    def rule_waiting(self, h):
+        """The moment of the rule waiting for its YES now, or None (read before a turn, to tell a new one after)."""
+        try:
+            p = self.rules._pending(h) if self.rules is not None else None
+        except Exception:  # noqa: BLE001 - no card is the safe reading
+            return None
+        return p.get("at") if p else None
+
+    def rule_confirm(self, person, chat, before, rows):
+        """mvp83 (app-branch C-B6): the rule this turn of this chat left waiting for its YES, as the app's card:
+        its id (the one the Rules page lists it under), title, when, and the preview. A rule asked for in a chat
+        is previewed by that turn's answer, so the preview is that answer's words. None: no new rule waits."""
+        try:
+            p = self.rules._pending(person["handle"]) if self.rules is not None else None
+            if not p or p.get("at") == before or p["payload"].get("page"):
+                return None
+            rec = self.rules._draft(person, p)
+            if not rec or rec.get("chatId") != chat:
+                return None
+            words = "\n\n".join(str(m.get("text") or "").strip() for m in rows
+                                if m.get("dir") == "out" and not m.get("meta") and str(m.get("text") or "").strip())
+            return {"id": rec["id"], "title": rec["title"], "preview": words[:RULE_PREVIEW_MAX], "when": rec["when"]}
+        except Exception:  # noqa: BLE001 - the answer still goes out; the rule still waits and is on the Rules page
+            return None
+
     def app_cancel(self, h, ident=None):
         """mvp83 (app-branch C-B1, S-B1): the app stops the turn in hand. `ident`: the chat or scroll session it
         means; None: a search with no session. Only the request in hand is stopped, and only when it is the one
@@ -1147,7 +1195,7 @@ class AppChannel(WebChannel):
                 self.send_response(204)
                 self._cors(origin)
                 self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-                self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, Idempotency-Key")
+                self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, Idempotency-Key, X-Board-Base")
                 self.send_header("Access-Control-Max-Age", "600")
                 self.send_header("Content-Length", "0")
                 self.end_headers()
@@ -1210,7 +1258,18 @@ class AppChannel(WebChannel):
                             doc = json.loads(raw or b"null")
                         except ValueError:
                             doc = None
-                        kept.board_put(h, ids[0], doc, len(raw))
+                        # mvp83 (app-branch X-B4): the copy this save was made from, as a field beside the board's
+                        # own (not kept) or a header; without it the save is judged by its date alone, as before
+                        base = doc.pop("baseUpdatedAt", None) if isinstance(doc, dict) else None
+                        if base is None:
+                            base = self.headers.get("X-Board-Base")
+                        try:
+                            kept.board_put(h, ids[0], doc, len(raw),
+                                           base=base if isinstance(base, str) and len(base) <= 40 else None)
+                        except SV.Refused as e:
+                            if getattr(e, "board", None) is None:
+                                raise
+                            return self._app_json(409, {"error": e.reason, "board": e.board}, origin)
                         return self._app_json(200, {"ok": True}, origin)
                     if (name, method) == ("board", "DELETE"):
                         kept.board_delete(h, ids[0])
@@ -1336,6 +1395,24 @@ class AppChannel(WebChannel):
                         return self._app_json(409, {"error": "There is nothing to pick up: no finished import, "
                                                              "or one is running."}, origin)
                     return self._app_json(202, {"imports": IJ.view(bot.store, h)}, origin)
+                if (name, method) == ("imports-consent", "POST"):
+                    # mvp83 (app-branch P-B8): the yes that names Google, from the import's card. It is the same
+                    # state the consent's own sentence sets (videoask.consent_note); then the stages of their last
+                    # import that skipped for want of it run. Only `true` is taken: this route never takes it back.
+                    body = self._app_body(origin)
+                    if body is None:
+                        return
+                    if not isinstance(body, dict) or body.get("google") is not True or set(body) != {"google"}:
+                        return self._app_json(400, {"error": "Send {\"google\": true} and nothing else."}, origin)
+                    if not person.get("consent_version"):
+                        return self._app_json(409, {"error": "Agree to how your data is used first."}, origin)
+                    bot.store.set_state(f"consent_video:{h}", datetime.now().astimezone().isoformat())
+                    last = IJ.view(bot.store, h, 1)
+                    skipped = [st["id"] for st in (last[0]["stages"] if last else [])
+                               if st["status"] == "skipped" and st.get("note") == IJ.NO_GOOGLE]
+                    if skipped and getattr(bot, "refresher", None):
+                        bot.refresher.resume(h, only=set(skipped))
+                    return self._app_json(202, {"imports": IJ.view(bot.store, h)}, origin)
                 if (name, method) == ("history-sessions", "GET"):
                     got = SES.page(bot, person, q.get("cursor"), q.get("limit"), ch.kept)
                     got["sessions"] = _digest_flags(ch, person, got["sessions"])
@@ -1405,12 +1482,13 @@ class AppChannel(WebChannel):
             # ----- mvp69 (step 5): the Rules page and the search, in the app's own shapes
             def _rules(self, name, method, ids, origin, person):
                 from urllib.parse import parse_qs
+                from ..appstore import rules_port as RP
                 rules = ch.rules
                 q = {k: v[0] for k, v in parse_qs(self.path.partition("?")[2]).items()}
                 if (name, method) == ("rules", "GET"):
                     return self._app_json(200, {"rules": rules.list(person)}, origin)
                 if (name, method) == ("rule-templates", "GET"):
-                    return self._app_json(200, {"templates": []}, origin)   # none are kept on this server yet
+                    return self._app_json(200, {"templates": RP.templates(person)}, origin)   # mvp83 (R-B6)
                 if (name, method) == ("rules", "POST"):
                     body = self._app_body(origin, RULE_BODY)
                     if body is None:
@@ -1695,6 +1773,7 @@ class AppChannel(WebChannel):
                             last[0] = time.monotonic()
                         except OSError:
                             alive[0] = False
+                waiting = ch.rule_waiting(h)
                 try:
                     # mvp82 (C-B11): their own setting makes a chat turn answer with links only (A-024)
                     links_only = __import__("mvp.appsettings", fromlist=["x"]).get(ch.bot.store, h, "linksOnly")
@@ -1727,6 +1806,10 @@ class AppChannel(WebChannel):
                     response = (rid, None, False, "", [])   # no words kept: nothing searches by them
                 tail.append({"type": "response", "id": rid})
                 tail += events
+                # mvp83 (app-branch C-B6): what the answer changed in their context, and a rule this turn left
+                # waiting for its YES, after the answer's blocks; both are kept with the turn
+                notes = context_notes((_meta or {}).get("context_changes"))
+                confirm = ch.rule_confirm(person, chat, waiting, got["rows"])
                 tail.append({"type": "status", "id": "run", "label": "Finished", "done": True,
                              "seconds": round(time.monotonic() - t0)})
                 for ev in tail:
@@ -1735,10 +1818,15 @@ class AppChannel(WebChannel):
                 # Whether the app is still there is not read from the socket (a write to a closed one can succeed).
                 turn = {"id": "srv_" + secrets.token_hex(12), "prompt": prompt,
                         "blocks": BL.settle(drawn[0], time.time() * 1000), "status": "done", "at": at,
-                        "responseId": rid}
+                        "responseId": rid, **({"notes": notes} if notes else {}),
+                        **({"confirm": confirm} if confirm else {})}
                 ch.kept.turn_close(h, key, turn, response)
                 for ev in tail:
                     send(ev)
+                if notes:
+                    send({"type": "context", "changes": notes})
+                if confirm:
+                    send({"type": "rule.confirm", "rule": confirm})
                 send({"type": "done"})
 
             # ----- a self-feed search: the links-only mode's cards

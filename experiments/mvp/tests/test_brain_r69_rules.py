@@ -98,7 +98,9 @@ def test_a_rule_made_in_a_chat_is_on_the_page_in_the_apps_shape(app):
     assert r["source"] == "chat" and r["createdBy"] == "user" and r["projectId"] is None
     for k in ("createdAt", "updatedAt", "nextRunAt"):
         assert datetime.fromisoformat(r[k].replace("Z", "+00:00")).tzinfo is not None
-    assert json.loads(req(app, "GET", "/app/rule-templates")[2]) == {"templates": []}
+    tpl = json.loads(req(app, "GET", "/app/rule-templates")[2])["templates"]          # mvp83 (R-B6): a few to start from
+    assert tpl and all(set(t) == {"id", "kind", "title", "description", "text", "when", "icon"} and t["kind"] == "rule"
+                       and t["when"]["type"] in ("schedule", "random") for t in tpl)
 
 
 def test_pausing_renaming_and_filing_a_rule_are_kept_and_what_the_engine_cannot_do_is_refused(app):
