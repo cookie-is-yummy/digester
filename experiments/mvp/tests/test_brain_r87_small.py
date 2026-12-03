@@ -67,3 +67,23 @@ def test_what_the_editor_chose_and_a_rule_cannot_keep_is_refused_in_words(app):
     code, _h, raw = req(app, "POST", "/app/rules", new(notify={"on": False, "push": True, "email": False},
                                                        access={"history": True, "outside": False, "shared": False}))
     assert code == 200 and json.loads(raw)["rule"]["status"] == "draft", raw
+
+
+def test_a_hit_with_the_words_together_is_listed_before_one_with_them_apart(app):
+    """mvp93 (app-branch X-B3): every word of the query must be there; together first, then the newer."""
+    from mvp.tests.test_brain_r62_appstore import ch
+    for ident, text in (("b3", "one MADEUP kiln, nothing else"),              # the oldest, with the words together
+                        ("b1", "MADEUP glaze for the Sunday kiln"),
+                        ("b2", "the kiln needs a MADEUP glaze")):
+        made = ch(type="chat.create", chat={"id": ident, "title": "Plans " + ident, "kind": "board"})
+        assert req(app, "POST", "/app/workspace/changes", made)[0] == 200
+        doc = {"id": ident, "settings": {}, "updatedAt": "2026-12-03T10:01:00.000Z", "links": [],
+               "elements": [{"id": "e1", "kind": "note", "text": text}]}
+        assert req(app, "PUT", f"/app/boards/{ident}", doc)[0] == 200
+    got = hits(app, "MADEUP%20kiln")
+    assert got[0]["id"] == "b3" and {x["id"] for x in got[1:]} == {"b1", "b2"}   # together first, though the oldest
+    assert all(x["snippet"]["text"] for x in got)
+    assert {x["id"] for x in hits(app, "kiln%20glaze")} == {"b1", "b2"}       # b3 lacks a word
+    assert [x["id"] for x in hits(app, "Sunday%20kiln")] == ["b1"]            # as before: the words as typed
+    assert [x["id"] for x in hits(app, "needs%20a%20MADEUP")] == ["b2"]
+    assert hits(app, "kiln%20nowhere") == []

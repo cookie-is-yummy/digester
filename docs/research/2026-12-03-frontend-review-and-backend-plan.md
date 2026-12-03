@@ -327,7 +327,7 @@ The app branch listed what it needs from the server. Each row is here once, with
 | R-B7 | Keep what the editor chose on create | Built, mvp87 | Refused in words (422) when a rule cannot keep it. |
 | R-B8 | A title change beside refused words | Built, mvp85 | |
 | X-B1 | A rule waiting on the page holds no turn | Built, mvp83 | |
-| X-B2, X-B3 | Search a board's contents; best match first | X-B2 built, mvp87 | `kind: "board"`. X-B3 not built: a hit is the whole query found in one text, so "more of the words" needs the matching changed on both sides. |
+| X-B2, X-B3 | Search a board's contents; best match first | Built, mvp87 and mvp93 | `kind: "board"`. Hits with the words together come first, then hits with every word apart, newer first in each. |
 | X-B4 | A board's save checks its base copy | Built, mvp83 | |
 | X-B5 | A media item's id in a board's reading | Not built | The app must say which id it sends. It widens what a helper reads, so it goes with A-048. |
 

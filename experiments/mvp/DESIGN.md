@@ -12046,3 +12046,18 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 **Eval.** `python3 -m mvp.eval_digest --measured --out data/mvp/eval_digest_measured`: the same 15 made-up sittings, each as a measured scroll. Compare with the plain run.
 
 **Tests.** `test_brain_r92_measured_digest.py` (4).
+
+### 37.3z29 The app's search: the words together first (mvp93; app-branch X-B3)
+
+**Before.** A hit was the whole query found in one text. Hits were listed newest first.
+
+**Now.** A record is also a hit when every word of the query is in its text, apart. Hits that hold the words together come first; within each group the newer comes first.
+
+| Decision | Why |
+| --- | --- |
+| Every word must be there | "More of the words" with some missing brings in records that share one common word. |
+| Words under three letters and a short list of small words are not asked for | "the" and "for" are in almost every text. |
+| The snippet of an apart hit is cut around its longest word | The app marks the query in the snippet; one word is what can be marked. |
+| A match in a title is still the app's own to show | Unchanged. |
+
+**Tests.** `test_brain_r87_small.py` (+1).

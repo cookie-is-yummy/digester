@@ -232,6 +232,9 @@ def utf16(text):
     return len(text.encode("utf-16-le")) // 2
 
 
+SMALL_WORDS = frozenset("the and for with from that this what when how are was you your about into not but".split())
+
+
 def find(text, query):
     """Where `query` first is in `text`, ignoring case, as the app's own matcher: (start, end) in characters."""
     q = query.strip()
@@ -870,13 +873,17 @@ class Rules:
         except (TypeError, ValueError):
             limit = 60
         snap, hits = self.kept.snapshot(h), []
+        words = [w for w in dict.fromkeys(q.lower().split()) if len(w) >= 3 and w not in SMALL_WORDS]
 
         def add(k, ident, title, body, at):
             if kind not in (None, k) or find(str(title or ""), q):
                 return        # a match in the title is the app's own to show
-            s = snippet(body or "", q)
+            s, together = snippet(body or "", q), True
+            if not s and len(words) > 1 and all(find(body or "", w) for w in words):
+                # mvp93 (app-branch X-B3): every word is there, apart. Listed after the hits that hold them together.
+                s, together = snippet(body or "", max(words, key=len)), False
             if s:
-                hits.append((str(at or ""), {"kind": k, "id": ident, "snippet": s}))
+                hits.append(((together, str(at or "")), {"kind": k, "id": ident, "snippet": s}))
 
         docs = {d.get("id"): d for d in self.kept.boards(h)} if kind in (None, "board") else {}
         for c in snap["chats"]:

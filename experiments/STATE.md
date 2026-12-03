@@ -11,6 +11,7 @@
 - **A source's history can be switched off (mvp90):** "Turn off this history" on a source's page now works. Search, answers, the tracker, sessions and rules leave it out. Nothing is deleted.
 - **Three plugins that come with the app (mvp91):** Email, Calendar link and To-do list are listed with the actions the server really runs, under the agreed ids. Permissions are fixed for now.
 - **Digest of a scroll made in the app (mvp92), built and off:** `MVP_DIGESTS_MEASURED=1`. Eval: `python3 -m mvp.eval_digest --measured --out data/mvp/eval_digest_measured`.
+- **The app's search (mvp93):** hits with the words together come first; a record with every word apart is found too.
 - **Two small rows (mvp90):** a search says when its count is exact; a running import says whose file it is.
 - **Your part:** `python3 -m mvp.eval_digest --out data/mvp/eval_digest` again, then `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks` and `python3 -m mvp.eval_tasks --asks --out data/mvp/eval_tasks_asks`.
 
