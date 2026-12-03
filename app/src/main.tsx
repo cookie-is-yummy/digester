@@ -101,6 +101,7 @@ import { FilterGlyph } from './components/sidebar/icons';
 import type { SidebarNavItemData } from './components/sidebar/types';
 import { sidebarData, type SidebarDataOptions } from './workspace/sidebar';
 import { useWorkspace } from './workspace/useWorkspace';
+import { afterReady } from './chat/transports';
 import { DEFAULT_PROJECTS_QUERY, lastActivity, queryProjects, relativeDay, searchSessions, sessionsIn, titleFrom, type ProjectsQuery } from './workspace/projects';
 import type { ChatRecord, ProjectRecord } from './workspace/types';
 import { ProjectGrid, ProjectsScreen } from './components/projects/ProjectsScreen';
@@ -315,7 +316,10 @@ function Playground() {
   const [effort, setEffort] = useState('medium');
   const [permission, setPermission] = useState('manual');
   const mod = modKey();
-  const chat = useChat(TRANSPORT, { feedback: FEEDBACK });
+  // A chat's first message waits for its record (and project) to reach the workspace (docs/12 › Workspace).
+  const workspaceSettled = useRef<() => Promise<unknown>>(() => Promise.resolve());
+  const [transport] = useState(() => afterReady(TRANSPORT, () => workspaceSettled.current()));
+  const chat = useChat(transport, { feedback: FEEDBACK });
   // Its turns are kept as they finish, and a chat opened again shows them (chat/messages.ts).
   const kept = useKeptChat(chat, MESSAGES);
   const mode = chat.turns.length > 0 ? 'chat' : 'ask';
@@ -496,6 +500,7 @@ function Playground() {
   useEffect(() => seedRatings(feed.feedback), [feed.feedback, seedRatings]);
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const workspace = useWorkspace(WORKSPACE);
+  workspaceSettled.current = workspace.settled;
   const context = useContextDoc(CONTEXT);
   const contextUpdates = updatesSince(context.snapshot);
   const contextProjects = useMemo<ContextPageProject[]>(
@@ -597,9 +602,13 @@ function Playground() {
     toasts.show(n === 1 ? `“${files[0].name}” added to context` : `${filesLabel(n)} added to context`);
     setLog(`Added ${filesLabel(n)} to the project’s context.`);
     // The files themselves, for chats to read (workspace/files.ts): on this device, or the backend.
-    Promise.all([...whole].map(([id, file]) => CONTEXT_FILES.put(id, file))).catch((e: unknown) =>
-      setLog(`Couldn’t keep the files themselves: ${e instanceof Error ? e.message : String(e)}`),
-    );
+    // Sent once the add has landed, and only for the items it kept (a refused add keeps no file).
+    const held = new Set(((await workspace.settled())?.context ?? []).map((c) => c.id));
+    Promise.all([...whole].filter(([id]) => held.has(id)).map(([id, file]) => CONTEXT_FILES.put(id, file))).catch((e: unknown) => {
+      const why = e instanceof Error ? e.message : String(e);
+      setLog(`Couldn’t keep the files themselves: ${why}`);
+      toasts.show(`Couldn’t keep a file: ${why}`);
+    });
   };
   /** Forgets the files kept for context items that were taken out. */
   const forgetFiles = (ids: string[]) => {
@@ -1007,7 +1016,9 @@ function Playground() {
   const deletingProject = workspace.snapshot?.projects.find((p) => p.id === deleteProjectId);
   const editingProject = workspace.snapshot?.projects.find((p) => p.id === editProjectId);
   useEffect(() => {
-    if (workspace.error) setLog(`Couldn’t save that: ${workspace.error}`);
+    if (!workspace.error) return;
+    setLog(`Couldn’t save that: ${workspace.error}`);
+    toasts.show(`Couldn’t save that: ${workspace.error}`); // the server's own words (over a cap, say); the change is taken back
   }, [workspace.error]);
   useEffect(() => {
     if (!kept.error) return;

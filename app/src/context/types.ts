@@ -18,13 +18,18 @@ export type LineSectionKey = Exclude<ContextSectionKey, 'user_input'>;
 /** Where a fact about the person comes from (03 › Provenance). */
 export type Provenance = 'stated' | 'inferred' | 'agent';
 
-/** Why a line says what it says. */
-export type ContextEvidence =
+/**
+ * Why a line says what it says. `verbatim`: the line is the person's own
+ * words from there (the backend keeps a line someone said in a chat that
+ * way, and counts it as theirs: search-loop A-031). Kept as it came.
+ */
+export type ContextEvidence = (
   | { kind: 'item'; id: string }
   | { kind: 'chat'; id: string; turnId?: string }
   | { kind: 'session'; id: string }
   | { kind: 'feedback'; id: string }
-  | { kind: 'integration'; integration: string; ref: string };
+  | { kind: 'integration'; integration: string; ref: string }
+) & { verbatim?: boolean };
 
 type LineBase = {
   id: string;

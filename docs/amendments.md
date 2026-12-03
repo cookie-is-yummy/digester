@@ -56,6 +56,68 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+
+### A-013 · One list of the UI decisions the backend work is waiting on
+- **Date:** 2026-12-03
+- **Requested by:** Derrick
+- **Status:** Proposed. A standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
+- **Conflicts with:** nothing yet. Each row asks how a screen should show something the backend now does (or will). A row whose answer changes a doc says which.
+
+**What is requested**
+Collect, in one place, every point of the backend integration where the app needs a decision about its screens: what to show, where, and in what words. The code waits on these; everything that doesn't need a decision is done in the page's own commit.
+
+**How to read it**
+- *Needs*: what has to exist first. "Now" means the backend already sends it.
+- *Recommendation*: what the agent would build. It follows the design's patterns (colour fades, small single moves, quiet text in muted ink).
+- *Decided*: the founder's answer, with the date. Empty until then.
+
+**1. Chat**
+
+| # | Decision | Needs | Options | Recommendation | Decided |
+| --- | --- | --- | --- | --- | --- |
+| F1 | **A Stop button** while an answer runs | A cancel route (docs/12 C-B1) | (a) the send button turns into a stop square while answering; (b) a "Stop" text button under the running status | (a): same place and size, a colour fade between the two icons | |
+| F2 | **A confirm card for a rule waiting for a YES** | A stream event (C-B6) | (a) a card under the answer with the rule's preview, "Start" and "Not now"; (b) a line with a link to the Rules page | (a), with the same preview text the Rules page shows; "Not now" leaves the rule waiting | |
+| F3 | **A note under an answer for what it changed in the personal context** | A stream event (C-B6) | (a) one muted line, "Added to your context: …", that opens the line on the Context page; (b) nothing in the chat, a dot on the Context row | (a), with an undo on hover | |
+| F4 | **Consent to looking things up on the web** | An app endpoint for it (today only the test page has one, A-028) | (a) asked once, the first time "Include results outside my watches and saves" is turned on; (b) in onboarding; (c) in settings only | (a), and shown again in settings | |
+| F5 | **Settings for the privacy level, the taste record and links-only answers** | App endpoints for them (A-025, A-026) | (a) a Settings page from the account menu, one section each; (b) on the Context page | (a) | |
+| F6 | **The daily spend cap** | Now (one line in the chat) | (a) keep the backend's one line; (b) a usage view in settings | (a) now, (b) with sign-in and plans | |
+| F7 | **Word-by-word reveal** of an answer that comes whole | Now | (a) none; (b) a quick blur-in by paragraph | (a), or (b) if the answer's arrival feels abrupt | |
+
+**2. Self-scroll**
+
+| # | Decision | Needs | Options | Recommendation | Decided |
+| --- | --- | --- | --- | --- | --- |
+| F8 | **A scroll session started from a chat's answers** (`fromChatId`) | Now | (a) a "Scroll through these" button in an answer's footer, when it has cards; (b) an item in the chat's own menu | (a): opens a new scroll session seeded with the chat's cards, under the chat's project | |
+| F9 | **"View all" scroll sessions** | History (docs/12 section 5) | (a) History, filtered to scroll sessions; (b) a list page of its own | (a) | |
+| F10 | **The box under the feed** ("Ask a question about what's going on") | A chat that takes a session's results as its subject (search-loop plan) | (a) answers in a panel over the feed; (b) opens a new chat about the session | (b): one kind of chat, and the session is linked from it | |
+| F11 | **The model and effort pickers under the scroll box** | Now (the backend doesn't read them for a search, S-B2) | (a) hide them in scroll mode; (b) keep them, dimmed, with a note | (a), until the backend reads them | |
+| F12 | **Confirm three choices made on 3 Dec**: the creator after a video's title in muted ink; "24+ results" while more may come; "Nothing you've watched or saved matched that." when a search finds nothing | Built | Keep, or change | Keep | |
+
+**3. Workspace and personal context**
+
+| # | Decision | Needs | Options | Recommendation | Decided |
+| --- | --- | --- | --- | --- | --- |
+| F13 | **How much of a project a chat reads** (search-loop A-041): the first 3,000 characters of its instructions (the box takes 20,000), pasted texts and plain-text files up to 2,000 characters each and 5,000 in all, and 30 of its lines | Now, with `MVP_APP_PROJECTS=1` | (a) the instructions box counts from 2,700 and says "Chats read the first 3,000 characters"; (b) cap the box at 3,000 | (a) for instructions, and a quiet line in the Context dialog: "Chats read text files and pasted text, up to 5,000 characters in all" | |
+| F14 | **A file chats don't read** (PDFs, images, anything not plain text) | Now | (a) a muted "Not read by chats" after the file's size in the Context dialog; (b) a small icon with that hover text | (a) | |
+| F15 | **More than 30 lines in a project's memory** | Now | (a) a line at the foot of the Memory dialog: "Chats read the first 30"; (b) nothing | (a), shown only past 30 | |
+| F16 | **The consent text that names what a person adds to a project** (A-041 stays off until it does) | Onboarding (deferred) | (a) a sentence in the project's Instructions and Context dialogs; (b) in onboarding's consent screen | Both: (b) is the consent, (a) the reminder | |
+| F17 | **A line in the person's own words** (`verbatim` evidence from a chat) | Now | (a) its source reads "Your words, in: <chat>"; (b) nothing different | (a) | |
+| F18 | **A Right now line with an end date** (`expiresAt`) | Now | (a) a muted "until 10 Dec" after the line; (b) only on hover | (a) for a line that ends on a date; nothing for a line the backend keeps for a week | |
+
+**Why the requester wants it**
+"Let's collect everything that requires a UI decision on my end into a new frontend amendment." The founder decides the screens; the backend work shouldn't wait on them one at a time.
+
+**Why it is better than the current approach**
+Today these points sit in docs/12's "Still open" rows across pages, mixed with what waits on the backend. One list makes them quick to decide in one sitting.
+
+**Costs and risks**
+A row can wait a long time while the backend already sends what it needs; the app then shows less than it could (F13, F14: a PDF looks read and isn't).
+
+**Agent's assessment**
+Agree. The rows marked "Now" are worth deciding first: F13 and F14 make the app say something untrue until they're built.
+
+**Affected**
+Docs: this entry, `docs/12-app-backend.md` (its "Still open" rows point here) · Code: none until a row is decided · Contract change: no · Needs both founders: no
 ### A-012 · The tracker: a page to explore your own consumption history, and an opt-in entertainment notice
 - **Date:** 2026-12-03
 - **Requested by:** Derrick

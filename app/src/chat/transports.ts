@@ -155,3 +155,20 @@ export function createMockTransport({
     yield { type: 'done' };
   };
 }
+
+/**
+ * Holds each request until `ready` resolves (at most `waitMs`), then sends it
+ * through `transport`. The app uses it so a new chat's record, with its
+ * project, reaches the workspace before its first message reaches the chat
+ * (docs/12-app-backend.md › Workspace): the backend reads the chat's project
+ * from that record.
+ */
+export function afterReady(transport: ChatTransport, ready: () => Promise<unknown>, waitMs = 3000): ChatTransport {
+  return async function* (request, signal) {
+    let timer = 0;
+    await Promise.race([ready().catch(() => undefined), new Promise<void>((done) => (timer = window.setTimeout(done, waitMs)))]);
+    window.clearTimeout(timer);
+    if (signal.aborted) return;
+    yield* transport(request, signal);
+  };
+}

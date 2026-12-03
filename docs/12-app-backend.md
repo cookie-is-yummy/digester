@@ -4,7 +4,7 @@ How each page of the app (MVP 2, `app/`) reaches the backend: what the page call
 
 The backend lists what it has that the app can't use yet in search-loop A-037. This doc goes the other way: it starts from the app's pages and covers both sides. Read A-037 again before each page: rows are added there as the backend is built.
 
-**Status:** a working record, filled in page by page, most important first. It changes no contract. Where a page needs a contract change, it names the amendment.
+**Status:** a working record, filled in page by page, most important first. It changes no contract. Where a page needs a contract change, it names the amendment. What waits on a decision about the app's screens is listed in [A-013](amendments.md) (F1, F2…), page by page.
 
 ## The pages, in the order they're checked
 
@@ -12,7 +12,7 @@ The backend lists what it has that the app can't use yet in search-loop A-037. T
 | --- | --- | --- | --- |
 | 1 | Chat (the New page, a chat, ratings, kept turns) | Checked live against the backend (fake model) on 3 Dec | [Chat](#1-chat) |
 | 2 | Self-scroll (feed search, scroll sessions, card ratings) | Checked live against the backend (fake model) on 3 Dec | [Self-scroll](#2-self-scroll) |
-| 3 | Workspace and personal context (projects, chats, files, the context page) | To do | |
+| 3 | Workspace and personal context (projects, chats, files, the context page) | Checked live against the backend (fake model) on 3 Dec | [Workspace](#3-workspace-and-personal-context) |
 | 4 | Plugins and imports | To do | |
 | 5 | History (sessions, digests) | To do | |
 | 6 | Tracker (app-branch A-012, accepted; search-loop plan B5) | To do. It moved up once A-012 was accepted | |
@@ -141,12 +141,12 @@ Read, not run:
 
 | A-037 row | Why it waits |
 | --- | --- |
-| Word-by-word reveal of a whole answer | Optional. The answer comes whole after code's check |
-| A note under an answer for what it changed in the personal context | No stream event yet (C-B6) |
-| A confirm card for a rule waiting for a YES | No stream event yet (C-B6). The YES is typed |
-| A Stop button | No cancel yet (C-B1) |
-| Web lookup consent, the privacy level, the taste record, links-only answers | Only the test page has them, and their endpoints are the test page's. They need app endpoints first |
-| A daily spend cap | One line in the chat is enough until a usage view (search-loop B10) |
+| Word-by-word reveal of a whole answer | A-013 F7. The answer comes whole after code's check |
+| A note under an answer for what it changed in the personal context | A-013 F3, and a stream event (C-B6) |
+| A confirm card for a rule waiting for a YES | A-013 F2, and a stream event (C-B6). The YES is typed |
+| A Stop button | A-013 F1, and a cancel (C-B1) |
+| Web lookup consent, the privacy level, the taste record, links-only answers | A-013 F4, F5. Only the test page has them, and their endpoints are the test page's |
+| A daily spend cap | A-013 F6. One line in the chat is enough until a usage view (search-loop B10) |
 | A chat's `flags` | Never set by the server (search-loop F13) |
 
 ## 2. Self-scroll
@@ -221,7 +221,77 @@ The mock (no `VITE_FEED_SEARCH_URL`) still searches, and a session opened again 
 
 | A-037 row | Why it waits |
 | --- | --- |
-| `fromChatId`: a session started from a chat's answers | The app has no "open as a scroll session" on an answer yet. The call is one field on the first search |
+| `fromChatId`: a session started from a chat's answers | A-013 F8. The call is one field on the first search |
 | A self-scroll measured and sent to History (`PUT /app/history/sessions/{id}`) | Section 5 |
-| "View all" scroll sessions | Goes nowhere yet. It should open History filtered to scroll sessions (section 5) |
-| Asking about the results (the box under the feed) | Logs a line. It needs the chat to take a session's results as its subject (search-loop plan) |
+| "View all" scroll sessions | A-013 F9. Goes nowhere yet |
+| Asking about the results (the box under the feed) | A-013 F10. Logs a line. It needs the chat to take a session's results as its subject (search-loop plan) |
+| The model and effort pickers under the scroll box | A-013 F11. The backend doesn't read them for a search (S-B2) |
+
+## 3. Workspace and personal context
+
+The sidebar's projects and chats, a project's page (its name, description, instructions, context files and pasted texts, memory switch), and the Context page (the personal context's lines, the person's own text, the never-mention list, suggestions, history and backups).
+
+### What the app calls
+
+| Call | App code | Setting | Backend | Checked |
+| --- | --- | --- | --- | --- |
+| `GET {workspace}` → `{projects, chats, context}` | `workspace/stores.ts` › `createHttpWorkspaceStore` | `VITE_WORKSPACE_URL` = `…/app/workspace` | `service.snapshot` | Live |
+| `POST {workspace}/changes` with one WorkspaceChange → the snapshot after it | as above, from `useWorkspace` | as above | `service.change` | Live |
+| `GET {workspace}/events` → the snapshot, whole, when it changes elsewhere | as above | `VITE_WORKSPACE_LIVE=1` | `_topic_events` › `_ws_events` | Live |
+| `PUT`, `GET`, `DELETE {workspace}/context/{id}/file` → a context file, whole | `workspace/files.ts` › `createHttpContextFileStore` | `VITE_CONTEXT_FILES_URL`, else the workspace's | `service.file_put`, `file_get`, `file_delete` | Live (`PUT`, `GET`) |
+| `GET {context}` → the ContextSnapshot | `context/stores.ts` › `createHttpContextStore` | `VITE_CONTEXT_URL` = `…/app/context` | `appstore/context_store.py` | Live |
+| `POST {context}/changes` with a ContextChange → the snapshot after it | as above | as above | `context.apply_change` (a port of `context/changes.ts`, checked by a golden file) | Live |
+| `GET {context}/events` → the snapshot when a chat writes a line | as above | `VITE_CONTEXT_LIVE=1` | `_context_events` | Live |
+| `GET {context}/history`, `GET {context}/backups`, `POST {context}/backups/{id}/restore` | as above | as above | `context_store` | Read |
+
+The live events are unnamed `data:` lines, which is what the app's `EventSource.onmessage` reads.
+
+**What the backend does with a project** (search-loop A-041, accepted, on with `MVP_APP_PROJECTS=1`): a chat reads its project's instructions (the first 3,000 characters), its pasted texts and plain-text files (2,000 characters each, 5,000 in all), and 30 of the project's lines. Other files are named to the model as not read. With the memory switch off, the chat reads only the project's lines. The chat's project comes from the server's record of the chat.
+
+**Caps:** 2,000 projects, 20,000 chats, 10,000 context items, 1.2 MB a change, 25 MB a file, 400 kB a turn. Over one, 409 or 413 with words.
+
+**Kept on the device:** the backend keeps the context, its files, turns and everything else on the person's own computer (search-loop `appstore/kinds.py`, "device"). Platform logins are never sent to it at all. Nothing in the app sends any.
+
+### Is it right?
+
+Checked in a browser against the real routes (`app/e2e/backend/live-workspace.cjs`, 11 checks). These work:
+- a new project and its instructions, kept on the server;
+- a text file (with its text) and a PDF, both as context items, and the PDF itself kept whole;
+- a folder of eight texts, 1.5 MB in all, kept whole in two changes (one change of it is refused with 413);
+- a chat in the project: its record, with the project, reached the server before its first message;
+- a line added to the context on the server (as a chat would) showed on the Context page without a reload;
+- a chat renamed on the server showed in the sidebar without a reload;
+- after a reload, the project and its files, read back from the server.
+
+Read, not run:
+- history, backups and a restore;
+- a change over a cap refused, and shown in a toast in the server's words;
+- the chat reading the project (the harness runs without `MVP_APP_PROJECTS`; search-loop's own eval covers it).
+
+### What the backend should change
+
+| # | Change | Why | Size |
+| --- | --- | --- | --- |
+| W-B1 | **Say which limit a 413 is.** "That is too long." for a change over 1.2 MB; say "A change can be at most 1.2 MB." | The words are shown to the person as they are. | Small |
+| W-B2 | **Keep a file only for a context item it holds.** `file_put` stores a file for any id. | A file whose item was refused, or later removed, stays on the server. The app now sends files only for items the server kept. | Small |
+| W-B3 | **Set a chat's `flags`** when it makes a rule (search-loop F13). | The sidebar's rule icon never shows. | Small |
+| W-B4 | **Read PDFs and other files**, later (A-041). | Until then the app says they aren't read (A-013 F14). | Larger |
+
+### What the app changed (3 Dec)
+
+| A-037 row | Now |
+| --- | --- |
+| Send the chat's `projectId` with `chat.create` before its first message | A chat's messages wait for the workspace's changes made so far to be sent (`afterReady` in `chat/transports.ts`, at most 3 s), so the server knows the chat and its project first |
+| Caps: show the server's words on a 409 or 413 | A refused workspace change is taken back and its words shown in a toast; the same for a file that couldn't be kept. The Context page already shows its own |
+| (Found while checking) A change over 1.2 MB | A large add (a folder of texts) is split into changes under 1 MB, in order (`inParts` in `useWorkspace`) |
+| (Found while checking) A file kept for a refused item | Files are sent once the add has landed, only for the items the server kept (`settled()` answers with the confirmed snapshot) |
+| Evidence marked `verbatim: true` | In the evidence type, and kept through edits. How to show it: A-013 F17 |
+| The personal context, `VITE_CONTEXT_URL`, `VITE_CONTEXT_LIVE` | Were in place. Checked live |
+
+### Still open on the app's side
+
+| A-037 row | Why it waits |
+| --- | --- |
+| Say only plain-text files are read, and only 30 of a project's lines | A-013 F13, F14, F15 |
+| Lines that end after a week (`expiresAt`): an "ends on" label | A-013 F18. An ended line is already hidden |
+| The consent text that names project text | A-013 F16, with onboarding |

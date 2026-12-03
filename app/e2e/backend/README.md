@@ -16,7 +16,7 @@ Browser checks of the built app against the backend on `experiments/search-loop`
    npx vite build --outDir dist-live && npx vite preview --outDir dist-live --port 4173 --strictPort
    ```
 
-4. Run a check: `node e2e/backend/live-chat.cjs <folder for screenshots>` (chat) or `node e2e/backend/live-scroll.cjs <folder>` (self-scroll). Each starts from the New page; the backend keeps what earlier runs made, which they don't mind.
+4. Run a check: `node e2e/backend/live-chat.cjs <folder for screenshots>` (chat), `node e2e/backend/live-scroll.cjs <folder>` (self-scroll) or `node e2e/backend/live-workspace.cjs <folder> <files>` (projects and the personal context; `<files>` holds a `notes.txt`, a `plan.pdf` and a `folder/` of about 1.5 MB of `.md` files). Build with `VITE_WORKSPACE_LIVE=1 VITE_CONTEXT_LIVE=1` for the last. Each starts from the New page; the backend keeps what earlier runs made, which they don't mind.
 5. `touch /tmp/sd-stop` ends the backend.
 
 `harness_test.py` imports the backend's own fixtures (`mvp.tests.*`), so it follows that branch's tests as they change.
