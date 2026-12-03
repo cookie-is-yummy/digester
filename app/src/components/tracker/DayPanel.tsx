@@ -14,6 +14,16 @@ import { CloseGlyph } from '../rules/glyphs';
 
 const ACTION_WORDS = { watched: 'watched', saved: 'saved', shared: 'shared', liked: 'liked' } as const;
 
+/** Private items and friends' posts, as counts: "2 private items and one post from friends are counted but not shown." */
+function notShownLine(hidden: number, friends: number): string {
+  const parts = [
+    hidden > 0 ? (hidden === 1 ? 'One private item' : `${hidden} private items`) : '',
+    friends > 0 ? (friends === 1 ? `${hidden > 0 ? 'one' : 'One'} post from friends` : `${friends} posts from friends`) : '',
+  ].filter(Boolean);
+  if (!parts.length) return '';
+  return `${parts.join(' and ')} ${hidden + friends === 1 ? 'is' : 'are'} counted but not shown.`;
+}
+
 export function DayPanel({
   date,
   day,
@@ -56,12 +66,18 @@ export function DayPanel({
             {day.items.map((it) => (
               <li key={it.id} className="sd-day__item">
                 <time className="sd-day__time" dateTime={it.at}>
-                  {new Date(it.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                  {new Date(it.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: day.timeZone })}
                 </time>
                 <span className="sd-day__mark" title={platformName(it.platform)}>
                   <PlatformMark platform={it.platform as PlatformId} size={13} />
                 </span>
-                <span className="sd-day__name">{it.title}</span>
+                {it.url && /^https?:\/\//i.test(it.url) ? (
+                  <a className="sd-day__name sd-day__name--link" href={it.url} target="_blank" rel="noopener noreferrer">
+                    {it.title}
+                  </a>
+                ) : (
+                  <span className="sd-day__name">{it.title}</span>
+                )}
                 <span className="sd-day__meta">
                   {MEDIA_KIND_NAMES[it.mediaKind][0]} · {ACTION_WORDS[it.action]}
                   {it.topic ? ` · ${it.topic}` : ''}
@@ -69,10 +85,10 @@ export function DayPanel({
               </li>
             ))}
           </ol>
-          {(day.friends > 0 || day.total - day.friends > day.items.length) && (
+          {(day.friends > 0 || day.private > 0 || day.total - day.friends - day.private > day.items.length) && (
             <p className="sd-day__foot">
-              {day.total - day.friends > day.items.length && `The first ${day.items.length} are shown. `}
-              {day.friends > 0 && `${day.friends === 1 ? 'One post' : `${day.friends} posts`} from friends ${day.friends === 1 ? 'is' : 'are'} counted but not shown.`}
+              {day.total - day.friends - day.private > day.items.length && `The first ${day.items.length} are shown. `}
+              {notShownLine(day.private, day.friends)}
             </p>
           )}
         </>

@@ -85,20 +85,6 @@ export const RULES = RULES_URL
 const SEARCH_URL = url(env.VITE_SEARCH_URL);
 export const SEARCH = SEARCH_URL ? createHttpSearch({ url: SEARCH_URL }) : null;
 
-// The tracker's counts (tracker/stores.ts, A-012): the query API's history_stats, history_day and history_trends; else counted on this device over a made-up history, with topics and records filling in a moment after the page first opens, and TikTok's export arriving a few seconds after the rest.
-const TRACKER_URL = url(env.VITE_TRACKER_URL);
-export const trackerPlatformName = (id: string) => (id === 'web' ? 'The web' : ((PLATFORM_NAMES as Record<string, string>)[id] ?? id));
-export const TRACKER = TRACKER_URL
-  ? createHttpTrackerStore({ url: TRACKER_URL })
-  : createLocalTrackerStore({
-      events: makeConsumption(),
-      platformName: trackerPlatformName,
-      topicName: (id) => TOPIC_NAME[id] ?? id,
-      readyIn: 2500,
-      arrivals: { tiktok: 7000 },
-      delayMs: 120,
-    });
-
 // Plugins (plugins/stores.ts), with VITE_PLUGINS_LIVE=1 if the backend sends events; else this tab's memory.
 const PLUGINS_URL = url(env.VITE_PLUGINS_URL);
 export const PLUGINS = PLUGINS_URL
@@ -109,6 +95,23 @@ export const PLUGINS = PLUGINS_URL
 // on this device.
 // With VITE_IMPORTS_CONSENT=1 once the backend can be asked to allow what skipped stages need (A-013 F20, P-B8).
 export const IMPORTS = PLUGINS_URL ? createHttpImportsStore({ url: PLUGINS_URL, events: PLUGINS.subscribe, consent: env.VITE_IMPORTS_CONSENT === '1' }) : createLocalImportsStore();
+
+// The tracker's counts (tracker/stores.ts, A-012): the query API's history_stats, history_day and history_trends; else counted on this device over a made-up history, with topics and records filling in a moment after the page first opens, and TikTok's export arriving a few seconds after the rest.
+const TRACKER_URL = url(env.VITE_TRACKER_URL);
+export const trackerPlatformName = (id: string) => (id === 'web' ? 'The web' : ((PLATFORM_NAMES as Record<string, string>)[id] ?? id));
+/** The tracker's entertainment notice: only on the device's stand-in until the backend sends it (A-013 F30). */
+export const TRACKER_NOTICE = !TRACKER_URL;
+export const TRACKER = TRACKER_URL
+  ? // At /app/tracker on the backend (search-loop A-046); read again as an import moves, when the plugins' stream is live.
+    createHttpTrackerStore({ url: TRACKER_URL, events: PLUGINS_URL && env.VITE_PLUGINS_LIVE === '1' ? PLUGINS.subscribe : undefined })
+  : createLocalTrackerStore({
+      events: makeConsumption(),
+      platformName: trackerPlatformName,
+      topicName: (id) => TOPIC_NAME[id] ?? id,
+      readyIn: 2500,
+      arrivals: { tiktok: 7000 },
+      delayMs: 120,
+    });
 
 // Self-feed searches (selffeed/search.ts), answering with a list of links; else a mock that finds the stand-in results.
 const FEED_SEARCH_URL = url(env.VITE_FEED_SEARCH_URL);

@@ -32,7 +32,7 @@ export function SourcesIn({
             {s.status === 'adding' ? (
               <span className="sd-source-in" data-adding="" title="Its export is being read: its days join the rest when they’re in.">
                 <PlatformMark platform={s.platform as PlatformId} size={12} />
-                {platformName(s.platform)}
+                {s.label ?? platformName(s.platform)}
                 <em>adding…</em>
               </span>
             ) : (
@@ -44,7 +44,7 @@ export function SourcesIn({
                 onClick={() => onSelect(s.platform === selected ? null : s.platform)}
               >
                 <PlatformMark platform={s.platform as PlatformId} size={12} />
-                {platformName(s.platform)}
+                {s.label ?? platformName(s.platform)}
               </button>
             )}
           </li>

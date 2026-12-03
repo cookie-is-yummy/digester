@@ -91,6 +91,16 @@ const unwrap = (v: unknown) => toCamel(typeof v === 'object' && v !== null && 'd
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
+/** Whether this browser can show times in that zone. */
+function knownZone(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function toStats(v: unknown): TrackerStats {
   if (!isObject(v) || typeof v.from !== 'string' || typeof v.to !== 'string' || !isObject(v.headline) || !Array.isArray(v.heatmap) || !isObject(v.sources))
     throw new Error('The stats came back in a shape the app doesn’t know.');
@@ -105,11 +115,23 @@ function toTrends(v: unknown): TrackerTrends {
 
 function toDay(v: unknown): TrackerDay {
   if (!isObject(v) || typeof v.date !== 'string' || !Array.isArray(v.items)) throw new Error('The day came back in a shape the app doesn’t know.');
-  return { date: v.date, total: Number(v.total) || v.items.length, friends: Number(v.friends) || 0, items: v.items as TrackerDay['items'] };
+  return { date: v.date, total: Number(v.total) || v.items.length, friends: Number(v.friends) || 0, private: Number(v.private) || 0, items: v.items as TrackerDay['items'] };
 }
 
-/** The query API (A-012): POST {url}/history_stats, {url}/history_day and {url}/history_trends, the op's params in, its envelope out. */
-export function createHttpTrackerStore({ url, headers }: { url: string; headers?: Record<string, string> }): TrackerStore {
+/**
+ * The query API (A-012; served at `/app/tracker`, search-loop A-046): POST {url}/history_stats, {url}/history_day and
+ * {url}/history_trends, the op's params in, its envelope out. With `events` (the plugins' stream), the counts are read
+ * again when an import moves: topics wait on themes, records on sessions, a source is adding while its import works.
+ */
+export function createHttpTrackerStore({
+  url,
+  headers,
+  events,
+}: {
+  url: string;
+  headers?: Record<string, string>;
+  events?: (onEvent: (event: { type: string }) => void) => () => void;
+}): TrackerStore {
   const base = url.replace(/\/+$/, '');
   const post = async (op: string, body: unknown): Promise<unknown> => {
     const res = await fetch(`${base}/${op}`, {
@@ -122,10 +144,15 @@ export function createHttpTrackerStore({ url, headers }: { url: string; headers?
   };
   return {
     stats: async (query) => toStats(unwrap(await post('history_stats', toRequest(query)))),
-    day: async (date, query) => toDay(unwrap(await post('history_day', { date, ...toRequest(query) }))),
+    day: async (date, query) => {
+      const raw = await post('history_day', { date, ...toRequest(query) });
+      const zone = isObject(raw) && isObject(raw.meta) && typeof raw.meta.timezone === 'string' ? raw.meta.timezone : undefined;
+      return { ...toDay(unwrap(raw)), ...(zone && knownZone(zone) ? { timeZone: zone } : {}) };
+    },
     trends: async ({ period, action, filters }: TrackerTrendsQuery) => {
       const { range: _range, ...rest } = toRequest({ range: { kind: 'all' }, action, filters });
       return toTrends(unwrap(await post('history_trends', { period, ...rest })));
     },
+    ...(events ? { changes: (onChange: () => void) => events((e) => (e.type === 'import' || e.type === 'resync') && onChange()) } : {}),
   };
 }

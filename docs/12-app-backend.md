@@ -15,7 +15,7 @@ The backend lists what it has that the app can't use yet in search-loop A-037. T
 | 3 | Workspace and personal context (projects, chats, files, the context page) | Checked live against the backend (fake model) on 3 Dec | [Workspace](#3-workspace-and-personal-context) |
 | 4 | Plugins and imports (the two sources, an export sent and brought in) | Checked live against the backend (a made-up import job) on 3 Dec | [Plugins](#4-plugins-and-imports) |
 | 5 | History (sessions, digests) | Checked live against the backend (made-up sessions and digest model) on 3 Dec | [History](#5-history) |
-| 6 | Tracker (app-branch A-012, accepted; search-loop plan B5) | To do. It moved up once A-012 was accepted | |
+| 6 | Tracker (app-branch A-012, accepted; search-loop A-046, plan B5) | Checked live against the backend (the made-up library) on 3 Dec | [Tracker](#6-tracker) |
 | 7 | Rules | To do | |
 | 8 | Search (⌘K), boards (search-loop A-040, proposed), and what spans the app (status, sign-in) | To do | |
 
@@ -39,6 +39,7 @@ VITE_WORKSPACE_URL=$B/app/workspace
 VITE_CONTEXT_URL=$B/app/context
 VITE_PLUGINS_URL=$B/app
 VITE_HISTORY_URL=$B/app/history
+VITE_TRACKER_URL=$B/app/tracker
 ```
 
 **Checking the app against the real backend with no keys:** `app/e2e/backend/` holds a harness that runs the backend's app routes with its own test fixtures: a made-up library and a fake model that searches, then answers. It also holds browser checks that drive the built app against it. Its README gives the steps. Nothing in it reads real data.
@@ -480,3 +481,67 @@ Found while checking:
 | A digest's possible additions (a one-line `summary`, `themes`, a citation of the personal context, follow-ups) | For the founders with A-042 |
 | A session with no listed items, and a cap of 200 listed | Unverified: the made-up library has none |
 | Reopening a session from the wheel, opening a linked chat | Later, with the self-scroll's sessions (page 2) |
+
+## 6. Tracker
+
+The Tracker page: the person's history as counts they can explore (app-branch A-012, accepted). The backend serves A-012's three ops from the estimated sessions, at `/app/tracker` (search-loop A-046, built; Proposed for where it differs from A-012). It asks no model and writes nothing, so it's on with no switch.
+
+### What the app calls
+
+| Call | App code | Setting | Backend | Checked |
+| --- | --- | --- | --- | --- |
+| `POST {tracker}/history_stats` `{range, action?, filters}` → `{data, evidence, meta}` | `tracker/stores.ts` › `createHttpTrackerStore`, from `useTrackerStats` | `VITE_TRACKER_URL` = `…/app/tracker` | `tracker.stats` | Live |
+| `POST {tracker}/history_day` `{date, range, action?, filters}` | as above › `day`, from `useTrackerDay` | as above | `tracker.day` | Live |
+| `POST {tracker}/history_trends` `{period, action?, filters}` | as above › `trends`, from the advanced section | as above | `tracker.trends` | Live |
+| `GET {plugins}/events`, its `import` events | `changes`, on the plugins' stream (shared with the imports) | `VITE_PLUGINS_LIVE=1` | `_history_events` | Read; no import ran during the check |
+
+**The stats** are A-012's shape in snake_case, with a `label` on every bar, part and source. **A day** adds `private` (a count, beside `friends`), each item's `url`, and its topic by name. **The envelope's `meta`** says `processor_version` (`tracker-v1+sessions-v1`), the person's `timezone`, and that minutes are `estimated` from an `export`.
+
+### Is it right?
+
+Checked in a browser against the real routes (`app/e2e/backend/live-tracker.cjs`, 19 checks), with the made-up library: YouTube and Instagram, about 780 things over six years, seven topics. Each number the page shows is compared with the backend's own answer to the same op. These work:
+- the last 12 months as the page opens: the total, the sources named by their `label`, the topics as the backend's themes, the advanced stats over all time;
+- a topic narrows the page by its theme id, and the total is then that topic's; a source narrows it by its platform;
+- a day from the heatmap: its items in order, each title opening what was watched, its times in the person's own zone, and private items and friends' posts as a count when there are any;
+- a year from the range menu, sent as its number, and that year's total;
+- the advanced section's own period (`last_3_months`);
+- no entertainment notice on offer (below).
+
+On the stand-in (no backend): the same page, with TikTok's export joining a few seconds in, and the notice offered.
+
+Read, not run: `pending` topics and records and a source `adding` while an import works, read again as the import's stream moves (the made-up import job isn't run in this check); a 400 for a year still to come (the range menu offers only the years in `years`).
+
+Found while checking:
+- two topics with the same name ("Minecraft builds", theme ids 0 and 1) show as two bars that look the same: the made-up themes, but nothing stops it on real ones (T-B1);
+- the day's times were in the browser's zone while the day itself is the person's (`meta.timezone`): fixed in the app;
+- YouTube is `streaming` here, `social` in the app's made-up history (A-046's open question; A-013 F29).
+
+### What the backend should change
+
+| # | Change | Why | Size |
+| --- | --- | --- | --- |
+| T-B1 | **Two topics never share a name** in one answer: merge themes with the same label, or tell them apart in the `label` ("Minecraft builds" and "Minecraft builds (servers)"). | Two bars that read the same, each filtering to different things. | Small |
+| T-B2 | **Send the entertainment notice** (A-012): measure what's scrolled in the app (A-043, plan B4), a rule that watches it, and `notify.in_app`. A-046 lists it as not built: a new RuleSpec field and a new action, both founders. | The app hides the notice on the backend until then (A-013 F30). | Large |
+| T-B3 | **Name the topic's id on a day's item** (`theme_id` beside `topic`), as the bars do. | So a day's topic can narrow the page as a bar does. Not used yet. | Small |
+| T-B4 | **Time a real library** (A-046's costs: 0.9 s over all time on 200,000 made-up acts, before the private items are read). | The page asks for the stats again on each filter; past a second it feels slow. | Small |
+
+### What the app changed (3 Dec)
+
+| A-037 row | Now |
+| --- | --- |
+| The tracker's ops are at `/app/tracker/{op}` (A-046) | `VITE_TRACKER_URL=<server>/app/tracker`; the store needed nothing else (the server sends no headers the app must echo) |
+| Each source in `sources_in` has a `label`; a day has a `private` count; a day's item has a `url` | Read: the sources are named by their `label`; a day says "One private item and 2 posts from friends are counted but not shown."; a title opens its `url` (http and https only), in a new tab |
+| A topic's id is the server's theme id, as a string; only the top 100 topics and channels | Nothing: the app sends back the `id` it was given |
+| Topics are `pending` until themes are built; records until sessions; a source is `adding` while its import works | Read again as the plugins' stream says an import moved (`changes`), and every 30 s while anything waits; on the device, every 1.5 s as before |
+| The import job knows which sources are still being added | As above |
+| (Found here) `meta.timezone` | A day's times are shown in it |
+| (Found here) the entertainment notice isn't built | Offered only on the device's stand-in (`TRACKER_NOTICE`), A-013 F30 |
+
+### Still open on the app's side
+
+| A-037 row | Why it waits |
+| --- | --- |
+| YouTube as `streaming` or `social` | A-013 F29, and A-046's question to the founders |
+| The entertainment notice on the backend | T-B2, A-013 F30 |
+| `basis: measured` or `mixed` | Nothing is measured yet (plan B4); the page already says "estimated" |
+| A long history's speed | T-B4 |

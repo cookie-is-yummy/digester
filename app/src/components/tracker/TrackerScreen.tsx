@@ -44,9 +44,15 @@ export type TrackerScreenProps = {
   platformName: (id: string) => string;
   /** Opens the Rules page, where the notice's rule is listed. */
   onOpenRules?: () => void;
+  /**
+   * Whether to offer the entertainment notice. Off on the backend until it can
+   * measure what's scrolled in the app and send the notice (search-loop A-046,
+   * A-013 F30); until then it would promise what nothing does.
+   */
+  notice?: boolean;
 };
 
-export function TrackerScreen({ store, platformName, onOpenRules }: TrackerScreenProps) {
+export function TrackerScreen({ store, platformName, onOpenRules, notice = true }: TrackerScreenProps) {
   const [range, setRange] = useState<TrackerRange>({ kind: 'last12' });
   const [action, setAction] = useState<TrackerAction>('all');
   const [filters, setFilters] = useState<TrackerFilters>({});
@@ -118,36 +124,44 @@ export function TrackerScreen({ store, platformName, onOpenRules }: TrackerScree
             {BAR_COLOURS.map((c) => (
               <MenuOption key={c.id} title={c.label} checked={settings.barColour === c.id} onSelect={() => updateSettings((s) => ({ ...s, barColour: c.id }))} />
             ))}
-            <MenuDivider />
-            <MenuHeading>Entertainment notice</MenuHeading>
-            <MenuOption
-              role="menuitemcheckbox"
-              keepOpen
-              title="Tell me past a limit"
-              description="Counts only time scrolled in the app. Off unless you turn it on."
-              checked={settings.notice.on}
-              onSelect={() => updateSettings((s) => ({ ...s, notice: { ...s.notice, on: !s.notice.on } }))}
-            />
-            {settings.notice.on && (
+            {notice && (
               <>
-                <MenuSubmenu id="limit" label="Limit" value={minutesLabel(settings.notice.limitMinutes)} width={150}>
-                  {NOTICE_LIMITS.map((m) => (
-                    <MenuOption
-                      key={m}
-                      title={minutesLabel(m)}
-                      checked={settings.notice.limitMinutes === m}
-                      onSelect={() => updateSettings((s) => ({ ...s, notice: { ...s.notice, limitMinutes: m } }))}
-                    />
-                  ))}
-                </MenuSubmenu>
-                <MenuSubmenu id="period" label="Per" value={settings.notice.period} width={150}>
-                  <MenuOption title="Day" checked={settings.notice.period === 'day'} onSelect={() => updateSettings((s) => ({ ...s, notice: { ...s.notice, period: 'day' } }))} />
-                  <MenuOption
-                    title="Week"
-                    checked={settings.notice.period === 'week'}
-                    onSelect={() => updateSettings((s) => ({ ...s, notice: { ...s.notice, period: 'week' } }))}
-                  />
-                </MenuSubmenu>
+                <MenuDivider />
+                <MenuHeading>Entertainment notice</MenuHeading>
+                <MenuOption
+                  role="menuitemcheckbox"
+                  keepOpen
+                  title="Tell me past a limit"
+                  description="Counts only time scrolled in the app. Off unless you turn it on."
+                  checked={settings.notice.on}
+                  onSelect={() => updateSettings((s) => ({ ...s, notice: { ...s.notice, on: !s.notice.on } }))}
+                />
+                {settings.notice.on && (
+                  <>
+                    <MenuSubmenu id="limit" label="Limit" value={minutesLabel(settings.notice.limitMinutes)} width={150}>
+                      {NOTICE_LIMITS.map((m) => (
+                        <MenuOption
+                          key={m}
+                          title={minutesLabel(m)}
+                          checked={settings.notice.limitMinutes === m}
+                          onSelect={() => updateSettings((s) => ({ ...s, notice: { ...s.notice, limitMinutes: m } }))}
+                        />
+                      ))}
+                    </MenuSubmenu>
+                    <MenuSubmenu id="period" label="Per" value={settings.notice.period} width={150}>
+                      <MenuOption
+                        title="Day"
+                        checked={settings.notice.period === 'day'}
+                        onSelect={() => updateSettings((s) => ({ ...s, notice: { ...s.notice, period: 'day' } }))}
+                      />
+                      <MenuOption
+                        title="Week"
+                        checked={settings.notice.period === 'week'}
+                        onSelect={() => updateSettings((s) => ({ ...s, notice: { ...s.notice, period: 'week' } }))}
+                      />
+                    </MenuSubmenu>
+                  </>
+                )}
               </>
             )}
           </Menu>
@@ -155,7 +169,7 @@ export function TrackerScreen({ store, platformName, onOpenRules }: TrackerScree
 
         {stats && <SourcesIn sources={stats.sourcesIn} platformName={platformName} selected={filters.platform} onSelect={(id) => filter('platform', id)} />}
 
-        {settings.notice.on && (
+        {notice && settings.notice.on && (
           <p className="sd-tracker__notice">
             You’ll get a notice when entertainment you scroll in the app passes {minutesLabel(settings.notice.limitMinutes)} a {settings.notice.period}. It’s a rule you can pause
             {onOpenRules ? (

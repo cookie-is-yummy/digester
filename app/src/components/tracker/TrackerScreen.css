@@ -550,6 +550,17 @@ button.sd-tile:hover {
   white-space: nowrap;
 }
 
+/* A title that opens what was watched: no underline, a colour fade on hover. */
+.sd-day__name--link {
+  text-decoration: none;
+  transition: color var(--sd-fade);
+}
+
+.sd-day__name--link:hover,
+.sd-day__name--link:focus-visible {
+  color: var(--sd-ink-muted);
+}
+
 .sd-day__meta {
   color: var(--sd-icon);
   font-size: 10.5px;

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TrackerDay, TrackerQuery, TrackerStats, TrackerStore, TrackerTrends, TrackerTrendsQuery } from './types';
 
-/** How often to ask again while a section is still being worked out. */
+/** How often to ask again while a section is still being worked out: often on the device, rarely when the store says what changed. */
 const PENDING_POLL_MS = 1500;
+const PENDING_POLL_WITH_EVENTS_MS = 30_000;
 
 /**
  * The tracker's stats for a query, kept while the next ones load (so the
@@ -41,9 +42,23 @@ export function useTrackerStats(store: TrackerStore, query: TrackerQuery) {
   const pending = stats?.bars.topics.status === 'pending' || stats?.records.status === 'pending' || stats?.sourcesIn.some((s) => s.status === 'adding');
   useEffect(() => {
     if (!pending) return;
-    const t = setTimeout(() => setTick((n) => n + 1), PENDING_POLL_MS);
+    const t = setTimeout(() => setTick((n) => n + 1), store.changes ? PENDING_POLL_WITH_EVENTS_MS : PENDING_POLL_MS);
     return () => clearTimeout(t);
-  }, [pending, stats]);
+  }, [pending, stats, store]);
+
+  // Read again when the store says the counts moved (an import's stage), a little after, so a burst reads once.
+  useEffect(() => {
+    if (!store.changes) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const stop = store.changes(() => {
+      clearTimeout(t);
+      t = setTimeout(() => setTick((n) => n + 1), 400);
+    });
+    return () => {
+      clearTimeout(t);
+      stop();
+    };
+  }, [store]);
 
   return { stats, error, loading, retry: () => setTick((n) => n + 1) };
 }

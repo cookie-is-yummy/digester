@@ -339,6 +339,7 @@ export function dayOf(all: readonly TrackerEvent[], date: string, { action, filt
     date,
     total: that.length,
     friends: that.length - own.length,
+    private: 0,
     items: own.slice(0, 200).map((e) => ({
       id: e.id,
       at: new Date(e.at).toISOString(),

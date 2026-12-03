@@ -73,7 +73,7 @@ export type TrackerRecord = {
  * whether its counts are in yet. A new one (TikTok, after YouTube and
  * Instagram) shows as being added while the rest stay as they are.
  */
-export type TrackerSource = { platform: string; status: 'ready' | 'adding'; from?: string; to?: string };
+export type TrackerSource = { platform: string; status: 'ready' | 'adding'; from?: string; to?: string; /** Its name, from the backend (A-046). */ label?: string };
 
 export type TrackerStats = {
   /** The first and last day covered, as YYYY-MM-DD. */
@@ -118,6 +118,10 @@ export type TrackerDay = {
   items: TrackerDayItem[];
   /** Friends' posts that day: a count only, never what they were (07-privacy-and-safety.md). */
   friends: number;
+  /** Items hidden under the privacy level that day: a count only (A-046). */
+  private: number;
+  /** The person's own time zone, which the day and its times are in (the backend's `meta.timezone`); else this device's. */
+  timeZone?: string;
 };
 
 /** The advanced section's own span: its trends read best over everything. */
@@ -146,4 +150,10 @@ export type TrackerStore = {
   stats: (query: TrackerQuery) => Promise<TrackerStats>;
   day: (date: string, query: TrackerQuery) => Promise<TrackerDay>;
   trends: (query: TrackerTrendsQuery) => Promise<TrackerTrends>;
+  /**
+   * Calls back when the counts may have changed (an import's stage moved),
+   * so the page reads them again; returns how to stop. A store without it is
+   * read again on a timer while anything waits.
+   */
+  changes?: (onChange: () => void) => () => void;
 };

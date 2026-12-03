@@ -83,7 +83,7 @@ import { BoardCard } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -1908,7 +1908,7 @@ function Playground() {
               onOpenEvidence={openEvidence}
             />
           ) : active === 'tracker' ? (
-            <TrackerScreen store={TRACKER} platformName={trackerPlatformName} onOpenRules={() => goTo('rules')} />
+            <TrackerScreen store={TRACKER} platformName={trackerPlatformName} onOpenRules={() => goTo('rules')} notice={TRACKER_NOTICE} />
           ) : active === 'history' ? (
             <SessionHistoryScreen
               sessions={history.sessions}
