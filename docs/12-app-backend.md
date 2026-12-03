@@ -17,7 +17,7 @@ The backend lists what it has that the app can't use yet in search-loop A-037. T
 | 5 | History (sessions, digests) | Checked live against the backend (made-up sessions and digest model) on 3 Dec | [History](#5-history) |
 | 6 | Tracker (app-branch A-012, accepted; search-loop A-046, plan B5) | Checked live against the backend (the made-up library) on 3 Dec | [Tracker](#6-tracker) |
 | 7 | Rules (search-loop A-035, A-036, A-044) | Checked live against the backend (made-up interpreter and composer) on 3 Dec | [Rules](#7-rules) |
-| 8 | Search (⌘K), boards (search-loop A-040, proposed), and what spans the app (status, sign-in) | To do | |
+| 8 | Search (⌘K), boards (search-loop A-040, A-048), and what spans the app (status, sign-in) | Checked live against the backend (made-up board helpers) on 3 Dec | [Search and boards](#8-search-boards-and-what-spans-the-app) |
 
 ## Running the two together
 
@@ -41,6 +41,11 @@ VITE_PLUGINS_URL=$B/app
 VITE_HISTORY_URL=$B/app/history
 VITE_TRACKER_URL=$B/app/tracker
 VITE_RULES_URL=$B/app
+VITE_SEARCH_URL=$B/app/search
+VITE_BOARDS_URL=$B/app/boards
+VITE_BOARD_ROUTER_URL=$B/app/board-agents/route
+VITE_BOARD_ASK_URL=$B/app/board-agents/ask
+VITE_BOARD_CHANGE_URL=$B/app/board-agents/propose
 ```
 
 **Checking the app against the real backend with no keys:** `app/e2e/backend/` holds a harness that runs the backend's app routes with its own test fixtures: a made-up library and a fake model that searches, then answers. It also holds browser checks that drive the built app against it. Its README gives the steps. Nothing in it reads real data.
@@ -629,3 +634,76 @@ Found while checking:
 | A change is taken or refused whole | R-B8 |
 | Schedules cron can't say; `on_request` rules | Shown as the backend sends them; left off the page |
 | A rule that adds to one of their apps is set up in a chat only | The chat's confirm card (page 1, C-B6) |
+
+## 8. Search, boards, and what spans the app
+
+The search (⌘K), the boards (what is on each one, saved to the server, and the three helpers its prompt asks), and what every page shares: the New page's recent cards, the backend's status, and sign-in. The backend serves `/app/search` (A-035), `/app/boards` (A-040: a board's record stays in the workspace, and what is on it is saved whole beside it) and `/app/board-agents` (A-048, Proposed, off without `MVP_BOARD_AGENTS=1`).
+
+### What the app calls
+
+| Call | App code | Setting | Backend | Checked |
+| --- | --- | --- | --- | --- |
+| `GET {search}?q=&kind=&limit=60` → `{hits: [{kind, id, snippet}]}` | `search/remote.ts` › `createHttpSearch`, from `useSearchHits` (⌘K) | `VITE_SEARCH_URL` = `…/app/search` | `rules_port.search`: the words of chats' turns, scroll sessions' searches, projects' descriptions and instructions, rules' text. A match in a title is left to the app. Newest first | Live |
+| `GET {boards}` → `{boards}` | `boards/server.ts` › `createServerBoardStore` `list`, from the Boards page | `VITE_BOARDS_URL` = `…/app/boards` | A-040 | Live |
+| `GET {boards}/{id}` → `{board}`, 404 when nothing is saved | `load`, when a board opens | as above | as above | Live |
+| `PUT {boards}/{id}`: the whole board `{id, elements, links, settings, updatedAt}` | Every 15 s while it has changes, when it's left, and when the window is hidden (as `keepalive` under 60 kB) | as above | 404 until its record is in the workspace; 409 when a newer save is kept; 413 over 2 MB or 5,000 things | Live |
+| `DELETE {boards}/{id}` | `remove` | as above | Served. Deleting the board in the workspace removes it too | Read |
+| `POST /app/board-agents/route` → `{agent, …}` | `boards/router.ts` › `createHttpRouter`, from `useBoardAgent` | `VITE_BOARD_ROUTER_URL` | A-048: the cheapest model; a cap of 300 a day | Live (fake model) |
+| `POST /app/board-agents/ask` → `{text, cites}` | `boards/answers.ts` › `createHttpAsker` | `VITE_BOARD_ASK_URL` | Every sentence's refs, quotes and figures checked; 40 a day | Live (fake model) |
+| `POST /app/board-agents/propose` → `{summary, steps}` | `boards/proposals.ts` › `createHttpChanger` | `VITE_BOARD_CHANGE_URL` | Steps checked as the app checks them; nothing removes; 40 a day | Live (fake model) |
+| A board's "find …" | `FEED_SEARCH`: `POST /app/feed-search` (page 2) | `VITE_FEED_SEARCH_URL` | The links-only search | Live |
+| `GET /app/status` → `{ready, chat_core, serves, now}` | Not called | | Served | No |
+
+**Sign-in:** none yet. Every request is one person's (`MVP_APP_HANDLE`) until the search-loop plan's step 7; see "What every page shares".
+
+### Is it right?
+
+Checked in a browser against the real routes (`app/e2e/backend/live-boards.cjs`, 21 checks). The harness answers the helpers with made-up models: "find …" is a search, a question is asked, anything else is a change. These work:
+- the Boards page reads the saved boards; a new board has nothing saved until there's something on it, and a change is not sent on its own;
+- a question goes to the router, then the ask helper, with the board's reading; the answer is shown with what it's about;
+- a helper's refusal (its daily cap: 429 with a line) is shown in its words;
+- a change goes to the change helper, and its proposal is shown and accepted;
+- "find watercolor" goes to the feed search, and its results are shown for the words the router kept;
+- leaving the board saves it once, whole; the server keeps the frame, the shape and the text;
+- a device with nothing kept (its storage cleared) opens the board from the server's copy;
+- ⌘K asks `/app/search` for the words, and lists a rule found by its words, with them;
+- the New page's recent cards are the person's two latest chats or boards, and a board's card opens it.
+
+On the stand-in (no backend): boards on this device only, the device's own search, the stand-in helpers, and the design's two example cards on the New page.
+
+Found while checking:
+- **a rule waiting for its YES takes over the person's chats and searches** (X-B1). While a rule made on the Rules page waits for its YES (A-036), the backend doesn't ask the chat core for anything the person sends. The server's log says "chat core: not asked (open); today's bot answers", from `brainwire.not_eligible`, which counts the waiting rule as an open draft. Every feed search, and so a board's "find …", answers 503 "The search could not run just now". In the harness, a question in a new chat ("hello, what is new?") came back as a rule's preview ("Every day at 7am, I'll send 3 picks…"), and the waiting rule was replaced by one made from the chat. The made-up interpreter may be what read the question as a rule, so a real one may answer differently, but the chat core is skipped either way. Starting the rule ends it. The check now starts the rule it makes;
+- **the New page's recent cards were the design's fixed examples**, even on the backend. Fixed in the app (A-013 F39);
+- **a board saved from two devices: the last change wins.** The server refuses a save older than the one it keeps (409), and the app says so. But a device's next change is dated now, so its next save is kept and replaces the other device's work without a word (X-B4, A-013 F40);
+- the search lists hits newest first, where the app expects best match first. It doesn't search what is on a board, and it lists a board as a chat (X-B2, X-B3).
+
+### What the backend should change
+
+| # | Change | Why | Size |
+| --- | --- | --- | --- |
+| X-B1 | **A rule waiting for its YES on the Rules page doesn't hold the chat core.** Only a YES asked in a chat waits for the next message in that chat. A rule made on the page waits for "Start it" (A-036), and every other chat and search goes on as usual. | Until it's started, every search answers 503 and every chat skips the chat core. A person who makes a rule and then searches finds nothing works. | Small |
+| X-B2 | **Search what is on a board** (its text, notes, labels, and the titles of media the person owns), listed as `kind: "board"`. | Boards are on the server now (A-040). Today a board is listed as a chat, and only by its turns, which it has none of. | Small |
+| X-B3 | **Best match first** in `/app/search` (more of the words, the words together, then newer). | The app lists the hits in the order they come. Today the newest record is first, however weak the match. | Small |
+| X-B4 | **A save checks the copy it was made from**: the `updatedAt` of the copy the device last read or saved, sent with the `PUT` (a header or a field). A save made from an older copy is refused (409) with the server's copy, even when its own `updatedAt` is later. | Today the last change wins, and work done on another device is lost without a word (A-013 F40). | Small |
+| X-B5 | **Read a media item's `itemId` or link in a board's reading** (`ReadItem`), so a title the person edited still reaches the helper. The app adds the field once the server reads it. | A-048: a title is passed only when it matches the person's own item; an edited title, or one cut short, is hidden from the helper. | Small |
+
+### What the app changed (3 Dec)
+
+| A-037 row | Now |
+| --- | --- |
+| What is on a board, saved whole: `PUT`, `GET`, `DELETE /app/boards/{id}`, `GET /app/boards` | `boards/server.ts`: every board is kept on the device and saved whole to the server every 15 s while it has changes, when it's left, and when the window is hidden. A board's record that isn't in the workspace yet (404) is tried again at the next point, up to four times. The board list is the server's and the device's together. A board opens from the newer copy; changes here that aren't saved yet win, and a blank copy on this device always loses. With `VITE_BOARDS_URL=<server>/app/boards` |
+| To show a 409 or 413 in the server's words | A note on the open board: "This board isn't saved to the server: …" (`useBoard` `saveError`); a dropped connection is tried again quietly |
+| The board's three helpers at `/app/board-agents` (A-048), and the `error` line of a 422 or 429 | `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_URL` and `VITE_BOARD_CHANGE_URL`. A refusal shows its words under the prompt (built earlier, checked live here) |
+| Search over what chats, projects, rules and sessions say | `VITE_SEARCH_URL` (built earlier, checked live here) |
+| A board's record is kept as a board | Nothing new |
+| (Found here) the New page's recent cards | The person's two latest chats or boards, a board with its picture, opened as the sidebar opens them, and no "View all" while no page lists every chat; the design's examples stay on the stand-in (`RECENT_EXAMPLES`, A-013 F39) |
+
+### Still open on the app's side
+
+| A-037 row | Why it waits |
+| --- | --- |
+| `GET /app/status`: ready or not, and what is served | What the app shows while the backend is starting or can't be reached is A-013 F41. Each page says so in its own words today |
+| A save from an older copy | X-B4, A-013 F40. The note shows the server's words |
+| A media's title reaches a model only when it matches | X-B5 |
+| One person, named by a setting; no account name, plan or kept preferences | Sign-in (plan step 7). Model, effort and permission still reset on reload |
+| At most 24 event streams, with no way to say whose a stream is | Sign-in, and R-B3 |

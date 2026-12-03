@@ -101,8 +101,9 @@ src/
 │  ├─ reading.ts                how an agent reads a board: each thing by kind, source, title or text and label, short refs for them (e1, e2…), the ties with their labels and the tied groups; from the selection outward along ties, or the whole board tied things first, within a budget
 │  ├─ answers.ts                the ask agent: a question and the reading in, an answer and the things it's about (refs) back, checked; over HTTP (`VITE_BOARD_ASK_URL`), or a stand-in that answers from the reading with a few rules
 │  ├─ proposals.ts              the change agent: a proposal from a fixed set of steps (note, tie, frame, collect, label, tidy; nothing that removes), checked against the reading, then turned into the board's changes by code and placed clear of what's there; over HTTP (`VITE_BOARD_CHANGE_URL`), or a stand-in for a few requests
-│  ├─ stores.ts                 boards kept on this device (synced to the server later)
-│  ├─ useBoard.ts               one board: changes shown at once and kept in order, gestures kept as one change, undo and redo
+│  ├─ stores.ts                 boards kept on this device
+│  ├─ server.ts                 boards kept on this device and saved whole to the server (`VITE_BOARDS_URL`, search-loop A-040): every 15 s while one has changes, when it's left and when the window is hidden; a board opens from the newer copy
+│  ├─ useBoard.ts               one board: changes shown at once and kept in order, gestures kept as one change, undo and redo, and whether the server refused its last save (`saveError`)
 │  └─ useBoardDocs.ts           every board's contents, for the Boards page
 ├─ context/                     the personal context (A-009), and where it's kept (no UI); see "Personal context" below
 │  ├─ types.ts                  the AI's lines and the person's (kept apart), User input, never-mention entries, suggestions, settings, history and backups, the changes the person makes, the proposals the AI sends, and the store
@@ -330,7 +331,7 @@ src/
 
 | Variable | Store | Without it |
 | --- | --- | --- |
-| `VITE_WORKSPACE_URL` (`VITE_WORKSPACE_LIVE=1` for events) | projects, chats, a project's context | localStorage |
+| `VITE_WORKSPACE_URL` (`VITE_WORKSPACE_LIVE=1` for events) | projects, chats, a project's context; with it, the New page's recent cards are the person's latest chats and boards | localStorage, and the design's example cards |
 | `VITE_CONTEXT_URL` (`VITE_CONTEXT_LIVE=1`) | the personal context, with its history and backups (and so every project's memory) | localStorage |
 | `VITE_CONTEXT_FILES_URL` (defaults to the workspace's) | context files, kept whole | IndexedDB |
 | `VITE_MESSAGES_URL` (defaults to the workspace's) | each chat's turns | localStorage |
@@ -339,6 +340,7 @@ src/
 | `VITE_TRACKER_URL` | the tracker's counts (`history_stats`, `history_day`, `history_trends`) | counted on this device over a made-up history |
 | `VITE_PLUGINS_URL` (`VITE_PLUGINS_LIVE=1`) | plugins, and the imports of a source's export (`{url}/imports`) | memory; a stand-in import job |
 | `VITE_SEARCH_URL` | the search (⌘K) looking in chats' and records' text | on this device, loading chats' turns as it opens |
+| `VITE_BOARDS_URL` | what is on each board, saved whole (its name and project are the workspace's) | this device only |
 | `VITE_FEED_SEARCH_URL` | self-feed searches (and searches from a board's prompt) | a mock |
 | `VITE_BOARD_ROUTER_URL` | which agent takes a board's prompt | a few rules |
 | `VITE_BOARD_ASK_URL`, `VITE_BOARD_CHANGE_URL` | answers to questions about a board, and proposed changes to it | stand-ins that follow a few rules |

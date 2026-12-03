@@ -192,4 +192,11 @@ export type BoardStore = {
   remove: (id: string) => Promise<void>;
   /** A copy of what's on `fromId` under `toId` (Duplicate). */
   copy?: (fromId: string, toId: string) => Promise<void>;
+  /** Saves now what hasn't been saved (the board is left), for a store that saves at regular points (server.ts). */
+  flush?: (id: string) => Promise<void>;
+  /** Tells of each save that failed, and of the next that worked; returns a function that stops it. */
+  saves?: (onSave: (save: BoardSave) => void) => () => void;
 };
+
+/** A save of a whole board to the server: kept, or not and why (in the server's words). */
+export type BoardSave = { boardId: string; ok: true } | { boardId: string; ok: false; error: string };

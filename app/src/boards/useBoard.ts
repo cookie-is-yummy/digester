@@ -25,6 +25,8 @@ const message = (e: unknown) => (e instanceof Error ? e.message : 'Something wen
 export function useBoard(store: BoardStore, id: string | null) {
   const [doc, setDocState] = useState<BoardDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The last save to the server that failed, in its words, until one works (a store that saves: server.ts). */
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [history, setHistory] = useState({ undo: 0, redo: 0 });
   const current = useRef<BoardDoc | null>(null);
   const undoStack = useRef<Step[]>([]);
@@ -48,8 +50,14 @@ export function useBoard(store: BoardStore, id: string | null) {
       (d) => live && setDoc(d),
       (e: unknown) => live && setError(message(e)),
     );
+    // Saves of this board: one that failed is shown until the next works.
+    setSaveError(null);
+    const stop = store.saves?.((s) => s.boardId === id && setSaveError(s.ok ? null : s.error));
     return () => {
       live = false;
+      stop?.();
+      // Left: what isn't saved yet goes now.
+      void store.flush?.(id);
     };
   }, [store, id]);
 
@@ -110,6 +118,7 @@ export function useBoard(store: BoardStore, id: string | null) {
     () => ({
       doc,
       error,
+      saveError,
       clearError: () => setError(null),
       /** The board as it is right now (also mid-gesture), for handlers. */
       read: () => current.current,

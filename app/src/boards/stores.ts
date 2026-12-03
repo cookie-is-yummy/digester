@@ -2,11 +2,14 @@ import { browserStorage, type KeyValueStorage } from '../storage';
 import { applyOps, emptyBoard, toBoardDoc } from './changes';
 import type { BoardDoc, BoardStore } from './types';
 
+/** The device's store, which can also take a whole board (the server's newer copy: server.ts). */
+export type LocalBoardStore = BoardStore & { put: (doc: BoardDoc) => Promise<void>; copy: NonNullable<BoardStore['copy']> };
+
 /*
- * Where boards are kept. On this device for now (A-010: synced to the
- * server later), in localStorage under one key; the desktop app's database
- * can answer the same KeyValueStorage calls when it comes. A backend store
- * would answer the same BoardStore calls, taking each change as it's made.
+ * Where boards are kept on this device, in localStorage under one key; the
+ * desktop app's database can answer the same KeyValueStorage calls when it
+ * comes. With a backend, server.ts keeps this copy and saves each board
+ * whole to the server at regular points (search-loop A-040).
  */
 
 export function createLocalBoardStore({
@@ -20,7 +23,7 @@ export function createLocalBoardStore({
   seed?: readonly BoardDoc[];
   storage?: KeyValueStorage | null;
   delayMs?: number;
-} = {}): BoardStore {
+} = {}): LocalBoardStore {
   let memory: Record<string, BoardDoc> | null = null;
 
   const read = (): Record<string, BoardDoc> => {
@@ -71,6 +74,12 @@ export function createLocalBoardStore({
       later(() => {
         const boards = read();
         delete boards[id];
+        write(boards);
+      }),
+    put: (doc) =>
+      later(() => {
+        const boards = read();
+        boards[doc.id] = doc;
         write(boards);
       }),
     copy: (fromId, toId) =>

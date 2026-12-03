@@ -1,6 +1,7 @@
 import { createHttpAsker, createMockAsker } from './boards/answers';
 import { createHttpChanger, createMockChanger } from './boards/proposals';
 import { createHttpRouter, createMockRouter } from './boards/router';
+import { createServerBoardStore } from './boards/server';
 import { createLocalBoardStore } from './boards/stores';
 import { createLocalChatMessagesStore, createHttpChatMessagesStore } from './chat/messages';
 import { createHttpContextStore, createLocalContextStore } from './context/stores';
@@ -49,12 +50,17 @@ const url = (value: string | undefined) => (value ? value : undefined);
 
 // Projects and chats (workspace/stores.ts). The sidebar, the project picker and the Projects pages are drawn from them.
 const WORKSPACE_URL = url(env.VITE_WORKSPACE_URL);
+/** The New page's recent cards are the design's own examples on this device's stand-in; on the backend, the person's latest (A-013 F39). */
+export const RECENT_EXAMPLES = !WORKSPACE_URL;
 export const WORKSPACE = WORKSPACE_URL
   ? createHttpWorkspaceStore({ url: WORKSPACE_URL, live: env.VITE_WORKSPACE_LIVE === '1' })
   : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v5', seed: WORKSPACE_SEED });
 
-// What's on each board (boards/stores.ts, A-010): on this device for now; its name and project are in the workspace, under the same id.
-export const BOARDS = createLocalBoardStore({ key: 'sd.playground.boards.v1', seed: BOARD_SEED });
+// What's on each board (boards/stores.ts, A-010); its name and project are in the workspace, under the same id. On this device; with VITE_BOARDS_URL also saved whole to the server at regular points (boards/server.ts, search-loop A-040).
+const BOARDS_URL = url(env.VITE_BOARDS_URL);
+export const BOARDS = BOARDS_URL
+  ? createServerBoardStore({ url: BOARDS_URL, local: createLocalBoardStore({ key: 'sd.boards.server.v1' }) })
+  : createLocalBoardStore({ key: 'sd.playground.boards.v1', seed: BOARD_SEED });
 
 // Files added to a project's context, kept whole (workspace/files.ts): IndexedDB on this device.
 const CONTEXT_FILES_URL = url(env.VITE_CONTEXT_FILES_URL) ?? WORKSPACE_URL;

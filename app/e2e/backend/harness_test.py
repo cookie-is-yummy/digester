@@ -159,6 +159,45 @@ def interpret(user):
     return ASK
 
 
+
+# The board's three helpers (page 8; search-loop A-048, off without MVP_BOARD_AGENTS=1): made-up models that read
+# what they're sent. The router: "find …" is a search, a question is a question, anything else a change. The ask
+# helper answers one plain sentence about the first thing it's shown; the change helper frames the first two.
+def _tagged(messages, tag):
+    import re
+    last = messages[-1]["content"]
+    text = last if isinstance(last, str) else " ".join(b.get("text", "") for b in last if isinstance(b, dict))
+    m = re.search(rf"<{tag}>\n(.*?)\n</{tag}>", text, re.S)
+    return json.loads(m.group(1)) if m else None
+
+
+def board_route_step(messages):
+    prompt = str((_tagged(messages, "request") or {}).get("prompt") or "")
+    low = prompt.lower().strip()
+    if low.startswith(("find ", "show ", "search ")):
+        form = {"agent": "search", "text": prompt.split(" ", 1)[1]}
+    elif low.endswith("?"):
+        form = {"agent": "ask", "text": prompt}
+    else:
+        form = {"agent": "change", "text": prompt}
+    return [P().tool_use("route", form)]
+
+
+def _refs(messages):
+    return [i["ref"] for i in ((_tagged(messages, "board") or {}).get("items") or []) if isinstance(i, dict) and i.get("ref")]
+
+
+def board_ask_step(messages):
+    refs = _refs(messages)
+    return [P().tool_use("answer", {"sentences": [{"text": "This is the first thing on your board.", "refs": refs[:1]}]})]
+
+
+def board_change_step(messages):
+    refs = _refs(messages)
+    return [P().tool_use("propose", {"summary": "Frames the first two together.",
+                                     "steps": [{"do": "frame", "name": "Together", "items": refs[:2]}]})]
+
+
 def test_live(smart, monkeypatch):
     from mvp.channels.app import AppChannel
     from mvp.runtime import Runtime
@@ -169,7 +208,11 @@ def test_live(smart, monkeypatch):
     monkeypatch.setenv("MVP_DIGESTS", "1")
     monkeypatch.setenv("MVP_DIGESTS_A_DAY", os.environ.get("HARNESS_DIGESTS_A_DAY", "3"))
     monkeypatch.setenv("MVP_SESSIONS_LIVE", "1")
+    monkeypatch.setenv("MVP_BOARD_AGENTS", "1")
     bot = smart["bot"]
+    bot.brain_board_route = P().FakeProvider(Forever(board_route_step))
+    bot.brain_board_ask = P().FakeProvider(Forever(board_ask_step))
+    bot.brain_board_change = P().FakeProvider(Forever(board_change_step))
     backend(smart)
     from mvp import sessions as SES
     from mvp import sessiondigest as SD

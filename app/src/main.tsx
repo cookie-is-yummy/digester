@@ -83,7 +83,7 @@ import { BoardCard } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, RECENT_EXAMPLES, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -304,6 +304,13 @@ const scrollSessionsOf = (chats: readonly ChatRecord[] | undefined): SessionCard
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, SCROLL_SESSION_CARDS)
     .map((c) => ({ id: c.id, title: c.title, updatedAt: new Date(c.updatedAt), flags: ['scroll'] }));
+/** The New page's recent cards on the backend: the latest chats and boards, a board with its illustration (A-013 F39). */
+const recentSessionsOf = (chats: readonly ChatRecord[] | undefined): SessionCardData[] =>
+  (chats ?? [])
+    .filter((c) => c.kind !== 'scroll')
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, SCROLL_SESSION_CARDS)
+    .map((c) => ({ id: c.id, title: c.title, updatedAt: new Date(c.updatedAt), flags: c.kind === 'board' ? ['board'] : [] }));
 /** How far through a kept session's results the next page is fetched. */
 const FEED_MORE_AT = 0.8;
 
@@ -697,6 +704,12 @@ function Playground() {
   const [boardsQuery, setBoardsQuery] = useState<BoardsQuery>(DEFAULT_BOARDS_QUERY);
   const { docs: boardDocs, reload: reloadBoards } = useBoardDocs(BOARDS, active === 'boards');
   const openBoard = useBoard(BOARDS, activeSession?.kind === 'board' ? activeSession.id : null);
+  // A save of the open board to the server that failed (VITE_BOARDS_URL), in the server's words; said once, as it happens.
+  const boardSaveError = openBoard.saveError;
+  useEffect(() => {
+    if (boardSaveError) toasts.show(`This board isn’t saved to the server: ${boardSaveError}`, 'info');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once a failure
+  }, [boardSaveError]);
   const newBoard = (projectId: string | null) => {
     const id = workspace.createChat('Untitled board', projectId, 'board');
     setActive(id);
@@ -2118,9 +2131,10 @@ function Playground() {
                     />
                   ) : (
                     <RecentSessions
-                      sessions={SESSIONS}
-                      onOpen={(id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`)}
-                      onViewAll={() => setLog('View all sessions')}
+                      sessions={RECENT_EXAMPLES ? SESSIONS : recentSessionsOf(workspace.snapshot?.chats)}
+                      onOpen={RECENT_EXAMPLES ? (id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`) : openSession}
+                      // No page lists every chat yet, so "View all" is left off on the backend (A-013 F39).
+                      onViewAll={RECENT_EXAMPLES ? () => setLog('View all sessions') : undefined}
                     />
                   )}
                 </BlurSwap>
