@@ -903,8 +903,24 @@ class AppChannel(WebChannel):
                                             else "cut")
                     with self.lock:
                         mark = len(self.threads.setdefault(h, []))
-                    ref = BW.try_turn(self.bot, dict(who), row["text"], now, "TASK", "ask")
+                    # mvp89: a run is not an answer in their own chat. What "email me that" would act on there
+                    # is put back as it was once the run is over.
+                    st = self.bot.store
+                    before = st.last_answer(h)
+                    held = {k: st.get_state(f"{k}:{h}") for k in ("lines", "linekinds", "facts")}
+                    try:
+                        ref = BW.try_turn(self.bot, dict(who), row["text"], now, "TASK", "ask")
+                        after = st.last_answer(h)
+                    finally:
+                        st.put_back_last_answer(h, before)
+                        for k, v in held.items():
+                            st.set_state(f"{k}:{h}", v)
+                    answer_run = after["run_id"] if after and (not before or after["run_id"] != before["run_id"]) \
+                        else None
                     last = getattr(tl, "brain_last", None) or {}
+                    turn = last.get("turn")
+                    ask = (getattr(turn, "proposed", None) or {}).get("action")
+                    said = getattr(turn, "proposed_problem", None)
                     cost = (last.get("rec") or {}).get("cost_usd") if isinstance(last.get("rec"), dict) else None
                     with self.lock:
                         self.steps.pop(h, None)
@@ -919,7 +935,7 @@ class AppChannel(WebChannel):
                     for ev in events:
                         blocks = BL.apply(blocks, ev, at)
                     return tasks.finish(person, ident, run["id"], "succeeded", blocks=BL.settle(blocks, at),
-                                        cost=cost)
+                                        cost=cost, ask=ask, answer_run=answer_run, said=said)
                 except Exception as e:  # noqa: BLE001 - the type only; the run is closed as not finished
                     print(f"task run: {type(e).__name__}", file=__import__("sys").stderr)
                     return tasks.finish(person, ident, run["id"], "failed", why="cut") if run is not None else None
@@ -1710,8 +1726,16 @@ class AppChannel(WebChannel):
                     with ch.app_lock(person["handle"]):
                         rules.remove(person, ids[0])        # mvp86: a task goes; a rule is ended in a chat
                     return self._app_json(200, {"ok": True}, origin)
+                if (name, method) == ("rule-run-answer", "POST") and rules.tasks.has(person["handle"], ids[0]):
+                    # mvp89 (A-045 stage 2): a task's run that asked before one action
+                    body = self._app_body(origin, 2000)
+                    if body is None:
+                        return
+                    with ch.app_lock(person["handle"]):     # one answer at a time: two presses send one email
+                        return self._app_json(200, rules.tasks.answer(person, ids[0], ids[1], body.get("requestId"),
+                                                                      body.get("answer")), origin)
                 if (name, method) in (("rule-run-answer", "POST"), ("rule-allowed", "DELETE")):
-                    # no run of this server waits for an answer, and no action is "always allowed" from the page
+                    # no rule's run waits for an answer, and no action is "always allowed" from the page
                     return self._app_json(404, {"error": "There is nothing like that to answer."}, origin)
                 if (name, method) == ("search", "GET"):
                     hits = rules.search(person, q.get("q"), q.get("kind") if q.get("kind") in SEARCH_KINDS else None,

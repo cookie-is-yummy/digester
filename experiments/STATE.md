@@ -1,5 +1,15 @@
 # State
 
+## Founders' summary - tasks stage 2, the digest form fix, your answers (3 Dec 2026; mvp89, `mvp/DESIGN.md` 37.3z25)
+
+- **Recorded:** A-048 accepted (co-founder's yes to note); A-049 and A-050 accepted, not built; a task does not search outside your history.
+- **Tasks eval, stage 1 (your file):** 8 of 8 answered, 7 cited (the eighth found nothing), all read-only, no motive words, $0.25.
+- **Digest eval, v2 (your file):** 12 of 15 kept, 11 with an overview (v1: 9 and 2). The rest were a form bug: a part came as one string, not a list. Fixed in code.
+- **Stage 2, built and off:** a task's run may ask to email its answer to you. The run waits. "Allow once" sends it, once. "Deny" sends nothing. "Always" is refused.
+- **Switch:** `MVP_TASKS=1` and `MVP_TASK_ACTIONS=1`. Email needs your confirmed address.
+- **Fixed on the way:** a task's run no longer becomes the answer that "email me that" acts on in your own chat.
+- **Your part:** `python3 -m mvp.eval_digest --out data/mvp/eval_digest` again, then `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks` and `python3 -m mvp.eval_tasks --asks --out data/mvp/eval_tasks_asks`.
+
 ## Founders' summary - scheduled tasks, stage 1 (3 Dec 2026; mvp86, `mvp/DESIGN.md` 37.3z22, A-045)
 
 - **Built, off:** a task is a prompt and a time. Switch it on with `MVP_TASKS=1`.

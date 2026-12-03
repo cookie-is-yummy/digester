@@ -571,6 +571,14 @@ class Store:
                "DO UPDATE SET run_id=excluded.run_id, rule_id=excluded.rule_id, items=excluded.items, "
                "goal=excluded.goal, at=excluded.at", (handle, run_id, rule_id, json.dumps(items), goal, now_iso()))
 
+    def put_back_last_answer(self, handle, row):
+        """mvp89: the row as it was before a run nobody asked for in their chat (a task's): its own time kept."""
+        if row is None:
+            self.x("DELETE FROM last_answer WHERE handle=?", (handle,))
+            return
+        self.x("INSERT OR REPLACE INTO last_answer(handle,run_id,rule_id,items,goal,at) VALUES(?,?,?,?,?,?)",
+               (handle, row["run_id"], row["rule_id"], json.dumps(row["items"]), row["goal"], row["at"]))
+
     def last_answer(self, handle):
         r = self.one("SELECT * FROM last_answer WHERE handle=?", (handle,))
         if r:

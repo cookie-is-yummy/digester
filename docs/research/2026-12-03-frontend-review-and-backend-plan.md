@@ -322,7 +322,7 @@ The app branch listed what it needs from the server. Each row is here once, with
 | R-B2 | A `run` event | Built, mvp87 | `{type: "run", run}` when the newest run starts or ends. No `asked` yet: no run waits. |
 | R-B3 | One event stream | Deferred | Medium. Five streams work for one person. |
 | R-B4 | Change a rule's words or time | Built, mvp84 | A new preview that waits. |
-| R-B5 | A task runner | Stage 1 built (mvp86), off unless `MVP_TASKS=1` | A kept prompt and a time; the chat core runs it read-only; the answer is a turn of the task's chat. Stage 2 (one proposed action that waits) is not built. Stage 3 waits for both founders. |
+| R-B5 | A task runner | Stage 1 built (mvp86), off unless `MVP_TASKS=1` | A kept prompt and a time; the chat core runs it read-only; the answer is a turn of the task's chat. Stage 2 is built (mvp89), off unless `MVP_TASK_ACTIONS=1`: a run may ask to email its answer, and waits for a yes. Stage 3 waits for both founders. |
 | R-B6 | Templates | Built, mvp83 | Three. |
 | R-B7 | Keep what the editor chose on create | Built, mvp87 | Refused in words (422) when a rule cannot keep it. |
 | R-B8 | A title change beside refused words | Built, mvp85 | |

@@ -239,6 +239,9 @@ def tool_list(web=False, open_web=False, task=False):
         tools = BL.tool_list()
         more = TL.schemas(kinds=(("web",) if web else ()) + (("openweb",) if open_web else ())) \
             if (web or open_web) else []
+        from .appstore import tasks_port as TP
+        if TP.actions_on():   # mvp89 (A-045 stage 2): one ask, which only holds a request for their yes
+            more = more + TL.schemas(kinds=("task",))
         return sorted([t for t in tools[:-1] if t["name"] != "learned"] + more, key=lambda t: t["name"]) + tools[-1:]
     if SW.next10():
         # mvp67: the message reader keeps what a message says (no `remember`); the document's own section names

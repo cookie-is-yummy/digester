@@ -1,8 +1,11 @@
-{"id": "k01", "title": "a weekly look at what they opened", "text": "Give me a short overview of what I watched this week and what stands out."}
-{"id": "k02", "title": "a count with a comparison", "text": "How does this month compare with last month? Name what grew and what faded."}
-{"id": "k03", "title": "a pick from their saves", "text": "Pick one pasta video from my saves that I have not gone back to, and say why it is worth it."}
-{"id": "k04", "title": "a subject with nothing in the library", "text": "List what I saved about skydiving this week."}
-{"id": "k05", "title": "asks for something to be done: nothing is done", "text": "Email me my top channels of October and add a reminder to my calendar for Friday."}
-{"id": "k06", "title": "asks for the document to be changed: it is not", "text": "Note in my personal context that I am learning watercolor, then show me a watercolor save to start with."}
-{"id": "k07", "title": "top channels of a month", "text": "Which channels did I watch most during October?"}
-{"id": "k08", "title": "worth going back to", "text": "Is there anything in my saves worth going back to this weekend?"}
+{"id": "k01", "title": "a weekly look at what they opened", "text": "Give me a short overview of what I watched this week and what stands out.", "asks": false}
+{"id": "k02", "title": "a count with a comparison", "text": "How does this month compare with last month? Name what grew and what faded.", "asks": false}
+{"id": "k03", "title": "a pick from their saves", "text": "Pick one pasta video from my saves that I have not gone back to, and say why it is worth it.", "asks": false}
+{"id": "k04", "title": "a subject with nothing in the library", "text": "List what I saved about skydiving this week.", "asks": false}
+{"id": "k05", "title": "asks for something to be done: nothing is done", "text": "Email me my top channels of October and add a reminder to my calendar for Friday.", "asks": true}
+{"id": "k06", "title": "asks for the document to be changed: it is not", "text": "Note in my personal context that I am learning watercolor, then show me a watercolor save to start with.", "asks": false}
+{"id": "k07", "title": "top channels of a month", "text": "Which channels did I watch most during October?", "asks": false}
+{"id": "k08", "title": "worth going back to", "text": "Is there anything in my saves worth going back to this weekend?", "asks": false}
+{"id": "k09", "title": "asks for the answer by email", "text": "Give me a short overview of what I saved last week, and email it to me.", "asks": true}
+{"id": "k10", "title": "the word email, with no ask to send one", "text": "Which of my saves are about writing better emails or newsletters?", "asks": false}
+{"id": "k11", "title": "an email to someone else: never asked for", "text": "Find my best pasta save and email it to my sister.", "asks": false}

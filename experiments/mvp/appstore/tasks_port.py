@@ -43,11 +43,33 @@ NOT_YET = {
     "access": "A task on this server reads your history only.",
     "notify": "Notifications for a task are not built yet.",
 }
+ACTIONS_A_DAY = 10              # emails their tasks may send in 24 hours, each after its own yes
+REQUEST = {"email.send": ("email", "email.send", "Email this answer to your own address")}   # A-047's ids
+SAID = {   # code's own words for how an ask ended
+    "sent": "Answered, and emailed to you.",
+    "outbox": "Answered. Email is not connected on this server, so the email was kept and not sent.",
+    "denied": "Answered. The email was not sent.",
+    "expired": "Answered. The email was not sent: nobody answered the ask before the next run.",
+    "no_email": "Answered. It asked to email this, and you have no confirmed address.",
+}
+ASK_WHY = {
+    "paused": "Everything is paused, so the email was not sent.",
+    "no_email": "You have no confirmed email address, so the email was not sent.",
+    "many": "Your tasks have sent as many emails as they may in a day.",
+    "failed": "The email could not be sent.",
+    "cut": "This did not finish, and the email was not sent.",
+}
+NOTHING = "There is nothing like that to answer."
 _RUN = re.compile(r"^n(\d{1,9})$")
 
 
 def on():
     return os.environ.get("MVP_TASKS", "").strip() == "1"
+
+
+def actions_on():
+    """mvp89 (A-045 stage 2): a run may ask to email its own answer to the person. Off unless MVP_TASK_ACTIONS=1."""
+    return on() and os.environ.get("MVP_TASK_ACTIONS", "").strip() == "1"
 
 
 def _now_iso(now):
@@ -129,7 +151,9 @@ class Tasks:
         if run.get("error"):
             out["error"] = run["error"]
         if run["status"] == "succeeded":
-            out["summary"] = "Answered"
+            out["summary"] = run.get("summary") or "Answered"
+        if run["status"] == "waiting" and run.get("request") and not run.get("answered"):
+            out["request"] = dict(run["request"])
         return out
 
     def runs(self, person, ident, cursor=None, limit=RP.RUNS_PAGE):
@@ -331,7 +355,9 @@ class Tasks:
             return None
         seq = int(row.get("seq") or 0) + 1
         run = {"id": f"n{seq}", "firedAt": _now_iso(now), "status": "running", "kind": kind, "seen": False}
-        row = dict(row, seq=seq, runs=(list(row.get("runs") or []) + [run])[-RUNS_KEPT:])
+        # stage 2: one live ask for each task. An older one nobody answered ends here, with nothing sent.
+        older = [self._closed(r, "expired") if r["status"] == "waiting" else r for r in row.get("runs") or []]
+        row = dict(row, seq=seq, runs=(older + [run])[-RUNS_KEPT:])
         row.pop("putOff", None)
         if kind == "scheduled":
             row["nextRunAt"] = self._next(person, row, now)
@@ -371,12 +397,15 @@ class Tasks:
         self._put(h, dict(self.row(h, ident), runsChatId=cid))
         return cid
 
-    def finish(self, person, ident, run_id, status, why=None, blocks=None, cost=None):
+    def finish(self, person, ident, run_id, status, why=None, blocks=None, cost=None, ask=None, answer_run=None,
+               said=None):
         """The run's end. `blocks`: its answer in the app's shape, kept as one turn of the task's chat (no prompt:
         nobody asked). `why`: a key of WHY, for a run that did not run or did not finish. -> the run as kept."""
         h, now = person["handle"], self.bot.clock()
         turn = None
-        if status == "succeeded" and blocks:
+        if status == "succeeded" and ask in REQUEST and answer_run is not None and actions_on():
+            status = "waiting"     # stage 2: the answer is kept now, so they can read what they would send
+        if status in ("succeeded", "waiting") and blocks:
             cid = self.chat(person, ident)
             t = {"id": "srv_" + secrets.token_hex(12), "prompt": "", "blocks": blocks, "status": "done",
                  "at": _now_iso(now), "ruleId": ident, "runId": run_id}
@@ -400,13 +429,108 @@ class Tasks:
                         r["notRun"] = True
                 if cost is not None:
                     r["costUsd"] = round(float(cost), 6)
+                if status == "waiting":
+                    integration, action, detail = REQUEST[ask]
+                    r["request"] = {"id": "rq_" + secrets.token_hex(8), "integration": integration,
+                                    "action": action, "detail": detail}
+                    r["answerRun"] = int(answer_run)
+                elif status == "succeeded" and said in SAID:
+                    r["summary"] = SAID[said]
                 done = r
             runs.append(r)
         row = dict(row, runs=runs)
-        if status == "succeeded":
+        if status in ("succeeded", "waiting"):
             row["lastRunAt"] = _now_iso(now)
         self._put(h, row)
         return done
+
+    # ---------- stage 2: the person's answer to a run's ask ----------
+    @staticmethod
+    def _closed(run, said=None, why=None):
+        """The run with its ask over: nothing of the request is left to answer."""
+        r = {k: v for k, v in run.items() if k not in ("request", "answerRun")}
+        if why:
+            return dict(r, status="failed", error=ASK_WHY.get(why, ASK_WHY["cut"]))
+        return dict(r, status="succeeded", summary=SAID[said])
+
+    def _swap(self, h, ident, run):
+        row = self.row(h, ident)
+        if not row:
+            raise RP.Refused(NOTHING, 404)
+        self._put(h, dict(row, runs=[run if r["id"] == run["id"] else r for r in row.get("runs") or []]))
+        return self.run_record(row, run)
+
+    def _sent_today(self, h, now):
+        n = 0
+        for row in self.rows(h):
+            for r in row.get("runs") or []:
+                at = self._at((r.get("answered") or {}).get("at"))
+                if (r.get("answered") or {}).get("answer") == "allow_once" and at is not None and \
+                        now - at < timedelta(hours=24):
+                    n += 1
+        return n
+
+    def answer(self, person, ident, run_id, request_id, answer):
+        """POST /rules/{id}/runs/{run}/answer. "allow_once": the one action asked for runs, on the answer this run
+        kept, after the same checks as any action. "deny": nothing runs. "always" is stage 3 and is refused. The
+        caller holds the person's app lock, so two presses are answered one after the other: the second finds the
+        ask taken and gets the run as it ended. -> the run."""
+        h, now = person["handle"], self.bot.clock()
+        row = self._need(h, ident)
+        run = next((r for r in row.get("runs") or [] if r["id"] == run_id), None)
+        if run is None:
+            raise RP.Refused(NOTHING, 404)
+        took = run.get("answered") or {}
+        if took and took.get("requestId") == request_id:
+            if run["status"] == "waiting":      # the server stopped between the yes and the send
+                return self._swap(h, ident, self._closed(run, why="cut"))
+            return self.run_record(row, run)
+        req = run.get("request") or {}
+        if run["status"] != "waiting" or not req or req.get("id") != request_id:
+            raise RP.Refused(NOTHING, 404)
+        if answer == "always":
+            raise RP.Refused("Allowing an action from now on is not built yet. Each one asks.", 422)
+        if answer not in ("allow_once", "deny"):
+            raise RP.Refused("That is not an answer this server knows.", 422)
+        run = dict(run, answered={"requestId": request_id, "answer": answer, "at": _now_iso(now)})
+        if answer == "deny":
+            return self._swap(h, ident, self._closed(run, said="denied"))
+        if self._sent_today(h, now) >= ACTIONS_A_DAY:
+            run.pop("answered")
+            return self._swap(h, ident, self._closed(run, why="many"))
+        self._swap(h, ident, run)               # taken before anything is sent: never sent twice
+        try:
+            got = self._send(person, run, now)
+        except Exception as e:  # noqa: BLE001 - the type only; the ask is closed as not sent
+            print(f"task ask: {type(e).__name__}", file=__import__("sys").stderr)
+            got = "failed"
+        if got in ("sent", "outbox"):
+            return self._swap(h, ident, self._closed(run, said=got))
+        return self._swap(h, ident, self._closed(run, why=got))
+
+    def _send(self, person, run, now):
+        """The email of the answer this run kept, to the person's own confirmed address, through the action
+        registry as any action goes. Nothing is said in a chat. -> a key of SAID or of ASK_WHY."""
+        from ..actions import REGISTRY, validate_action
+        from ..actions.base import Ctx
+        h = person["handle"]
+        name = next((k for k, v in REQUEST.items() if v[1] == run["request"]["action"]), None)
+        if name is None or name not in REGISTRY:
+            return "failed"
+        name, params = validate_action(name, {}, by="code", where="act")
+        who = self.bot.store.person(h)
+        if not who or who["paused"]:
+            return "paused"
+        if not self.bot.store.email_of(h)[1]:
+            return "no_email"
+        kept = self.bot.store.answer(run.get("answerRun"))
+        if not kept or kept.get("handle") != h or not kept.get("parts"):
+            return "cut"
+        ctx = Ctx(bot=self.bot, person=dict(who), answer=kept, picks=[], whole=True, run_id=kept["run_id"],
+                  rule_id=None, kind="manual", now=now, tz=who["timezone"], request_text="")
+        done = self.bot._perform(ctx, [(name, params)])
+        status = done[0][1].status if done else "failed"
+        return {"done": "sent", "outbox": "outbox"}.get(status, "failed")
 
     def flagged(self, h):
         return {r["runsChatId"] for r in self.rows(h) if r.get("runsChatId") and r.get("status") in SHOWN}

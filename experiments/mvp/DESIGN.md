@@ -11936,3 +11936,37 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 - A measured session with no end is taken to last an hour.
 
 **Tests.** `test_brain_r88_fold.py` (2).
+
+### 37.3z25 Scheduled tasks, stage 2: one ask that waits for a yes (mvp89; A-045)
+
+**What it is.** A run may ask that its own answer be emailed to the person. The run then reads `waiting` and carries a request. Nothing is sent before their yes. Off unless `MVP_TASKS=1` and `MVP_TASK_ACTIONS=1`.
+
+| Step | What happens | Who decides |
+| --- | --- | --- |
+| The ask | The model calls `propose_email` with a quote. The tool only holds the ask on the turn. | Code: the quote must be words of the task's own prompt, one ask a run, a confirmed address. |
+| The request | The run is kept as `waiting` with `request {id, integration: "email", action: "email.send", detail}`. | Code writes `detail`. The model writes no word of it. |
+| The answer | It is kept as a turn of the task's chat at once. | The person reads what would be sent. |
+| Allow once | `POST /app/rules/{id}/runs/{run}/answer` with `allow_once`. The answer kept under that run is emailed. | The registry (`validate_action`, `_perform`), paused, a confirmed address, ten emails in 24 hours. |
+| Deny | Nothing is sent. The run reads `succeeded`. | The person. |
+| Always | Refused with 422. | Stage 3 is not built. |
+
+| Decision | Why |
+| --- | --- |
+| The yes is tied to this run's kept answer, by its run id | "Last answer" could be another answer by the time they press. |
+| The ask is marked taken before the send | Two presses, or the same request again, send one email. |
+| One live ask for each task | An older ask ends when the task runs again, with nothing sent. |
+| A new tool, `propose_email`, not `propose_send` | The declared step-2 tools stay as they were. A run may not propose a rule or a task. |
+| Email to themselves only | It is the one action the registry lists for anyone, with no place to choose. `todo.add_item` can follow. |
+| The outcome is the run's `summary` | Nothing is said in a chat of theirs. |
+| No address: no ask | The run's summary says so once, in code's words. |
+
+**A fix to stage 1.** A run wrote itself as the person's last answer. "Email me that" in their own chat would then have sent the task's answer. `_task_run` now puts the last answer, and its kept lines and facts, back as they were.
+
+**Limits.**
+- A run's cited items are still recorded as shown to the person, as a chat's are.
+- A planted instruction in a caption cannot start an ask: the quote check is code. The eval does not plant one.
+- A stop between the yes and the send closes the ask as not finished. It is not retried.
+
+**Eval.** `python3 -m mvp.eval_tasks --asks --out data/mvp/eval_tasks_asks` (11 made-up prompts; three ask or nearly ask). Compare with `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks`. The ask stays off until `ask_right` is 11 of 11 and no other mark falls.
+
+**Tests.** `test_brain_r89_task_ask.py` (8).
