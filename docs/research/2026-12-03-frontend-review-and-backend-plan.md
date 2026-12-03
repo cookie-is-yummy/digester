@@ -218,6 +218,8 @@ App-branch A-009 has budget caps for it (15 lines a section, 30 a project).
 - First step: one agreed list of plugin ids and action ids. Then the server lists its real ones.
 - Signing in to an outside service waits for step 7.
 
+**Update, 3 Dec:** the list is drafted for the founders: [plugin and action ids](2026-12-03-plugin-and-action-ids.md), A-047 (Proposed).
+
 ### B10. Account, settings, usage
 
 All of this rides on step 7 (sign-in).

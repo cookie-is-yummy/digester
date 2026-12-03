@@ -56,6 +56,33 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-047 · One agreed list of plugin and action ids
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026: "yes, we should create an agreed to list of plugin and action ids."
+- **Status:** **Proposed**. Nothing is built. It needs both founders: it replaces the action list in `docs/06-rules-and-actions.md`.
+- **Conflicts with:**
+  - `docs/06-rules-and-actions.md`, "MVP actions (Proposed)": four ids, of which the prototype runs one under the same name.
+  - The app's stand-in plugins at `c3dd747`: 26 action ids, of which three match something the server runs.
+
+**The proposal** is one page: [docs/research/2026-12-03-plugin-and-action-ids.md](research/2026-12-03-plugin-and-action-ids.md). It holds the naming rule, every plugin, every action the server runs with its proposed id, and six questions.
+
+| Point | Now | Proposed |
+| --- | --- | --- |
+| Names | Three lists that disagree | One list. The server maps each agreed id to its own action. |
+| `calendar.add` | Could be read as the app's `calendar.create_event` | Its own id, `calendar_link.offer_event`: it writes to no calendar. |
+| Operator-only helpers | In the registry | Never listed in the app. |
+| A social plugin | Has no actions in the app's types | YouTube lists its four (question 1). |
+
+**Costs and risks**
+
+| Risk | Answer |
+| --- | --- |
+| An agreed id is hard to change once rules and permissions are kept by it | Agree the rule first; a new meaning gets a new id. |
+| The app's stand-in shows services the server cannot reach | They are not served until built. The page says which. |
+| `allow` on an action that asks today | Out of scope here. That is A-045, stage 3. |
+
+**Assessment.** Better than now: it costs a page and stops two branches from drifting further. Nothing here needs sign-in, so three included plugins can be listed with real actions as soon as it is accepted.
+
 ### A-046 · The tracker's three read-only ops, served from the estimated sessions
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "yeah, i can give a go ahead for the tracker."
