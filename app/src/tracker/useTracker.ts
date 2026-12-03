@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { TrackerDay, TrackerQuery, TrackerStats, TrackerStore } from './types';
+import type { TrackerDay, TrackerQuery, TrackerStats, TrackerStore, TrackerTrends, TrackerTrendsQuery } from './types';
 
 /** How often to ask again while a section is still being worked out. */
 const PENDING_POLL_MS = 1500;
@@ -37,7 +37,8 @@ export function useTrackerStats(store: TrackerStore, query: TrackerQuery) {
     };
   }, [store, key, tick]);
 
-  const pending = stats?.topics.status === 'pending' || stats?.records.status === 'pending';
+  // Asked again while a section waits on processing, or a source is still being added.
+  const pending = stats?.bars.topics.status === 'pending' || stats?.records.status === 'pending' || stats?.sourcesIn.some((s) => s.status === 'adding');
   useEffect(() => {
     if (!pending) return;
     const t = setTimeout(() => setTick((n) => n + 1), PENDING_POLL_MS);
@@ -68,4 +69,31 @@ export function useTrackerDay(store: TrackerStore, date: string | null, query: T
   }, [store, date, key]);
 
   return { day: day && day.date === date ? day : null, error };
+}
+
+/**
+ * The advanced section's trends for its own period, asked again when the
+ * page's stats change (a source added, a section ready) via `version`.
+ */
+export function useTrackerTrends(store: TrackerStore, query: TrackerTrendsQuery, version: unknown) {
+  const [trends, setTrends] = useState<TrackerTrends | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const key = JSON.stringify(query);
+
+  useEffect(() => {
+    let live = true;
+    store
+      .trends(JSON.parse(key) as TrackerTrendsQuery)
+      .then((t) => {
+        if (!live) return;
+        setTrends(t);
+        setError(null);
+      })
+      .catch((e: unknown) => live && setError(e instanceof Error ? e.message : 'The trends couldn’t be loaded.'));
+    return () => {
+      live = false;
+    };
+  }, [store, key, version]);
+
+  return { trends, error };
 }

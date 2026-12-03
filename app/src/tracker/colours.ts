@@ -43,3 +43,31 @@ export function heatLevels(counts: readonly number[]): (n: number) => number {
   const [a, b, c] = [q(0.25), q(0.5), q(0.75)];
   return (n) => (n <= 0 ? 0 : n <= a ? 1 : n <= b ? 2 : n <= c ? 3 : 4);
 }
+
+/** One series of bars split by source: its id, name and colour. */
+export type StackSeries = { id: string; label: string; colour: string };
+/** The id every part past the sixth folds into. */
+export const REST_ID = '__rest';
+
+/**
+ * The series for bars split by platform or kind of source: the six with the
+ * most across all the bars, each in its own colour by id, and "Other" for the
+ * rest. `seriesOf` says which series a part's id falls in.
+ */
+export function stackSeries(
+  kind: 'platform' | 'sourceKind',
+  splits: readonly { id: string; label: string; count: number }[][],
+): { series: StackSeries[]; seriesOf: (id: string) => string } {
+  const totals = new Map<string, { label: string; count: number }>();
+  for (const split of splits) for (const p of split) totals.set(p.id, { label: p.label, count: (totals.get(p.id)?.count ?? 0) + p.count });
+  const ranked = [...totals].sort((a, b) => b[1].count - a[1].count);
+  const kept = ranked.slice(0, 6);
+  const colours = coloursFor(
+    kind,
+    kept.map(([id]) => id),
+  );
+  const series: StackSeries[] = kept.map(([id, { label }]) => ({ id, label, colour: colours.get(id) ?? OTHER }));
+  if (ranked.length > kept.length) series.push({ id: REST_ID, label: 'Other', colour: OTHER });
+  const keptIds = new Set(kept.map(([id]) => id));
+  return { series, seriesOf: (id) => (keptIds.has(id) ? id : REST_ID) };
+}

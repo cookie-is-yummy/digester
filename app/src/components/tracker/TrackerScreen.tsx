@@ -1,8 +1,8 @@
 import { AnimatePresence } from 'motion/react';
 import { useRef, useState, type ReactNode } from 'react';
-import { MEDIA_KIND_NAMES, SOURCE_KIND_NAMES, fromKey } from '../../tracker/stats';
-import { minutesLabel, NOTICE_LIMITS, useTrackerSettings } from '../../tracker/settings';
-import type { MediaKind, SourceKind, TrackerAction, TrackerFilters, TrackerRange, TrackerStore } from '../../tracker/types';
+import { MEDIA_KIND_NAMES, SOURCE_KIND_NAMES, WEEKDAY_NAMES, fromKey, hourLabel } from '../../tracker/stats';
+import { minutesLabel, NOTICE_LIMITS, useTrackerSettings, type BarColour } from '../../tracker/settings';
+import type { MediaKind, SourceKind, TrackerAction, TrackerBar, TrackerBarKind, TrackerFilters, TrackerRange, TrackerStats, TrackerStore } from '../../tracker/types';
 import { useTrackerDay, useTrackerStats } from '../../tracker/useTracker';
 import { Menu, MenuDivider, MenuHeading, MenuOption, MenuSubmenu } from '../menu/Menu';
 import { ChevronDownGlyph } from '../menu/glyphs';
@@ -11,7 +11,9 @@ import { Breakdown } from './Breakdown';
 import { DayPanel } from './DayPanel';
 import { HeatLegend, Heatmap } from './Heatmap';
 import { Records } from './Records';
-import { TopicsChart } from './TopicsChart';
+import { AdvancedStats } from './AdvancedStats';
+import { BarsChart } from './BarsChart';
+import { SourcesIn } from './SourcesIn';
 import './TrackerScreen.css';
 
 /*
@@ -49,11 +51,12 @@ export function TrackerScreen({ store, platformName, onOpenRules }: TrackerScree
   const [action, setAction] = useState<TrackerAction>('all');
   const [filters, setFilters] = useState<TrackerFilters>({});
   const [openDay, setOpenDay] = useState<string | null>(null);
-  const [menu, setMenu] = useState<'range' | 'action' | 'options' | null>(null);
+  const [menu, setMenu] = useState<'range' | 'action' | 'options' | 'bars' | null>(null);
   const [settings, updateSettings] = useTrackerSettings();
   const rangeRef = useRef<HTMLButtonElement>(null);
   const actionRef = useRef<HTMLButtonElement>(null);
   const optionsRef = useRef<HTMLButtonElement>(null);
+  const barsRef = useRef<HTMLButtonElement>(null);
 
   const query = { range, action, filters };
   const { stats, error, loading, retry } = useTrackerStats(store, query);
@@ -67,13 +70,16 @@ export function TrackerScreen({ store, platformName, onOpenRules }: TrackerScree
       return next;
     });
 
-  const topicName = (id: string) => (stats?.topics.status === 'ready' ? stats.topics.data.find((t) => t.id === id)?.name : undefined) ?? id;
+  const topicName = (id: string) => (stats?.bars.topics.status === 'ready' ? stats.bars.topics.data.find((t) => t.id === id)?.label : undefined) ?? id;
   const chips: { key: string; label: string; clear: () => void }[] = [
     ...(action !== 'all' ? [{ key: 'action', label: ACTIONS.find((a) => a.id === action)!.label, clear: () => setAction('all') }] : []),
     ...(filters.mediaKind ? [{ key: 'mediaKind', label: MEDIA_KIND_NAMES[filters.mediaKind][1], clear: () => filter('mediaKind', null) }] : []),
     ...(filters.topic ? [{ key: 'topic', label: topicName(filters.topic), clear: () => filter('topic', null) }] : []),
     ...(filters.platform ? [{ key: 'platform', label: platformName(filters.platform), clear: () => filter('platform', null) }] : []),
     ...(filters.sourceKind ? [{ key: 'sourceKind', label: SOURCE_KIND_NAMES[filters.sourceKind], clear: () => filter('sourceKind', null) }] : []),
+    ...(filters.channel ? [{ key: 'channel', label: filters.channel, clear: () => filter('channel', null) }] : []),
+    ...(filters.weekday !== undefined ? [{ key: 'weekday', label: `${WEEKDAY_NAMES[filters.weekday]}s`, clear: () => filter('weekday', null) }] : []),
+    ...(filters.hour !== undefined ? [{ key: 'hour', label: `${hourLabel(filters.hour)}–${hourLabel((filters.hour + 1) % 24)}`, clear: () => filter('hour', null) }] : []),
   ];
 
   const unit: [string, string] = filters.mediaKind ? MEDIA_KIND_NAMES[filters.mediaKind] : ['thing', 'things'];
@@ -108,6 +114,11 @@ export function TrackerScreen({ store, platformName, onOpenRules }: TrackerScree
             <MenuOption title="Bars" checked={settings.chart === 'bars'} onSelect={() => updateSettings((s) => ({ ...s, chart: 'bars' }))} />
             <MenuOption title="Pies" checked={settings.chart === 'pies'} onSelect={() => updateSettings((s) => ({ ...s, chart: 'pies' }))} />
             <MenuDivider />
+            <MenuHeading>Colour bar charts by</MenuHeading>
+            {BAR_COLOURS.map((c) => (
+              <MenuOption key={c.id} title={c.label} checked={settings.barColour === c.id} onSelect={() => updateSettings((s) => ({ ...s, barColour: c.id }))} />
+            ))}
+            <MenuDivider />
             <MenuHeading>Entertainment notice</MenuHeading>
             <MenuOption
               role="menuitemcheckbox"
@@ -141,6 +152,8 @@ export function TrackerScreen({ store, platformName, onOpenRules }: TrackerScree
             )}
           </Menu>
         </header>
+
+        {stats && <SourcesIn sources={stats.sourcesIn} platformName={platformName} selected={filters.platform} onSelect={(id) => filter('platform', id)} />}
 
         {settings.notice.on && (
           <p className="sd-tracker__notice">
@@ -302,9 +315,42 @@ export function TrackerScreen({ store, platformName, onOpenRules }: TrackerScree
               </AnimatePresence>
             </section>
 
-            <Section title="Topics">
-              <TopicsChart topics={stats.topics} selected={filters.topic} onSelect={(id) => filter('topic', id)} />
-            </Section>
+            <section className="sd-tracker__section" data-section="bars" aria-label={BAR_KINDS[settings.barKind].label}>
+              <h2 className="sd-tracker__title">
+                <button
+                  ref={barsRef}
+                  type="button"
+                  className="sd-title-picker"
+                  aria-haspopup="menu"
+                  aria-expanded={menu === 'bars'}
+                  data-open={menu === 'bars' || undefined}
+                  onClick={() => setMenu((m) => (m === 'bars' ? null : 'bars'))}
+                >
+                  {BAR_KINDS[settings.barKind].label}
+                  <ChevronDownGlyph />
+                </button>
+              </h2>
+              <Menu
+                anchorRef={barsRef}
+                open={menu === 'bars'}
+                onClose={() => setMenu(null)}
+                placement="bottom-start"
+                width={190}
+                aria-label="Chart"
+                initialFocus='[aria-checked="true"]'
+              >
+                {(Object.keys(BAR_KINDS) as TrackerBarKind[]).map((k) => (
+                  <MenuOption
+                    key={k}
+                    title={BAR_KINDS[k].label}
+                    description={BAR_KINDS[k].note}
+                    checked={k === settings.barKind}
+                    onSelect={() => updateSettings((s) => ({ ...s, barKind: k }))}
+                  />
+                ))}
+              </Menu>
+              <BarChartFor kind={settings.barKind} stats={stats} filters={filters} filter={filter} colourBy={settings.barColour} />
+            </section>
 
             <Section title="Where it comes from">
               <div className="sd-breakdowns">
@@ -330,6 +376,10 @@ export function TrackerScreen({ store, platformName, onOpenRules }: TrackerScree
             <Section title="Records">
               <Records records={stats.records} onOpenDay={setOpenDay} />
             </Section>
+
+            <Section title="Advanced stats" note="How it changed over time. Follows the filters above, over its own period.">
+              <AdvancedStats store={store} action={action} filters={filters} colourBy={settings.barColour} version={stats} />
+            </Section>
           </div>
         )}
       </div>
@@ -337,12 +387,76 @@ export function TrackerScreen({ store, platformName, onOpenRules }: TrackerScree
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
     <section className="sd-tracker__section" aria-label={title}>
       <h2 className="sd-tracker__title">{title}</h2>
+      {note && <p className="sd-tracker__note">{note}</p>}
       {children}
     </section>
+  );
+}
+
+const BAR_COLOURS: { id: BarColour; label: string }[] = [
+  { id: 'none', label: 'One colour' },
+  { id: 'platform', label: 'Platform' },
+  { id: 'sourceKind', label: 'Kind of source' },
+];
+
+const BAR_KINDS: Record<TrackerBarKind, { label: string; note: string }> = {
+  topics: { label: 'Topics', note: 'What it was about' },
+  channels: { label: 'Channels', note: 'Who made it' },
+  weekdays: { label: 'Days of the week', note: 'When in the week' },
+  hours: { label: 'Times of day', note: 'When in the day' },
+};
+
+/** The picked bar chart, each filtering by what its columns are. */
+function BarChartFor({
+  kind,
+  stats,
+  filters,
+  filter,
+  colourBy,
+}: {
+  kind: TrackerBarKind;
+  stats: TrackerStats;
+  filters: TrackerFilters;
+  filter: <K extends keyof TrackerFilters>(key: K, value: TrackerFilters[K] | null) => void;
+  colourBy: BarColour;
+}) {
+  if (kind === 'topics' || kind === 'channels') {
+    const section = stats.bars[kind];
+    if (section.status === 'pending')
+      return (
+        <div className="sd-bars--pending" aria-busy="true">
+          <div className="sd-bars__ghosts" aria-hidden="true">
+            {[92, 80, 66, 58, 51, 44, 36, 30, 22, 17, 12, 9].map((h, i) => (
+              <i key={i} style={{ height: `${h}%` }} />
+            ))}
+          </div>
+          <p className="sd-tracker__pending">{section.reason}</p>
+        </div>
+      );
+    const key = kind === 'topics' ? 'topic' : 'channel';
+    return (
+      <>
+        <BarsChart bars={section.data} selected={filters[key]} onSelect={(id) => filter(key, id)} colourBy={colourBy} />
+        {kind === 'channels' && <p className="sd-tracker__note">Friends’ accounts are left out. Sites on the web have no channel.</p>}
+      </>
+    );
+  }
+  const key = kind === 'weekdays' ? 'weekday' : 'hour';
+  const bars: TrackerBar[] = kind === 'weekdays' ? stats.bars.weekdays : stats.bars.hours;
+  return (
+    <BarsChart
+      bars={bars}
+      selected={filters[key] === undefined ? undefined : String(filters[key])}
+      onSelect={(id) => filter(key, id === null ? null : Number(id))}
+      colourBy={colourBy}
+      slant={false}
+      all
+      describe={(b) => (kind === 'weekdays' ? `${WEEKDAY_NAMES[Number(b.id)]}s` : `${b.label}–${hourLabel((Number(b.id) + 1) % 24)}`)}
+    />
   );
 }
 

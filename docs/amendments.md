@@ -59,10 +59,10 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-012 · The tracker: a page to explore your own consumption history, and an opt-in entertainment notice
 - **Date:** 2026-12-03
 - **Requested by:** Derrick
-- **Status:** Proposed (the page is prototyped in `app/` on `claude/adoring-mendel-0juis3` with synthetic data; no backend yet; not merged)
+- **Status:** Proposed (the page is prototyped in `app/` on `claude/adoring-mendel-0juis3` with synthetic data; no backend yet; not merged). Revised the same day: bar charts with a picker (topics, channels, days of the week, times of day), bars coloured by source, an advanced stats section, and how new uploads from another source join the history.
 - **Conflicts with:**
-  - `05-processor.md` › Query API: two new read-only ops, `history_stats` and `history_day`.
-  - `03-data-contract.md`: three new derived tables (`consumption_daily`, `history_records`, `history_status`), `source_kind` in `platform_data`, and a user setting.
+  - `05-processor.md` › Query API: three new read-only ops, `history_stats`, `history_day` and `history_trends`.
+  - `03-data-contract.md`: three new derived tables (`consumption_hourly`, `history_records`, `history_status`), `source_kind` in `platform_data`, and a user setting.
   - `06-rules-and-actions.md` › `when` and Action registry: a new input event (`session.ended`), a new RuleSpec field (`only_if`) and a new action (`notify.in_app`), for the notice.
   - `07-privacy-and-safety.md` › Honesty in outputs ("Entertainment is never shamed in outputs; watching is not wanting") and `00-vision.md` ("We are not a screen-time blocker"), for the opt-in notice.
   - A-006 accepted the consumption history as "activity heatmap, topics, share by platform". This widens it to a page of stats that the person can filter and explore.
@@ -71,17 +71,18 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 The **tracker** (its sidebar label; the page is titled "Your consumption history") is a page of everything interesting in the person's own history, measured or derived, built so they can explore it themselves:
 - a heatmap of activity;
 - headline numbers;
-- topics;
+- bar charts of topics, channels, days of the week and times of day, picked from the section's heading;
 - where their media comes from;
 - records ("most in one day", "longest streak");
+- advanced stats: how it changed over time, month by month and year by year;
 - later, when they scroll, what they kept and shared, and the useful things found in it.
 
-Everything on it is a filter. Clicking a topic, a platform or a kind of source narrows the whole page to it, and clicking a day lists what they consumed that day. It is one of the first things a person sees after their export is processed.
+Everything on it is a filter. Clicking a topic, a channel, a weekday, an hour, a platform or a kind of source narrows the whole page to it, and clicking a day lists what they consumed that day. Under the title, the page lists the sources the history is made of ("From YouTube, Instagram, TikTok adding…"). It is one of the first things a person sees after their export is processed.
 
 Separately, an **entertainment notice**: an opt-in setting that tells the person when entertainment passes a limit they chose.
 
 **Why the requester wants it**
-The person should be able to explore everything on the page and properly discover their own data. It should also be cheap: it costs almost nothing to serve, since it's counting, not generating. It's inspired partly by Monkeytype's stats page. The notice is for people who want to be told when they've spent longer on entertainment than they meant to.
+The person should be able to explore everything on the page and properly discover their own data, including how their watching went up or down across their whole history. It should also be cheap: it costs almost nothing to serve, since it's counting, not generating. It's inspired partly by Monkeytype's stats page and its graphs. It must keep working as uploads arrive: after the first export is read, and when an export from another source (say TikTok) is read while YouTube and Instagram are already in. The notice is for people who want to be told when they've spent longer on entertainment than they meant to.
 
 **Why it is better than the current approach**
 A-006 agreed on the page's three charts but not on how the person uses them. A page where every part filters the rest turns a few static charts into a way to ask questions of one's own history ("when did I watch the most animation?"). It answers them with counts the database already holds, so it scales at no model cost. It's also the first proof that the upload was worth it: counts and the heatmap need only the parsed export, so they appear within seconds of processing starting.
@@ -94,7 +95,11 @@ A-006 agreed on the page's three charts but not on how the person uses them. A p
    - busiest day;
    - estimated hours, as "~" with its basis on hover (A-006).
 2. **Heatmap** (first version): one square per day for the chosen range (the last 12 months, all time, or a year), with a picker for what it counts: everything, watched, saved, shared or liked.
-3. **Topics** (first version): the processor's themes by how much was consumed, with rising and fading marked.
+3. **Bar charts** (first version), one at a time, picked from the section's heading ("Topics ⌄"):
+   - **Topics:** the processor's themes by how much was consumed, with rising and fading marked.
+   - **Channels:** the creators consumed most, with rising and fading marked. Friends' accounts are left out; sites on the web have no channel.
+   - **Days of the week** and **times of day:** how much on each, Monday first and hour by hour.
+   - Clicking a bar filters the page by it. An option colours every bar chart by platform or by kind of source, as stacked bars with a legend (the top six, then "Other"); one colour is the default.
 4. **Sources** (first version): by platform and by kind of source, as stacked bars by default or pies if the person prefers. Colours come from the app's palette, in a fixed order, so a platform keeps its colour as filters change.
 5. **Records** (first version):
    - most in one day;
@@ -103,20 +108,25 @@ A-006 agreed on the page's three charts but not on how the person uses them. A p
    - most rewatched video;
    - oldest record;
    - deepest rabbit hole: the longest run on one topic within one estimated session.
-6. **Rhythm** (later): a weekday by hour-of-day grid, weekday vs weekend, late-night share, typical session length (estimated).
-7. **Kept and passed on** (later): saved, shared and liked; shared to self vs to friends (friends as counts only).
-8. **What's in there** (later): the useful things the processor found in the history (recipes, places, deadlines, tutorials), each linking to its items.
+6. **Advanced stats** (first version), over a period of its own (last month, last 3 months, last 12 months, all time; all time by default), following the page's filters, in things or estimated time:
+   - **Over time:** each day as a dot, with 7- and 30-day averages and "most in a day so far" as lines the person can turn on and off. One axis: the things/time toggle switches the measure, rather than putting two scales on one chart.
+   - **The trend:** the change per month (the slope of a straight-line fit) and the change on the same length of time before.
+   - **Big numbers:** total, average a day, average a day over the last 30 days, most in a day, days with anything, busiest month.
+   - **Month by month** (coloured by source when that option is on), **how busy days are** (a histogram of days by how much was consumed) and **year by year** (each year's total, rate a day and change on the year before).
+7. **Rhythm** (later): a weekday by hour-of-day grid, weekday vs weekend, late-night share, typical session length (estimated). The weekday and hour bars above are its first part.
+8. **Kept and passed on** (later): saved, shared and liked; shared to self vs to friends (friends as counts only).
+9. **What's in there** (later): the useful things the processor found in the history (recipes, places, deadlines, tutorials), each linking to its items.
 
 **What the backend does**
 
 *Where it lives*
-- **Two read-only query API ops,** `history_stats` and `history_day`, in `processor/history/`, dispatched by `processor/query.py` like the others. Their params and responses are Pydantic models in `schema/query.py`. Neither calls a model or an external service (`AGENTS.md` rule 5), so neither writes to `ai_runs`.
-- **Routes:** `POST /v1/history/history_stats` and `POST /v1/history/history_day` in `api/`, signed-in user only, each taking the op's `params` as its body and answering with the query API's envelope. The app's `VITE_TRACKER_URL` is `/v1/history`.
+- **Three read-only query API ops,** `history_stats`, `history_day` and `history_trends`, in `processor/history/`, dispatched by `processor/query.py` like the others. Their params and responses are Pydantic models in `schema/query.py`. Neither calls a model or an external service (`AGENTS.md` rule 5), so neither writes to `ai_runs`.
+- **Routes:** `POST /v1/history/history_stats`, `POST /v1/history/history_day` and `POST /v1/history/history_trends` in `api/`, signed-in user only, each taking the op's `params` as its body and answering with the query API's envelope. The app's `VITE_TRACKER_URL` is `/v1/history`.
 - **A rollup stage,** `processor/history/rollup.py`, rebuilds the derived tables below. All SQL is in `db/history.py` (`AGENTS.md` rule 3).
 
 *The derived tables* (`AGENTS.md` rule 2: always rebuildable, never hand-edited)
-- **`consumption_daily`:** one row per `(user_id, processor_version, day, platform, source_kind, media_kind, action, theme_id, filter_class)`, holding `count`, `est_minutes` and `minutes_basis: estimated | measured | mixed`. Indexed on `(user_id, processor_version, day)`.
-  - `day` is the date in the person's `users.timezone`, so a late-night watch counts on the night it happened.
+- **`consumption_hourly`:** one row per `(user_id, processor_version, day, hour, platform, source_kind, media_kind, action, theme_id, filter_class)`, holding `count`, `est_minutes` and `minutes_basis: estimated | measured | mixed`. Indexed on `(user_id, processor_version, day)`.
+  - `day` and `hour` (0–23) are in the person's `users.timezone`, so a late-night watch counts on the night it happened. The weekday comes from `day`. Rows exist only for hours with something in them, so the hour adds a few times the rows of a daily table, not 24 times.
   - `action` maps interaction kinds onto the page's picker: `watch` and `view` → watched; `save` and `collection` → saved; `share` → shared; `like` → liked; `comment` → commented (counted under "everything" only).
   - Interactions with no time (Instagram collections) can't go on a day. They are counted in `history_status.undated`, which the headline shows on hover, and left out of the heatmap.
   - `source_kind` (social, streaming, browsing, news, other) is set by the adapters in each item's `platform_data`, so the rollup never branches on `platform` (`AGENTS.md` rule 4).
@@ -128,25 +138,41 @@ A-006 agreed on the page's three charts but not on how the person uses them. A p
   - most-watched channel (`ref`: a creator handle);
   - most rewatched item and oldest record (`ref`: an item id; never text);
   - deepest rabbit hole: the longest run of interactions on one theme, in time order, with no gap over 30 minutes (`ref`: the theme id). Estimated unless it falls inside a live-captured session.
-- **`history_status`:** one row per user: `{ counts, topics, records }`, each `ready | pending` with `updated_at`, plus `undated`. The op reads each section's status from it.
+- **`history_status`:** one row per user: `{ counts, topics, records }`, each `ready | pending` with `updated_at`, plus `undated` and `sources: [{ platform, upload_id, status: adding | ready, from?, to? }]`. The ops read each section's status, and the sources line, from it.
+- **Channels are not in the rollup.** A creator column would multiply its rows by the number of creators. The channel bars and the channel filter read `interactions` joined to `items` instead (indexed on `(user_id, at)`), the way `history_day` does. If the benchmark shows that's too slow for large histories, a fourth table, `creator_daily (user_id, processor_version, day, creator, platform, source_kind, count)`, is added; the response doesn't change.
 
 *When the rollup runs* (a job on the queue, `workers/`)
 1. **After processor 1 adapts an upload:** a full rebuild with `theme_id` null. `counts` becomes ready, so the heatmap, headline and sources show within seconds of processing starting; `topics` and `records` stay pending.
 2. **After themes are built, reassigned or corrected by the person:** `theme_id` is filled in and `history_records` is worked out. `topics` and `records` become ready.
 3. **After a live-captured session or a new batch of interactions:** only the affected days are recomputed (delete and insert by user and day, in one transaction), and the records are recomputed.
-4. **After a re-run with a new `processor_version`:** a new set is written beside the old one (`AGENTS.md` rule 10). The ops read the user's `active_processor_version`.
+4. **After an upload from another source** (TikTok, when YouTube and Instagram are already in): see *When a new upload is read* below.
+5. **After a re-run with a new `processor_version`:** a new set is written beside the old one (`AGENTS.md` rule 10). The ops read the user's `active_processor_version`.
 - Each run logs items processed, items per second and wall time (`AGENTS.md` rule 11).
 
+*When a new upload is read*
+The page always shows the last good numbers; a new source joins them, nothing is taken away while it's read, and nothing is counted twice.
+1. **Upload received:** `history_status.sources` gains `{ platform: tiktok, upload_id, status: adding }`. The page lists "TikTok adding…" under its title and keeps showing the sources already in. For a first upload, this is the only source, and every section is pending.
+2. **Adapted (processor 1):** the rollup recomputes only the days the new interactions fall on (from the earliest to the latest), deleting and inserting by user and day in one transaction, so the new source's rows join the others on those days and every other day is left alone. The source becomes `ready` with its `from` and `to`, and the totals, heatmap, sources, weekday and hour bars, channels and trends include it from the next poll.
+3. **Themes:** the new items go through the processor's incremental assignment (`05-processor.md` › Incremental update: they join the nearest coherent sub-theme or wait as candidates), never a re-cluster. The topic bars stay `ready` meanwhile, showing the themes as they were; once assignment finishes, the touched days are rolled up again with `theme_id` filled in. Items that became candidate themes count in the totals but in no topic bar until the person confirms the theme.
+4. **Records** span the whole history, so they are recomputed after each source is added (`records` is `pending` for that run, and the page shows the last ones meanwhile).
+5. **Overlaps:** a newer export of a platform already in (a fresh Takeout covering last year again) is idempotent at intake (`04-intake.md` › Idempotent): items dedup by `dedup_key`, and interactions by `(item_id, kind, at)`, which becomes a unique index on `interactions` (a contract change). Only the new interactions are inserted; the overlapping days are recomputed and come out the same.
+6. **Removing a source** (the person deletes an upload) is the same in reverse: its interactions go, and the days they were on are recomputed.
+7. **The page** polls `history_stats` every 1.5 s while any source is `adding` or any section `pending`, and asks `history_trends` again whenever the stats change.
+
 *`history_stats`*
-- **Params:** `{ range: last_12_months | all | <year>, action?: watched | saved | shared | liked, filters: { platform?, source_kind?, theme_id?, media_kind? }, sections?: [headline, heatmap, topics, sources, records] }`. Omitting `sections` means all of them.
+- **Params:** `{ range: last_12_months | all | <year>, action?: watched | saved | shared | liked, filters: { platform?, source_kind?, theme_id?, creator?, weekday? (0 is Sunday), hour?, media_kind? }, sections?: [headline, heatmap, bars, sources, records] }`. Omitting `sections` means all of them.
 - **Range:** dates in the person's timezone. The start moves back to a Sunday, so the heatmap has whole weeks; the end is never after today.
-- **Each section is one indexed query** over `consumption_daily`:
+- **Each section is one indexed query** over `consumption_hourly`:
   - `heatmap`: `sum(count)` by day, every filter applied, as one number per day from `from` to `to`.
   - `headline`: totals by media kind, days active, `sum(est_minutes)` and its basis, every filter applied. The longest streak and busiest day in range come from the heatmap's days.
-  - `topics`: `sum(count)` by theme, with every filter but `theme_id`. The trend compares each theme's share of the last 91 days with its share of the 91 before: new, rising (over 1.35× and over 2% of the total), fading (under 0.65×) or steady. Names are the person's own where they renamed a theme.
+  - `bars`: four groupings, each bar `{ id, label, count, trend?, split: { platform: [...], source_kind: [...] } }`, each with every filter but its own (so all the bars stay on screen while one is picked):
+    - `topics`: `sum(count)` by theme. The trend compares each theme's share of the last 91 days with its share of the 91 before: new, rising (over 1.35× and over 2% of the total), fading (under 0.65×) or steady. Names are the person's own where they renamed a theme. Pending until themes exist.
+    - `channels`: count of interactions by `items.creator`, from the join above, top 50, with the same trend. Friends' posts (a mutual creator, or an item classed `social`) are left out, and web items have no creator.
+    - `weekdays` and `hours`: `sum(count)` by the weekday of `day` (Monday first) and by `hour`.
+    - `split` is the same grouping by platform and by source kind, one more `group by` each, so the page can colour the bars without a second request.
   - `sources`: `sum(count)` by platform, with every filter but `platform`; and by source kind, with every filter but `source_kind`. Leaving out its own filter keeps every choice on screen, so the person can switch between them.
   - `records`: from `history_records`, with refs resolved to titles from `items` and creators (a friend's post becomes "a friend's post"). With filters applied, the busiest day and streak come from the heatmap; the others are only offered unfiltered, and the page says so.
-- **Returns** `data: { from, to, basis, years, headline, heatmap, topics, sources, records }`, where topics and records are each `{ status: ready, data } | { status: pending, reason }`; `meta: { processor_version, took_ms }`. Target: under 150 ms for a year's data.
+- **Returns** `data: { from, to, basis, years, sources_in, headline, heatmap, bars: { topics, channels, weekdays, hours }, sources, records }`, where `bars.topics`, `bars.channels` and `records` are each `{ status: ready, data } | { status: pending, reason }`, and `sources_in` is `history_status.sources` (ready ones by their first date, then those being added); `meta: { processor_version, took_ms }`. Target: under 150 ms for a year's data.
 
 *`history_day`*
 - **Params:** `{ date, action?, filters }`.
@@ -156,17 +182,27 @@ A-006 agreed on the page's three charts but not on how the person uses them. A p
   - Titles are captions or video titles: third-party text, returned as data and shown as plain text (`AGENTS.md` rule 8).
   - DM text is never part of it; a post shared in a DM appears as the post.
 
+*`history_trends`*
+- **Params:** `{ period: last_month | last_3_months | last_12_months | all, action?, filters }`, the same filters as `history_stats`. `all` starts at the person's first dated interaction.
+- **Two indexed queries** over `consumption_hourly`: `sum(count), sum(est_minutes)` by day, and by month with platform and source kind (for month bars coloured by source); years come from the days.
+- **Returns** `data: { from, to, daily: [{ count, minutes }], months: [{ month, count, minutes, split }], years: [{ year, count, minutes, days_active, days }], histogram: [{ label, days }], previous: { count, minutes } | null }`.
+  - `daily` has one entry per day from `from` to `to`, zeros included.
+  - `histogram` buckets the days by count: 0, then steps of 5, 10 or 25 depending on the busiest day.
+  - `previous` is the same length of time just before `from`; null for all time.
+  - Moving averages, "most so far", the trend's slope and the big numbers are worked out by the page from `daily` (a few thousand numbers at most), so the op stays two queries. Target: under 150 ms for all time.
+
 *Errors:* `400` a malformed request, or a theme filter before themes exist (with a message the page shows); `404` a year with nothing in it; `429` rate limited.
 
 *Contract* (written into `03-data-contract.md` and `05-processor.md` › Query API on acceptance)
 - `schema/history.py`: `ConsumptionDaily`, `HistoryRecord`, `HistoryStatus`.
-- `schema/query.py`: `HistoryStatsParams`, `HistoryStats`, `HistoryDayParams`, `HistoryDay`. The app's `app/src/tracker/types.ts` follows these and is generated from them later (`02-tech-stack.md` › Later).
+- `schema/query.py`: `HistoryStatsParams`, `HistoryStats`, `HistoryDayParams`, `HistoryDay`, `HistoryTrendsParams`, `HistoryTrends`. The app's `app/src/tracker/types.ts` follows these and is generated from them later (`02-tech-stack.md` › Later).
 - A migration for the three tables.
 - `source_kind` in each platform's `platform_data`.
+- A unique index on `interactions (item_id, kind, at)`, so overlapping exports aren't counted twice.
 - The notice's setting, event, rule field and action (below).
 
 *Tests and evals* (added to `08-evals-and-quality.md` on acceptance)
-- **A synthetic history fixture with known answers:** counts per day, streaks, a rabbit hole, a friend's post, an Instagram collection with no time, and a day across a clock change. The rollup and both ops must match it exactly; the app's `tracker/stats.ts` runs on the same fixture, so the two stay in step.
+- **A synthetic history fixture with known answers:** counts per day and hour, streaks, a rabbit hole, a friend's post, an Instagram collection with no time, a day across a clock change, a second source uploaded after the first, and an overlapping re-upload of the first. After the second source, totals must equal the two sources' sums; after the re-upload, nothing may change. The rollup and both ops must match it exactly; the app's `tracker/stats.ts` runs on the same fixture, so the two stay in step.
 - **A privacy test:** no title of a friend's post appears in any response.
 - **A benchmark:** a full rebuild for 100k interactions, logged with items per second.
 
@@ -185,20 +221,22 @@ How it works in the backend:
 6. **The action** is `notify.in_app`, a new entry in `actions/registry.py` that writes one in-app notice for that user and nothing else. Its text is a fixed template with the numbers filled in, never generated. The run is logged in `rule_runs`.
 
 **Costs and risks**
-- **The contract grows:** two query ops, three derived tables, a setting, and for the notice a new event, a RuleSpec field and an action. Both founders; the rules side is Eason's.
+- **The contract grows:** three query ops, three derived tables, a unique index on interactions, a setting, and for the notice a new event, a RuleSpec field and an action. Both founders; the rules side is Eason's.
 - **Timezones:** days are counted in the person's current timezone. Moving timezone shifts old days by up to one, until the next full rebuild; acceptable for a history page.
 - **The rollup must keep up:** recomputing a day on every session is cheap, but a theme reassignment rebuilds everything for that user. It's a queued job, and the page shows the last good numbers meanwhile.
 - **`only_if` is a new kind of logic in rules.** It is kept to one fixed comparison on a query's number, so it can't grow into a scripting language.
 - **Some numbers are estimates** (hours, sessions, rabbit holes). Each must say so where it's shown, and lose the "~" only when it's measured.
+- **Channels read the interactions table,** not the rollup, so they are the slowest part of `history_stats`. The benchmark decides whether `creator_daily` is needed.
+- **A new source shifts every number.** Adding TikTok can change last year's trend and records; the sources line under the title says what the page is made of, so a jump is explained.
 - **Filtering by theme depends on the processor's themes.** Before they're built, topic filters are unavailable, and the page says why.
 - **The notice is close to what we said we aren't** (a screen-time tool). Keeping it opt-in, measured-only, neutral, never blocking and visible as an ordinary rule keeps it on the right side of that line. It does still ask people to think of some watching as "too much", which is a judgement they make, not us.
 - **Records like "deepest rabbit hole"** are fun, but could read as a judgement. Their wording stays descriptive.
 
 **Agent's assessment**
-Agree. The page is cheap, honest about its basis, and is the clearest way to show people what we do with their data. On the notice: agree with the conditions above. It's the person's own limit, on measured time only, delivered as an ordinary rule they can see and turn off. The default copy should describe, not judge; I'd want that wording reviewed before it ships.
+Agree. The page is cheap, honest about its basis, and is the clearest way to show people what we do with their data. On the notice: agree with the conditions above. It's the person's own limit, on measured time only, delivered as an ordinary rule they can see and turn off. The default copy should describe, not judge; I'd want that wording reviewed before it ships. On the advanced stats: Monkeytype draws two measures on two axes in one chart; we deliberately don't (one axis, a toggle between things and time), since two scales on one chart invite false comparisons.
 
 **Affected**
-Docs: 03, 05, 06 (`session.ended`, `only_if`, `notify.in_app`), 07 (a line on the notice), 08, 10, 11 · Code: `app/src/tracker/` (stats types, the stores, the synthetic mock), `app/src/components/tracker/`; later `processor/history/` (the rollup and the two ops), `db/history.py`, `schema/history.py`, `schema/query.py`, `api/` routes, a migration, `source_kind` in the adapters, and in `actions/` the preset rule's event, `only_if` and `notify.in_app` (Eason) · Contract change: yes · Needs both founders: yes
+Docs: 03 (incl. the interactions index), 04 (interaction dedup), 05, 06 (`session.ended`, `only_if`, `notify.in_app`), 07 (a line on the notice), 08, 10, 11 · Code: `app/src/tracker/` (stats types, the stores, the synthetic mock), `app/src/components/tracker/`; later `processor/history/` (the rollup and the three ops), `db/history.py`, `schema/history.py`, `schema/query.py`, `api/` routes, a migration, `source_kind` in the adapters, and in `actions/` the preset rule's event, `only_if` and `notify.in_app` (Eason) · Contract change: yes · Needs both founders: yes
 
 ### A-011 · A backend for the board's agents: router, ask and change
 - **Date:** 2026-12-03

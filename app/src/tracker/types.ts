@@ -1,8 +1,8 @@
 /*
  * The tracker (A-012, Proposed): the person's consumption history as stats
  * they can explore. Every part of the page is a filter on the rest; the
- * backend answers with counts (the query API's `history_stats` and
- * `history_day`), so a page load costs no model calls.
+ * backend answers with counts (the query API's `history_stats`,
+ * `history_day` and `history_trends`), so a page load costs no model calls.
  *
  * Draft: these shapes follow A-012 and move to the contract once it's
  * accepted.
@@ -25,6 +25,12 @@ export type TrackerFilters = {
   sourceKind?: SourceKind;
   topic?: string;
   mediaKind?: MediaKind;
+  /** A creator's handle or channel name. */
+  channel?: string;
+  /** 0 is Sunday. */
+  weekday?: number;
+  /** 0–23, local time. */
+  hour?: number;
 };
 
 export type TrackerQuery = { range: TrackerRange; action: TrackerAction; filters: TrackerFilters };
@@ -37,10 +43,17 @@ export type TrackerBasis = 'export' | 'measured' | 'mixed';
 
 export type TrackerTrend = 'new' | 'rising' | 'steady' | 'fading';
 
-export type TrackerTopic = { id: string; name: string; count: number; trend: TrackerTrend };
-
 /** A part of a breakdown (a platform, a kind of source). */
 export type TrackerPart = { id: string; label: string; count: number };
+
+/** How a bar splits by where it came from, for bars coloured by platform or kind of source. */
+export type TrackerSplit = { platform: TrackerPart[]; sourceKind: TrackerPart[] };
+
+/** One column of a bar chart (a topic, a channel, a weekday, an hour). */
+export type TrackerBar = { id: string; label: string; count: number; trend?: TrackerTrend; split: TrackerSplit };
+
+/** The bar charts the page can show in one place, picked from its heading. */
+export type TrackerBarKind = 'topics' | 'channels' | 'weekdays' | 'hours';
 
 export type TrackerRecord = {
   id: string;
@@ -55,6 +68,13 @@ export type TrackerRecord = {
   estimated?: boolean;
 };
 
+/**
+ * Each source the person has handed over (an export, a Takeout), and
+ * whether its counts are in yet. A new one (TikTok, after YouTube and
+ * Instagram) shows as being added while the rest stay as they are.
+ */
+export type TrackerSource = { platform: string; status: 'ready' | 'adding'; from?: string; to?: string };
+
 export type TrackerStats = {
   /** The first and last day covered, as YYYY-MM-DD. */
   from: string;
@@ -62,6 +82,7 @@ export type TrackerStats = {
   basis: TrackerBasis;
   /** Years there's anything in, newest first, for the range menu. */
   years: number[];
+  sourcesIn: TrackerSource[];
   headline: {
     total: number;
     kinds: { kind: MediaKind; count: number }[];
@@ -73,7 +94,7 @@ export type TrackerStats = {
   };
   /** One count per day from `from` to `to`. */
   heatmap: number[];
-  topics: Section<TrackerTopic[]>;
+  bars: { topics: Section<TrackerBar[]>; channels: Section<TrackerBar[]>; weekdays: TrackerBar[]; hours: TrackerBar[] };
   sources: { platforms: TrackerPart[]; kinds: TrackerPart[] };
   records: Section<TrackerRecord[]>;
 };
@@ -87,6 +108,7 @@ export type TrackerDayItem = {
   mediaKind: MediaKind;
   action: Exclude<TrackerAction, 'all'>;
   topic?: string;
+  channel?: string;
   url?: string;
 };
 
@@ -98,8 +120,30 @@ export type TrackerDay = {
   friends: number;
 };
 
+/** The advanced section's own span: its trends read best over everything. */
+export type TrendPeriod = 'last_month' | 'last_3_months' | 'last_12_months' | 'all';
+
+export type TrackerTrendsQuery = { period: TrendPeriod; action: TrackerAction; filters: TrackerFilters };
+
+/** How things changed over time, for the advanced section. */
+export type TrackerTrends = {
+  from: string;
+  to: string;
+  /** Per day from `from` to `to`: how many, and estimated minutes. */
+  daily: { count: number; minutes: number }[];
+  /** Per calendar month (YYYY-MM), oldest first, with its split by source. */
+  months: { month: string; count: number; minutes: number; split: TrackerSplit }[];
+  /** Per calendar year, oldest first. */
+  years: { year: number; count: number; minutes: number; daysActive: number; days: number }[];
+  /** How many days had how much: buckets of the count per day, days with nothing first. */
+  histogram: { label: string; days: number }[];
+  /** The same span just before this one, for "up or down". Null for all time. */
+  previous: { count: number; minutes: number } | null;
+};
+
 /** Where the stats come from: the backend's query API, or this device's stand-in. */
 export type TrackerStore = {
   stats: (query: TrackerQuery) => Promise<TrackerStats>;
   day: (date: string, query: TrackerQuery) => Promise<TrackerDay>;
+  trends: (query: TrackerTrendsQuery) => Promise<TrackerTrends>;
 };

@@ -241,6 +241,9 @@ function busyness(daysAgo: number): number {
   return 3;
 }
 
+/** A channel as each platform names it: YouTube and Vimeo by name, the rest by handle. */
+const channelOn = (platform: string, name: string) => (platform === 'youtube' || platform === 'vimeo' ? name : `@${name.toLowerCase().replace(/[^a-z0-9]+/g, '')}`);
+
 /** Other videos on the same idea: the same title with a different ending. */
 const SUFFIXES = ['', ' (part 2)', ', revisited', ' in 60 seconds', ', explained', ' (live)', ': the follow-up', ', a beginner’s take'];
 
@@ -315,7 +318,7 @@ export function makeConsumption({ now = Date.now(), days = 540, seed = 7 }: { no
           topic: topic.id,
           title: `${title}${SUFFIXES[Math.floor(itemNo / topic.titles.length) % SUFFIXES.length]}`,
           item: `${topic.id}:${itemNo}`,
-          channel: source.platform === 'youtube' && topic.channels.length ? topic.channels[itemNo % topic.channels.length] : undefined,
+          channel: friend || !topic.channels.length || source.platform === 'web' ? undefined : channelOn(source.platform, topic.channels[itemNo % topic.channels.length]),
           friend: friend || undefined,
         });
         at += (kind === 'video' ? 4 + r() * 10 : kind === 'article' ? 3 + r() * 6 : 0.3 + r() * 1.5) * 60_000;

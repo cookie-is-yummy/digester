@@ -84,7 +84,7 @@ export const RULES = RULES_URL
 const SEARCH_URL = url(env.VITE_SEARCH_URL);
 export const SEARCH = SEARCH_URL ? createHttpSearch({ url: SEARCH_URL }) : null;
 
-// The tracker's counts (tracker/stores.ts, A-012): the query API's history_stats and history_day; else counted on this device over a made-up history, with topics and records filling in a moment after the page first opens.
+// The tracker's counts (tracker/stores.ts, A-012): the query API's history_stats and history_day; else counted on this device over a made-up history, with topics and records filling in a moment after the page first opens, and TikTok's export arriving a few seconds after the rest.
 const TRACKER_URL = url(env.VITE_TRACKER_URL);
 export const trackerPlatformName = (id: string) => (id === 'web' ? 'The web' : ((PLATFORM_NAMES as Record<string, string>)[id] ?? id));
 export const TRACKER = TRACKER_URL
@@ -94,6 +94,7 @@ export const TRACKER = TRACKER_URL
       platformName: trackerPlatformName,
       topicName: (id) => TOPIC_NAME[id] ?? id,
       readyIn: 2500,
+      arrivals: { tiktok: 7000 },
       delayMs: 120,
     });
 

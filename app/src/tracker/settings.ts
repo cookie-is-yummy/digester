@@ -1,14 +1,18 @@
 import { useCallback, useState } from 'react';
 import { browserStorage } from '../storage';
+import type { TrackerBarKind } from './types';
 
 /*
  * The tracker's options, kept on this device for now: how breakdowns are
- * drawn, and the entertainment notice (A-012). The notice is off until the
+ * drawn, which bar chart is showing and how its bars are coloured, and the entertainment notice (A-012). The notice is off until the
  * person turns it on. On the backend it's `users.settings.entertainment_notice`
  * plus the preset rule it makes; here it's only remembered.
  */
 
 export type ChartStyle = 'bars' | 'pies';
+
+/** Bar charts in one colour, or split by where each bar's media came from. */
+export type BarColour = 'none' | 'platform' | 'sourceKind';
 
 export type EntertainmentNotice = {
   on: boolean;
@@ -16,11 +20,12 @@ export type EntertainmentNotice = {
   period: 'day' | 'week';
 };
 
-export type TrackerSettings = { chart: ChartStyle; notice: EntertainmentNotice };
+export type TrackerSettings = { chart: ChartStyle; barColour: BarColour; barKind: TrackerBarKind; notice: EntertainmentNotice };
 
 export const NOTICE_LIMITS = [30, 60, 90, 120, 180, 240] as const;
 
-const DEFAULTS: TrackerSettings = { chart: 'bars', notice: { on: false, limitMinutes: 90, period: 'day' } };
+const DEFAULTS: TrackerSettings = { chart: 'bars', barColour: 'none', barKind: 'topics', notice: { on: false, limitMinutes: 90, period: 'day' } };
+const BAR_KINDS: TrackerBarKind[] = ['topics', 'channels', 'weekdays', 'hours'];
 
 function read(key: string): TrackerSettings {
   try {
@@ -30,6 +35,8 @@ function read(key: string): TrackerSettings {
     const n = (v.notice ?? {}) as Partial<EntertainmentNotice>;
     return {
       chart: v.chart === 'pies' ? 'pies' : 'bars',
+      barColour: v.barColour === 'platform' || v.barColour === 'sourceKind' ? v.barColour : 'none',
+      barKind: BAR_KINDS.includes(v.barKind as TrackerBarKind) ? (v.barKind as TrackerBarKind) : 'topics',
       notice: {
         on: n.on === true,
         limitMinutes: typeof n.limitMinutes === 'number' && n.limitMinutes > 0 ? n.limitMinutes : DEFAULTS.notice.limitMinutes,

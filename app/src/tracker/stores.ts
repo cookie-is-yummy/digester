@@ -1,5 +1,5 @@
-import { dayOf, statsOf, type StatsOptions, type TrackerEvent } from './stats';
-import type { TrackerDay, TrackerQuery, TrackerStats, TrackerStore } from './types';
+import { dayOf, statsOf, trendsOf, type StatsOptions, type TrackerEvent } from './stats';
+import type { TrackerDay, TrackerQuery, TrackerStats, TrackerStore, TrackerTrends, TrackerTrendsQuery } from './types';
 
 /*
  * Where the tracker's numbers come from. Both stores answer the same
@@ -7,20 +7,24 @@ import type { TrackerDay, TrackerQuery, TrackerStats, TrackerStore } from './typ
  *
  * - On this device: createLocalTrackerStore, counting over a list of events
  *   (the synthetic history, for now).
- * - The backend: createHttpTrackerStore, the query API's `history_stats` and
- *   `history_day` (A-012).
+ * - The backend: createHttpTrackerStore, the query API's `history_stats`,
+ *   `history_day` and `history_trends` (A-012).
  */
 
 /**
  * Counts over `events` on this device. `readyIn` holds back the sections
  * that wait on processing (topics, records) for that long after the store is
  * made, so the page shows them filling in as it would after an upload.
+ * `arrivals` holds back a platform's events for a while, as a new export
+ * handed over after the others (TikTok after YouTube and Instagram): it
+ * shows as being added, then its counts join the rest.
  */
 export function createLocalTrackerStore({
   events,
   platformName,
   topicName,
   readyIn = 0,
+  arrivals = {},
   delayMs = 0,
   now = () => Date.now(),
 }: {
@@ -28,19 +32,34 @@ export function createLocalTrackerStore({
   platformName: StatsOptions['platformName'];
   topicName: StatsOptions['topicName'];
   readyIn?: number;
+  /** Platform → ms after the store is made when its export's counts are in. */
+  arrivals?: Record<string, number>;
   delayMs?: number;
   now?: () => number;
 }): TrackerStore {
-  const readyAt = now() + readyIn;
+  const made = now();
+  const readyAt = made + readyIn;
   const wait = () => new Promise<void>((done) => setTimeout(done, delayMs));
+  /** The events whose exports are in, and the platforms still being added. */
+  const current = () => {
+    const adding = Object.entries(arrivals)
+      .filter(([, after]) => now() < made + after)
+      .map(([p]) => p);
+    return { list: adding.length ? events.filter((e) => !adding.includes(e.platform)) : events, adding };
+  };
   return {
     stats: async (query) => {
       if (delayMs) await wait();
-      return statsOf(events, query, { now: now(), platformName, topicName, readyAt });
+      const { list, adding } = current();
+      return statsOf(list, query, { now: now(), platformName, topicName, readyAt, adding });
     },
     day: async (date, query) => {
       if (delayMs) await wait();
-      return dayOf(events, date, query, topicName);
+      return dayOf(current().list, date, query, topicName);
+    },
+    trends: async (query) => {
+      if (delayMs) await wait();
+      return trendsOf(current().list, query, { now: now(), platformName });
     },
   };
 }
@@ -53,6 +72,9 @@ const toRequest = ({ range, action, filters }: TrackerQuery) => ({
     ...(filters.sourceKind ? { source_kind: filters.sourceKind } : {}),
     ...(filters.topic ? { theme_id: filters.topic } : {}),
     ...(filters.mediaKind ? { media_kind: filters.mediaKind } : {}),
+    ...(filters.channel ? { creator: filters.channel } : {}),
+    ...(filters.weekday !== undefined ? { weekday: filters.weekday } : {}),
+    ...(filters.hour !== undefined ? { hour: filters.hour } : {}),
   },
   ...(action !== 'all' ? { action } : {}),
 });
@@ -74,12 +96,18 @@ function toStats(v: unknown): TrackerStats {
   return v as unknown as TrackerStats;
 }
 
+function toTrends(v: unknown): TrackerTrends {
+  if (!isObject(v) || typeof v.from !== 'string' || !Array.isArray(v.daily) || !Array.isArray(v.months) || !Array.isArray(v.years) || !Array.isArray(v.histogram))
+    throw new Error('The trends came back in a shape the app doesn’t know.');
+  return v as unknown as TrackerTrends;
+}
+
 function toDay(v: unknown): TrackerDay {
   if (!isObject(v) || typeof v.date !== 'string' || !Array.isArray(v.items)) throw new Error('The day came back in a shape the app doesn’t know.');
   return { date: v.date, total: Number(v.total) || v.items.length, friends: Number(v.friends) || 0, items: v.items as TrackerDay['items'] };
 }
 
-/** The query API (A-012): POST {url}/history_stats and {url}/history_day, the op's params in, its envelope out. */
+/** The query API (A-012): POST {url}/history_stats, {url}/history_day and {url}/history_trends, the op's params in, its envelope out. */
 export function createHttpTrackerStore({ url, headers }: { url: string; headers?: Record<string, string> }): TrackerStore {
   const base = url.replace(/\/+$/, '');
   const post = async (op: string, body: unknown): Promise<unknown> => {
@@ -103,5 +131,9 @@ export function createHttpTrackerStore({ url, headers }: { url: string; headers?
   return {
     stats: async (query) => toStats(unwrap(await post('history_stats', toRequest(query)))),
     day: async (date, query) => toDay(unwrap(await post('history_day', { date, ...toRequest(query) }))),
+    trends: async ({ period, action, filters }: TrackerTrendsQuery) => {
+      const { range: _range, ...rest } = toRequest({ range: { kind: 'all' }, action, filters });
+      return toTrends(unwrap(await post('history_trends', { period, ...rest })));
+    },
   };
 }
