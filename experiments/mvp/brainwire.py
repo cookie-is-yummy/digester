@@ -1468,7 +1468,8 @@ def run(bot, person, text, now, st):
         turn.results[NT.CONTEXT_RID] = env
         turn.own_words = NT.own_words(bot, person)
         screen = dict(screen, personal_context=dict(
-            env["sheet"], rid=NT.CONTEXT_RID, note=NT.CONTEXT_NOTE10 if SW.next10() else NT.CONTEXT_NOTE))
+            env["sheet"], rid=NT.CONTEXT_RID,
+            note=NT.context_note(env["sheet"]) if SW.next10() else NT.CONTEXT_NOTE))
     if SW.on("search") and links_on(bot, person["handle"]):
         # mvp48: the links alone. The model writes the searches (told so on the screen, as data of this message);
         # code scores, cuts and shows the rows, and no answer is asked for

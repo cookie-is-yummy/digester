@@ -38,6 +38,7 @@ SECTION_IN = {"about": "about", "interests": "about", "preferences": "about", "w
 SECTION_OUT = {"about": "about", "direction": "working_toward", "coming_up": "right_now", "recent": "right_now"}
 REMEMBER_TO = {"goal": "working_toward", "skill": "about", "wording": "about", "preference": "preferences",
                "situation": "right_now"}
+PROJECT_LINES = 30                  # a project's own lines read in its chats (mvp76; app-branch A-009's cap)
 ELSEWHERE = [{"kind": "chat", "id": "other-channel"}]   # a turn that came by a channel the app does not list
 
 
@@ -73,9 +74,30 @@ def ends_recent(day):
 
 
 class NotesPort:
-    def __init__(self, context, evidence_of=None):
+    def __init__(self, context, evidence_of=None, scope_of=None, project_of=None):
         self._context = context             # the context store, or what gives the one in use now
         self.evidence_of = evidence_of      # (person) -> the evidence of the turn in hand, as the app names it
+        # mvp76 (A-041): the project of the chat in hand. scope_of(person) -> None, or {"project": its id,
+        # "chain": [it, its parents], "memory": whether its chats read and write the general lines}.
+        # project_of(person) -> what the project itself gives the chat (name, instructions, texts), or None.
+        self.scope_of = scope_of
+        self.project_of = project_of
+
+    def scope(self, h):
+        try:
+            return self.scope_of(h) if self.scope_of is not None else None
+        except Exception:  # noqa: BLE001 - no scope is the safe reading: the general document, as before
+            return None
+
+    def project(self, h):
+        return self.project_of(h) if self.project_of is not None and self.scope(h) else None
+
+    def _tag(self, h, proposal):
+        """A line written in a chat of a project whose memory switch is off is that project's own (in code)."""
+        sc = self.scope(h)
+        if sc and not sc["memory"]:
+            proposal["projectId"] = sc["project"]
+        return proposal
 
     @property
     def context(self):
@@ -94,9 +116,16 @@ class NotesPort:
         now = now or datetime.fromtimestamp(self.context.clock(), timezone.utc)
         order = {s: n for n, s in enumerate(CX.LINE_SECTIONS)}
         out = []
+        sc, own = self.scope(h), 0
         for x in sorted(snap["lines"], key=lambda x: (order[x["section"]], x["position"], x["id"])):
-            if x.get("projectId") is not None or CX.flag_never(x["text"], snap["neverMention"]):
+            pid = x.get("projectId")
+            if CX.flag_never(x["text"], snap["neverMention"]):
                 continue
+            if pid is None:
+                if sc and not sc["memory"]:
+                    continue             # the project's chats keep to the project's own lines
+            elif not sc or pid not in sc["chain"] or own >= PROJECT_LINES:
+                continue                 # a project's lines are never read outside it
             end, made = _day(x.get("expiresAt")), _day(x["createdAt"])
             if end is not None and end <= now:
                 continue
@@ -107,6 +136,9 @@ class NotesPort:
                     "by": "you" if x["author"] == "person" or (
                         x.get("provenance") == "stated" and any(e.get("verbatim") is True for e in x["evidence"]))
                     else "assistant"}
+            if pid is not None:
+                own += 1
+                line["project"] = True
             if x["section"] != "right_now":
                 line["sec"] = SECTION_IN[x["section"]]
             elif end is None:
@@ -122,7 +154,7 @@ class NotesPort:
             out.append(line)
         out = out[:NT.DOC_LINES]
         day = (_day(snap["userInput"].get("updatedAt")) or now).date()
-        for x in NT.parse(snap["userInput"]["markdown"], day):
+        for x in NT.parse(snap["userInput"]["markdown"], day) if not (sc and not sc["memory"]) else []:
             if not CX.flag_never(x["text"], snap["neverMention"]):
                 out.append(dict(x, by="you", input=True, keep=True))
         return out[:NT.DOC_LINES]
@@ -146,8 +178,8 @@ class NotesPort:
         if not t or any(NT._squash(x["text"]) == NT._squash(t) for x in self.lines(h)):
             return None
         section = REMEMBER_TO.get(category, "right_now")
-        p = {"op": "add", "section": section, "text": t, "provenance": "stated",
-             "evidence": self._evidence(h) if SW.next10() else self._evidence(h, verbatim=True)}
+        p = self._tag(h, {"op": "add", "section": section, "text": t, "provenance": "stated",
+                          "evidence": self._evidence(h) if SW.next10() else self._evidence(h, verbatim=True)})
         if section == "right_now":
             p["expiresAt"] = self._week(today)
         _snap, out = self.context.propose(h, [p])
@@ -182,8 +214,9 @@ class NotesPort:
             sec = sec or "recent"
             new = [x["text"] for x in NT.parse(e.get("text"), today)]
             end = ends(date.fromisoformat(until)) if until else self._week(today) if sec == "recent" else None
-            adds = [{"op": "add", "section": app or SECTION_OUT[sec], "text": t, "provenance": "inferred",
-                     "evidence": self._evidence(h), "expiresAt": end} for t in new]
+            adds = [self._tag(h, {"op": "add", "section": app or SECTION_OUT[sec], "text": t,
+                                  "provenance": "inferred", "evidence": self._evidence(h), "expiresAt": end})
+                    for t in new]
             if was is None:
                 _s, out = self.context.propose(h, adds)
                 kept = [o["proposal"]["text"] for o in out if o["result"] == "kept"]

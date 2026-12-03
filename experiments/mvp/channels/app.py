@@ -137,6 +137,19 @@ def on():
     return os.environ.get("MVP_APP_API", "").strip() == "1"
 
 
+def projects_on():
+    """mvp76 (A-041): a chat reads its project (instructions, texts, its own lines, the memory switch). Off until
+    the founder has run its eval: MVP_APP_PROJECTS=1."""
+    return os.environ.get("MVP_APP_PROJECTS", "").strip() == "1"
+
+
+PROJECT_INSTRUCTIONS = 3000      # characters of a project's instructions a chat reads
+PROJECT_TEXT = 2000              # of one pasted text or text file
+PROJECT_TEXTS = 5000             # of all of them together
+PROJECT_PARENTS = 5              # how far up a sub-project's lines are read
+TEXT_FILES = (".txt", ".md", ".markdown", ".csv", ".json", ".yaml", ".yml")
+
+
 def origins():
     return {x.strip().rstrip("/") for x in (os.environ.get("MVP_APP_ORIGINS") or ORIGINS_DEFAULT).split(",")
             if x.strip()}
@@ -404,7 +417,8 @@ class AppChannel(WebChannel):
         # mvp64: the personal context is the app's: the chat core's document reads and writes it (brain/notes.py)
         if on():
             from ..appstore import notes_port
-            bot.store.context_port = notes_port.NotesPort(lambda: self.kept.context, self._context_evidence)
+            bot.store.context_port = notes_port.NotesPort(lambda: self.kept.context, self._context_evidence,
+                                                          self._project_scope, self._project_sheet)
             self.kept.context.seed = notes_port.seed_from(bot.store)
             from .. import brainwire as BW
             bot.store.line_judge = BW.LineJudge(bot)   # mvp66: the small models' say on a line about to be kept
@@ -415,6 +429,66 @@ class AppChannel(WebChannel):
         if not ident:
             return None
         return [{"kind": self.app_now_kind.get(h) or "chat", "id": ident}]
+
+    # ---------- mvp76 (A-041): the project of the chat in hand ----------
+    def _project_for(self, h, chat, options):
+        """Which project a chat's turn runs in: the chat's own record says; a chat this server has no record of
+        yet may name one in its request, when it is a project this server holds. -> its id or None."""
+        if not projects_on():
+            return None
+        snap = self.kept.snapshot(h)
+        rec = next((c for c in snap["chats"] if c["id"] == chat), None)
+        pid = rec.get("projectId") if rec else (options or {}).get("projectId") if isinstance(options, dict) else None
+        return pid if isinstance(pid, str) and any(p["id"] == pid for p in snap["projects"]) else None
+
+    def _project_scope(self, h):
+        pid = self.__dict__.get("app_project", {}).get(h)
+        if not pid:
+            return None
+        by = {p["id"]: p for p in self.kept.snapshot(h)["projects"]}
+        if pid not in by:
+            return None
+        chain, at = [], pid
+        while at in by and at not in chain and len(chain) <= PROJECT_PARENTS:
+            chain.append(at)
+            at = by[at].get("parentId")
+        return {"project": pid, "chain": chain, "memory": by[pid].get("useAccountMemory") is not False}
+
+    def _project_sheet(self, h):
+        """What the project gives its chats: its name, the person's instructions, and the texts they added.
+        Every string neutralised and clipped. A file that is not plain text is named as not read."""
+        from ..brain import results as R
+        sc = self._project_scope(h)
+        if not sc:
+            return None
+        snap = self.kept.snapshot(h)
+        p = next(x for x in snap["projects"] if x["id"] == sc["project"])
+        out = {"name": R.neutral(p.get("name") or "", R.NAME_MAX)}
+        if (p.get("instructions") or "").strip():
+            out["instructions"] = R.neutral(p["instructions"].strip(), PROJECT_INSTRUCTIONS)
+        texts, skipped, room = [], [], PROJECT_TEXTS
+        for c in snap["context"]:
+            if c["projectId"] != sc["project"] or c["kind"] == "folder":
+                continue
+            name = R.neutral(c.get("name") or "", R.NAME_MAX)
+            text = c.get("text") if isinstance(c.get("text"), str) else None
+            if text is None and c["kind"] == "file":
+                mime = str(c.get("mime") or "")
+                if mime.startswith("text/") or str(c.get("name") or "").lower().endswith(TEXT_FILES):
+                    got = self.kept.file_get(h, c["id"])
+                    if got is not None:
+                        text = got[0][:PROJECT_TEXT * 4].decode("utf-8", errors="replace")
+            if not text or not text.strip() or room <= 0:
+                skipped.append(name)
+                continue
+            cut = R.neutral(" ".join(text.split()), min(PROJECT_TEXT, room))
+            room -= len(cut)
+            texts.append({"name": name, "text": cut})
+        if texts:
+            out["texts"] = texts
+        if skipped:
+            out["not_read"] = skipped[:20]
+        return out
 
     def _chats_gone(self, BW, h, chats):
         with self.lock:
@@ -571,6 +645,9 @@ class AppChannel(WebChannel):
                 self.app_busy.add(h)
                 self.app_now[h], self.app_now_kind[h] = chat, "chat"
             try:
+                project = self._project_for(h, chat, options)     # read outside this channel's lock
+                with self.lock:
+                    self.__dict__.setdefault("app_project", {})[h] = project
                 with self.bot.lock_for(h):
                     BW.chat_scope(self.bot, h, chat, fresh=fresh)
                     # mvp67: the app's model and effort pickers go with this one turn (brainwire.pick_of)
@@ -605,6 +682,7 @@ class AppChannel(WebChannel):
                 BW.turn_scope(self.bot, h, None)
                 self.app_now.pop(h, None)
                 self.app_now_kind.pop(h, None)
+                self.__dict__.get("app_project", {}).pop(h, None)
                 self.app_busy.discard(h)
 
     def feed_saw(self, h, meta_row):
