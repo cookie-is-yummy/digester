@@ -1595,7 +1595,8 @@ def run(bot, person, text, now, st):
         t_run = time.monotonic()
         rec = BL.run_turn(prov, turn, text, screen, rounds=rounds, soft_s=soft_s, deep_s=deep_s, hard_s=hard_s,
                           system=system_text(),
-                          tools=tool_list(web, turn.web is not None, task=task_scoped(bot, person["handle"])),
+                          tools=tool_list(web, turn.web is not None, task=True)   # mvp86: the read tools alone
+                          if task_scoped(bot, person["handle"]) else tool_list(web, turn.web is not None),
                           check=CHECK)
         pick = turn_pick(bot, person["handle"], asked=True)
         if pick.get("asked"):

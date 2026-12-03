@@ -1253,7 +1253,9 @@ class AppChannel(WebChannel):
             return 200, self._search_body(new, items)
 
     def _search_body(self, row, items):
+        # mvp88 (app-branch S-B6): the search's own words as kept (a seeded session's are the chat's last question)
         return {"searchId": row["id"], "total": row["total"], "items": items, "more": bool(row["more"]),
+                **({"query": row["query"]} if isinstance(row.get("query"), str) and row["query"] else {}),
                 **({} if items else {"message": NO_MORE})}
 
     def _seed(self, h, search, from_chat):

@@ -291,7 +291,7 @@ The app branch listed what it needs from the server. Each row is here once, with
 | S-B3 | `exact` on a search's `total` | Not built | Small. |
 | S-B4 | A further page under the fakes | Tests only | Not needed for the combined version. |
 | S-B5 | A question about a paused item | Deferred | Needs A-017's video input and an eval. With H-B8. |
-| S-B6 | The `query` of a seeded session's first answer | Not built | Small. |
+| S-B6 | The search's `query` with a seeded session's first answer | Built, mvp88 | On every search answer. |
 | W-B1, P-B4 | Say which limit a 413 is | Built, mvp85 | |
 | W-B2 | Keep a file only for an item that holds it | Not built | Small. |
 | W-B3 | A chat's `flags` | Built, mvp84 | Worked out when the workspace is served. |

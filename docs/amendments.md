@@ -1046,6 +1046,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | `POST /app/rules` refuses `permission: auto`, `notify.on`, and `access.outside` or `access.shared` in words (422) | To show the words, or not offer those for a rule. | They were dropped without a word. | app-branch R-B7 |
 | An import stage's `note` is worded for the person ("you have not agreed to send this to Anthropic yet", "something went wrong on our side") | Nothing: shown as it is. | Works. | app-branch P-B3 |
 | An estimated session that a measured one already holds is left out of `GET /app/history/sessions` (same time, at least half of its items among the measured one's links). (mvp88) | Nothing: the scroll shows once, as `source: "app"`. | Works. | app-branch H-B7 |
+| A session search's answer carries `query`: the words kept for that search (a seeded session's are the chat's last question) | To show it in the bar in place of its own guess. | Works without it. | app-branch S-B6 |
 
 **Why the requester wants it**
 The backend moves ahead of the app on purpose. Without a list, each gap is found again when the screens are built.
