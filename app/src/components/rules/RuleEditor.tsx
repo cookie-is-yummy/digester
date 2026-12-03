@@ -47,6 +47,8 @@ export type RuleEditorProps = {
   moreModels?: ModelChoice[];
   /** Said under the instructions while auto is chosen. */
   autoNote?: ReactNode;
+  /** The longest name and instructions it keeps (the backend's: 120 and 2,000 characters). A count shows near them, and Create waits while either is over (A-013 F38). */
+  limits?: { title: number; text: number };
   /** The triggers on offer, when not all are (TriggerField). */
   triggers?: TriggerOffer;
   connectors: readonly ConnectorRowData[];
@@ -101,6 +103,22 @@ const PLACEHOLDERS = {
   rule: { name: 'Recipes to my cooking board', text: 'Say what should happen, and to what, in your own words' },
 };
 
+
+/** The backend's limits on a rule's name and instructions. */
+export const RULE_LIMITS = { title: 120, text: 2000 } as const;
+
+/** "96 / 120" once a field nears its limit; over it, how many too many. */
+function Count({ id, length, limit }: { id: string; length: number; limit: number }) {
+  if (length < limit * 0.8) return <span id={id} hidden />;
+  const over = length - limit;
+  return (
+    <p id={id} className="sd-rule-count" data-over={over > 0 || undefined} aria-live="polite">
+      {length.toLocaleString()} / {limit.toLocaleString()}
+      {over > 0 && `: ${over.toLocaleString()} too many`}
+    </p>
+  );
+}
+
 /**
  * "Edit scheduled task", or "New scheduled task" to make one: its name; its
  * instructions, with how much it may do without asking and (a task's) model
@@ -111,7 +129,7 @@ const PLACEHOLDERS = {
  * it, it asks first whether to discard them.
  */
 export function RuleEditor({
-  open, onClose, mode = 'edit', kindLabel, initial, onSetUpInChat, focus, permissions, models, moreModels, autoNote, triggers, connectors, projects, onOpenProject, onSave,
+  open, onClose, mode = 'edit', kindLabel, initial, onSetUpInChat, focus, permissions, models, moreModels, autoNote, limits = RULE_LIMITS, triggers, connectors, projects, onOpenProject, onSave,
 }: RuleEditorProps) {
   const [draft, setDraft] = useState(initial);
   const [advanced, setAdvanced] = useState(false);
@@ -133,7 +151,7 @@ export function RuleEditor({
   const noun = kindLabel === 'Scheduled task' ? 'task' : 'rule';
   const creating = mode === 'create';
   const changed = !same(draft, initial);
-  const valid = draft.title.trim() !== '' && draft.text.trim() !== '';
+  const valid = draft.title.trim() !== '' && draft.text.trim() !== '' && draft.title.length <= limits.title && draft.text.length <= limits.text;
   const ready = valid && (creating || changed);
   const requestClose = () => (changed ? setAsking(true) : onClose());
 
@@ -188,10 +206,11 @@ export function RuleEditor({
           data-field="name"
           value={draft.title}
           placeholder={PLACEHOLDERS[noun].name}
-          maxLength={200}
           onChange={(e) => set({ title: e.target.value })}
           autoComplete="off"
+          aria-describedby={`${ids}-name-count`}
         />
+        <Count id={`${ids}-name-count`} length={draft.title.length} limit={limits.title} />
 
         <label className="sd-rule-form__label" htmlFor={`${ids}-text`}>Instructions</label>
         <div className="sd-rule-prompt">
@@ -203,6 +222,7 @@ export function RuleEditor({
             placeholder={PLACEHOLDERS[noun].text}
             rows={5}
             onChange={(e) => set({ text: e.target.value })}
+            aria-describedby={`${ids}-text-count`}
           />
           <div className="sd-rule-prompt__bar">
             <span data-field="permissions">
@@ -213,6 +233,7 @@ export function RuleEditor({
             )}
           </div>
         </div>
+        <Count id={`${ids}-text-count`} length={draft.text.length} limit={limits.text} />
         {draft.permission === 'auto' && autoNote && (
           <p className="sd-rule-note">
             <span className="sd-rule-note__icon"><InfoGlyph /></span>

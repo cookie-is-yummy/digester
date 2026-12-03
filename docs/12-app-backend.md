@@ -599,6 +599,7 @@ Found while checking:
 | R-B6 | **Templates** (`GET /rule-templates`): a few rules to start from. | The Templates tab is hidden while there are none (A-013 F36). | Small |
 | R-B7 | **Keep what the editor chose** on create (`permission`, `access`, `notify`), or refuse it in words. | They're dropped without a word; the page then shows what was kept. | Small |
 | R-B8 | **Take a title change on its own** when the same save's words or time are refused. | A change is taken or refused whole, so a new title sent with new words is lost (plan F10). | Small |
+| R-B9 | **A chat for every rule** (3 Dec, the founders' decision on A-013 F34): what the rule sends lands there as turns, and the chat is listed with the person's chats (the rule's `chatId`; the chat's `flags` mark it as a rule's). | The person opens what a rule sent from the sidebar, not through the Rules page and a run's row. With R-B1. | Medium |
 
 ### What the app changed (3 Dec)
 
@@ -616,15 +617,15 @@ Found while checking:
 | Four triggers refused | Not offered in the editor on the backend (`RULES_TRIGGERS`); a rule that has one still shows it |
 | The Rules page's own address | `VITE_RULES_URL=<server>/app` |
 | (Found here) a waiting rule can't be changed (409) | "Change it" makes a new rule with its words, which replaces it (A-013 F37) |
+| Limits: a title of 120 characters, a text of 2,000 | A count under each field from 80% of its limit; Create waits while either is over (A-013 F38) |
 
 ### Still open on the app's side
 
 | A-037 row | Why it waits |
 | --- | --- |
 | No change of a started rule's words or time (422) | The refusal's words are shown; R-B4, A-013 F35 |
-| What a run sent; a rule's sends go to the bot's thread | R-B1, A-013 F34 |
+| What a run sent; a rule's sends go to the bot's thread | R-B1, R-B9, A-013 F34 |
 | No `run` event | R-B2; the runs are read when a rule's page opens, after "Run now", and when the window comes back |
 | A change is taken or refused whole | R-B8 |
-| Limits: a title of 120 characters, a text of 2,000 | The refusal's words are shown; A-013 F38 |
 | Schedules cron can't say; `on_request` rules | Shown as the backend sends them; left off the page |
 | A rule that adds to one of their apps is set up in a chat only | The chat's confirm card (page 1, C-B6) |
