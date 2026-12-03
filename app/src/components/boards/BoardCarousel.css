@@ -13,6 +13,7 @@
   --sd-bc-k: 0.8;
   --sd-bc-focus-y: 120px;
   --sd-carousel-px: calc(100px / 100); /* one design px, scaled */
+  --sd-bc-step: calc(150 * var(--sd-carousel-px)); /* one item's worth of scrolling */
   --sd-thumb-wash-color: var(--sd-board-bg);
   position: relative;
   height: 262px;
@@ -38,8 +39,50 @@
 .sd-board-carousel__step {
   position: absolute;
   visibility: hidden;
-  width: calc(150 * var(--sd-carousel-px));
+  width: var(--sd-bc-step);
   height: 0;
+}
+
+/* The browser's own sideways scrolling, snapped to each item; the stage stays in view while the track scrolls past. */
+.sd-board-carousel__scroller {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.sd-board-carousel__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* Moved by hand (an up-and-down wheel, a mouse drag): unsnapped until it settles. */
+.sd-board-carousel__scroller[data-free] {
+  scroll-snap-type: none;
+}
+
+.sd-board-carousel__stage {
+  position: sticky;
+  left: 0;
+  flex: none;
+  width: 100%;
+  height: 100%;
+}
+
+.sd-board-carousel__snap {
+  position: absolute;
+  top: 0;
+  left: calc(var(--i) * var(--sd-bc-step));
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+}
+
+.sd-board-carousel__track {
+  flex: none;
+  width: calc(var(--n) * var(--sd-bc-step));
 }
 
 /* A warm glow whose centre lies above the top edge, as the self-scroll's lies past its right edge. */

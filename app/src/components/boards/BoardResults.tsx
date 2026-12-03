@@ -4,6 +4,7 @@ import { CarouselThumb } from '../carousel/CarouselThumb';
 import type { EmbedItem } from '../embed/types';
 import { DialogCloseGlyph } from '../rules/glyphs';
 import { BoardCarousel, PickGlyph } from './BoardCarousel';
+import { BoardSheetGrid, SHEET_SIZES, SheetSizeSlider } from './BoardSheet';
 import { CollectionGlyph } from './glyphs';
 import './BoardResults.css';
 
@@ -60,11 +61,31 @@ export type BoardResultsProps = {
   onClose: () => void;
 };
 
+const SIZE_KEY = 'sd.board.sheet.size';
+
+function storedSize(): number {
+  try {
+    const n = Number(localStorage.getItem(SIZE_KEY));
+    return n >= SHEET_SIZES.min && n <= SHEET_SIZES.max ? n : SHEET_SIZES.initial;
+  } catch {
+    return SHEET_SIZES.initial;
+  }
+}
+
 export function BoardResults({ place, query, total, items, onBoard, onAdd, onPlace, onClose }: BoardResultsProps) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [sheet, setSheet] = useState(false);
   // While something from the sheet is dragged, it fades away so the board can take the drop.
   const [dropping, setDropping] = useState(false);
+  const [size, setSize] = useState(storedSize);
+  const resize = (v: number) => {
+    setSize(v);
+    try {
+      localStorage.setItem(SIZE_KEY, String(v));
+    } catch {
+      // kept for this visit only
+    }
+  };
 
   // A new search starts with nothing picked, folded up.
   useEffect(() => {
@@ -191,6 +212,7 @@ export function BoardResults({ place, query, total, items, onBoard, onAdd, onPla
               <span className="sd-board-results__query">{query}</span>
               <span className="sd-board-results__count">{count}</span>
               <span className="sd-board-results__spacer" />
+              <SheetSizeSlider value={size} onChange={resize} />
               {chosen.length > 0 && (
                 <button type="button" className="sd-board-results__link" onClick={() => setPicked(new Set())}>
                   Clear
@@ -202,8 +224,9 @@ export function BoardResults({ place, query, total, items, onBoard, onAdd, onPla
               </IconButton>
               {closeButton}
             </header>
-            <Items
+            <BoardSheetGrid
               items={items}
+              size={size}
               picked={picked}
               onPick={pick}
               onAdd={(item) => onAdd([item])}
@@ -214,7 +237,6 @@ export function BoardResults({ place, query, total, items, onBoard, onAdd, onPla
               }}
               onDragEnd={() => setDropping(false)}
               mark={mark}
-              titles
             />
           </motion.section>
         )}
@@ -223,16 +245,14 @@ export function BoardResults({ place, query, total, items, onBoard, onAdd, onPla
   );
 }
 
-/** The results as a list: a strip that scrolls sideways, or the sheet's grid (with titles). */
+/** The strip's row of results, which scrolls sideways. */
 function Items({
   items,
   picked,
   onPick,
   onAdd,
   onDragItem,
-  onDragEnd,
   mark,
-  titles = false,
   onWheel,
 }: {
   items: readonly EmbedItem[];
@@ -240,13 +260,11 @@ function Items({
   onPick: (id: string) => void;
   onAdd: (item: EmbedItem) => void;
   onDragItem: (e: DragEvent, item: EmbedItem) => void;
-  onDragEnd?: () => void;
   mark: (item: EmbedItem) => ReactNode;
-  titles?: boolean;
   onWheel?: (e: React.WheelEvent<HTMLUListElement>) => void;
 }) {
   return (
-    <ul className="sd-board-results__items" onWheel={onWheel}>
+    <ul className="sd-board-results__items sd-scroll" onWheel={onWheel}>
       {items.map((item) => (
         <li key={item.id} className="sd-board-results__cell">
           <button
@@ -259,7 +277,6 @@ function Items({
             onClick={() => onPick(item.id)}
             onDoubleClick={() => onAdd(item)}
             onDragStart={(e) => onDragItem(e, item)}
-            onDragEnd={onDragEnd}
           >
             <CarouselThumb item={item} />
             <span className="sd-board-results__check" aria-hidden="true">
@@ -267,7 +284,6 @@ function Items({
             </span>
             {mark(item)}
           </button>
-          {titles && <span className="sd-board-results__title">{item.title}</span>}
         </li>
       ))}
     </ul>

@@ -381,6 +381,8 @@
 }
 
 .sd-board-chrome[data-shown] {
+  /* Over the results carousel too, which hangs from the same edge. */
+  z-index: 7;
   opacity: 1;
   transform: none;
   pointer-events: auto;

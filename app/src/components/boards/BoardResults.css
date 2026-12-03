@@ -181,20 +181,7 @@
   overflow-x: auto;
   overflow-y: hidden;
   list-style: none;
-  scrollbar-width: thin;
   scroll-padding: 16px;
-}
-
-.sd-board-sheet .sd-board-results__items {
-  flex: 1;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: flex-start;
-  gap: 18px 16px;
-  min-height: 0;
-  padding: 10px 20px 20px;
-  overflow-x: hidden;
-  overflow-y: auto;
 }
 
 .sd-board-results__cell {
@@ -215,12 +202,16 @@
   outline: 2px solid transparent;
   outline-offset: 2px;
   cursor: grab;
-  zoom: 0.7;
   transition: outline-color var(--sd-fade);
 }
 
 .sd-board-results[data-place='strip'] .sd-board-results__item {
   zoom: 0.5;
+}
+
+/* The strip's scrollbar, in the palette (.sd-scroll), with room under the items for it. */
+.sd-board-results[data-place='strip'] .sd-board-results__items {
+  padding-bottom: 10px;
 }
 
 .sd-board-results__item:hover .sd-thumb,
@@ -315,10 +306,10 @@
 /* ——— The sheet: all of them, over the board ——— */
 .sd-board-sheet {
   position: absolute;
-  top: 12px;
-  right: 56px;
-  bottom: 84px;
-  left: 56px;
+  top: 28px;
+  right: max(96px, calc((100% - 1180px) / 2));
+  bottom: 92px;
+  left: max(96px, calc((100% - 1180px) / 2));
   z-index: 8;
   display: flex;
   flex-direction: column;
@@ -331,7 +322,8 @@
 }
 
 .sd-board-sheet > .sd-board-results__head {
-  padding: 12px 12px 6px 20px;
+  gap: 10px;
+  padding: 14px 14px 10px 28px;
   font-size: 14px;
 }
 
@@ -339,6 +331,124 @@
 .sd-board-sheet[data-dropping] {
   opacity: 0.08 !important;
   pointer-events: none;
+}
+
+/* Rows that each fill the width (BoardSheet.tsx works out their heights). */
+.sd-board-sheet__rows {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 26px;
+  min-height: 0;
+  margin: 0 8px 8px 0;
+  padding: 12px 20px 28px 28px;
+  overflow: hidden auto;
+}
+
+.sd-board-sheet__probe {
+  position: absolute;
+  visibility: hidden;
+  height: 0;
+}
+
+.sd-board-sheet__row {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-board-sheet__cell {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sd-board-sheet .sd-board-results__item {
+  overflow: visible;
+}
+
+.sd-board-sheet__thumb {
+  display: block;
+  pointer-events: none;
+}
+
+/* The size slider, in the palette: a warm track filled up to the thumb. */
+.sd-board-sheet__size {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-right: 6px;
+  color: var(--sd-ink-muted);
+}
+
+.sd-board-sheet__size svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.sd-board-sheet__size input {
+  width: 110px;
+  height: 18px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.sd-board-sheet__size input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--sd-ink-muted) var(--sd-range-fill), var(--sd-card-border) var(--sd-range-fill));
+}
+
+.sd-board-sheet__size input::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sd-card-border);
+}
+
+.sd-board-sheet__size input::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sd-ink-muted);
+}
+
+.sd-board-sheet__size input::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 2px solid var(--sd-surface);
+  border-radius: 999px;
+  background: var(--sd-strong);
+  box-shadow: 0 1px 4px rgb(60 40 30 / 0.3);
+  appearance: none;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-board-sheet__size input::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--sd-surface);
+  border-radius: 999px;
+  background: var(--sd-strong);
+  box-shadow: 0 1px 4px rgb(60 40 30 / 0.3);
+}
+
+.sd-board-sheet__size input:focus-visible {
+  outline: none;
+}
+
+.sd-board-sheet__size input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 2px;
 }
 
 /* The green check stays about the same size on screen however small the thumbnails are drawn. */
@@ -351,17 +461,6 @@
 .sd-board-results[data-place='strip'] .sd-board-results__on svg {
   width: 20px;
   height: 20px;
-}
-
-.sd-board-sheet .sd-board-results__on {
-  width: 25px;
-  height: 25px;
-  border-width: 2px;
-}
-
-.sd-board-sheet .sd-board-results__on svg {
-  width: 15px;
-  height: 15px;
 }
 
 .sd-board-carousel .sd-board-results__on {

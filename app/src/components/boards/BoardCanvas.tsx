@@ -98,6 +98,9 @@ export type BoardCanvasProps = {
   renderComposer?: (submit: (text: string, options?: BoardPromptOptions) => void) => ReactNode;
 };
 
+/** What the pointer can be over that keeps the top bar down: things on the board and the board's own controls. */
+const OVER_SOMETHING = '.sd-board-el, .sd-board-frame-title, .sd-board-label, .sd-board-linkbar, .sd-board-label-edit, [data-handle], [data-link], [data-comment], [data-board-control]';
+
 const PLACE_KEY = 'sd.board.results';
 function storedPlace(): ResultsPlace {
   try {
@@ -808,7 +811,14 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     const r = root.current?.getBoundingClientRect();
     if (r) {
       pointer.current = { x: ev.clientX - r.left, y: ev.clientY - r.top };
-      setNearTop(ev.clientY - r.top < 64);
+      // The top bar comes up near the top edge, but not over something the pointer is evidently on (a card, a note, the find
+      // bar, the results), and not mid-drag; once up, it stays while the pointer is still near the top.
+      const inBand = ev.clientY - r.top < 64;
+      const under = (document.elementFromPoint(ev.clientX, ev.clientY) ?? ev.target) as Element;
+      // The results carousel's own empty space isn't something: only its items and its bar are.
+      const onCarousel = !!under.closest('.sd-board-carousel') && !under.closest('.sd-board-carousel__card, .sd-board-carousel__bar, .sd-board-carousel__pull');
+      const busy = ev.buttons !== 0 || (!onCarousel && !!under.closest(OVER_SOMETHING));
+      setNearTop((was) => inBand && (was || !busy));
       // Not while dragging: the prompt mustn't come up under a drop.
       setNearBottom(ev.buttons === 0 && r.bottom - ev.clientY < 56);
     }

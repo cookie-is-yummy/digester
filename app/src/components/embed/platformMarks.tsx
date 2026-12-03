@@ -1,8 +1,9 @@
-import type { ReactElement } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
 import { SiteLogo } from '../chat/SiteLogo';
 import instagramIcon from '../chat/site-icons/instagram.png';
 import { chromeRem } from '../../styles/scale';
 import type { PlatformId } from './platforms';
+import './platformMarks.css';
 
 /*
  * Each site's mark, for the card's footer, in the site's own colour. The
@@ -67,11 +68,15 @@ const MARKS: Partial<Record<PlatformId, Mark>> = {
  * `size` sets its width in design px, in place of the footer's size above.
  */
 export function PlatformMark({ platform, favicon, size }: { platform: PlatformId; favicon?: string; size?: number }): ReactElement {
-  if (platform === 'instagram') return <img src={instagramIcon} alt="" width={chromeRem(size ?? 14)} height={chromeRem(size ?? 14)} />;
+  // Sized in CSS (platformMarks.css), from the size given here, scaled with the chrome. A rule where the mark is
+  // placed can size it instead: an <img>'s width attribute can't take a scaled size, so Instagram's (a picture)
+  // would otherwise come at its full size.
+  const sized = (px: number) => ({ '--sd-mark-size': chromeRem(px) }) as CSSProperties;
+  if (platform === 'instagram') return <img className="sd-platform-mark" src={instagramIcon} alt="" draggable={false} style={sized(size ?? 14)} />;
   const mark = MARKS[platform];
   if (!mark) return <SiteLogo src={favicon ?? ''} fallbackSize={size ?? 14} />;
   return (
-    <svg width={chromeRem(size ?? mark.size)} height={chromeRem(size ?? mark.size)} viewBox="0 0 24 24" fill={mark.color} aria-hidden="true">
+    <svg className="sd-platform-mark" style={sized(size ?? mark.size)} viewBox="0 0 24 24" fill={mark.color} aria-hidden="true">
       <path d={mark.path} />
     </svg>
   );
