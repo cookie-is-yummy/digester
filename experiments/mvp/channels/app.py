@@ -111,6 +111,7 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("history-sessions", re.compile(r"^/app/history/sessions$")),
              ("history-session", re.compile(rf"^/app/history/sessions/{_ID}$")),
              ("history-digest", re.compile(rf"^/app/history/sessions/{_ID}/digest$")),
+             ("history-digests", re.compile(r"^/app/history/digests$")),
              ("plugins", re.compile(r"^/app/plugins$")),
              ("plugins-catalog", re.compile(r"^/app/plugins/catalog$")),
              ("plugins-events", re.compile(r"^/app/plugins/events$")),
@@ -364,7 +365,11 @@ def _history_state(ch, person):
         built = os.stat(os.path.join(SES.folder(lib), "meta.json")).st_mtime_ns if lib else None
     except OSError:
         built = None
-    return {"built": built, "app": ch.bot.store.app_sessions_marks(person["handle"])}
+    from .. import sessiondigest as SD
+    h = person["handle"]
+    return {"built": built, "app": ch.bot.store.app_sessions_marks(h),
+            "digests": SD.marks(lib) if lib and SD.on() else {},
+            "failed": dict(ch.__dict__.get("app_digest_failed", {}).get(h, {}))}
 
 
 def _history_events(ch, person, before, now):
@@ -377,6 +382,15 @@ def _history_events(ch, person, before, now):
             if row:
                 out.append({"type": "session", "session": dict(json.loads(row["record"]), source="app")})
     out += [{"type": "session.removed", "id": i} for i in before["app"] if i not in now["app"]]
+    from .. import sessiondigest as SD
+    for sid, at in now.get("digests", {}).items():       # mvp77: a digest written, in the app's own event
+        if before.get("digests", {}).get(sid) != at:
+            got = SD.kept(person, sid)
+            if got:
+                out.append({"type": "digest", "digest": got})
+    for sid, why in now.get("failed", {}).items():
+        if before.get("failed", {}).get(sid) != why:
+            out.append({"type": "digest.failed", "sessionId": sid, "error": why[1]})
     return out
 
 
@@ -685,6 +699,70 @@ class AppChannel(WebChannel):
                 self.app_now_kind.pop(h, None)
                 self.__dict__.get("app_project", {}).pop(h, None)
                 self.app_busy.discard(h)
+
+    # ---- mvp77 (A-042, Proposed): a digest of one session, written when the person asks for it
+    def digest_view(self, person):
+        """Today's quota, what is being written, and what failed since the server started (in words)."""
+        from .. import sessiondigest as SD
+        h = person["handle"]
+        with self.lock:
+            writing = sorted(s for (who, s) in self.__dict__.get("app_digesting", set()) if who == h)
+            failed = {s: w[1] for s, w in self.__dict__.get("app_digest_failed", {}).get(h, {}).items()}
+        return {"on": SD.on(), "quota": SD.quota(self.bot.store, person, self.bot.clock()), "writing": writing,
+                "failed": failed}
+
+    def digest_ask(self, person, sid):
+        """-> (status, body). 200: one is kept already (free). 202: being written; a `digest` event follows on the
+        history stream. Else why not, in words."""
+        from .. import brainwire as BW
+        from .. import sessiondigest as SD
+        h, bot = person["handle"], self.bot
+        got = SD.kept(person, sid)
+        if got is not None:
+            return 200, {"status": "kept", "digest": got}
+        flights = self.__dict__.setdefault("app_digesting", set())
+        failed = self.__dict__.setdefault("app_digest_failed", {})
+        with self.lock:
+            if (h, sid) in flights:
+                return 202, {"status": "writing"}
+        if not BW.small_may(bot, h):
+            return 403, {"error": "Digests need the chat to be on for you, and room under today's limit."}
+        now = bot.clock()
+        try:
+            if not sid.startswith("imp_"):
+                raise SD.Refused("A digest can only be written for a session from your import for now.", 409)
+            _row, _turn, env = SD.build(bot, person, sid, now)
+            if not env["sheet"]["items"]:
+                raise SD.Refused("There is nothing in that session a digest could be written from.", 409)
+            if SD.quota(bot.store, person, now)["left"] <= 0:
+                raise SD.Refused(f"You have used today's {SD.a_day()} digests. More can be written tomorrow.", 429)
+        except SD.NoSession:
+            return 404, {"error": "That session is not in your history."}
+        except SD.Refused as e:
+            return e.status, {"error": e.reason, "quota": SD.quota(bot.store, person, now)}
+        prov = BW.small(bot, "session_digest")
+        if prov is None:
+            return 503, {"error": "Digests cannot be written right now."}
+        with self.lock:
+            if (h, sid) in flights:
+                return 202, {"status": "writing"}
+            flights.add((h, sid))
+            failed.get(h, {}).pop(sid, None)
+
+        def work():
+            try:
+                SD.write(bot, person, sid, now, prov)
+            except SD.Refused as e:
+                with self.lock:
+                    failed.setdefault(h, {})[sid] = (time.time(), e.reason)
+            except Exception:  # noqa: BLE001 - said in words on the stream; never a crash of the server
+                with self.lock:
+                    failed.setdefault(h, {})[sid] = (time.time(), "The digest could not be written this time.")
+            finally:
+                with self.lock:
+                    flights.discard((h, sid))
+        threading.Thread(target=work, daemon=True, name="session-digest").start()
+        return 202, {"status": "writing", "quota": SD.quota(bot.store, person, now)}
 
     def feed_saw(self, h, meta_row):
         """mvp73: what a search with no session showed, by link, so a later "more" can leave it out early.
@@ -1095,6 +1173,7 @@ class AppChannel(WebChannel):
             def _step6(self, name, method, ids, origin, person):
                 from urllib.parse import parse_qs
                 from .. import importjob as IJ
+                from .. import sessiondigest as SD
                 from .. import sessions as SES
                 from ..appstore import plugins_port as PP
                 bot, h = ch.bot, person["handle"]
@@ -1128,8 +1207,18 @@ class AppChannel(WebChannel):
                 if (name, method) == ("history-sessions", "GET"):
                     return self._app_json(200, SES.page(bot, person, q.get("cursor"), q.get("limit")), origin)
                 if (name, method) == ("history-digest", "GET"):
-                    # no digest is written by this server (a new prompt needs its eval first)
-                    return self._app_json(404, {"error": "No digest is written for that session."}, origin)
+                    # reading never writes one and never spends (mvp77, A-042 Proposed; off unless MVP_DIGESTS=1)
+                    got = SD.kept(person, ids[0]) if SD.on() else None
+                    if got is None:
+                        return self._app_json(404, {"error": "No digest is written for that session."}, origin)
+                    return self._app_json(200, got, origin)
+                if (name, method) == ("history-digest", "POST"):
+                    if not SD.on():
+                        return self._app_json(404, {"error": "No digest is written for that session."}, origin)
+                    code, body = ch.digest_ask(person, ids[0])
+                    return self._app_json(code, body, origin)
+                if (name, method) == ("history-digests", "GET"):
+                    return self._app_json(200, ch.digest_view(person), origin)
                 if (name, method) == ("history-session", "PUT"):
                     body = self._app_body(origin, SESSION_BODY)
                     if body is None:
@@ -1340,11 +1429,12 @@ class AppChannel(WebChannel):
                     return self._app_json(200, {"sessionId": session, "searches": found,
                                                 "running": ch.app_progress(h, session, running)}, origin)
                 from .. import config
+                from .. import sessiondigest as SD
                 self._app_json(200, {"ready": bool(ch.ready), "chat_core": bool(config.brain_on(person["handle"])),
                                      "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
                                                 "workspace", "context-files", "chat-turns", "scroll-sessions",
                                                 "personal-context", "rules", "search", "imports", "history",
-                                                "plugins", "boards", "events"],
+                                                "plugins", "boards", "events"] + (["digests"] if SD.on() else []),
                                      # mvp64: where the request in hand stands, for a search sent with no session id
                                      "now": ch.app_in_hand(person["handle"])}, origin)
 
