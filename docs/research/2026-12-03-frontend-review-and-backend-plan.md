@@ -209,7 +209,7 @@ App-branch A-009 has budget caps for it (15 lines a section, 30 a project).
 
 Three prompts are new: the router, the asker and the changer. Each needs an eval set and a switch before it is on.
 
-**Built, 3 Dec (mvp81, A-048 Proposed, off):** the router and the changer, with their eval sets. The asker is next: its sentences go through the chat core's check.
+**Built, 3 Dec (mvp81, A-048 Proposed, off):** the router, the asker and the changer, with their eval sets. The asker has its own check of each sentence (refs, quotes, figures): the chat core's check could not follow a board.
 
 ### B8. Rule triggers and runs
 

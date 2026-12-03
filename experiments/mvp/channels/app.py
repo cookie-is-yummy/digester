@@ -111,8 +111,9 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              # mvp80 (plan B5; A-046): the tracker's three read-only ops (VITE_TRACKER_URL=<this server>/app/tracker)
              ("tracker", re.compile(r"^/app/tracker/(history_stats|history_day|history_trends)$")),
              # mvp81 (plan B7; A-048, Proposed): the board's helpers, only with MVP_BOARD_AGENTS=1
-             # (VITE_BOARD_ROUTER_URL=<this server>/app/board-agents/route, VITE_BOARD_CHANGE_URL=.../propose)
-             ("board-agent", re.compile(r"^/app/board-agents/(route|propose)$")),
+             # (VITE_BOARD_ROUTER_URL=<this server>/app/board-agents/route, VITE_BOARD_ASK_URL=.../ask,
+             # VITE_BOARD_CHANGE_URL=.../propose)
+             ("board-agent", re.compile(r"^/app/board-agents/(route|ask|propose)$")),
              ("history-sessions", re.compile(r"^/app/history/sessions$")),
              ("history-session", re.compile(rf"^/app/history/sessions/{_ID}$")),
              ("history-digest", re.compile(rf"^/app/history/sessions/{_ID}/digest$")),
@@ -1215,7 +1216,9 @@ class AppChannel(WebChannel):
                                 got = BA.route(ch.bot, person, body, BW.small(ch.bot, "board_route"))
                             else:
                                 size = BA.size_of(body.get("reading"))      # as UTF-8, not as escapes
-                                got = BA.propose(ch.bot, person, body, BW.small(ch.bot, "board_change"), size)
+                                got = BA.ask(ch.bot, person, body, BW.small(ch.bot, "board_ask"), size) \
+                                    if ids[0] == "ask" else \
+                                    BA.propose(ch.bot, person, body, BW.small(ch.bot, "board_change"), size)
                         except BA.Refused as e:
                             return self._app_json(e.status, {"error": e.reason}, origin)
                         return self._app_json(200, got, origin)

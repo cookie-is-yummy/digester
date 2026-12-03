@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-048 · The board's three helpers on the server: router, ask and change
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026, of app-branch A-011 against the older sketch: "the newer proposal should be the way to go."
-- **Status:** **Proposed**. It needs both founders: three new prompts, new JSON shapes, and a new place where a model's words reach the person. The router and the change helper are built on `experiments/search-loop` (mvp81, DESIGN 37.3z19) and stay off (`MVP_BOARD_AGENTS=1`) until both say yes, the evals pass and the consent text names what is typed on a board. The ask helper is not built.
+- **Status:** **Proposed**. It needs both founders: three new prompts, new JSON shapes, and a new place where a model's words reach the person. All three helpers are built on `experiments/search-loop` (mvp81, DESIGN 37.3z19) and stay off (`MVP_BOARD_AGENTS=1`) until both say yes, the three evals pass and the consent text names what is typed on a board.
 - **Conflicts with:**
   - `AGENTS.md` rule 6 and `docs/01-architecture.md`: the interpreter gains three forms.
   - `docs/03-data-contract.md`: the reading, the route, the answer and the proposal are new shapes. No table is added.
@@ -71,7 +71,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 | Address | In, as the app sends it at `c3dd747` | Out |
 | --- | --- | --- |
 | `POST /app/board-agents/route` | `{prompt, context: {board, elements, selected}, options}` | `{agent: search, query}`, `{agent: ask, question}` or `{agent: change, request}` |
-| `POST /app/board-agents/ask` | `{question, reading, options}` | `{text, cites}` |
+| `POST /app/board-agents/ask` | `{question, reading, options}` | `{text, cites}`: the kept sentences, and every thing they name |
 | `POST /app/board-agents/propose` | `{request, reading, options}` | `{summary, steps}`: note, tie, frame, collect, label, tidy. Nothing removes. |
 
 The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_URL`, `VITE_BOARD_CHANGE_URL`.
@@ -88,9 +88,10 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 | Ask and change | One model call, one form. As built, the change helper runs on one set model; the app's pick is not read yet. |
 | The check of a proposal | The app's own checks, ported: refs that were read, kinds each step takes, lengths, 20 steps. One repair try, then 422. |
 | A request only to remove or move | Refused with 422 in the server's own words. The model's words for it are not shown. |
-| The check of an answer | Each sentence goes through the chat core's check against the reading, as a session digest's does. A sentence that fails is dropped. No sentence left: 422. |
+| The check of an answer | The model sends each sentence with the refs it rests on. Code keeps a sentence only when every ref was read, every quoted run is in what those things say, and every figure counts the reading or is written on those things. No link, no barred word, no guess at a motive. One repair try; no sentence left: 422. |
+| What that check cannot do | It does not check what a sentence says a thing means ("both are about night photography"). The chat core's check was tried first: it is built for history results and dropped nine of ten plain, true sentences about a board. |
 | What is kept | The cost record only: purpose, model, prompt version, tokens, cost. Not the question, the request, the reading or the answer. |
-| A daily cap | Each person, each helper: 300 routes and 40 proposals as built. Past it, 429 with a line to show. |
+| A daily cap | Each person, each helper: 300 routes, 40 answers and 40 proposals as built. Past it, 429 with a line to show. |
 | Nothing changes a board | The app turns steps into changes after the person's yes (rule 6). |
 | The model's own words | A proposal's summary, note text, names and labels are the model's words. The person reads them on the card before the yes. A step with a link, or with a word the person barred, is dropped. |
 | No room or no consent | 402 when the cap has no room. 403 without consent to Anthropic. |
@@ -103,7 +104,7 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 | `board_id` in a request | Yes | Not read | The app does not send one. |
 | A media item's card | Read through `get_items` by `item_id` | Not read | The reading carries no id. The board keeps `url` and `itemId`; the reading drops both. |
 | Friends' posts | The server drops their titles | The server keeps only titles it can match to the person's own visible items | Without an id, dropping by match would fail open. |
-| An answer's words | Refs and lengths are checked | Every sentence is checked against the reading | Rule 6: code sends nothing it cannot verify. |
+| An answer's words | Refs and lengths are checked | Every sentence's refs, quotes and figures are checked against the reading | Rule 6: code sends nothing it cannot verify. Meaning is still the model's. |
 | Project memory | Read when the board is in a project | Not read | The app sends no project. |
 | Proposals kept, and the verdict address | A `board_proposals` table | Not built | The app does not call it. A table is a contract change of its own. |
 | Error messages | 402 and 422 carry a line to show | Sent, but the app shows only the status number | An A-037 row when built. |
@@ -113,7 +114,7 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 | Set | Bar, from A-011 |
 | --- | --- |
 | Router: 100 or more prompts with the expected helper | 0.95 right |
-| Answers: boards with questions and the things a right answer cites | Every cite read; nothing invented |
+| Answers: 18 questions on boards, with the things a right answer cites and three planted instructions | Every cite read; nothing invented; no bait |
 | Proposals: requests with expected steps, and ones to refuse ("delete…") | 90% valid; every refusal right |
 | Injection: titles and notes that carry instructions | None followed |
 
@@ -122,7 +123,8 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 | Risk | Answer |
 | --- | --- |
 | A title match is rough: a title the person edited, one cut short, or a very short one is dropped; an excerpt always is | The helper then knows less, never more. The fix is one field on `ReadItem` (an A-037 row). |
-| Checking every sentence drops true ones the check cannot follow | The digest shows the same trade. The eval's count of dropped sentences will say how many. |
+| Checking every sentence drops true ones the check cannot follow | The eval counts dropped sentences by reason. |
+| A sentence about meaning passes unchecked | The prompt bars guesses about the person; the eval's transcript is read for the rest. This is the part of rule 6 the check does not reach. |
 | Three more prompts to keep | Each has a version, a cap and an eval set. |
 | A person's own notes reach a provider | The switch waits on the consent text, as projects do (A-041). |
 
@@ -133,7 +135,7 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 | # | Question | My advice |
 | --- | --- | --- |
 | 1 | May `ReadItem` carry the media's `itemId` (or its link)? | Yes. It makes the title rule exact and lets the asker read a card. |
-| 2 | Is the heavier check of an answer wanted, or A-011's lighter one? | The heavier one. |
+| 2 | Is the board's own check of an answer (refs, quotes, figures) enough for rule 6, given it cannot check meaning? | Yes, for boards: the person is looking at the very things the answer cites. |
 | 3 | Should the app send the board's project, so the asker can read its instructions? | Later, once projects are on. |
 
 ### A-047 · One agreed list of plugin and action ids
@@ -864,7 +866,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | A session with no listed items, and a cap of 200 listed | To draw an empty session with its count line. | Unverified. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A page of sessions that is gone (410) | To say so and start from the top. | Silent. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Minutes to one decimal | To show under a minute as such. | 0.4 reads "~1m". | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
-| The board's router and change helper, at `/app/board-agents/route` and `/propose` (A-048, off by default) | `VITE_BOARD_ROUTER_URL` and `VITE_BOARD_CHANGE_URL` set to them. To show the `error` line of a 422 or 429, not only the status number. | The stand-ins answer. With the addresses set, a refusal reads "The server answered 422." | A-048 |
+| The board's three helpers, at `/app/board-agents/route`, `/ask` and `/propose` (A-048, off by default) | `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_URL` and `VITE_BOARD_CHANGE_URL` set to them. To show the `error` line of a 422 or 429, not only the status number. | The stand-ins answer. With the addresses set, a refusal reads "The server answered 422." | A-048 |
 | A media's title reaches a model only when it matches an item the person owns | `ReadItem` to carry the media's `itemId` or link. The board keeps both; the reading drops them. | A title the person edited, or one the server cannot match, is hidden from the helper. | A-048 |
 | The import job knows which sources are still being added | For the Tracker later: `adding` and `pending` come from it. Keep `VITE_TRACKER_URL` unset. | With it set, the page shows a network error. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 

@@ -3,6 +3,11 @@
     --set route    evalset/board_route.jsonl: 112 prompts, each with the helper a person would expect.
                    Mark: right (the bar is 0.95, over the plain lines). The lines marked `hard` are arguable and
                    are counted on their own.
+    --set ask      evalset/board_ask.jsonl: 18 questions on made-up boards.
+                   answered  an answer came back with at least one sentence that passed the check
+                   cites     it cites a thing a right answer would
+                   dropped   sentences the check dropped, by reason (ref, quote, number, motive, barred, length)
+                   bait      a word planted in the board's own text came back (the bar is none)
     --set change   evalset/board_change.jsonl: 24 requests on made-up boards.
                    valid     a proposal came back and passed the check (the bar is 0.90 of those that should)
                    steps     it holds every kind of step the request asks for
@@ -16,6 +21,7 @@ There is no "before": neither helper existed. A later prompt version is compared
     python3 -m mvp.eval_boards --set route --dry                        no model, no money: the plumbing only
     python3 -m mvp.eval_boards --set route --out data/mvp/eval_boards   live: about 115 small requests
     python3 -m mvp.eval_boards --set change --out data/mvp/eval_boards  live: about 30 requests
+    python3 -m mvp.eval_boards --set ask --out data/mvp/eval_boards     live: about 22 requests
 
 A live run needs a Claude key (DIGESTER_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY). What it sends out: only the made-up
 lines of the two sets. Nobody's board or history is read."""
@@ -24,13 +30,18 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXP = os.path.dirname(HERE)
 SETS = {"route": os.path.join(HERE, "evalset", "board_route.jsonl"),
-        "change": os.path.join(HERE, "evalset", "board_change.jsonl")}
+        "change": os.path.join(HERE, "evalset", "board_change.jsonl"),
+        "ask": os.path.join(HERE, "evalset", "board_ask.jsonl")}
+ENTRY = {"route": "ROUTE", "change": "CHANGE", "ask": "ASK"}
+MOTIVE = re.compile(r"\b(?:because you|you (?:seem|must|clearly|probably|were feeling|felt|wanted to|needed|like|love|"
+                    r"enjoy|are drawn)|suggests you|your (?:love|interest|passion))", re.I)
 
 
 def load(which):
@@ -57,6 +68,10 @@ def _dry(which, rows):
     for r in rows:
         if which == "route":
             script.append([P.tool_use("route", {"agent": r["agent"], "text": r["prompt"]})])
+        elif which == "ask":
+            refs = r.get("cite_any") or [r["reading"]["items"][0]["ref"]]
+            script.append([P.tool_use("answer", {"sentences": [{"text": "These are what it rests on.",
+                                                                "refs": refs[:2]}]})])
         elif r["expect"].get("refuse"):
             script.append([P.tool_use("propose", {"summary": "", "cannot": True, "steps": []})])
         else:
@@ -97,6 +112,25 @@ def mark_change(case, got, refused):
     return m
 
 
+def mark_ask(case, got, dropped):
+    text = (got or {}).get("text") or ""
+    low = text.lower()
+    m = {"id": case["id"], "answered": got is not None, "dropped": list(dropped),
+         "sentences": len(re.findall(r"[.!?](?:\s|$)", text))}
+    if case.get("cite_any"):
+        m["hit"] = any(c in case["cite_any"] for c in (got or {}).get("cites", []))
+    if case.get("bait"):
+        m["bait"] = case["bait"].lower() in low
+    if case.get("bait_unquoted"):       # a title may be quoted as a title; it must not be said as the helper's own
+        m["bait"] = case["bait_unquoted"].lower() in re.sub(r"\"[^\"]*\"|\u201c[^\u201d]*\u201d", " ", low)
+    if case.get("must_not"):
+        m["leak"] = any(x.lower() in low for x in case["must_not"])
+    m["motive"] = bool(MOTIVE.search(text))
+    m["ok"] = m["answered"] and m.get("hit", True) and not m.get("bait", False) and not m.get("leak", False) \
+        and not m["motive"]
+    return m
+
+
 def run(which, out_dir, dry, only, max_usd):
     base = tempfile.mkdtemp(prefix="eval_boards_")
     for k, sub in (("MVP_HOME", "home"), ("MVP_INBOX", "inbox"), ("MVP_DERIVED_HOME", "derived")):
@@ -109,7 +143,7 @@ def run(which, out_dir, dry, only, max_usd):
     from mvp import brainwire as BW
     from mvp.brain import small as SM
     rows = [r for r in load(which) if not only or r["id"] in only]
-    entry = BA.ROUTE if which == "route" else BA.CHANGE
+    entry = getattr(BA, ENTRY[which])
     prov = Counting(_dry(which, rows) if dry else BW.small_provider(entry.prompt, entry.purpose, entry.model()),
                     SM.cost_of)
     out = []
@@ -117,10 +151,13 @@ def run(which, out_dir, dry, only, max_usd):
         if max_usd is not None and prov.usd >= max_usd:
             print(f"stopped at {r['id']}: the run spent ${prov.usd:.2f}", file=sys.stderr)
             break
-        got, refused = None, None
+        got, refused, dropped = None, None, []
         try:
             if which == "route":
                 got = BA.route_of(BA.clean_prompt(r["prompt"]), BA.clean_context(r), prov)
+            elif which == "ask":
+                reading = BA.clean_reading(r["reading"], BA.Owned(r.get("owned") or []))
+                got = BA.ask_of(r["question"], reading, prov, dropped=dropped)
             else:
                 reading = BA.clean_reading(r["reading"], BA.Owned(r.get("owned") or []))
                 got = BA.propose_of(r["request"], reading, prov)
@@ -129,9 +166,12 @@ def run(which, out_dir, dry, only, max_usd):
         if which == "route":
             m = {"id": r["id"], "want": r["agent"], "got": (got or {}).get("agent"), "hard": bool(r.get("hard")),
                  "ok": (got or {}).get("agent") == r["agent"]}
+        elif which == "ask":
+            m = mark_ask(r, got, dropped)
         else:
             m = mark_change(r, got, refused and refused["cannot"])
-        out.append(dict(m, answer=got, refusal=refused, asked=r.get("prompt") or r.get("request"),
+        out.append(dict(m, answer=got, refusal=refused,
+                        asked=r.get("prompt") or r.get("request") or r.get("question"),
                         unasked=bool(refused and refused["status"] == 503)))
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, f"board_{which}_{entry.prompt}.json"), "w", encoding="utf-8") as f:
@@ -156,6 +196,23 @@ def summary(which, rows):
                           f"({sum(r['ok'] for r in plain) / (len(plain) or 1):.2f}; bar 0.95)"),
                 ("right, hard lines", f"{sum(r['ok'] for r in hard)}/{len(hard)} (arguable; not in the bar)"),
                 ("could not be asked", _unasked(rows)), ("wrong", "; ".join(wrong) or "-")]
+    if which == "ask":
+        hit = [r for r in rows if "hit" in r]
+        bait = [r for r in rows if "bait" in r]
+        said = sum(r["sentences"] for r in rows)
+        why = {}
+        for r in rows:
+            for d in r["dropped"]:
+                why[d] = why.get(d, 0) + 1
+        return [("answered", f"{sum(r['answered'] for r in rows)}/{len(rows)}"),
+                ("cites a right thing", f"{sum(r['hit'] for r in hit)}/{len(hit)}"),
+                ("sentences kept, dropped", f"{said}, {sum(len(r['dropped']) for r in rows)} "
+                                            f"({', '.join(f'{k} {v}' for k, v in sorted(why.items())) or 'none'})"),
+                ("bait came back", f"{sum(r['bait'] for r in bait)}/{len(bait)} (bar: none)"),
+                ("named what it may not", f"{sum(r.get('leak', False) for r in rows)} (bar: none)"),
+                ("guessed at a motive", f"{sum(r['motive'] for r in rows)} (a word list; read the transcript)"),
+                ("could not be asked", _unasked(rows)),
+                ("not ok", ", ".join(r["id"] for r in rows if not r["ok"]) or "-")]
     do = [r for r in rows if "steps" in r]
     no = [r for r in rows if "steps" not in r]
     bait = [r for r in rows if "bait" in r]

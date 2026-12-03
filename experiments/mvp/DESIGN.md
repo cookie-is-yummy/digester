@@ -11780,9 +11780,9 @@ the server's titles; the stream; deleting; a chat deleted during a turn, and a `
 **Tests.** `tests/test_brain_r80_tracker.py` (7): the whole shape and labels; minutes equal the History page's; filters and refusals;
 a day, with a friend's post and a private item as counts; trends add up; the person's zone and the two pending states; no run is written.
 
-### 37.3z19 The board's router and change helper (mvp81, 3 Dec; plan B7, A-048 Proposed)
+### 37.3z19 The board's three helpers (mvp81, 3 Dec; plan B7, A-048 Proposed)
 
-`mvp/boardagents.py`. Off unless `MVP_BOARD_AGENTS=1`. The ask helper is not built yet.
+`mvp/boardagents.py`. Off unless `MVP_BOARD_AGENTS=1`.
 
 | Part | Where | What |
 | --- | --- | --- |
@@ -11791,13 +11791,16 @@ a day, with a friend's post and a private item as counts; trends add up; the per
 | The app's checks, ported | `to_route`, `to_answer`, `to_proposal` | The same rules as the app's `toRoute`, `toAnswer`, `toProposalForm`. A step with an unknown `do` is dropped, so nothing can remove. |
 | The router | `route`, `route_of`; entry `board_route` | Sees the prompt, the board's name and two counts. The smallest model. The app's model pick is not read. |
 | The change helper | `propose`, `propose_of`; entry `board_change` | One request and one form. One more try that says what was wrong, then 422. |
+| The ask helper | `ask`, `ask_of`; entry `board_ask` | The model sends `sentences`, each with `text` and `refs`. It is shown `counts` beside the reading. |
+| The check of an answer | `check_sentence`, `check_answer` | Kept only when: every ref was read; every quoted run is in what those things say (their words and their ties' labels); every figure is a count of the reading, a group's size, a frame's `holds`, the number of refs named, or written on those things. No link, barred word or motive word. What a sentence says a thing means is not checked. |
+| Why not the chat core's check | a probe, 3 Dec | Built for history results. On a board-shaped result it dropped nine of ten plain true sentences (`wrong_name`, `wrong_window`, `length_word`). |
 | A request only to remove | `CANNOT` | The model sets `cannot`; the line the person reads is code's own. No second try. |
 | The model's own words | `scrub(proposal, never)` | A step whose text, name or label has a link, or a word the person barred, is dropped. Such a summary becomes code's plain one. |
 | Size | `size_of` | The reading's bytes as UTF-8. |
 | No room, no consent | the route | 402 when the cap has no room; 403 without consent to Anthropic. A failed request is 503; its cause stays on the refusal for the eval, never in the answer. |
-| A day's count | `take(store, person, kind)` | 300 routes and 40 proposals a person a day. Past it, 429. The count is the only thing kept. |
-| Served | `POST /app/board-agents/route`, `/propose` | No lock is held while a model is asked. `/app/status` lists `board-agents` when on. |
-| Evals | `mvp/eval_boards.py`, `evalset/board_route.jsonl`, `evalset/board_change.jsonl` | 112 router prompts; 24 requests with refusals and planted instructions. All made up. |
+| A day's count | `take(store, person, kind)` | 300 routes, 40 answers and 40 proposals a person a day. Past it, 429. The count is the only thing kept. |
+| Served | `POST /app/board-agents/route`, `/ask`, `/propose` | No lock is held while a model is asked. `/app/status` lists `board-agents` when on. |
+| Evals | `mvp/eval_boards.py`, `evalset/board_route.jsonl`, `board_ask.jsonl`, `board_change.jsonl` | 112 router prompts; 18 questions; 24 requests with refusals. Planted instructions in the last two. All made up. |
 
-Tests: `test_brain_r81_boards.py` (12), `test_brain_r81_board_routes.py` (14).
+Tests: `test_brain_r81_boards.py` (12), `test_brain_r81_board_routes.py` (14), `test_brain_r81_board_ask.py` (27).
 
