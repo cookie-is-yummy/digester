@@ -83,7 +83,11 @@ src/
 ├─ mock/chatTurns.ts            kept turns for one seeded chat, so opening it shows a conversation
 ├─ mock/recipeAnswer.ts         the design's hard-coded answer, for the mock and the previews
 ├─ mock/feedSearch.ts           a stand-in self-feed search: 6–10 seconds, then a count and the stand-in results
-├─ settings/useStoredSetting.ts  the person's own settings (autoplay), each with its key and default in one list; kept in this browser, in step across tabs
+├─ settings/                    Settings, as data (no UI)
+│  ├─ sections.ts               its sections, groups and rows (switches, words, choices, buttons, values, lists); `soon` for what can't be used yet, with what it `waits` for; the search over them (`findSettings`); the account's stand-in name, plan and email (`ACCOUNT`)
+│  ├─ shortcuts.ts              every keyboard shortcut, for Settings › Keyboard shortcuts; a board's tool keys come from its toolbar's list
+│  ├─ useStoredSetting.ts       the person's on/off settings (autoplay, costs), each with its key and default in one list; kept in this browser, in step across tabs and the page
+│  └─ useStoredText.ts          the person's words and choices (their name, what answers call them, their work, theme, language), kept the same way
 ├─ search/                      what the search (⌘K) finds, with no UI: entries made from chats, scroll sessions, projects, rules and the personal context's lines (entries.ts, with the suggestions shown before anything's typed), matching and ranking (match.ts), and chats' kept turns loaded as text to look in (useChatTexts.ts); see "Search" below
 ├─ boards/                      boards (A-010), and where they're kept (no UI); see "Boards" below
 │  ├─ types.ts                  elements (media, files, text, shapes, paths, strokes, frames, collections, groups, comments), ties, a board's contents, the changes made to it, and the store
@@ -263,7 +267,9 @@ src/
 ├─ components/dialog/Dialog.tsx  a dialog in the middle of the dimmed window, both ways: fades in as it grows from its middle (96% to full size) and shrinks back the same way; Tab stays inside, Escape closes it (after a menu open in it, and only the newest of several), focus goes back to what opened it. `blurBehind` blurs what's under it (a question over another dialog); without `closeIcon` it has no close button; `actions` puts buttons in its head ("Select", "Add"); `head` replaces its title (the search's field); `placement: 'top'` keeps it a fixed way down the window, so it doesn't move as its contents change
 ├─ components/dialog/RenameDialog.tsx  one name to change (a chat's, a scroll session's): the field starts selected; Save waits for a name
 ├─ components/dialog/DiscardDialog.tsx  "Discard unsaved changes?" over a dialog closing with changes: "Keep editing" (focused) or "Discard" in red
-├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items (`danger` for red ones: "Delete", "Uninstall"), flyout submenus (with an icon if wanted)
+├─ components/menu/             dropdown menus: Popover (placement, outside click, keys), Menu items (`danger` for red ones: "Delete", "Uninstall"; a muted `shortcut`), flyout submenus (with an icon if wanted)
+├─ components/account/          the account menu from the sidebar's account row (AccountMenu: Settings, Keyboard shortcuts, Usage, Your data, Language, Learn more, Upgrade plan, Connect your AI agent, Get apps and extensions, Log out), and the line glyphs it and Settings use, each with one small move on hover
+├─ components/settings/         Settings (SettingsDialog): the sections under a search on the left, the chosen one on the right, every row drawn from settings/sections.ts; Mod+, opens it, Mod+/ at its shortcuts
 ├─ components/boards/           the Boards page's cards and an open board (board.svg)
 │  ├─ BoardCanvas.tsx           the canvas: pan and zoom, the tools, selecting, moving, resizing, turning, making shapes, text and frames, ties, groups, layers, labels, copy and paste, the context menu, the zoom menu (snapping, minimap) and the top bar that hides
 │  ├─ BoardToolbar.tsx          the tools down the left; a tool with variants (shapes, select) opens them when held, clicked again or right-clicked
@@ -331,7 +337,7 @@ src/
 
 | Variable | Store | Without it |
 | --- | --- | --- |
-| `VITE_WORKSPACE_URL` (`VITE_WORKSPACE_LIVE=1` for events) | projects, chats, a project's context; with it, the New page's recent cards are the person's latest chats and boards | localStorage, and the design's example cards |
+| `VITE_WORKSPACE_URL` (`VITE_WORKSPACE_LIVE=1` for events) | projects, chats, a project's context | localStorage |
 | `VITE_CONTEXT_URL` (`VITE_CONTEXT_LIVE=1`) | the personal context, with its history and backups (and so every project's memory) | localStorage |
 | `VITE_CONTEXT_FILES_URL` (defaults to the workspace's) | context files, kept whole | IndexedDB |
 | `VITE_MESSAGES_URL` (defaults to the workspace's) | each chat's turns | localStorage |

@@ -152,10 +152,14 @@ export type MenuItemProps = {
   onSelect?: () => void;
   /** What can't be undone ("Delete", "Uninstall"): in red. */
   danger?: boolean;
+  /** Its keyboard shortcut, muted at the right ("⌘,"). Display only: the app registers it. */
+  shortcut?: string;
+  /** A glyph at the right, after the shortcut (a link out of the app). */
+  trailing?: ReactNode;
 };
 
 /** An action in a menu (e.g. "New project"). */
-export function MenuItem({ label, description, icon, onSelect, danger = false }: MenuItemProps) {
+export function MenuItem({ label, description, icon, onSelect, danger = false, shortcut, trailing }: MenuItemProps) {
   const menu = useMenu();
   const onPointerMove = usePointerFocus(null);
   return (
@@ -179,6 +183,12 @@ export function MenuItem({ label, description, icon, onSelect, danger = false }:
         <span className="sd-menu__title">{label}</span>
         {description && <span className="sd-menu__description">{description}</span>}
       </span>
+      {shortcut && (
+        <kbd className="sd-menu__shortcut" aria-label={`Shortcut: ${shortcut}`}>
+          {shortcut}
+        </kbd>
+      )}
+      {trailing && <span className="sd-menu__chevron" aria-hidden="true">{trailing}</span>}
     </motion.button>
   );
 }
@@ -202,10 +212,14 @@ export function MenuSubmenu({ id, label, value, width, icon, children }: MenuSub
   const onPointerMove = usePointerFocus(id);
   return (
     <>
-      <button
+      <motion.button
         ref={ref}
         type="button"
         role="menuitem"
+        initial="rest"
+        animate="rest"
+        whileHover="hover"
+        whileFocus="hover"
         aria-haspopup="menu"
         aria-expanded={open}
         data-menu-item=""
@@ -227,7 +241,7 @@ export function MenuSubmenu({ id, label, value, width, icon, children }: MenuSub
         </span>
         {value && <span className="sd-menu__value">{value}</span>}
         <span className="sd-menu__chevron" aria-hidden="true"><ChevronRightGlyph /></span>
-      </button>
+      </motion.button>
       <Menu
         anchorRef={ref}
         open={open}

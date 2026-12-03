@@ -87,6 +87,13 @@
   margin-left: 6.76px;
   color: var(--sd-icon);
 }
+.sd-menu__shortcut {
+  flex: none;
+  margin-left: 8.45px;
+  color: var(--sd-ink-muted);
+  font: inherit;
+  letter-spacing: 0.04em;
+}
 .sd-menu__value {
   flex: none;
   color: var(--sd-ink-muted);

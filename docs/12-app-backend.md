@@ -667,9 +667,9 @@ Checked in a browser against the real routes (`app/e2e/backend/live-boards.cjs`,
 - leaving the board saves it once, whole; the server keeps the frame, the shape and the text;
 - a device with nothing kept (its storage cleared) opens the board from the server's copy;
 - ⌘K asks `/app/search` for the words, and lists a rule found by its words, with them;
-- the New page's recent cards are the person's two latest chats or boards, and a board's card opens it.
+- the New page's "Recent boards" are the person's two latest boards; a card opens its board, and "View all" opens the Boards page.
 
-On the stand-in (no backend): boards on this device only, the device's own search, the stand-in helpers, and the design's two example cards on the New page.
+On the stand-in (no backend): boards on this device only, the device's own search, the stand-in helpers, and the seeded boards as the New page's recent boards.
 
 Found while checking:
 - **a rule waiting for its YES takes over the person's chats and searches** (X-B1). While a rule made on the Rules page waits for its YES (A-036), the backend doesn't ask the chat core for anything the person sends. The server's log says "chat core: not asked (open); today's bot answers", from `brainwire.not_eligible`, which counts the waiting rule as an open draft. Every feed search, and so a board's "find …", answers 503 "The search could not run just now". In the harness, a question in a new chat ("hello, what is new?") came back as a rule's preview ("Every day at 7am, I'll send 3 picks…"), and the waiting rule was replaced by one made from the chat. The made-up interpreter may be what read the question as a rule, so a real one may answer differently, but the chat core is skipped either way. Starting the rule ends it. The check now starts the rule it makes;
@@ -696,7 +696,7 @@ Found while checking:
 | The board's three helpers at `/app/board-agents` (A-048), and the `error` line of a 422 or 429 | `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_URL` and `VITE_BOARD_CHANGE_URL`. A refusal shows its words under the prompt (built earlier, checked live here) |
 | Search over what chats, projects, rules and sessions say | `VITE_SEARCH_URL` (built earlier, checked live here) |
 | A board's record is kept as a board | Nothing new |
-| (Found here) the New page's recent cards | The person's two latest chats or boards, a board with its picture, opened as the sidebar opens them, and no "View all" while no page lists every chat; the design's examples stay on the stand-in (`RECENT_EXAMPLES`, A-013 F39) |
+| (Found here) the New page's recent cards | "Recent boards": the person's two latest boards, from the workspace (on the backend and the stand-in alike), and "View all" opens the Boards page (A-013 F39, decided 3 Dec) |
 
 ### Still open on the app's side
 

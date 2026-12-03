@@ -1,0 +1,11 @@
+/*
+ * The account menu: the menus' card, opened above the sidebar's account row
+ * and as wide as it. The email at its top is muted and cut short if long.
+ */
+.sd-account-menu .sd-menu__heading {
+  overflow: hidden;
+  padding-top: 6.76px;
+  padding-bottom: 5.07px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

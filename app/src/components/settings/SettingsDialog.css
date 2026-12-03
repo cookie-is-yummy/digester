@@ -1,0 +1,430 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * Settings: a wide dialog of a fixed height, so it doesn't jump between
+ * sections. The sections down the left under a search field, with a hairline
+ * between them and the chosen section; rows are words on the left and what
+ * sets them on the right, with a hairline between rows.
+ */
+.sd-settings {
+  height: min(640px, calc(100vh - 48px));
+}
+
+.sd-settings .sd-dialog__head {
+  padding: 16px 16px 14px 22px;
+  border-bottom: 0.65px solid var(--sd-guide);
+}
+
+.sd-settings .sd-dialog__body {
+  display: flex;
+  overflow: hidden;
+  padding: 0;
+}
+
+.sd-settings__layout {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 218px minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* The sections */
+.sd-settings__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  padding: 14px 12px 14px 14px;
+  border-right: 0.65px solid var(--sd-guide);
+}
+
+.sd-settings__find {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  margin-bottom: 8px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--sd-chip) 62%, var(--sd-bg));
+  color: var(--sd-icon);
+  transition: background-color var(--sd-fade), box-shadow var(--sd-fade);
+}
+
+.sd-settings__find:hover {
+  background: var(--sd-chip);
+}
+
+.sd-settings__find:focus-within {
+  box-shadow: inset 0 0 0 0.65px var(--sd-icon);
+}
+
+.sd-settings__find-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.sd-settings__find input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-strong);
+  font-family: var(--sd-font);
+  font-size: 12.2px;
+  outline: none;
+}
+
+.sd-settings__find input::placeholder {
+  color: var(--sd-ink-muted);
+}
+
+.sd-settings__find input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.sd-settings__nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sd-settings__nav-group + .sd-settings__nav-group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 0.65px solid var(--sd-guide);
+}
+
+.sd-settings__nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 31px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 12.2px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade), opacity var(--sd-fade);
+}
+
+.sd-settings__nav-item:hover {
+  background: var(--sd-hover);
+}
+
+.sd-settings__nav-item[aria-current='page'] {
+  background: var(--sd-active);
+  color: var(--sd-strong);
+}
+
+.sd-settings__nav-item:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: -2px;
+}
+
+/* While searching: sections with nothing that matches fade back. */
+.sd-settings__nav-item[data-dim] {
+  opacity: 0.45;
+}
+
+.sd-settings__nav-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 17px;
+  color: var(--sd-icon);
+}
+
+/* The chosen section */
+.sd-settings__pane {
+  overflow: auto;
+  padding: 20px 26px 28px;
+}
+
+.sd-settings__title {
+  margin: 0 0 4px;
+  color: var(--sd-strong);
+  font-family: var(--sd-font-display);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 21px;
+}
+
+.sd-settings__intro {
+  margin: 0 0 4px;
+  color: var(--sd-ink-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.sd-settings__group {
+  margin-top: 14px;
+}
+
+.sd-settings__group + .sd-settings__group {
+  margin-top: 26px;
+}
+
+.sd-settings__group-title {
+  margin: 0 0 2px;
+  color: var(--sd-strong);
+  font-size: 12.8px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+/* In the search's results: the section a setting is in, which opens it. */
+.sd-settings__found-in {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-ink-muted);
+  font-family: var(--sd-font);
+  font-size: 11.2px;
+  cursor: pointer;
+  transition: color var(--sd-fade);
+}
+
+.sd-settings__found-in:hover {
+  color: var(--sd-ink);
+}
+
+.sd-settings__empty {
+  margin: 0;
+  color: var(--sd-ink-muted);
+  font-size: 12.2px;
+}
+
+.sd-settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 48px;
+  padding: 10px 0;
+}
+
+.sd-settings__row + .sd-settings__row {
+  border-top: 0.65px solid var(--sd-guide);
+}
+
+/* A list (the devices, the shortcuts) fills the row; its group's title names it. */
+.sd-settings__row[data-wide] {
+  display: block;
+}
+
+.sd-settings__row[data-wide] > .sd-settings__words {
+  display: none;
+}
+
+.sd-settings__row[data-wide] > .sd-settings__control {
+  display: block;
+}
+
+.sd-settings__words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sd-settings__label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--sd-ink);
+  font-size: 12.2px;
+  line-height: 17px;
+}
+
+.sd-settings__row[data-soon] .sd-settings__label {
+  color: color-mix(in srgb, var(--sd-ink) 70%, var(--sd-surface));
+}
+
+.sd-settings__description {
+  color: var(--sd-ink-muted);
+  font-size: 11.2px;
+  line-height: 16px;
+}
+
+.sd-settings__soon {
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--sd-chip);
+  color: var(--sd-ink-muted);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
+}
+
+.sd-settings__control {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.sd-settings__value {
+  color: var(--sd-ink-muted);
+  font-size: 12.2px;
+}
+
+.sd-settings__input {
+  width: 250px;
+  min-height: 32px;
+  padding: 6px 11px;
+  font-size: 12.2px;
+}
+
+.sd-settings__select {
+  height: 30px;
+  padding: 0 28px 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sd-chip) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M112 184l144 144 144-144' fill='none' stroke='%239a7466' stroke-width='44' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center / 10px;
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 12.2px;
+  cursor: pointer;
+  appearance: none;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-settings__select:hover:not(:disabled) {
+  background-color: var(--sd-chip-hover);
+}
+
+.sd-settings__select:disabled {
+  cursor: default;
+}
+
+.sd-settings__select:focus-visible,
+.sd-settings__segment:focus-visible {
+  outline: 2px solid var(--sd-focus);
+}
+
+.sd-settings__segments {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--sd-chip);
+}
+
+.sd-settings__segment {
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 11.6px;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade), box-shadow var(--sd-fade);
+}
+
+.sd-settings__segment:hover:not(:disabled) {
+  color: var(--sd-strong);
+}
+
+.sd-settings__segment[aria-checked='true'] {
+  background: var(--sd-surface);
+  box-shadow: 0 1px 3px rgb(90 55 35 / 0.12);
+  color: var(--sd-strong);
+}
+
+.sd-settings__segment:disabled {
+  color: var(--sd-ink-muted);
+  cursor: default;
+}
+
+.sd-settings__avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(153deg, rgb(147 220 188) 0%, rgb(115 213 193) 68%, rgb(91 205 185) 100%); /* the sidebar's avatar */
+  color: var(--sd-sidebar-bg);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+/* Where you're logged in */
+.sd-settings__table {
+  font-size: 12.2px;
+}
+
+.sd-settings__tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  align-items: center;
+  min-height: 38px;
+  border-bottom: 0.65px solid var(--sd-guide);
+  color: var(--sd-ink);
+}
+
+.sd-settings__tr--head {
+  min-height: 30px;
+  color: var(--sd-ink-muted);
+  font-size: 11.2px;
+}
+
+.sd-settings__current {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, #2f6fd6 12%, var(--sd-surface));
+  color: #2f6fd6;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.sd-settings__note {
+  margin: 10px 0 0;
+  color: var(--sd-ink-muted);
+  font-size: 11.2px;
+}
+
+/* Keyboard shortcuts */
+.sd-settings__shortcuts section + section {
+  margin-top: 22px;
+}
+
+.sd-settings__shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 34px;
+  padding: 6px 0;
+}
+
+.sd-settings__shortcut + .sd-settings__shortcut {
+  border-top: 0.65px solid var(--sd-guide);
+}
+
+.sd-settings__keys {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.sd-settings__keys kbd {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 11px;
+}

@@ -50,8 +50,6 @@ const url = (value: string | undefined) => (value ? value : undefined);
 
 // Projects and chats (workspace/stores.ts). The sidebar, the project picker and the Projects pages are drawn from them.
 const WORKSPACE_URL = url(env.VITE_WORKSPACE_URL);
-/** The New page's recent cards are the design's own examples on this device's stand-in; on the backend, the person's latest (A-013 F39). */
-export const RECENT_EXAMPLES = !WORKSPACE_URL;
 export const WORKSPACE = WORKSPACE_URL
   ? createHttpWorkspaceStore({ url: WORKSPACE_URL, live: env.VITE_WORKSPACE_LIVE === '1' })
   : createLocalWorkspaceStore({ key: 'sd.playground.workspace.v5', seed: WORKSPACE_SEED });

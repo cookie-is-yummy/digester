@@ -136,19 +136,25 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.screenshot({ path: `${S}/live-boards-finder.png` });
   await p.keyboard.press('Escape');
 
-  // 9. the New page's recent cards are the person's latest chats and boards, not the design's examples
+  // 9. the New page's cards are the person's latest boards; "View all" opens the Boards page
   const chats = (await api('/workspace')).body?.chats ?? [];
-  const latest = chats.filter((c) => c.kind !== 'scroll').sort((a, c) => c.updatedAt.localeCompare(a.updatedAt)).slice(0, 2).map((c) => c.title);
+  const latest = chats.filter((c) => c.kind === 'board').sort((a, c) => c.updatedAt.localeCompare(a.updatedAt)).slice(0, 2).map((c) => c.title);
   await p.reload();
   await p.waitForTimeout(800);
   const cards = await p.locator('.sd-recent-sessions .sd-session-card__title').allInnerTexts();
-  ok(!cards.includes('Monet Moodboard') && cards.join('|') === latest.join('|'), `the recent cards are the latest two (${cards.join(', ')})`);
+  ok(cards.join('|') === latest.join('|'), `the recent boards are the latest two (${cards.join(', ')})`);
   const card = p.locator('.sd-recent-sessions .sd-session-card', { hasText: 'Untitled board' }).first();
   if (await card.count()) {
     await card.click();
     await p.waitForSelector('.sd-board-tools', { timeout: 10000 });
     ok(true, 'a board’s card opens the board');
   }
+  await p.locator('.sd-row', { hasText: 'New' }).first().click().catch(() => {});
+  await p.reload();
+  await p.waitForTimeout(800);
+  await p.locator('.sd-recent-sessions__view-all').click();
+  await p.waitForSelector('.sd-rules-actions__new', { timeout: 5000 });
+  ok(true, '“View all” opens the Boards page');
 
   ok(errs.length === 0, `no errors (${errs.join(' | ')})`);
   await b.close();

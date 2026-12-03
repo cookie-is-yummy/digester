@@ -71,6 +71,10 @@ import { EXPORT_GUIDES } from './plugins/exportGuides';
 import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
 import { useStoredSetting } from './settings/useStoredSetting';
+import { useStoredText } from './settings/useStoredText';
+import { ACCOUNT, type SettingsSectionId } from './settings/sections';
+import { AccountMenu, type AccountChoice } from './components/account/AccountMenu';
+import { SettingsDialog } from './components/settings/SettingsDialog';
 import { useSuggestionFeedback } from './components/selffeed/useSuggestionFeedback';
 import { createHttpSuggestionFeedback, createMockSuggestionFeedback } from './selffeed/feedback';
 import { useFeedSearch } from './components/selffeed/useFeedSearch';
@@ -83,7 +87,7 @@ import { BoardCard } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, RECENT_EXAMPLES, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -290,12 +294,6 @@ const CHAT_TABS: ChatTabData[] = [
   { id: 'sources', label: 'Sources', icon: SourcesIcon },
 ];
 
-// Recent sessions, as in the design. The flag picks each card's illustration.
-const SESSIONS: SessionCardData[] = [
-  { id: 's1', title: 'Monet Moodboard', updatedAt: new Date(2026, 10, 24), flags: ['board'] },
-  { id: 's2', title: 'Upcoming Opportunities', updatedAt: new Date(2026, 10, 22), flags: ['calendar'] },
-];
-
 // The self-feed's start screen lists the latest scroll sessions instead, from the workspace.
 const SCROLL_SESSION_CARDS = 2;
 const scrollSessionsOf = (chats: readonly ChatRecord[] | undefined): SessionCardData[] =>
@@ -304,13 +302,13 @@ const scrollSessionsOf = (chats: readonly ChatRecord[] | undefined): SessionCard
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, SCROLL_SESSION_CARDS)
     .map((c) => ({ id: c.id, title: c.title, updatedAt: new Date(c.updatedAt), flags: ['scroll'] }));
-/** The New page's recent cards on the backend: the latest chats and boards, a board with its illustration (A-013 F39). */
-const recentSessionsOf = (chats: readonly ChatRecord[] | undefined): SessionCardData[] =>
+/** The New page's cards: the latest boards, from the workspace, each with the board's picture (A-013 F39). */
+const recentBoardsOf = (chats: readonly ChatRecord[] | undefined): SessionCardData[] =>
   (chats ?? [])
-    .filter((c) => c.kind !== 'scroll')
+    .filter((c) => c.kind === 'board')
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, SCROLL_SESSION_CARDS)
-    .map((c) => ({ id: c.id, title: c.title, updatedAt: new Date(c.updatedAt), flags: c.kind === 'board' ? ['board'] : [] }));
+    .map((c) => ({ id: c.id, title: c.title, updatedAt: new Date(c.updatedAt), flags: ['board'] }));
 /** How far through a kept session's results the next page is fetched. */
 const FEED_MORE_AT = 0.8;
 
@@ -810,6 +808,46 @@ function Playground() {
   };
   const goToRef = useRef(goTo);
   goToRef.current = goTo;
+
+  // The account menu (from the sidebar's account row) and Settings.
+  const accountAnchor = useRef<HTMLButtonElement | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<SettingsSectionId>('account');
+  const [fullName] = useStoredText('fullName');
+  const openSettings = (section: SettingsSectionId) => {
+    setMenuFor(null);
+    setSettingsSection(section);
+    setSettingsOpen(true);
+  };
+  const chooseInAccount = (choice: AccountChoice) => {
+    const sections: Partial<Record<AccountChoice, SettingsSectionId>> = {
+      settings: 'account',
+      shortcuts: 'shortcuts',
+      usage: 'usage',
+      data: 'privacy',
+      upgrade: 'billing',
+      agent: 'agent',
+      apps: 'apps',
+    };
+    const section = sections[choice];
+    if (section) openSettings(section);
+    else if (choice === 'log-out') toasts.show('Signing in comes with accounts, so there’s nothing to log out of yet.');
+    else toasts.show('That page isn’t written yet.');
+  };
+  const openSettingsRef = useRef(openSettings);
+  openSettingsRef.current = openSettings;
+  // ⌘, opens Settings and ⌘/ its keyboard shortcuts, from anywhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+      if (e.key === ',' || e.key === '/') {
+        e.preventDefault();
+        openSettingsRef.current(e.key === ',' ? 'account' : 'shortcuts');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   /** A new chat (not in a project) that starts with `text`, as the New page's prompt box starts one. */
   const startChat = (text: string) => {
     const id = workspace.createChat(titleFrom(text), null);
@@ -1176,12 +1214,12 @@ function Playground() {
           top={<SidebarTopBarSpace />}
           footer={
             <SidebarAccount
-              name="Derrick"
-              plan="Max"
+              name={fullName.trim() || ACCOUNT.name}
+              plan={ACCOUNT.plan}
               open={menuFor === 'account'}
-              onOpen={() => {
+              onOpen={(button) => {
+                accountAnchor.current = button;
                 setMenuFor(menuFor === 'account' ? null : 'account');
-                setLog('Account settings (the menu itself comes later).');
               }}
             />
           }
@@ -2131,10 +2169,10 @@ function Playground() {
                     />
                   ) : (
                     <RecentSessions
-                      sessions={RECENT_EXAMPLES ? SESSIONS : recentSessionsOf(workspace.snapshot?.chats)}
-                      onOpen={RECENT_EXAMPLES ? (id) => setLog(`Open session ${SESSIONS.find((s) => s.id === id)?.title}`) : openSession}
-                      // No page lists every chat yet, so "View all" is left off on the backend (A-013 F39).
-                      onViewAll={RECENT_EXAMPLES ? () => setLog('View all sessions') : undefined}
+                      title="Recent boards"
+                      sessions={recentBoardsOf(workspace.snapshot?.chats)}
+                      onOpen={openSession}
+                      onViewAll={() => setActive('boards')}
                     />
                   )}
                 </BlurSwap>
@@ -2262,6 +2300,24 @@ function Playground() {
             }}
             onCompose={composeFromSearch}
             empty={searchQuery.trim() ? `Nothing matches “${searchQuery.trim()}”.` : 'Nothing here yet.'}
+          />
+          <AccountMenu
+            open={menuFor === 'account'}
+            onClose={() => setMenuFor((m) => (m === 'account' ? null : m))}
+            anchorRef={accountAnchor}
+            email={ACCOUNT.email}
+            width={sidebarWidth.width - 17.6}
+            onChoose={chooseInAccount}
+          />
+          <SettingsDialog
+            open={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            section={settingsSection}
+            onSection={setSettingsSection}
+            onAction={(action) => {
+              setSettingsOpen(false);
+              goTo(action === 'open-plugins' ? 'plugins' : 'context');
+            }}
           />
           <Menu
             open={sidebarMenu !== null}
