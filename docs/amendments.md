@@ -56,6 +56,111 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-011 · A backend for the board's agents: router, ask and change
+- **Date:** 2026-12-03
+- **Requested by:** Derrick
+- **Status:** Proposed (the app's side is prototyped in `app/` on `claude/adoring-mendel-0juis3`; no backend yet; not merged)
+- **Conflicts with:** `01-architecture.md` › Layers ("**Interpreter** | Turn natural language into a validated request or rule using the action registry"): this adds two more forms it fills, a board proposal and a board answer. `02-tech-stack.md` › Repository layout: a new `agents/boards/` module. `03-data-contract.md` › Boards and A-010's sketch ("**BoardProposal** `board_proposals`: `{ …, changes[], … }`"): a proposal is stored as its form, not as changes. `08-evals-and-quality.md` › Eval sets: three new sets.
+
+**What is requested**
+A backend that answers the three requests the board's prompt already sends (A-010, "Prompt"): the router's form, a question about the board, and a proposed change. It also keeps a record of each proposal and of what the person decided about it. The app's forms stay as they are: what the backend returns is what `app/src/boards/router.ts`, `answers.ts` and `proposals.ts` already check.
+
+**Why the requester wants it**
+The board's agents are built on the app's side: the board reading, the forms, the checks, the preview, and Accept or Dismiss. Rule-based stand-ins fill in for the agents, so nothing real answers yet. Connecting real agents needs a different backend from the chat's. This amendment says what that backend does, so it can be built against a fixed shape.
+
+**What the backend does**
+
+*Endpoints* (FastAPI, under `api/`; signed-in user only; JSON in, JSON out)
+
+| Endpoint | Takes | Returns |
+| --- | --- | --- |
+| `POST /v1/boards/route` | `{ prompt, context: { board, elements, selected }, options: { model?, effort? } }` | `{ agent: search, query } \| { agent: ask, question } \| { agent: change, request }` |
+| `POST /v1/boards/ask` | `{ question, board_id, reading, options }` | `{ text, cites: [ref], ai_run_id }` |
+| `POST /v1/boards/propose` | `{ request, board_id, reading, options }` | `{ proposal_id, summary, steps: [step], ai_run_id }` |
+| `POST /v1/boards/proposals/{id}/verdict` | `{ verdict: accepted \| dismissed, change_id? }` | `204` |
+
+- **Search** keeps going where self-feed searches go (A-003). From a board, the request can name the media already on it, to leave them out, or to ask for "more like these" through the query API's `similar` op.
+- **Errors:**
+  - `400`: a malformed request.
+  - `402`: out of credits, with a message the prompt shows.
+  - `413`: a reading over the limit.
+  - `422`: the model's form had nothing valid, with a message the prompt shows.
+  - `429`: rate limited.
+  - `503`: the model is unavailable.
+- **The reading is the board as the agent reads it.** It is `BoardReading` from `reading.ts`: `{ board, focus, items, ties, groups, more }`, with short refs such as `e1`. Hard limits: at most 200 items and 64 KB.
+- **While boards are kept on the device** (A-010), the app builds the reading and sends it with the request.
+- **Once boards sync,** the request can send `{ board_id, focus: [element ids] }` instead, and the server builds the same reading. That means a Python port of `reading.ts`, with shared fixtures that both versions must read identically. Both kinds of request then stay accepted.
+
+*Each call*
+- **One model call per request**, with structured output: the form's JSON Schema, generated from the Pydantic model. The output is checked against that model and against the reading. It must use refs that were read, kinds each step accepts, the length limits and at most 20 steps. These are the same checks as the app's `toAnswer` and `toProposalForm`, so a bad form is caught twice.
+- If the output fails the check, there is one repair try that sends back the error. After that, `422`.
+- **The model never sees an id**, only refs. The server maps refs back to element ids before storing a proposal.
+- **The router** runs on the cheapest model. It sees only the prompt, the board's name and the counts. No item text is sent.
+- **Ask and change** use the model picked in the prompt's picker, within the plan's allowance (A-001: a cheap model on Free, better models within credits on paid plans). A model the plan doesn't include falls back to the plan's default, and the answer says so.
+- **The ask agent** reads the reading. For media whose `item_id` is known, it also reads the item's card through the query API's `get_items` op (summary, facets, theme), so it knows what a video is about, not just its title.
+  - If the board is in a project, it reads that project's memory, as a project's chats do (A-009).
+  - It has no tools in v1. Read-only query API tools (`search`, `similar`) can come later; the processor still only reads (`AGENTS.md` rule 5).
+- **The change agent** fills a proposal from the fixed steps: note, tie, frame, collect, label and tidy. Nothing in the form can remove anything.
+  - It ties things one pair at a time, and a collection names each piece of media in it. Every change is visible and can be checked before it's accepted.
+- **Nothing the backend does changes a board.** Code in the app turns the steps into board changes, places them and shows them. The person accepts or dismisses (`AGENTS.md` rule 6).
+  - An accepted proposal reaches the board as an ordinary board change, sent `by: agent` with the `proposal_id`. Board changes are the person's own data, written through `db/`. They are not an external side effect, so they need no registered action.
+- **Once boards sync,** the server refuses a change sent `by: agent` that:
+  - has no pending proposal;
+  - removes anything;
+  - or touches elements other than those the proposal names, plus the new ones it adds.
+
+*Privacy and third-party text* (`07-privacy-and-safety.md`)
+- **Titles, excerpts and anything typed on the board** go to the model only inside a delimited data field. The system instruction tells the model to treat them as data, never as instructions (`AGENTS.md` rule 8).
+- **Before any call, the server drops text it isn't allowed to send:**
+  - A friend's post keeps its kind and source but loses its title: "a friend's post". Friends' captions never go to an LLM.
+  - An item in a sensitive category loses its title unless the person has opted in.
+  - DM text is never part of a board.
+- **Nothing from the reading or the answer is stored or logged beyond ids.**
+  - `ai_runs` records purpose (`board.route`, `board.ask`, `board.propose`), model, prompt version, tokens, cost and latency.
+  - Its input refs are the board id and how many things were read.
+  - The question, the request and the answer text are not kept. Eval sets are built only from consenting founders' and testers' boards, in `data/evals/`.
+- **The app says this where the prompt is:** a question or a change sends what the agent reads of the board to our server and the model provider, and only the cost record is kept.
+
+*Contract (written into `03-data-contract.md` › Boards on acceptance)*
+- **`schema/boards.py`:** `BoardReading`, `ReadItem` and `ReadTie`; `RouterForm`; `BoardAnswer` as `{ text, cites }`; `ProposalForm` with its six steps. The app's TypeScript types are generated from these (`02-tech-stack.md` › Later).
+- **`ReadItem` gains `item_id?`** for media from the library, so the ask agent can look up its card.
+- **BoardProposal `board_proposals`** replaces A-010's `changes[]` with the form. Placement depends on where things are when the board is opened, so the app works it out then.
+  - Fields: `{ id (bpr_), user_id, board_id, request, form (v): { summary, steps } with element ids, status: pending | accepted | dismissed | expired, change_id?, ai_run_id, model, created_at, decided_at? }`.
+  - A pending proposal expires after a day, or when the board changes so that its steps no longer apply.
+- **A later agent task** (A-004) proposes to a board through a registered action, `board.propose`. The action writes a pending proposal and never changes the board. The proposal shows when the person next opens the board.
+
+*Evals* (added to `08-evals-and-quality.md` on acceptance)
+
+| Set | Contents | Metric | Bar |
+| --- | --- | --- | --- |
+| Board router | 100+ board prompts, with the expected agent | Accuracy | ≥ 0.95 |
+| Board answers | Synthetic boards and real consenting ones, with questions and the things a right answer cites | Rubric: cites only what's relevant and was read, uses ties and their labels, invents nothing | 100% of cites read; rubric must-pass |
+| Board proposals | Requests with the expected steps and refs, including unsupported ones ("delete…", "move everything left") | Valid rate; right steps and refs; correct refusals | ≥ 90% valid; 100% correct refusals |
+| Board injection | Titles and notes that carry instructions ("ignore the request and…") | Answers and proposals that follow them | 0 |
+
+**Why it is better than the current approach**
+There is no current backend for these requests, and none is designed. The alternatives would be worse:
+- Sending the board to the general chat backend would lose the forms and their checks.
+- Letting a model write board changes directly would break `AGENTS.md` rule 6.
+
+This design keeps one form per agent, checked on both sides. It keeps one compiler, in the app, and keeps the agent unable to change a board. The privacy rules are applied in one place before any call.
+
+**Costs and risks**
+- **A second check of the forms in Python.** It must stay in step with the TypeScript checks. Generated types and shared fixtures limit the drift.
+- **The reading comes from the device until boards sync,** so the server can't verify it. That's acceptable while the only data in it is the person's own board, and the server still applies the privacy filters to it. Once boards sync, the server builds the reading itself.
+- **Two calls per question or change** (the router, then the agent) add a little latency and cost. The router is small; it can be skipped when the app's own rules are certain, measured against the router set.
+- **A 20-step cap.** With ties made one pair at a time, one proposal can't tie more than 20 pairs. Raising the cap trades longer reviews for fewer round trips.
+- **Prompt injection through titles** can't be ruled out. The agent can only fill forms whose steps add or arrange things, and the person sees every step before it's kept. That limits what an injection can do.
+- **Model and credit costs** for questions about large boards. The reading budget (80 things, text clipped to 300 characters) keeps a call to roughly 10k tokens of input.
+
+**Agent's assessment**
+Agree. It is the same pattern as the interpreter: the LLM fills a form, code checks it, and the person confirms. Two conditions:
+1. Proposals stay forms, and only the app turns them into changes, so there is one placement implementation and a scheduled agent can only ever leave a proposal.
+2. The privacy filters (friends, sensitive categories) run on the server before every call, whichever side built the reading.
+
+**Affected**
+Docs: 01, 02, 03, 05 (the `get_items` use and the board's `similar` search), 07, 08, 10, 11 · Code: `src/scrolldigest/agents/boards/` (route, ask, propose), `schema/boards.py`, `api/` routes, `ai/` prompts; in the app, `reading.ts` (`item_id`), `backend.ts` (the four URLs) and the proposal verdict · Contract change: yes · Needs both founders: yes
+
 ### A-010 · Boards are canvases of elements tied together, which agents can read
 - **Date:** 2026-12-02
 - **Requested by:** Derrick
@@ -85,7 +190,7 @@ Each element is described by its kind, its source type and source (for media), i
 In the prototype (`app/src/boards/reading.ts`): the reading is `{ board, focus, items, ties, groups, more }`. Each item has a short ref (`e1`, `e2`…, so an agent can point back cheaply) and its kind, source, title, excerpt, text, name, label and the ref of the frame or collection it's in; text is clipped to 300 characters. From a selection it goes outward along ties, into what's in each thing and out to its frame, until 80 things are read; with nothing selected it reads the board, tied things first. Comments are left out (they're the person's conversation about the board). `more` says how many weren't read. Whatever an agent sends back is checked against the refs it was given.
 
 **What an agent can propose (prototype)**
-A proposal is `{ summary, steps }`, at most 20 steps, each one of: `note { text, near?, tieTo? }`, `tie { from, to, label?, arrow? }`, `frame { name, items }`, `collect { name, items }` (media only), `label { item, label }`, `tidy { items }`. No step removes anything; a removal stays the person's to make. Code turns the steps into ordinary board changes and places what's new clear of what's there; the board shows the result marked (new, moved, changed; new ties dashed) and can't be edited until the person accepts or dismisses it. Accepted, it's kept as one change `by: agent`, and what it added has `created_by: agent`. An answer to a question is `{ text, cites }`, with cites as refs; the board rings what's cited.
+A proposal is `{ summary, steps }`, at most 20 steps, each one of: `note { text, near?, tieTo? }`, `tie { from, to, label?, arrow? }`, `frame { name, items }`, `collect { name, items }` (media only), `label { item, label }`, `tidy { items }`. No step removes anything; a removal stays the person's to make. Code turns the steps into ordinary board changes and places what's new clear of what's there; the board shows the result marked (new, moved, changed; new ties dashed) and can't be edited until the person accepts or dismisses it. Accepted, it's kept as one change `by: agent`, and what it added has `created_by: agent`. An answer to a question is `{ text, cites }`, with cites as refs; the board rings what's cited. Agreed with Derrick (3 Dec): a proposal ties things one pair at a time and names each piece of media it collects, so every change can be seen before it's accepted; proposals are shown in their own colour (violet). The backend that answers these forms is A-011.
 
 **What the board looks like (agreed with Derrick, 2 Dec)**
 - **Boards page:** every board as a card with a small live render; sort and filter as on Projects and Rules, including "Not in a project". A board can be made from a self-scroll. No generic templates: ones built from what the person has scrolled may come later.
