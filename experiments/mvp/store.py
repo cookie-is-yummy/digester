@@ -67,6 +67,14 @@ CREATE TABLE IF NOT EXISTS import_stages (import_id INTEGER NOT NULL, handle TEX
 -- own record, in the app's shape. Estimated sessions are never here: they are a derived file of the library.
 CREATE TABLE IF NOT EXISTS app_sessions (handle TEXT NOT NULL, id TEXT NOT NULL, started_at TEXT NOT NULL,
   record TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY (handle, id));
+-- mvp78 (plan B4, A-043 Proposed): this server's own notes on a session the app sent: when its items last changed
+-- (by this server's clock), when it ended (set once), and which of its items this server knows (never sent).
+CREATE TABLE IF NOT EXISTS app_session_state (handle TEXT NOT NULL, id TEXT NOT NULL, active_at REAL NOT NULL,
+  ended_at REAL, known TEXT, PRIMARY KEY (handle, id));
+-- mvp78: a chat the person tied to a session, measured or estimated: their own, kept through a rebuild. started_at
+-- is the session's start when it was tied, so an estimated session whose id changed can be found again.
+CREATE TABLE IF NOT EXISTS session_chats (handle TEXT NOT NULL, session_id TEXT NOT NULL, chat_id TEXT NOT NULL,
+  started_at TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY (handle, session_id, chat_id));
 -- round 9, slice A (DESIGN.md section 16.A): an email the bot wrote for the person to someone else. to_addr, to_name,
 -- subject, body and parts are cleared 7 days after done_at; to_domain and status stay (for "what did you do for me").
 CREATE TABLE IF NOT EXISTS drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT NOT NULL, kind TEXT NOT NULL,
@@ -256,6 +264,67 @@ class Store:
     def app_sessions_marks(self, handle):
         """-> {id: when it was last kept}, for the history's event stream (mvp75)."""
         return {r["id"]: r["at"] for r in self.q("SELECT id, at FROM app_sessions WHERE handle=?", (handle,))}
+
+    # ---------- mvp78 (plan B4): a session that runs, ends once, and the chats tied to it ----------
+    def app_session_state(self, handle, ident):
+        return self.one("SELECT * FROM app_session_state WHERE handle=? AND id=?", (handle, ident))
+
+    def app_session_states(self, handle):
+        return {r["id"]: r for r in self.q("SELECT * FROM app_session_state WHERE handle=?", (handle,))}
+
+    def app_session_active(self, handle, ident, at, known):
+        """The session's items changed at `at`. Never moves one that has ended."""
+        with self.lock:
+            self.db.execute("INSERT OR IGNORE INTO app_session_state(handle,id,active_at) VALUES(?,?,?)",
+                            (handle, ident, at))
+            self.db.execute("UPDATE app_session_state SET active_at=?, known=? WHERE handle=? AND id=? "
+                            "AND ended_at IS NULL", (at, known, handle, ident))
+            self.db.commit()
+
+    def app_sessions_end(self, before, handle=None):
+        """Every running session whose items last changed at or before `before` ends now, once: its end is the
+        time of that last change. -> the rows that ended in this call (no row is ever returned twice)."""
+        with self.lock:
+            # a session kept before this server took notes on them: its last write stands for its last change
+            self.db.execute("INSERT OR IGNORE INTO app_session_state(handle,id,active_at) "
+                            "SELECT handle, id, at FROM app_sessions" + (" WHERE handle=?" if handle else ""),
+                            (handle,) if handle else ())
+            sql = "SELECT handle, id, active_at FROM app_session_state WHERE ended_at IS NULL AND active_at<=?"
+            args = [before]
+            if handle is not None:
+                sql, args = sql + " AND handle=?", args + [handle]
+            rows = [dict(r) for r in self.db.execute(sql, args).fetchall()]
+            for r in rows:
+                self.db.execute("UPDATE app_session_state SET ended_at=active_at WHERE handle=? AND id=? "
+                                "AND ended_at IS NULL", (r["handle"], r["id"]))
+            self.db.commit()
+            return rows
+
+    def app_session_delete(self, handle, ident):
+        with self.lock:
+            n = self.db.execute("DELETE FROM app_sessions WHERE handle=? AND id=?", (handle, ident)).rowcount
+            self.db.execute("DELETE FROM app_session_state WHERE handle=? AND id=?", (handle, ident))
+            self.db.execute("DELETE FROM session_chats WHERE handle=? AND session_id=?", (handle, ident))
+            self.db.commit()
+            return n > 0
+
+    def session_chats(self, handle, session_id=None):
+        if session_id is None:
+            return self.q("SELECT * FROM session_chats WHERE handle=? ORDER BY at, chat_id", (handle,))
+        return self.q("SELECT * FROM session_chats WHERE handle=? AND session_id=? ORDER BY at, chat_id",
+                      (handle, session_id))
+
+    def session_chat_put(self, handle, session_id, chat_id, started_at):
+        self.x("INSERT OR IGNORE INTO session_chats(handle,session_id,chat_id,started_at,at) VALUES(?,?,?,?,?)",
+               (handle, session_id, chat_id, started_at, time.time()))
+
+    def session_chat_delete(self, handle, session_id, chat_id):
+        return self.x("DELETE FROM session_chats WHERE handle=? AND session_id=? AND chat_id=?",
+                      (handle, session_id, chat_id)).rowcount > 0
+
+    def session_chats_gone(self, handle, chats):
+        for c in chats:
+            self.x("DELETE FROM session_chats WHERE handle=? AND chat_id=?", (handle, c))
 
     def app_sessions_count(self, handle):
         return self.one("SELECT COUNT(*) AS n FROM app_sessions WHERE handle=?", (handle,))["n"]
@@ -840,7 +909,8 @@ class Store:
                     pass
             for t in ("rules", "runs", "deliveries", "feedback", "pending", "last_answer", "sent", "requests", "inbound",
                       "todos", "profile_notes", "interp_cache", "answer_cache", "answers", "action_log", "outbox",
-                      "outside_searches", "imports", "import_stages", "app_sessions",
+                      "outside_searches", "imports", "import_stages", "app_sessions", "app_session_state",
+                      "session_chats",
                       "drafts"):   # round 9, slice A
                 self.db.execute(f"DELETE FROM {t} WHERE handle=?", (handle,))
             self.db.execute("DELETE FROM cancellations WHERE handle=?", (handle,))   # round 9, slice B

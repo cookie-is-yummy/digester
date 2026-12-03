@@ -56,6 +56,69 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-043 · A session the app measures runs, ends once, and can hold chats; so can an estimated one
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026: "We can always show running sessions in the history page and only end them once say 30 minutes has passed or something."
+- **Status:** **Proposed.** Built on `experiments/search-loop` (mvp78, DESIGN 37.3z16) as a prototype, off unless `MVP_SESSIONS_LIVE=1`. It adds two tables and fields to a served shape, so it needs both founders.
+- **Conflicts with:**
+  - `docs/03-data-contract.md`: a session's `status`, `endedAt`, per-item times and the two tables are in no contract.
+  - A-038: a `PUT` to a session is kept whole each time, and its `chats` are kept as the app sent them.
+  - The app's draft (`app/src/history/types.ts` at `c3dd747`): "it is recorded once and only changed by what they do (linking a chat)". Here the app sends a session again as it grows.
+
+**What is requested**
+
+| Part | What |
+| --- | --- |
+| Running | A session the app sends is `running` from its first `PUT`. The app sends it again as items are added. |
+| Ending | It ends once its items have not changed for 30 minutes, by this server's clock. That is the gap the estimated sessions already use. |
+| What counts as a change | A change to the items only. A new duration or a tied chat never keeps a session running, and never reopens one. |
+| After the end | The items stay as they were. A `PUT` with other items answers 409 in words. The same items again answer 200. |
+| The end, told once | `endedAt` is the time of the last change. The history stream sends one `session.ended`. The mark is kept, so a trigger can read it later (plan B8). |
+| Tying a chat | `PUT` or `DELETE` on `/app/history/sessions/{id}/chats/{chatId}`, for a measured or an estimated session. |
+| A tied chat's title | Taken from the workspace when the session is read, never from the request. A deleted chat is tied to nothing. |
+| Removing a session | `DELETE /app/history/sessions/{id}` for a measured one. An estimated one goes with its import. |
+| One id | A session's id is its scroll session's id. A chat's id is refused. |
+| Titles the server knows | Where an item's link is one this server showed in that scroll session's searches, the title and source are the server's own. |
+| Time per item | An item may carry `seenAt` and `seconds`. They are kept as sent. The server works out no duration from them yet. |
+
+**Why the requester wants it**
+A session measured by the app should show on the History page while it is still going, and end by itself.
+
+**Why it is better than the current approach**
+
+| Today | With this |
+| --- | --- |
+| A session has no end. Nothing can follow "a session ended". | One durable end, told once. Digests of new sessions and the entertainment notice can hang on it. |
+| A `PUT` to an estimated session answers 409, so no chat can be tied to one. | A tie has its own route and store, for both kinds. |
+| A tied chat's title is whatever the app sent. | The title is the workspace's own, and follows a rename. |
+| A stale tab can write over a finished session. | The items of an ended session cannot change. |
+| An item's title is trusted as sent. | It is the server's own wherever the server showed that link. |
+
+**Costs and risks**
+
+| Risk | How it is held |
+| --- | --- |
+| The app measures nothing yet, and never calls the `PUT` | Off by default. The rows the app needs are in A-037. |
+| A session ends although the person only paused a long video | The app can send the same session with new `progress`; that is a change. To agree with the app. |
+| An estimated session's id can change when an import is built again | A tie also keeps the session's start. It follows the session that holds that instant. One that fits no session is kept, not shown. |
+| A session kept before this is switched on has no notes | Its last write stands for its last change, so it ends on the first check. A trigger must not fire for those (to hold in B8). |
+| An item the server did not show keeps the app's title | As under A-038. Such a title is third-party text wherever it is read. |
+| `seenAt` and `seconds` come from the app's clock | Kept as the person's own record. The end never uses them. |
+
+**Open questions for the founders**
+
+| Question | Until answered |
+| --- | --- |
+| Is a video seen twice in one session one item or two? The app's README says two; an estimated session lists one. | The server keeps what the app sends. |
+| Should the app be able to end a session itself, when the person closes the scroll? | No. Only the 30 minutes end one, as the founder said. |
+| Should removing a scroll session from the workspace also remove its history session? | No. Each is removed by its own route. |
+
+**Not built here:** a digest of a measured session (it waits for A-042), a duration worked out by the server, and any trigger.
+
+**Honest assessment**
+The server side is small and safe to hold behind its switch. Its worth depends on app work that has not started.
+The 30-minute rule is simple, but it will end a session under a long video unless the app reports progress.
+
 ### A-042 · A digest of one session, written when the person asks for it, under a daily quota
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "Old sessions should not run as an optional import stage as that would be very expensive to do. We should just try to do one at a time on open where the user gets to choose whether it loads or not, but they should have a quota for doing this."
@@ -463,6 +526,12 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Answers with single line breaks (setup, a rule's preview) | To keep line breaks. Later, lists and links. | The lines run together. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Manual only decides whether a rule waits for a YES | Picker wording that says so. | The app says it asks before new tools and sites. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A chat reads its project's instructions, plain texts, lines and memory switch (A-041), once `MVP_APP_PROJECTS=1` is set | To say that only plain-text files are read, and only 30 of a project's lines. To send the chat's `projectId` with `chat.create` before its first message. | A PDF in a project looks used and is not. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A session has `status` (`running` or `ended`) and `endedAt` (A-043, Proposed; `MVP_SESSIONS_LIVE=1`) | Fields on `ScrollSessionRecord`, and a way to show a running session. | The History page cannot tell a running session from a finished one. |
+| The app sends a session again as it grows; after the end other items answer 409 | A self-scroll that records a start, each item's `seenAt` and `seconds`, and calls `saveSession` as it goes. Today nothing is measured. | No measured session exists. |
+| A `session.ended` event on the history stream: `{type, id, endedAt}` | A shape for it in `HistoryEvent`. | The event is dropped; the `session` event beside it still carries the new status. |
+| `PUT` and `DELETE {history}/sessions/{id}/chats/{chatId}` tie a chat to any session; titles are the workspace's | Store calls for them. Today the app sends `chats` inside the session, which cannot reach an estimated one. | A chat cannot be tied to an imported session. |
+| `DELETE {history}/sessions/{id}` removes a measured session | A store call and a control. | A measured session can only be removed with all the person's data. |
+| A history session's id must be its scroll session's id; a chat's id is refused | To use the scroll session's id for `saveSession`. | The server cannot use its own titles for the items. |
 | A digest is written only on request: `POST {history}/sessions/{id}/digest` (A-042, Proposed; `MVP_DIGESTS=1`) | A "write a digest" button on an open session, and the call. The store has only `loadDigest`. | No digest is ever written. |
 | The `POST` answers 200 (kept), 202 (being written), 403, 404, 409, 429 (quota), 503 | Words for each, and a waiting state after 202. | Nothing to show. |
 | `GET {history}/digests`: `{on, quota: {limit, used, left, day}, writing, failed}` | To show how many digests are left today. | The person learns of the quota only when it is used up. |

@@ -1,5 +1,15 @@
 # State
 
+## Founders' summary - sessions that run and end (3 Dec 2026; mvp78, `mvp/DESIGN.md` 37.3z16, A-043 Proposed)
+
+- **Asked for:** show a running session on the History page; end it after about 30 minutes with nothing new.
+- **Built, off by default:** with `MVP_SESSIONS_LIVE=1` a session the app sends is `running`, then `ended` once, by the server's clock.
+- **After the end:** its items cannot change. The end is told once on the stream and kept, for triggers later.
+- **Chats:** a chat can be tied to any session, an imported one too. Its title is the workspace's own.
+- **One id:** a history session uses its scroll session's id, so the server can use its own titles for links it showed.
+- **Needs:** both founders' yes on A-043, and app work: the app measures nothing yet (rows in A-037).
+- **Open for you:** is a video seen twice one item or two; may the app end a session itself.
+
 ## Founders' summary - session digests on request (3 Dec 2026; mvp77, `mvp/DESIGN.md` 37.3z15, A-042 Proposed)
 
 - **Asked for:** a digest of an old session only when the person chooses to load one, under a quota. No import stage.

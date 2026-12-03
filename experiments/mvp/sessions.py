@@ -28,6 +28,7 @@ import hashlib
 import json
 import os
 import threading
+import time
 from datetime import datetime, timezone
 
 VERSION = "sessions-v1"
@@ -299,8 +300,9 @@ def _text(v, most):
     return v[:most] if isinstance(v, str) else None
 
 
-def clean(ident, body):
-    """A ScrollSessionRecord the app sent, kept only in the shape the app defines; anything else is refused."""
+def clean(ident, body, timed=False):
+    """A ScrollSessionRecord the app sent, kept only in the shape the app defines; anything else is refused.
+    `timed` (mvp78, A-043 Proposed): an item may also say when it came on screen and for how many seconds."""
     if not isinstance(body, dict) or body.get("id") != ident or not ID_OK.match(ident):
         raise Refused("That is not a session.")
     if ident.startswith("imp_"):
@@ -326,6 +328,12 @@ def clean(ident, body):
         p = v.get("progress")
         if isinstance(p, (int, float)) and not isinstance(p, bool) and 0 <= p <= 1:
             one["progress"] = p
+        if timed:
+            at, secs = _text(v.get("seenAt"), 40), v.get("seconds")
+            if at and _epoch(at) is not None:
+                one["seenAt"] = at
+            if isinstance(secs, (int, float)) and not isinstance(secs, bool) and 0 <= secs <= 86_400:
+                one["seconds"] = secs
         out["items"].append(one)
     d = body.get("duration")
     if isinstance(d, dict) and isinstance(d.get("minutes"), (int, float)) and not isinstance(d.get("minutes"), bool) \
@@ -349,8 +357,190 @@ def put(store, handle, ident, body):
     return rec
 
 
+# ---------------------------------------------------------------- mvp78 (plan B4, A-043 Proposed)
+# A session the app sends runs until its items have not changed for the gap the estimated sessions use (30 minutes),
+# by this server's clock; then it ends, once, and its items stay as they were. A chat can be tied to any session,
+# measured or estimated. Off unless MVP_SESSIONS_LIVE=1: without it a PUT is kept as before (A-038).
+def live():
+    return os.environ.get("MVP_SESSIONS_LIVE") == "1"
+
+
+def _now():
+    return time.time()
+
+
+def _iso(t):
+    return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def end_due(store, handle=None):
+    """Ends every running session that has been still for the gap. -> [{"handle", "id", "active_at"}] of those
+    that ended in this call; the store never returns one twice, whoever asks (the tick, a page, the stream)."""
+    return store.app_sessions_end(_now() - PARAMS["gap_minutes"] * 60, handle)
+
+
+def _resolve(kept, handle, ident, items):
+    """Each item the app sent, read against the searches this server kept for the same scroll session: where the
+    link is one it showed, the title and source are this server's own, and the item it stands for is noted.
+    -> (items, {the app's item id: this server's key for the item})."""
+    from .channels.app import card_key
+    shown = {}
+    for row in (kept.store.rows(handle, "scroll_search", ident) if kept is not None else []):
+        srcs = (row.get("server") or {}).get("srcs") or {}
+        for it in row.get("items") or []:
+            shown.setdefault(str(it.get("url") or "").rstrip("/"), (it, srcs.get(it.get("id")) or {}))
+    out, known = [], {}
+    for one in items:
+        hit = shown.get(one["url"].rstrip("/"))
+        if hit:
+            it, src = hit
+            one = dict(one, title=str(it.get("title") or one["title"])[:300])
+            if it.get("source"):
+                one["source"] = str(it["source"])[:300]
+            key = card_key(src)
+            if key:
+                known[one["id"]] = key
+        out.append(one)
+    return out, known
+
+
+def _same(a, b):
+    return [(i["id"], i["url"]) for i in a] == [(i["id"], i["url"]) for i in b]
+
+
+def put_live(store, kept, handle, ident, body):
+    """A session the app measured, sent for the first time or again as it grows. Refused once it has ended and the
+    items differ. The chats it names are tied where they are the person's own."""
+    if kept is not None and kept.is_chat(handle, ident):
+        raise Refused("That id is a chat's, not a scroll session's.")
+    rec = clean(ident, body, timed=True)
+    asked = rec.pop("chats", [])
+    end_due(store, handle)
+    old, st = store.app_session(handle, ident), store.app_session_state(handle, ident)
+    was = json.loads(old["record"]) if old else None
+    if was is None and store.app_sessions_count(handle) >= KEPT_MOST:
+        raise Refused("Too many sessions are kept.", 409)
+    if was is not None and st is not None and st["ended_at"] is not None:
+        if rec["startedAt"] != was["startedAt"] or not _same(rec["items"], was["items"]):
+            raise Refused("That session has ended. Its items stay as they were.", 409)
+    else:
+        rec["items"], known = _resolve(kept, handle, ident, rec["items"])
+        moved = was is None or rec["items"] != was.get("items")
+        if was is None or rec != was:
+            store.app_session_put(handle, ident, rec["startedAt"], json.dumps(rec))
+        if moved or st is None:
+            store.app_session_active(handle, ident, _now(), json.dumps(known))
+    for c in asked:
+        try:
+            tie(store, kept, {"handle": handle}, ident, c["id"])
+        except Refused:
+            pass                                    # a chat that is not theirs is not tied; the session is still kept
+    return one(None, {"handle": handle}, ident, kept, store=store)
+
+
+def _start_of(store, person, sid):
+    """When the session began, measured or estimated; None: there is none with that id."""
+    if not ID_OK.match(sid or ""):
+        return None
+    if sid.startswith("imp_"):
+        rows, _meta = load(person["library"]) if person.get("library") else ([], None)
+        return next((r["startedAt"] for r in rows if r["id"] == sid), None)
+    row = store.app_session(person["handle"], sid)
+    return row["started_at"] if row else None
+
+
+def tie(store, kept, person, sid, chat):
+    h = person["handle"]
+    start = _start_of(store, person, sid)
+    if start is None:
+        raise Refused("That session is not in your history.", 404)
+    if kept is None or not kept.is_chat(h, chat) or kept.store.get(h, "chat", chat) is None:
+        raise Refused("That chat is not in your workspace.", 404)
+    have = store.session_chats(h, sid)
+    if not any(r["chat_id"] == chat for r in have):
+        if len(have) >= CHATS_MOST:
+            raise Refused("That session holds no more chats.", 409)
+        store.session_chat_put(h, sid, chat, start)
+
+
+def untie(store, person, sid, chat):
+    if not store.session_chat_delete(person["handle"], sid, chat):
+        raise Refused("That chat is not tied to that session.", 404)
+
+
+def _spans(rows):
+    return [(_epoch(r["startedAt"]) or 0.0, (r["events"][-1][1] if r.get("events") else 0), r["id"]) for r in rows]
+
+
+def chats_of(store, kept, handle, rows=()):
+    """-> {session id: [{"id", "title"}]}: the chats tied to each session, titled as the workspace titles them now.
+    A tie to an estimated session whose id a rebuild changed follows the session that holds its start."""
+    ids = {r["id"] for r in rows}
+    spans = None
+    out = {}
+    for r in store.session_chats(handle):
+        sid = r["session_id"]
+        if sid.startswith("imp_") and sid not in ids:
+            spans = _spans(rows) if spans is None else spans
+            t = _epoch(r["started_at"]) or 0.0
+            sid = next((i for a, n, i in spans if a <= t <= a + n), None)
+            if sid is None:
+                continue                            # kept, and shown again if a later build brings the session back
+        rec = kept.store.get(handle, "chat", r["chat_id"]) if kept is not None else None
+        if rec is None:
+            continue
+        mine = out.setdefault(sid, [])
+        if all(c["id"] != r["chat_id"] for c in mine):
+            mine.append({"id": r["chat_id"], "title": str(rec.get("title") or "")[:300]})
+    return out
+
+
+def _measured(rec, st, chats):
+    out = dict(rec, source="app")
+    out.pop("chats", None)
+    if st is not None and st["ended_at"] is not None:
+        out["status"], out["endedAt"] = "ended", _iso(st["ended_at"])
+    else:
+        out["status"] = "running"
+    if chats:
+        out["chats"] = chats
+    return out
+
+
+def one(bot, person, sid, kept, store=None):
+    """One session as the app is sent it while MVP_SESSIONS_LIVE is on; None: there is none."""
+    store, h = store or bot.store, person["handle"]
+    if sid.startswith("imp_"):
+        from . import lengths as L
+        from .brain import names as N
+        rows, meta = load(person["library"]) if person.get("library") else ([], None)
+        k = next((k for k, r in enumerate(rows) if r["id"] == sid), None)
+        if k is None:
+            return None
+        lib = N.Lib(bot, person)
+        after = _epoch(rows[k - 1]["startedAt"]) - _epoch(rows[k]["startedAt"]) if k else None
+        rec = record(rows[k], lib.view, lib.is_visible, L.load(), meta["act_rate"], after)
+        chats = chats_of(store, kept, h, rows).get(sid)
+        return dict(rec, chats=chats) if chats else rec
+    row = store.app_session(h, sid)
+    try:
+        rec = json.loads(row["record"]) if row else None
+    except ValueError:
+        rec = None
+    if rec is None:
+        return None
+    return _measured(rec, store.app_session_state(h, sid), chats_of(store, kept, h).get(sid))
+
+
+def delete(store, handle, sid):
+    if sid.startswith("imp_"):
+        raise Refused("That session was estimated from an export; it goes when the import does.", 409)
+    if not ID_OK.match(sid) or not store.app_session_delete(handle, sid):
+        raise Refused("That session is not in your history.", 404)
+
+
 # ---------------------------------------------------------------- what the app reads
-def page(bot, person, cursor=None, limit=None):
+def page(bot, person, cursor=None, limit=None, kept=None):
     """A page of the person's sessions, newest first: those the app measured and those estimated from the export,
     each marked with which it is. -> {"sessions": [...], "next": id or None}."""
     from . import lengths as L
@@ -361,6 +551,10 @@ def page(bot, person, cursor=None, limit=None):
         limit = PAGE
     h = person["handle"]
     rows, meta = load(person["library"]) if person.get("library") else ([], None)
+    states = chats = None
+    if live():
+        end_due(bot.store, h)
+        states, chats = bot.store.app_session_states(h), chats_of(bot.store, kept, h, rows)
     keys = [(_epoch(r["startedAt"]) or 0.0, r["id"], "imp") for r in rows]
     keys += [(_epoch(r["started_at"]) or 0.0, r["id"], "app") for r in bot.store.app_sessions(h)]
     keys.sort(key=lambda k: (-k[0], k[1]))
@@ -381,14 +575,17 @@ def page(bot, person, cursor=None, limit=None):
         lengths, rate = L.load(), meta["act_rate"]
     for _t, ident, kind in chosen:
         if kind == "imp":
-            out.append(record(by_id[ident], lib.view, lib.is_visible, lengths, rate, after[ident]))
+            rec = record(by_id[ident], lib.view, lib.is_visible, lengths, rate, after[ident])
+            out.append(dict(rec, chats=chats[ident]) if chats and chats.get(ident) else rec)
         else:
             row = bot.store.app_session(h, ident)
             try:
                 rec = json.loads(row["record"]) if row else None
             except ValueError:
                 rec = None
-            if rec:
+            if rec and states is not None:
+                out.append(_measured(rec, states.get(ident), chats.get(ident)))
+            elif rec:
                 out.append(dict(rec, source="app"))
     more = start + limit < len(keys)
     return {"sessions": out, "next": chosen[-1][1] if more and chosen else None}

@@ -11724,3 +11724,27 @@ a failed sentence dropped; nothing kept when all fail; the quota; only imported 
 a sentence with no marker; a long sitting (the cap, counts, date and channel markers); a word barred later; delete-my-data clears the quota.
 
 **Eval.** `python3 -m mvp.eval_digest --dry` passes here. The live run is the founder's. The made-up sittings hold four items at most.
+
+### 37.3z16 A session that runs and ends, and chats tied to any session (mvp78, 3 Dec; plan B4, A-043 Proposed)
+
+Off unless `MVP_SESSIONS_LIVE=1`. Without it a `PUT` is kept as before (A-038).
+
+| Part | Where | What |
+| --- | --- | --- |
+| The switch | `sessions.live` | `/app/status` lists `sessions-live` when on. |
+| This server's notes | table `app_session_state` | `active_at` (items last changed), `ended_at` (set once), `known` (the app's item id to this server's item key; never sent). |
+| A `PUT` | `sessions.put_live` | Refuses a chat's id. Moves `active_at` only when the items changed. After the end: 409 unless the items are the same. |
+| The end | `sessions.end_due`, `store.app_sessions_end` | One statement under the store's lock; a row is returned once. Called by the tick, a page and the stream's state. |
+| The clock | `sessions._now` | This server's. The app's times never end a session. |
+| The join | `sessions._resolve` | An item whose link is in the scroll session's kept searches takes their title and source. |
+| Ties | table `session_chats`; `tie`, `untie`, `chats_of` | Titles read from the workspace. An estimated session whose id changed is found by its start. |
+| Served | `sessions.one`, `page` | `status`, `endedAt`, `chats`. |
+| Events | `channels/app.py: _history_state`, `_history_events` | `session` on any change; `session.ended` once. |
+| Gone | `store.app_session_delete`, `session_chats_gone`, `delete_person_data` | A session, a deleted chat, and delete-my-data clear both tables. |
+
+**Tests.** `tests/test_brain_r78_live.py` (10): off by default; running, the gap and one end; the same items do not keep it running;
+an ended session's items; ties on both kinds with the workspace's title; chats named in a `PUT`; a tie through a changed id;
+the server's titles; the stream; deleting.
+
+**Not built.** A digest of a measured session, a server-made duration, any trigger on the end.
+

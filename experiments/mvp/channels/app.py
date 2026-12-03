@@ -111,6 +111,7 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("history-sessions", re.compile(r"^/app/history/sessions$")),
              ("history-session", re.compile(rf"^/app/history/sessions/{_ID}$")),
              ("history-digest", re.compile(rf"^/app/history/sessions/{_ID}/digest$")),
+             ("history-session-chat", re.compile(rf"^/app/history/sessions/{_ID}/chats/{_ID}$")),
              ("history-digests", re.compile(r"^/app/history/digests$")),
              ("plugins", re.compile(r"^/app/plugins$")),
              ("plugins-catalog", re.compile(r"^/app/plugins/catalog$")),
@@ -367,7 +368,13 @@ def _history_state(ch, person):
         built = None
     from .. import sessiondigest as SD
     h = person["handle"]
-    return {"built": built, "app": ch.bot.store.app_sessions_marks(h),
+    ended, tied = {}, {}
+    if SES.live():                                      # mvp78 (A-043 Proposed): which have ended, which chats are tied
+        SES.end_due(ch.bot.store, h)
+        ended = {i: st["ended_at"] for i, st in ch.bot.store.app_session_states(h).items()}
+        for r in ch.bot.store.session_chats(h):
+            tied[r["session_id"]] = tied.get(r["session_id"], ()) + (r["chat_id"],)
+    return {"built": built, "app": ch.bot.store.app_sessions_marks(h), "ended": ended, "tied": tied,
             "digests": SD.marks(lib) if lib and SD.on() else {},
             "failed": dict(ch.__dict__.get("app_digest_failed", {}).get(h, {}))}
 
@@ -376,11 +383,32 @@ def _history_events(ch, person, before, now):
     out = []
     if before["built"] != now["built"]:
         out.append({"type": "resync"})                # the estimated sessions were built again: read the list again
+    from .. import sessions as SES
+    live, told = SES.live(), set()
+
+    def tell(i):
+        if i not in told:
+            told.add(i)
+            rec = SES.one(ch.bot, person, i, ch.kept)
+            if rec:
+                out.append({"type": "session", "session": rec})
+
     for i, at in now["app"].items():
         if before["app"].get(i) != at:
+            if live:
+                tell(i)
+                continue
             row = ch.bot.store.app_session(person["handle"], i)
             if row:
                 out.append({"type": "session", "session": dict(json.loads(row["record"]), source="app")})
+    if live:
+        for i, at in now.get("ended", {}).items():       # a session ended: once, with when its items last changed
+            if at is not None and before.get("ended", {}).get(i) is None and i in now["app"]:
+                tell(i)
+                out.append({"type": "session.ended", "id": i, "endedAt": SES._iso(at)})
+        for i in set(now.get("tied", {})) | set(before.get("tied", {})):
+            if now.get("tied", {}).get(i) != before.get("tied", {}).get(i) and before["built"] == now["built"]:
+                tell(i)                                  # a chat tied to it, or let go
     out += [{"type": "session.removed", "id": i} for i in before["app"] if i not in now["app"]]
     from .. import sessiondigest as SD
     for sid, at in now.get("digests", {}).items():       # mvp77: a digest written, in the app's own event
@@ -514,6 +542,7 @@ class AppChannel(WebChannel):
                 return
         with self.bot.lock_for(h):
             BW.chat_forget(self.bot, h, chats)
+        self.bot.store.session_chats_gone(h, chats)     # mvp78: a deleted chat is tied to no session
 
     def _turn_over(self, BW, h):
         """The app's turn has ended: the chats deleted while it ran are forgotten again, now that nothing writes."""
@@ -1201,7 +1230,8 @@ class AppChannel(WebChannel):
                                                              "or one is running."}, origin)
                     return self._app_json(202, {"imports": IJ.view(bot.store, h)}, origin)
                 if (name, method) == ("history-sessions", "GET"):
-                    return self._app_json(200, SES.page(bot, person, q.get("cursor"), q.get("limit")), origin)
+                    return self._app_json(200, SES.page(bot, person, q.get("cursor"), q.get("limit"), ch.kept),
+                                          origin)
                 if (name, method) == ("history-digest", "GET"):
                     # reading never writes one and never spends (mvp77, A-042 Proposed; off unless MVP_DIGESTS=1)
                     got = SD.kept(person, ids[0], SD.never_of(bot, h)) if SD.on() else None
@@ -1219,8 +1249,22 @@ class AppChannel(WebChannel):
                     body = self._app_body(origin, SESSION_BODY)
                     if body is None:
                         return
+                    if SES.live():                      # mvp78 (A-043 Proposed): it runs, ends once, then stays
+                        with ch.session_lock(h):
+                            return self._app_json(200, {"session": SES.put_live(bot.store, ch.kept, h, ids[0], body)},
+                                                  origin)
                     return self._app_json(200, {"session": dict(SES.put(bot.store, h, ids[0], body), source="app")},
                                           origin)
+                if name in ("history-session", "history-session-chat") and SES.live():
+                    if (name, method) == ("history-session", "DELETE"):
+                        SES.delete(bot.store, h, ids[0])
+                        return self._app_json(200, {"ok": True}, origin)
+                    if (name, method) == ("history-session-chat", "PUT"):
+                        SES.tie(bot.store, ch.kept, person, ids[0], ids[1])
+                        return self._app_json(200, {"session": SES.one(bot, person, ids[0], ch.kept)}, origin)
+                    if (name, method) == ("history-session-chat", "DELETE"):
+                        SES.untie(bot.store, person, ids[0], ids[1])
+                        return self._app_json(200, {"session": SES.one(bot, person, ids[0], ch.kept)}, origin)
                 if (name, method) == ("plugins", "GET"):
                     return self._app_json(200, {"plugins": plugins.list(person)}, origin)
                 if (name, method) == ("plugins-catalog", "GET"):
@@ -1430,7 +1474,8 @@ class AppChannel(WebChannel):
                                      "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
                                                 "workspace", "context-files", "chat-turns", "scroll-sessions",
                                                 "personal-context", "rules", "search", "imports", "history",
-                                                "plugins", "boards", "events"] + (["digests"] if SD.on() else []),
+                                                "plugins", "boards", "events"] + (["digests"] if SD.on() else [])
+                                     + (["sessions-live"] if __import__("mvp.sessions", fromlist=["x"]).live() else []),
                                      # mvp64: where the request in hand stands, for a search sent with no session id
                                      "now": ch.app_in_hand(person["handle"])}, origin)
 

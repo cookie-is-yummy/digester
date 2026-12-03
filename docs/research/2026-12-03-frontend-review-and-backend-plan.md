@@ -141,6 +141,9 @@ It has no start time, no time per item and no player progress. It never calls th
 | Server | To let a chat be linked to an imported session. Today a `PUT` to an `imp_` id answers 409 |
 | Both | To agree whether a video seen twice is one item or two. The app's README says two; the server lists one |
 
+**Update, 3 Dec:** the server's side of B4 is built as a prototype behind `MVP_SESSIONS_LIVE=1` (mvp78, A-043 Proposed).
+A session runs, ends once after 30 minutes, and a chat can be tied to any session. The app's side is not started.
+
 ### B5. Tracker
 
 The founder has said the Tracker comes later. This is what it will need.
