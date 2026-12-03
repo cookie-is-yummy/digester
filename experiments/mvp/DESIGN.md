@@ -11523,3 +11523,67 @@ The app sends `auto` today, so its turns are unchanged until the app's own defau
 
 **Not built.** Scheduled tasks (no runner; A-021, accepted 3 Dec, allows a scheduled history answer, which is not built either). A place in the app for `preview.text`.
 Editors for the schedules cron cannot say. What the app lacks is kept in one list: A-037.
+
+### 37.3z10 An import as one job of stages; estimated sessions; the two sources as plugins (mvp72, 3 Dec; A-038 Proposed)
+
+**The job.** `importjob.Job(store, import_id, handle)` writes one row per stage to `import_stages`.
+
+| Stage | Runs | Paid | Skips itself when |
+| --- | --- | --- | --- |
+| `upload`, `read`, `vectors`, `switch` | `refresh._import_claimed`, as before | `vectors` | - (a failure fails the import) |
+| `video_info` | `videoinfo.run`, `run_channels`, `lengths.run` | Quota only | No YouTube videos; no key; no consent to Google. |
+| `video_text` | `videotext.run` with the default filter | Yes, cap `MVP_IMPORT_TEXT_CAP_USD` | Nothing to read; a key missing; no consent to Google; no room in the budget. |
+| `privacy` | `privacyread.run` | Yes, cap `MVP_IMPORT_PRIVACY_CAP_USD` | Turned off; no "+anthropic" consent; no room in the Claude budget. |
+| `themes` | `themes.build` | The names | Already built; under 30 watched items; no vectors. |
+| `sessions` | `sessions.build` | No | - |
+
+| Rule | Code |
+| --- | --- |
+| The later stages run after the switch, outside the person's lock | `importjob.run_later`, called by `Refresher.import_files`. |
+| The lock is held only to look | Does the person exist, and is this still their library? |
+| A stage's error never leaves it | `Skip` gives a fixed phrase; any other error gives its type only. |
+| Budget before the first request | `Ctx.room(usd, claude=False)`. |
+| No second ledger row | Each stage's own calls already write to the MVP ledger. |
+| A refresher given its own build runs no later stage | `Refresher(stages="default")`: real ones only when `prepare is None`. |
+| Off switch | `MVP_IMPORT_STAGES=0`: an import ends at the switch. |
+| A stop | `recover()` marks a running stage `interrupted`. `Refresher.resume(handle, only=None)` runs them again. |
+| What the app reads | `importjob.view(store, handle)`: `GET /app/imports`. |
+
+**Sessions.** `sessions.build(lib, tz)` writes `<library>/sessions-v1/sessions.jsonl` and `meta.json`.
+A row is `{id, startedAt, events: [[item id or null, seconds, kind, platform, media]]}`. A null id is a friend's post.
+`sessions.estimate(row, length_of, rate)` works out the minutes when a session is served.
+`sessions.record(...)` resolves titles and lengths, and leaves out private items (`names.Lib.is_visible`).
+`sessions.page(bot, person, cursor, limit)` merges them with `app_sessions`, newest first.
+The parameters are `sessions.PARAMS`. They are written into `meta.json` with the version.
+
+**Plugins.** `appstore/plugins_port.Plugins(bot)`: `list`, `catalog`, `detail`, `connection`, `install`, `enable`, `refuse`.
+Nothing is stored. A plugin's steps are read from `imports` and from the library's item counts.
+
+**Addresses** (all behind `_app_gate`).
+
+| Address | Answer |
+| --- | --- |
+| `POST /app/imports?name=` | 202 `{name, imports}`. The body is streamed by `WebChannel.upload`. |
+| `GET /app/imports` | `{imports: [{id, at, status, working, sources, stages, costUsd, newItems?}], waiting}`. |
+| `POST /app/imports/resume` | 202, or 409 when there is nothing to pick up. |
+| `GET /app/history/sessions?cursor&limit` | `{sessions, next}`. An unknown cursor: 410. |
+| `GET /app/history/sessions/{id}/digest` | 404. |
+| `PUT /app/history/sessions/{id}` | `{session}`. An `imp_` id: 409. |
+| `GET /app/plugins`, `/catalog`, `/{id}` | The app's shapes. |
+| The other plugin addresses | 422 with the reason; 404 for an unknown plugin. |
+
+**Commands for a paid stage, one each** (the founder's to run; each prints counts only).
+
+| Stage | Command |
+| --- | --- |
+| Video details | `python3 -m mvp.videoinfo <library>` then `python3 -m mvp.lengths <library>` |
+| Readings | `python3 -m mvp.videotext <library>` |
+| Privacy read | `python3 -m mvp.privacyread <library>` |
+| Themes | `python3 -m mvp.themes build <library>` |
+| Sessions (free) | `python3 -m mvp.sessions <library> --tz <zone>` |
+
+**Consent to Google.** `importjob.google_ok(ctx)`: the person was shown the Google sentence (`consent_video:{h}`), or `MVP_IMPORT_GOOGLE=1`.
+
+**Tests:** `tests/test_brain_r72_import.py` (24). Fakes only.
+
+**Not built.** Digests. Tracker numbers. Events for imports and plugins. A turn-off for a source. An import's upload from the app's own button.

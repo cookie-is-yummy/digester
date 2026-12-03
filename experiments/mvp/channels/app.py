@@ -89,7 +89,24 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("rule-run-seen", re.compile(rf"^/app/rules/{_ID}/runs/{_ID}/seen$")),
              ("rule-run-answer", re.compile(rf"^/app/rules/{_ID}/runs/{_ID}/answer$")),
              ("rule-allowed", re.compile(rf"^/app/rules/{_ID}/allowed/{_ID}$")),
-             ("search", re.compile(r"^/app/search$")))
+             ("search", re.compile(r"^/app/search$")),
+             # mvp72 (step 6; A-038): an import as one job of stages (importjob.py), the sessions estimated from
+             # the export (VITE_HISTORY_URL=<this server>/app/history) and the two sources as the app's plugins
+             # (VITE_PLUGINS_URL=<this server>/app)
+             ("imports", re.compile(r"^/app/imports$")),
+             ("imports-resume", re.compile(r"^/app/imports/resume$")),
+             ("history-sessions", re.compile(r"^/app/history/sessions$")),
+             ("history-session", re.compile(rf"^/app/history/sessions/{_ID}$")),
+             ("history-digest", re.compile(rf"^/app/history/sessions/{_ID}/digest$")),
+             ("plugins", re.compile(r"^/app/plugins$")),
+             ("plugins-catalog", re.compile(r"^/app/plugins/catalog$")),
+             ("plugins-events", re.compile(r"^/app/plugins/events$")),
+             ("plugin", re.compile(rf"^/app/plugins/{_ID}$")),
+             ("plugin-install", re.compile(rf"^/app/plugins/{_ID}/install$")),
+             ("plugin-connect", re.compile(rf"^/app/plugins/{_ID}/connect$")),
+             ("plugin-connection", re.compile(rf"^/app/plugins/{_ID}/connection$")),
+             ("plugin-permissions", re.compile(rf"^/app/plugins/{_ID}/permissions$")))
+SESSION_BODY = 256_000            # one session the app measured itself
 RULE_BODY = 20_000               # one new rule or one change to a rule
 SEARCH_KINDS = ("chat", "scroll", "project", "rule")
 
@@ -784,6 +801,8 @@ class AppChannel(WebChannel):
             def _ws(self, method):
                 from ..appstore import context_store as CS
                 from ..appstore import service as SV
+                from ..appstore import plugins_port as PP
+                from .. import sessions as SES
                 name, ids = self._ws_route()
                 got = self._app_gate()
                 if got is None:
@@ -849,8 +868,80 @@ class AppChannel(WebChannel):
                         return self._context(name, method, ids, origin, h)
                     if name.startswith("rule") or name == "search":
                         return self._rules(name, method, ids, origin, person)
-                except (SV.Refused, CS.Refused) as e:
+                    if name.startswith(("imports", "history", "plugin")):
+                        return self._step6(name, method, ids, origin, person)
+                except (SV.Refused, CS.Refused, SES.Refused, PP.Refused) as e:
                     return self._app_json(e.status, {"error": e.reason}, origin)
+                self._app_json(405, {"error": "That is not something this address does."}, origin)
+
+            # ----- mvp72 (step 6; A-038): imports, estimated sessions and the two sources
+            def _step6(self, name, method, ids, origin, person):
+                from urllib.parse import parse_qs
+                from .. import importjob as IJ
+                from .. import sessions as SES
+                from ..appstore import plugins_port as PP
+                bot, h = ch.bot, person["handle"]
+                q = {k: v[0] for k, v in parse_qs(self.path.partition("?")[2]).items()}
+                plugins = PP.Plugins(bot)
+                if (name, method) == ("imports", "GET"):
+                    waiting = len(bot.refresher.waiting(h)) if getattr(bot, "refresher", None) else 0
+                    return self._app_json(200, {"imports": IJ.view(bot.store, h), "waiting": waiting}, origin)
+                if (name, method) == ("imports", "POST"):
+                    # the export itself, as the request's body: streamed to the person's inbox, never held in memory
+                    try:
+                        length = int(self.headers.get("Content-Length") or 0)
+                    except ValueError:
+                        length = 0
+                    if length <= 0:
+                        return self._app_json(400, {"error": "Send the export file as the request's body."}, origin)
+                    try:
+                        kept_as = ch.upload(h, q.get("name") or "export.zip", self.rfile, length)
+                    except ValueError as e:
+                        self.close_connection = True      # what was not read is not read as a next request
+                        return self._app_json(413 if str(e) == "too large" else 400,
+                                              {"error": "That file is too large." if str(e) == "too large" else
+                                               "That file could not be taken."}, origin)
+                    return self._app_json(202, {"name": kept_as, "imports": IJ.view(bot.store, h)}, origin)
+                if (name, method) == ("imports-resume", "POST"):
+                    got = bot.refresher.resume(h) if getattr(bot, "refresher", None) else None
+                    if got is None:
+                        return self._app_json(409, {"error": "There is nothing to pick up: no finished import, "
+                                                             "or one is running."}, origin)
+                    return self._app_json(202, {"imports": IJ.view(bot.store, h)}, origin)
+                if (name, method) == ("history-sessions", "GET"):
+                    return self._app_json(200, SES.page(bot, person, q.get("cursor"), q.get("limit")), origin)
+                if (name, method) == ("history-digest", "GET"):
+                    # no digest is written by this server (a new prompt needs its eval first)
+                    return self._app_json(404, {"error": "No digest is written for that session."}, origin)
+                if (name, method) == ("history-session", "PUT"):
+                    body = self._app_body(origin, SESSION_BODY)
+                    if body is None:
+                        return
+                    return self._app_json(200, {"session": dict(SES.put(bot.store, h, ids[0], body), source="app")},
+                                          origin)
+                if (name, method) == ("plugins", "GET"):
+                    return self._app_json(200, {"plugins": plugins.list(person)}, origin)
+                if (name, method) == ("plugins-catalog", "GET"):
+                    return self._app_json(200, plugins.catalog(), origin)
+                if (name, method) == ("plugins-events", "GET"):
+                    return self._app_json(404, {"error": PP.NO["events"]}, origin)
+                if (name, method) == ("plugin", "GET"):
+                    return self._app_json(200, {"detail": plugins.detail(person, ids[0])}, origin)
+                if (name, method) == ("plugin", "PATCH"):
+                    body = self._app_body(origin, 2000)
+                    if body is None:
+                        return
+                    return self._app_json(200, {"plugin": plugins.enable(person, ids[0], body)}, origin)
+                if (name, method) == ("plugin-install", "POST"):
+                    return self._app_json(200, {"plugin": plugins.install(person, ids[0])}, origin)
+                if (name, method) == ("plugin-install", "DELETE"):
+                    plugins.refuse(ids[0], "uninstall")
+                if (name, method) == ("plugin-connect", "POST"):
+                    plugins.refuse(ids[0], "connect")
+                if (name, method) == ("plugin-connection", "DELETE"):
+                    plugins.refuse(ids[0], "disconnect")
+                if (name, method) == ("plugin-permissions", "PATCH"):
+                    plugins.refuse(ids[0], "permissions")
                 self._app_json(405, {"error": "That is not something this address does."}, origin)
 
             # ----- mvp69 (step 5): the Rules page and the search, in the app's own shapes

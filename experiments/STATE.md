@@ -1,5 +1,19 @@
 # State
 
+## Founders' summary - step 6: one import job, estimated sessions, two plugins (3 Dec 2026; mvp72, `mvp/DESIGN.md` 37.3z10, A-038 Proposed)
+
+- **Asked for:** step 6 of the plan of 2 Dec. One staged import, YouTube and Instagram plugins, estimated sessions.
+- **Built:** an import now runs nine stages as one job. Each has progress, an estimate, a cost and a time.
+- **After the switch:** video details, readings, the privacy read, themes, sessions. A failure there never undoes the import.
+- **Sessions:** estimated from the export's own times. Marked `estimated`, with a basis in words and `source: "imported"`.
+- **Stored:** ids and times only. Minutes are worked out when served, so no video length outlives its 30 days.
+- **Plugins:** the two sources in the app's shapes, built from real imports. What they cannot do is refused in words.
+- **For the app:** `/app/imports`, `/app/history/sessions`, `/app/plugins`. The gaps are rows in A-037.
+- **Not checked live:** no key reaches the build session. Each paid stage has one command in DESIGN 37.3z10.
+- **Needs both founders:** A-038. It rewords the line that time spent "must not be estimated".
+- **Google:** the two video stages run only with a yes that names Google, or `MVP_IMPORT_GOOGLE=1` on the server.
+- **Tests:** 24 new, fakes only. The wide subset passes (1,948 before the last small fixes).
+
 ## Founders' summary - round 12, MVP version 7 (22 Nov 2026; `BRIEF-10.md` section 21, `results/r12-insight-answers.md`, `mvp/DESIGN.md` section 19)
 
 - **Asked for:** "it doesn't really answer the question properly. can we please refine this so that it does before i judge again?"

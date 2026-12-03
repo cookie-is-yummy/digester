@@ -56,6 +56,90 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-038 · An import is one job of stages; sessions are estimated from an export's times; the two sources are the app's plugins
+- **Date:** 2026-12-03
+- **Requested by:** the founder. Step 6 of the plan of 2 Dec: "Import pipeline as one staged job (upload, import, enrich, privacy read, themes, estimated sessions) with progress and cost per stage; Google/YouTube and Instagram plugins; estimated sessions from Takeout/Instagram export labelled with "~" and an "imported" chip." On sessions: "we can still make estimates based on watch time and video duration (accounting for attention span, i.e. incomplete videos) as well as reels that are not liked (based on say, average rate of interaction). they will be clearly labelled as estimated".
+- **Status:** **Proposed.** The requesting founder asked for it. The co-founder's yes is still needed: it touches the data contract, intake and a privacy line. Built on `experiments/search-loop` (mvp72, DESIGN 37.3z10). The app's addresses are served only with `MVP_APP_API=1`.
+- **Conflicts with:**
+  - `docs/07-privacy-and-safety.md` › Honesty: "'Time spent' requires on-device data (later native app) and must not be estimated as if measured." **Kept in spirit.** Every estimate is marked as one and says how it was made. The line needs new words: "may be estimated, never shown as measured".
+  - `docs/00-vision.md` › Out of scope for now: "habits, screen-time measurement". An estimated session length is a step towards it. Nothing is measured.
+  - `docs/03-data-contract.md`: three records it does not have (below).
+  - `docs/04-intake.md` and `docs/09-roadmap-and-ownership.md`: the import gains stages owned by the processor (themes, the privacy read). One job now runs both sides' steps.
+  - `docs/05-processor.md` › Video lengths: kept 30 days. **Kept.** No minutes and no lengths are stored with a session.
+  - Rule 8: "Friends' posts appear as counts only". **Kept.** A friend's post is an event with no id.
+  - The app branch's A-006 (estimated sessions) and A-012 (the Tracker). Same gap and per-kind minutes as the Tracker. The numbers of both branches still clash (A-037).
+
+**What is requested**
+
+| Part | What it does |
+| --- | --- |
+| One job | An import writes one row per stage: status, done, total, estimate, cost, seconds, a short note. |
+| The stages | Upload, read, vectors, switch. Then video details, video readings, the privacy read, themes, sessions. |
+| The first four | They are the import, as before. A failure there fails it. |
+| The last five | They run after the switch. A failure or a skip never undoes the import or stops the next stage. |
+| Budget | Each paid stage is checked against the cap before its first request, and has its own cap. |
+| A stop | A stage cut off is marked. `POST /app/imports/resume` runs what is left. Each stage skips what it did. |
+| Upload | `POST /app/imports?name=`, the file as the body, streamed to the person's inbox. |
+| Progress | `GET /app/imports`: the last imports with their stages and costs. |
+| Sessions | Dated watches, views, likes and saves closer than 30 minutes are one session. |
+| Marked | `duration.estimated: true`, a `basis` in words, and `source: "imported"` on the record. |
+| History | `GET /app/history/sessions`, newest first, in pages. `PUT` keeps a session the app measured. |
+| Digests | Not written. The address answers 404, which the app reads as "not yet". |
+| Plugins | YouTube and Instagram, in the app's plugin shapes, built from the person's real imports. |
+| Refused | Uninstall, turn off, sign in, sign out, permissions: 422 with the reason. |
+
+**How a session's minutes are worked out**
+
+| Case | Minutes |
+| --- | --- |
+| A video followed by another event | Its length, or the time to that event if sooner. |
+| The last video of a session | Half its length, at most 20 minutes. |
+| A video of unknown length | 7 minutes, or the time to the next event if sooner. |
+| A reel or a post | 0.4 and 0.15 minutes. |
+| Reels seen but not listed | Likes and saves divided by the person's own rate of acting, less those listed. |
+| The rate | Their own when the export lists 200 or more reels seen. Else an assumed 1 in 20. |
+| A ceiling | The assumed reels never add more than the session's span plus 30 minutes. |
+
+**What is stored, and what is not**
+
+| Record | Where | Holds | Never holds |
+| --- | --- | --- | --- |
+| `import_stages` | The bot's store, by person | Counts, dollars, seconds, a note from a fixed list | A title, a caption, a name |
+| Estimated sessions | A derived file in the library's folder | Item ids, seconds after the start, the kind of act, the parameters, the version | Minutes, titles, lengths, a friend's post id |
+| `app_sessions` | The bot's store, by person | A session the app measured, in the app's shape | Anything outside that shape |
+| Plugin records | Nowhere | Built on each read from the imports | - |
+
+"Delete my data" removes all of these. The estimated sessions go with the library.
+
+**Why the requester wants it**
+An import was six commands run by hand. The app needs one upload, a progress view, and a history to show.
+An export has times but no durations, so a session can only be estimated. The founder chose estimates that say so.
+
+**Why it is better than the current approach**
+- One upload now ends with a library that has themes, readings and sessions, with no command typed.
+- Each stage shows its own cost, so a costly one is seen before the next import.
+- A stage that fails leaves a working library. Before, a failed hand-run step was easy to miss.
+- Minutes are worked out when served, so a length past its 30 days is never kept inside a session.
+
+**Costs and risks**
+- **The estimates are rough.** A video left running counts in full. A phone put down mid-session is not seen.
+- **The 1 in 20 rate is an assumption,** not a measured figure. It is named in the basis and in the parameters.
+- **Not checked on a real export.** No key reaches this session. The founder's run of each paid stage is still needed.
+- **An import now spends more.** The readings and the privacy read each have a $1.00 cap per import, inside the total caps.
+- **The consent text does not name Google for the two video stages.** They run only for a person who was shown the Google sentence, or with `MVP_IMPORT_GOOGLE=1`. Else they are skipped and say so.
+- **The honesty line changes.** If the co-founder holds to "must not be estimated", sessions are served without a duration.
+- **A third kind of session.** A-030's scroll sessions, the app's measured ones, and these. Ids keep them apart (`imp_`).
+- **The later stages hold a thread** for minutes. One import per person runs at a time, as before.
+- **No digest.** A digest is a new prompt. It needs an eval set first.
+- **No live events** for imports or plugins. The app must read again.
+
+**Agent's assessment**
+Agree, with the honesty line reworded and accepted by both founders before any estimate reaches a tester.
+The staged job and the plugins are low risk. The estimates are the part to judge on a real export first.
+
+**Affected**
+Docs: `03-data-contract.md` (three records), `04-intake.md` (the job), `05-processor.md` (sessions), `07-privacy-and-safety.md` (the honesty line), `00-vision.md`, `10-decisions.md`, once accepted · Code: `experiments/mvp/importjob.py`, `sessions.py`, `appstore/plugins_port.py`, `refresh.py`, `store.py`, `channels/app.py` · Contract change: yes · Needs both founders: yes
+
 ### A-037 · One list of what the backend has that the app has no structure for yet
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "keep track of what changes or implementation the backend has that the frontend will need to accommodate for and does not have the structure for currently. all of those should go into amendments."
@@ -116,6 +200,24 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Lines that end after a week (`expiresAt`) | A small "ends on" label. | No label. | A-034 |
 | No thumbnails or durations | An agreed source for them. | The app fills what it can from the link. | A-028 |
 | A feed's `total` is the links returned, not all matches | To not show it as a count of everything. | Reads low for a wide search. | A-028 |
+
+**Imports, history, plugins**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| An upload address: `POST /app/imports?name=`, the file as the body | To send the file from a plugin's "Send a new export". Today that button only logs a line. | Exports are sent from the test page, or dropped in the inbox folder. | A-038 |
+| An import's stages with progress, cost and time (`GET /app/imports`) | A progress view, read again while `working` is true. | Seen on the test page's status line only. | A-038 |
+| A stage that was cut off, and `POST /app/imports/resume` | A "pick up" button. | Run from the command line. | A-038 |
+| `source: "imported"` or `"app"` on a session | A field for it, and the "imported" chip. | The "~" shows from `duration.estimated`. No chip. | A-038 |
+| `notListed: {private, friends}` on a session | A small line: "2 private and 3 friends' posts not listed". | The time counts them; nothing says so. | A-038 |
+| No digest for a session (404) | To show "no digest" for an imported session, not "being written". | Reads as not written yet. | A-038 |
+| A session's page cursor is the last id of the page before | Nothing. It is the app's own local behaviour. | Works. | A-038 |
+| No Tracker numbers (`history_stats`, `history_day`, `history_trends`) | Nothing yet. The Tracker is for later. | The Tracker runs on the app's own records. | A-038 |
+| Two plugins that cannot be uninstalled, turned off or signed in to | To show the server's reason, and hide those buttons for `authorization: "export"`. | Each answers 422 with the reason. | A-038 |
+| A plugin's steps built from real imports, with a warning step when the last export failed | Nothing new. The shapes are the app's. | Works with `VITE_PLUGINS_URL=<server>/app`. | A-038 |
+| No plugin or import events | To read again on focus. | A finished import shows after a reload. | A-038 |
+| History's own address | `VITE_HISTORY_URL=<server>/app/history`. | The app's local records. | A-038 |
+| The video stages need a yes that names Google (YouTube's API, Gemini) | A consent screen that names it. | Skipped with "no consent to Google", unless the server's setting says all were told. | A-038 |
 
 **Across the app**
 

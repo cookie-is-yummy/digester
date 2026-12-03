@@ -429,14 +429,27 @@ def prune_old_library(store, old_lib, new_lib):
     return True
 
 
+# mvp72: why an import's unfinished stages ended, in fixed words (the import's status -> a stage's note)
+IJ_WHY = {"refused": "the file was not an export this can read", "same": "this export was already imported",
+          "too_many": "too many imports today", "too_costly": "over the cost cap for one import",
+          "over_budget": "the budget has no room for it", "failed": "the import did not finish",
+          "deleted": "the person asked for their data to be deleted"}
+
+
 # ---------- the import ----------
 class Refresher:
     """Looks at the inboxes (poll), imports what it finds (import_files), switches the library, tells the person and
     runs their new_items rules. `prepare` and `estimate` are replaced in tests; `background=False` runs an import in
     the calling thread."""
 
-    def __init__(self, bot, prepare=None, estimate=None, background=True, settle_seconds=None):
+    def __init__(self, bot, prepare=None, estimate=None, background=True, settle_seconds=None, stages="default"):
+        from . import importjob as IJ
         self.bot = bot
+        # mvp72 (step 6): the stages after the switch (importjob.py). A refresher given its own build (a test) runs
+        # none unless it is given them: the real ones call YouTube and the models.
+        if stages == "default":
+            stages = IJ.default_stages() if prepare is None and IJ.later_on() else {}
+        self.stages = dict(stages or {})
         self.prepare = prepare or prepare_library
         self.estimate = estimate or estimate_usd
         self.background = background
@@ -551,6 +564,11 @@ class Refresher:
         row = {"handle": handle, "at": now_iso(now or bot.clock()), "old_library": old_lib, "status": "running",
                "work": work}
         row["id"] = _add_import(store, row)
+        from . import importjob as IJ
+        job = IJ.Job(store, row["id"], handle)      # mvp72 (step 6): its stages, each with progress, cost and time
+        job.plan(later=bool(self.stages))
+        job.begin("upload", total=len(claimed))
+        job.end("upload", done=len(claimed))
 
         def finish(status, message, error=None):
             with bot.lock_for(handle):   # a deletion of this person waits for it, and it sees one that came first
@@ -564,6 +582,8 @@ class Refresher:
             if gone:
                 status, message = "deleted", None
             row.update(status=status, error=error, seconds=round(time.time() - t0, 1))
+            if status != "done":
+                job.close(IJ_WHY.get(status, "the import did not finish"))
             new_lib = row.get("library")
             if new_lib and status != "done" and os.path.isdir(new_lib) and \
                     os.path.abspath(new_lib) != os.path.abspath(old_lib):
@@ -589,7 +609,10 @@ class Refresher:
             return row
 
         try:
-            return self._import_claimed(handle, claimed, work, row, old_lib, t0, finish)
+            got = self._import_claimed(handle, claimed, work, row, old_lib, t0, finish, job)
+            if got and got.get("status") == "done" and self.stages:
+                IJ.run_later(bot, job, handle, got["library"], self.stages)
+            return got
         except Exception as e:  # noqa: BLE001 - any crash of the importer or the build: the type only, never content
             if row.get("status") == "done":   # switched already: the new library stays; the imported files go
                 row["error"] = type(e).__name__
@@ -630,10 +653,49 @@ class Refresher:
             if work:
                 shutil.rmtree(work, ignore_errors=True)
             self.bot.store.x("UPDATE imports SET status='interrupted' WHERE id=?", (r["id"],))
+        # mvp72: a later stage a stop cut off is marked so (resume() runs what is left; each skips what is done)
+        # (at the first look nothing of this process is running, so a stage still waiting was cut off too)
+        self.bot.store.x("UPDATE import_stages SET status='interrupted', note='the server stopped' "
+                         "WHERE status IN ('running', 'pending')")
         return n
 
-    def _import_claimed(self, handle, claimed, work, row, old_lib, t0, finish):
+    def resume(self, handle, only=None):
+        """mvp72 (step 6): runs the later stages again for the person's library, on the row of the import that built
+        it (or their last one). Each stage skips what it already did. Returns the import's id, or None: no import,
+        one running, or no stage set up."""
+        from . import importjob as IJ
+        store = self.bot.store
+        person = store.person(handle)
+        if person is None or not self.stages:
+            return None
+        rows = [r for r in store.imports_of(handle, 20) if r["status"] == "done"
+                and os.path.abspath(r.get("library") or "") == os.path.abspath(person["library"] or "")]
+        if not rows:
+            return None
+        with self.lock:
+            if handle in self.busy:
+                return None
+            self.busy.add(handle)
+        job = IJ.Job(store, rows[0]["id"], handle)
+
+        def work():
+            try:
+                IJ.run_later(self.bot, job, handle, person["library"], self.stages, only=only)
+            finally:
+                with self.lock:
+                    self.busy.discard(handle)
+
+        if self.background:
+            t = threading.Thread(target=work, daemon=True, name=f"import-later-{inbox_name(handle)}")
+            self.threads.append(t)
+            t.start()
+        else:
+            work()
+        return rows[0]["id"]
+
+    def _import_claimed(self, handle, claimed, work, row, old_lib, t0, finish, job):
         bot, store = self.bot, self.bot.store
+        job.begin("read", total=len(claimed))
         ig, yt, refused, html = [], [], 0, False
         for i, f in enumerate(claimed):
             kind, why = classify(f)
@@ -683,6 +745,9 @@ class Refresher:
             pass
         est = self.estimate(new_lib)
         row["estimate_usd"] = est
+        n_items = (man.get("counts") or {}).get("items")
+        job.end("read", done=n_items, total=n_items)
+        job.begin("vectors", total=n_items, estimate=est)
         if est > config.IMPORT_CAP_USD:
             return finish("too_costly", T.import_too_costly(est, config.IMPORT_CAP_USD))
         libs = [p["library"] for p in store.q("SELECT library FROM people")]
@@ -701,7 +766,10 @@ class Refresher:
             llm.log_spend(handle, "mvp_import", cost, model=EMBED_MODEL, n=man.get("counts", {}).get("items"),
                           in_tokens=sum(int(r.get("in_tokens") or 0) for r in rows), calls=len(rows))
         if not res.get("ok"):
+            job.end("vectors", "failed", note="the build did not finish", cost=cost)
             return finish("failed", T.IMPORT_FAILED, error=(res.get("message") or "")[:200])
+        job.end("vectors", cost=cost, done=n_items)
+        job.begin("switch")
         # ---------- round 10, slice S: the new library's caption marks, before the person is switched to it ----------
         try:
             from . import captionmark
@@ -723,6 +791,7 @@ class Refresher:
             store.switch_library(handle, new_lib)
             row.update(status="done", seconds=round(time.time() - t0, 1))
             row["id"] = _add_import(store, row)
+            job.end("switch", done=len(fresh))
             store.set_state(f"importhash:{handle}", fingerprint)
             try:
                 prune_old_library(store, old_lib, new_lib)   # review fix X2: the library the last import built

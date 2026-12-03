@@ -9,6 +9,7 @@ import os
 import re
 import sqlite3
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 SCHEMA = """
@@ -58,6 +59,14 @@ CREATE TABLE IF NOT EXISTS profile_guess (key TEXT PRIMARY KEY, library TEXT, re
 CREATE TABLE IF NOT EXISTS imports (id INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT NOT NULL, at TEXT, status TEXT,
   sources TEXT, library TEXT, old_library TEXT, counts TEXT, new_counts TEXT, estimate_usd REAL, cost_usd REAL,
   error TEXT, seconds REAL);
+-- mvp72 (step 6, A-038): one row per stage of an import (importjob.py). Counts, cost and time only.
+CREATE TABLE IF NOT EXISTS import_stages (import_id INTEGER NOT NULL, handle TEXT NOT NULL, stage TEXT NOT NULL,
+  status TEXT NOT NULL, done INTEGER, total INTEGER, estimate_usd REAL, cost_usd REAL, seconds REAL, note TEXT,
+  started_at REAL, PRIMARY KEY (import_id, stage));
+-- mvp72 (step 6, A-038): a session the app measured itself and sent (PUT /app/history/sessions/{id}): the person's
+-- own record, in the app's shape. Estimated sessions are never here: they are a derived file of the library.
+CREATE TABLE IF NOT EXISTS app_sessions (handle TEXT NOT NULL, id TEXT NOT NULL, started_at TEXT NOT NULL,
+  record TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY (handle, id));
 -- round 9, slice A (DESIGN.md section 16.A): an email the bot wrote for the person to someone else. to_addr, to_name,
 -- subject, body and parts are cleared 7 days after done_at; to_domain and status stay (for "what did you do for me").
 CREATE TABLE IF NOT EXISTS drafts (id INTEGER PRIMARY KEY AUTOINCREMENT, handle TEXT NOT NULL, kind TEXT NOT NULL,
@@ -214,6 +223,38 @@ class Store:
             cur = self.db.execute(sql, args)
             self.db.commit()
             return cur
+
+    # ---------- mvp72 (step 6): the stages of an import ----------
+    def stage_put(self, import_id, handle, stage, **fields):
+        """Sets fields of one stage's row (made if it is not there). Only the fields given change."""
+        cols = ("status", "done", "total", "estimate_usd", "cost_usd", "seconds", "note", "started_at")
+        vals = {k: v for k, v in fields.items() if k in cols}
+        with self.lock:
+            self.db.execute("INSERT OR IGNORE INTO import_stages(import_id,handle,stage,status) VALUES(?,?,?,?)",
+                            (import_id, handle, stage, vals.get("status") or "pending"))
+            if vals:
+                self.db.execute(f"UPDATE import_stages SET {', '.join(k + '=?' for k in vals)} "
+                                "WHERE import_id=? AND stage=?", (*vals.values(), import_id, stage))
+            self.db.commit()
+
+    def stages(self, import_id):
+        return {r["stage"]: r for r in self.q("SELECT * FROM import_stages WHERE import_id=?", (import_id,))}
+
+    def imports_of(self, handle, limit=5):
+        return self.q("SELECT * FROM imports WHERE handle=? ORDER BY id DESC LIMIT ?", (handle, limit))
+
+    def app_session_put(self, handle, ident, started_at, record):
+        self.x("INSERT OR REPLACE INTO app_sessions(handle,id,started_at,record,at) VALUES(?,?,?,?,?)",
+               (handle, ident, started_at, record, time.time()))
+
+    def app_session(self, handle, ident):
+        return self.one("SELECT * FROM app_sessions WHERE handle=? AND id=?", (handle, ident))
+
+    def app_sessions(self, handle):
+        return self.q("SELECT id, started_at FROM app_sessions WHERE handle=?", (handle,))
+
+    def app_sessions_count(self, handle):
+        return self.one("SELECT COUNT(*) AS n FROM app_sessions WHERE handle=?", (handle,))["n"]
 
     def q(self, sql, args=()):
         with self.lock:
@@ -795,7 +836,7 @@ class Store:
                     pass
             for t in ("rules", "runs", "deliveries", "feedback", "pending", "last_answer", "sent", "requests", "inbound",
                       "todos", "profile_notes", "interp_cache", "answer_cache", "answers", "action_log", "outbox",
-                      "outside_searches", "imports",
+                      "outside_searches", "imports", "import_stages", "app_sessions",
                       "drafts"):   # round 9, slice A
                 self.db.execute(f"DELETE FROM {t} WHERE handle=?", (handle,))
             self.db.execute("DELETE FROM cancellations WHERE handle=?", (handle,))   # round 9, slice B
