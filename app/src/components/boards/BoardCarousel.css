@@ -10,13 +10,13 @@
  * the whole of it to the board.
  */
 .sd-board-carousel {
-  --sd-bc-k: 0.8;
-  --sd-bc-focus-y: 120px;
+  --sd-bc-k: 0.9;
+  --sd-bc-focus-y: 134px;
   --sd-carousel-px: calc(100px / 100); /* one design px, scaled */
   --sd-bc-step: calc(150 * var(--sd-carousel-px)); /* one item's worth of scrolling */
   --sd-thumb-wash-color: var(--sd-board-bg);
   position: relative;
-  height: 262px;
+  height: 290px;
   /* Not clipped: the board's own top edge cuts off the items curving away above it, and a pull can carry the bar past the bottom. */
   overflow: visible;
   touch-action: none;
@@ -43,24 +43,18 @@
   height: 0;
 }
 
-/* The browser's own sideways scrolling, snapped to each item; the stage stays in view while the track scrolls past. */
+/* The browser's own sideways scrolling, free (it settles on an item once it stops: BoardCarousel.tsx); the stage stays in view while the track scrolls past. */
 .sd-board-carousel__scroller {
   position: absolute;
   inset: 0;
   display: flex;
   overflow: auto hidden;
   overscroll-behavior: contain;
-  scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
 
 .sd-board-carousel__scroller::-webkit-scrollbar {
   display: none;
-}
-
-/* Moved by hand (an up-and-down wheel, a mouse drag): unsnapped until it settles. */
-.sd-board-carousel__scroller[data-free] {
-  scroll-snap-type: none;
 }
 
 .sd-board-carousel__stage {
@@ -69,15 +63,6 @@
   flex: none;
   width: 100%;
   height: 100%;
-}
-
-.sd-board-carousel__snap {
-  position: absolute;
-  top: 0;
-  left: calc(var(--i) * var(--sd-bc-step));
-  width: 1px;
-  height: 1px;
-  scroll-snap-align: start;
 }
 
 .sd-board-carousel__track {
@@ -173,7 +158,7 @@
 /* ——— Under the carousel: the search and what can be done with it ——— */
 .sd-board-carousel__bar {
   position: absolute;
-  top: 204px;
+  top: 228px;
   left: 50%;
   translate: -50% 0;
   max-width: calc(100% - 32px);

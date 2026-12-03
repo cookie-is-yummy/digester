@@ -34,14 +34,17 @@ export type BoardCarouselProps = {
 const PULL_OPENS = 64;
 /** How far the pointer moves before a press becomes a drag, in screen px. */
 const THRESHOLD = 5;
-/** Up-and-down wheel turns are moved sideways by hand; once they pause this long (ms) it settles on an item. */
-const SETTLE_MS = 180;
+/** Once nothing has moved it for this long (ms), a swipe's momentum included, it settles on an item. */
+const SETTLE_MS = 160;
+/** How long settling takes, at least and at most (ms). */
+const GLIDE_MIN_MS = 220;
+const GLIDE_MAX_MS = 520;
 /** Wheel events further apart than this (ms) start a new gesture. */
 const GESTURE_GAP_MS = 160;
 /** A gesture's way (sideways, or up and down) is decided once it has moved this far, in px. */
 const DECIDE_PX = 8;
-/** Settling after up-and-down wheeling goes on to the next item once it's this far towards it, in items. */
-const ONWARD = 0.15;
+/** Settling goes on to the next item, in the way it was moving, once it's this far towards it, in items. */
+const ONWARD = 0.2;
 /** How far ahead a flick carries, in ms of its speed at release. */
 const THROW = 180;
 /** Pictures are loaded for the items this close to the focus. */
@@ -52,11 +55,12 @@ const KEY_STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowD
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /*
- * The scrolling is the browser's own, sideways, snapped to each item (as the
- * self-scroll's is, upright), so a trackpad's swipe carries on and settles as
- * it does everywhere else. Only what the browser doesn't do is done by hand:
- * an up-and-down wheel moves it sideways, and the mouse can drag it. Both
- * turn snapping off while they move it and settle on an item after.
+ * The scrolling is the browser's own, sideways and free (no CSS snapping, which
+ * made swipes jump from item to item mid-gesture), so a trackpad's swipe and
+ * its momentum run smoothly. Only what the browser doesn't do is done by hand:
+ * an up-and-down wheel moves it sideways, and the mouse can drag it. Once
+ * everything has stopped, it glides to rest on the nearest item, leaning on in
+ * the way it was going.
  */
 export function BoardCarousel({ items, picked, onPick, onDragItem, mark, onExpand, children }: BoardCarouselProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -104,33 +108,55 @@ export function BoardCarousel({ items, picked, onPick, onDragItem, mark, onExpan
     }
   }, [clamp, totals]);
 
-  /** Snapping back on, once a hand-made move has settled. */
-  const resnap = useCallback(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const done = () => {
-      delete el.dataset.free;
-      el.removeEventListener('scrollend', done);
-    };
-    el.addEventListener('scrollend', done);
-    window.setTimeout(done, 700);
+  // Settling on an item: a glide of its own, eased out, which any new scrolling or a press stops where it is.
+  const glide = useRef(0);
+  const gliding = useRef(false);
+  const stopGlide = useCallback(() => {
+    cancelAnimationFrame(glide.current);
+    gliding.current = false;
   }, []);
-
   const goTo = useCallback(
     (i: number) => {
       const el = scroller.current;
       if (!el) return;
       window.clearTimeout(settleTimer.current);
-      const left = Math.round(clamp(i)) * step();
-      if (Math.abs(el.scrollLeft - left) < 0.5) {
-        delete el.dataset.free;
+      stopGlide();
+      const to = Math.round(clamp(i)) * step();
+      const from = el.scrollLeft;
+      const distance = to - from;
+      if (Math.abs(distance) < 0.5) return;
+      if (reducedMotion()) {
+        el.scrollLeft = to;
         return;
       }
-      el.scrollTo({ left, behavior: reducedMotion() ? 'auto' : 'smooth' });
-      if (el.dataset.free !== undefined) resnap();
+      // Longer for further, within bounds; easeOutCubic, so it picks up from the swipe's own speed without a kick.
+      const ms = Math.min(GLIDE_MAX_MS, Math.max(GLIDE_MIN_MS, Math.sqrt(Math.abs(distance) / step()) * GLIDE_MAX_MS));
+      const start = performance.now();
+      gliding.current = true;
+      const frame = (now: number) => {
+        const u = Math.min(1, (now - start) / ms);
+        el.scrollLeft = from + distance * (1 - (1 - u) ** 3);
+        if (u < 1) glide.current = requestAnimationFrame(frame);
+        else gliding.current = false;
+      };
+      glide.current = requestAnimationFrame(frame);
     },
-    [clamp, resnap],
+    [clamp, stopGlide],
   );
+
+  /** Settles once scrolling has stopped: on the nearest item, leaning on in the way it was going. */
+  const direction = useRef(0);
+  const settleSoon = useCallback(() => {
+    window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(() => {
+      const el = scroller.current;
+      if (!el) return;
+      const at = el.scrollLeft / step();
+      const base = Math.floor(at);
+      const frac = at - base;
+      goTo(direction.current > 0 ? (frac > ONWARD ? base + 1 : base) : direction.current < 0 ? (frac < 1 - ONWARD ? base : base + 1) : Math.round(at));
+    }, SETTLE_MS);
+  }, [goTo]);
 
   // A new list starts at the first; placed before the first paint, and again when the size changes (the step is in rem).
   useLayoutEffect(() => {
@@ -147,20 +173,27 @@ export function BoardCarousel({ items, picked, onPick, onDragItem, mark, onExpan
     observer.observe(el);
     return () => observer.disconnect();
   }, [items, place]);
-  useEffect(() => () => window.clearTimeout(settleTimer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(settleTimer.current);
+      cancelAnimationFrame(glide.current);
+    },
+    [],
+  );
 
-  // Sideways swipes are the browser's. An up-and-down wheel is moved sideways here, unsnapped, and settles once it pauses:
-  // on to the next item if it went some way towards it, so a pause mid-swipe never pulls it back. Each gesture keeps to
-  // the way it started (a sideways swipe's first events can lean up or down), decided once it has moved a few px.
+  // Nothing snaps while it moves: sideways swipes are the browser's own scrolling, momentum and all, and an up-and-down
+  // wheel is moved sideways here. Only once it has all stopped does it settle on an item. Each gesture keeps to the way
+  // it started (a sideways swipe's first events can lean up or down), decided once it has moved a few px.
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    let direction = 0;
     let last = 0;
     let axis: 'x' | 'y' | null = null;
     let lean = { x: 0, y: 0 };
+    let lastLeft = el.scrollLeft;
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || e.metaKey) return;
+      stopGlide();
       if (e.timeStamp - last > GESTURE_GAP_MS) {
         axis = null;
         lean = { x: 0, y: 0 };
@@ -171,25 +204,27 @@ export function BoardCarousel({ items, picked, onPick, onDragItem, mark, onExpan
         // A mouse wheel's notch decides at once; a trackpad's first small events wait.
         if (lean.x + lean.y >= DECIDE_PX || e.deltaMode !== 0) axis = lean.y > 2 * lean.x ? 'y' : 'x';
       }
+      settleSoon();
       if (axis === 'x') return;
       e.preventDefault();
       if (axis === null) return;
-      const d = e.deltaY * (e.deltaMode === 1 ? 30 : 1);
-      if (!d) return;
-      direction = Math.sign(d);
-      el.dataset.free = '';
-      el.scrollLeft += d;
-      window.clearTimeout(settleTimer.current);
-      settleTimer.current = window.setTimeout(() => {
-        const at = el.scrollLeft / step();
-        const base = Math.floor(at);
-        const frac = at - base;
-        goTo(direction > 0 ? (frac > ONWARD ? base + 1 : base) : frac < 1 - ONWARD ? base : base + 1);
-      }, SETTLE_MS);
+      el.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 30 : 1);
+    };
+    // Whatever moved it (a swipe's momentum included), note the way it went and wait for it to stop.
+    const onScroll = () => {
+      const d = el.scrollLeft - lastLeft;
+      lastLeft = el.scrollLeft;
+      if (gliding.current || press.current) return;
+      if (d) direction.current = Math.sign(d);
+      settleSoon();
     };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, [goTo]);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('scroll', onScroll);
+    };
+  }, [settleSoon, stopGlide]);
 
   // Dragging the space between the items: sideways moves it, downwards pulls it open.
   const press = useRef<{ id: number; x: number; y: number; from: number; mode: 'undecided' | 'scroll' | 'pull'; grip?: boolean; samples: { x: number; at: number }[] } | null>(
@@ -198,6 +233,8 @@ export function BoardCarousel({ items, picked, onPick, onDragItem, mark, onExpan
   const begin = (e: React.PointerEvent, grip = false) => {
     const el = scroller.current;
     if (!el || !root.current) return;
+    stopGlide();
+    window.clearTimeout(settleTimer.current);
     press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: el.scrollLeft, mode: 'undecided', grip, samples: [{ x: e.clientX, at: e.timeStamp }] };
     root.current.setPointerCapture(e.pointerId);
   };
@@ -215,7 +252,6 @@ export function BoardCarousel({ items, picked, onPick, onDragItem, mark, onExpan
       if (Math.hypot(dx, dy) < THRESHOLD) return;
       p.mode = dy > Math.abs(dx) ? 'pull' : 'scroll';
       window.clearTimeout(settleTimer.current);
-      if (p.mode === 'scroll') el.dataset.free = '';
     }
     if (p.mode === 'pull') setPull(Math.max(0, dy));
     else {
@@ -315,9 +351,6 @@ export function BoardCarousel({ items, picked, onPick, onDragItem, mark, onExpan
             ))}
           </div>
         </div>
-        {items.map((item, i) => (
-          <div key={item.id} className="sd-board-carousel__snap" style={{ '--i': i } as CSSProperties} />
-        ))}
         <div className="sd-board-carousel__track" style={{ '--n': Math.max(0, count - 1) } as CSSProperties} />
       </div>
       <div className="sd-board-carousel__bar">{children}</div>

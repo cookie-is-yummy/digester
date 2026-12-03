@@ -211,7 +211,7 @@
 
 /* The strip's scrollbar, in the palette (.sd-scroll), with room under the items for it. */
 .sd-board-results[data-place='strip'] .sd-board-results__items {
-  padding-bottom: 10px;
+  padding-bottom: 18px;
 }
 
 .sd-board-results__item:hover .sd-thumb,
