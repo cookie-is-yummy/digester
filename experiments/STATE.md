@@ -1,5 +1,16 @@
 # State
 
+## Founders' summary - the board's helpers (3 Dec 2026; mvp81, `mvp/DESIGN.md` 37.3z19, A-048 Proposed)
+
+- **Built, off:** the router and the change helper, behind `MVP_BOARD_AGENTS=1`. The ask helper is next.
+- **Not on until:** both founders accept A-048, the two evals pass, and the consent text names what is typed on a board.
+- **A friend's post is never named to a model.** A media's title goes out only when it matches an item you own and may see.
+- **Nothing removes.** A request only to delete or move is refused in the server's own words.
+- **Nothing is kept** but a count a day and the cost row.
+- **Your part:** two commands, from `experiments/`. About 115 small requests and about 30 requests.
+  - `python3 -m mvp.eval_boards --set route --out data/mvp/eval_boards`
+  - `python3 -m mvp.eval_boards --set change --out data/mvp/eval_boards`
+
 ## Founders' summary - one list of plugin and action ids, proposed (3 Dec 2026; A-047 Proposed, nothing built)
 
 - The page: `docs/research/2026-12-03-plugin-and-action-ids.md`. It needs both founders.

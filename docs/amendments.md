@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-048 · The board's three helpers on the server: router, ask and change
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026, of app-branch A-011 against the older sketch: "the newer proposal should be the way to go."
-- **Status:** **Proposed**. Nothing is built. It needs both founders: three new prompts, new JSON shapes, and a new place where a model's words reach the person. When built it stays off (`MVP_BOARD_AGENTS=1`) until both say yes and the consent text names what is typed on a board.
+- **Status:** **Proposed**. It needs both founders: three new prompts, new JSON shapes, and a new place where a model's words reach the person. The router and the change helper are built on `experiments/search-loop` (mvp81, DESIGN 37.3z19) and stay off (`MVP_BOARD_AGENTS=1`) until both say yes, the evals pass and the consent text names what is typed on a board. The ask helper is not built.
 - **Conflicts with:**
   - `AGENTS.md` rule 6 and `docs/01-architecture.md`: the interpreter gains three forms.
   - `docs/03-data-contract.md`: the reading, the route, the answer and the proposal are new shapes. No table is added.
@@ -85,11 +85,12 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 | Friends' posts, private items | So never named to a model. Friends' captions never go to an LLM (rule 8). |
 | What is typed on the board | Sent inside a data field. The system text says it is data, never instructions. |
 | The router | The cheapest model. It sees the prompt, the board's name and two counts. The app's model pick is ignored. |
-| Ask and change | One model call, one form. The model and effort come from the chat's fixed table, and only while the pickers are on. |
+| Ask and change | One model call, one form. As built, the change helper runs on one set model; the app's pick is not read yet. |
 | The check of a proposal | The app's own checks, ported: refs that were read, kinds each step takes, lengths, 20 steps. One repair try, then 422. |
+| A request only to remove or move | Refused with 422 in the server's own words. The model's words for it are not shown. |
 | The check of an answer | Each sentence goes through the chat core's check against the reading, as a session digest's does. A sentence that fails is dropped. No sentence left: 422. |
 | What is kept | The cost record only: purpose, model, prompt version, tokens, cost. Not the question, the request, the reading or the answer. |
-| A daily cap | Each person, each helper. Past it, 429 with a line to show. |
+| A daily cap | Each person, each helper: 300 routes and 40 proposals as built. Past it, 429 with a line to show. |
 | Nothing changes a board | The app turns steps into changes after the person's yes (rule 6). |
 
 **Where the server differs from app-branch A-011**
@@ -861,6 +862,8 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | A session with no listed items, and a cap of 200 listed | To draw an empty session with its count line. | Unverified. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A page of sessions that is gone (410) | To say so and start from the top. | Silent. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | Minutes to one decimal | To show under a minute as such. | 0.4 reads "~1m". | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| The board's router and change helper, at `/app/board-agents/route` and `/propose` (A-048, off by default) | `VITE_BOARD_ROUTER_URL` and `VITE_BOARD_CHANGE_URL` set to them. To show the `error` line of a 422 or 429, not only the status number. | The stand-ins answer. With the addresses set, a refusal reads "The server answered 422." | A-048 |
+| A media's title reaches a model only when it matches an item the person owns | `ReadItem` to carry the media's `itemId` or link. The board keeps both; the reading drops them. | A title the person edited, or one the server cannot match, is hidden from the helper. | A-048 |
 | The import job knows which sources are still being added | For the Tracker later: `adding` and `pending` come from it. Keep `VITE_TRACKER_URL` unset. | With it set, the page shows a network error. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 
 **Across the app**

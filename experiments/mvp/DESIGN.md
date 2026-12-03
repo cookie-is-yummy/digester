@@ -11780,3 +11780,21 @@ the server's titles; the stream; deleting; a chat deleted during a turn, and a `
 **Tests.** `tests/test_brain_r80_tracker.py` (7): the whole shape and labels; minutes equal the History page's; filters and refusals;
 a day, with a friend's post and a private item as counts; trends add up; the person's zone and the two pending states; no run is written.
 
+### 37.3z19 The board's router and change helper (mvp81, 3 Dec; plan B7, A-048 Proposed)
+
+`mvp/boardagents.py`. Off unless `MVP_BOARD_AGENTS=1`. The ask helper is not built yet.
+
+| Part | Where | What |
+| --- | --- | --- |
+| The reading | `clean_reading(raw, owned, size)` | The app's `BoardReading`, checked: refs `e1`…, known kinds, at most 200 things and 64 KB. Ties, groups, focus and `in` keep only refs that were read. |
+| Rule 8, failing closed | `Owned`, `owned_of(lib)` | A media keeps its title and excerpt only when the title is one of an item the person owns and may see. Any other media goes as kind and source, `named: false`. |
+| The app's checks, ported | `to_route`, `to_answer`, `to_proposal` | The same rules as the app's `toRoute`, `toAnswer`, `toProposalForm`. A step with an unknown `do` is dropped, so nothing can remove. |
+| The router | `route`, `route_of`; entry `board_route` | Sees the prompt, the board's name and two counts. The smallest model. The app's model pick is not read. |
+| The change helper | `propose`, `propose_of`; entry `board_change` | One request and one form. One more try that says what was wrong, then 422. |
+| A request only to remove | `CANNOT` | The model sets `cannot`; the line the person reads is code's own. No second try. |
+| A day's count | `take(store, person, kind)` | 300 routes and 40 proposals a person a day. Past it, 429. The count is the only thing kept. |
+| Served | `POST /app/board-agents/route`, `/propose` | No lock is held while a model is asked. `/app/status` lists `board-agents` when on. |
+| Evals | `mvp/eval_boards.py`, `evalset/board_route.jsonl`, `evalset/board_change.jsonl` | 112 router prompts; 24 requests with refusals and planted instructions. All made up. |
+
+Tests: `test_brain_r81_boards.py` (10), `test_brain_r81_board_routes.py` (11).
+

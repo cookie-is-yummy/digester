@@ -110,6 +110,9 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("imports-resume", re.compile(r"^/app/imports/resume$")),
              # mvp80 (plan B5; A-046): the tracker's three read-only ops (VITE_TRACKER_URL=<this server>/app/tracker)
              ("tracker", re.compile(r"^/app/tracker/(history_stats|history_day|history_trends)$")),
+             # mvp81 (plan B7; A-048, Proposed): the board's helpers, only with MVP_BOARD_AGENTS=1
+             # (VITE_BOARD_ROUTER_URL=<this server>/app/board-agents/route, VITE_BOARD_CHANGE_URL=.../propose)
+             ("board-agent", re.compile(r"^/app/board-agents/(route|propose)$")),
              ("history-sessions", re.compile(r"^/app/history/sessions$")),
              ("history-session", re.compile(rf"^/app/history/sessions/{_ID}$")),
              ("history-digest", re.compile(rf"^/app/history/sessions/{_ID}/digest$")),
@@ -1195,6 +1198,25 @@ class AppChannel(WebChannel):
                         return self._context(name, method, ids, origin, h)
                     if name.startswith("rule") or name == "search":
                         return self._rules(name, method, ids, origin, person)
+                    if (name, method) == ("board-agent", "POST"):
+                        from .. import boardagents as BA
+                        if not BA.on():
+                            return self._app_json(404, {"error": "The board's helpers are not on."}, origin)
+                        from .. import brainwire as BW
+                        body = self._app_body(origin, BA.BYTES_MOST + 8192)
+                        if body is None:
+                            return
+                        try:                              # no lock is held: a model is asked here
+                            if not BW.small_may(ch.bot, h):
+                                raise BA.Refused("The board's helper is not available for this account.", 403)
+                            if ids[0] == "route":
+                                got = BA.route(ch.bot, person, body, BW.small(ch.bot, "board_route"))
+                            else:
+                                size = len(json.dumps(body.get("reading"), separators=(",", ":")).encode())
+                                got = BA.propose(ch.bot, person, body, BW.small(ch.bot, "board_change"), size)
+                        except BA.Refused as e:
+                            return self._app_json(e.status, {"error": e.reason}, origin)
+                        return self._app_json(200, got, origin)
                     if (name, method) == ("tracker", "POST"):
                         from .. import tracker as TR
                         body = self._app_body(origin, 4000)
@@ -1492,7 +1514,9 @@ class AppChannel(WebChannel):
                                                 "workspace", "context-files", "chat-turns", "scroll-sessions",
                                                 "personal-context", "rules", "search", "imports", "history",
                                                 "plugins", "boards", "events", "tracker"] + (["digests"] if SD.on() else [])
-                                     + (["sessions-live"] if __import__("mvp.sessions", fromlist=["x"]).live() else []),
+                                     + (["sessions-live"] if __import__("mvp.sessions", fromlist=["x"]).live() else [])
+                                     + (["board-agents"] if __import__("mvp.boardagents", fromlist=["x"]).on()
+                                        else []),
                                      # mvp64: where the request in hand stands, for a search sent with no session id
                                      "now": ch.app_in_hand(person["handle"])}, origin)
 
