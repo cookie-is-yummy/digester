@@ -1,4 +1,5 @@
-import type { ActionPermission, ConnectionActionKind, ConnectionStep, PluginAboutBlock, PluginAction, PluginActionGroup, PluginConnection, PluginDetail, PluginCatalog, PluginCategory, PluginCategoryGroup, PluginKind, PluginRecord, PluginSection, PluginState, PluginsEvent } from './types';
+import { toImportJob } from '../imports/records';
+import type { ActionPermission, ConnectionActionKind, ConnectionStep, PluginAboutBlock, PluginAction, PluginActionGroup, PluginConnection, PluginDetail, PluginCatalog, PluginCategory, PluginCategoryGroup, PluginAuthorization, PluginKind, PluginRecord, PluginSection, PluginState, PluginsEvent } from './types';
 
 /*
  * Plugins as they come from a store, checked: a record that can't be read is
@@ -13,6 +14,7 @@ const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (l
 
 const KINDS: readonly PluginKind[] = ['social', 'integration'];
 const STATES: readonly PluginState[] = ['available', 'installed', 'disabled'];
+const AUTHORIZATIONS: readonly PluginAuthorization[] = ['sign_in', 'export', 'none'];
 
 /** Only http(s) links are kept: logos (anything else falls back to the app's own mark) and a page's links. */
 function iconUrl(v: unknown): string | undefined {
@@ -37,6 +39,7 @@ export function toPluginRecord(v: unknown): PluginRecord | null {
   const installedAt = time(v.installedAt);
   const included = v.included === true;
   const categories = Array.isArray(v.categories) ? v.categories.map(str).filter((c): c is string => c !== null) : [];
+  const authorization = oneOf(AUTHORIZATIONS, v.authorization);
   return {
     id,
     name,
@@ -50,6 +53,7 @@ export function toPluginRecord(v: unknown): PluginRecord | null {
     ...(icon ? { iconUrl: icon } : {}),
     ...(installedAt ? { installedAt } : {}),
     categories,
+    ...(authorization ? { authorization } : {}),
   };
 }
 
@@ -69,6 +73,10 @@ export function toPluginsEvent(v: unknown): PluginsEvent | null {
   if (v.type === 'plugin') {
     const plugin = toPluginRecord(v.plugin);
     return plugin ? { type: 'plugin', plugin } : null;
+  }
+  if (v.type === 'import') {
+    const job = toImportJob(v.import);
+    return job ? { type: 'import', import: job } : null;
   }
   return null;
 }

@@ -108,6 +108,13 @@ export const CATEGORY_GLYPHS: Record<string, () => ReactNode> = {
       <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
     </Glyph>
   ),
+  users: () => (
+    <Glyph size={CAT} stroke={CAT_STROKE}>
+      <circle cx="9" cy="8" r="3.3" />
+      <path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2" />
+      <path d="M15.6 4.9a3.3 3.3 0 0 1 0 6.2M17.4 14.6c1.9.6 3.2 2.3 3.6 4.9" />
+    </Glyph>
+  ),
   chat: () => (
     <Glyph size={CAT} stroke={CAT_STROKE}>
       <path d="M20.5 11.5a8.5 8.5 0 0 1-12.2 7.7L3.5 20.5l1.4-4.5a8.5 8.5 0 1 1 15.6-4.5z" />

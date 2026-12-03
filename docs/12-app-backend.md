@@ -13,7 +13,7 @@ The backend lists what it has that the app can't use yet in search-loop A-037. T
 | 1 | Chat (the New page, a chat, ratings, kept turns) | Checked live against the backend (fake model) on 3 Dec | [Chat](#1-chat) |
 | 2 | Self-scroll (feed search, scroll sessions, card ratings) | Checked live against the backend (fake model) on 3 Dec | [Self-scroll](#2-self-scroll) |
 | 3 | Workspace and personal context (projects, chats, files, the context page) | Checked live against the backend (fake model) on 3 Dec | [Workspace](#3-workspace-and-personal-context) |
-| 4 | Plugins and imports | To do | |
+| 4 | Plugins and imports (the two sources, an export sent and brought in) | Checked live against the backend (a made-up import job) on 3 Dec | [Plugins](#4-plugins-and-imports) |
 | 5 | History (sessions, digests) | To do | |
 | 6 | Tracker (app-branch A-012, accepted; search-loop plan B5) | To do. It moved up once A-012 was accepted | |
 | 7 | Rules | To do | |
@@ -37,6 +37,7 @@ VITE_FEED_SEARCH_URL=$B/app/feed-search
 VITE_SUGGESTION_FEEDBACK_URL=$B/app/suggestion-feedback
 VITE_WORKSPACE_URL=$B/app/workspace
 VITE_CONTEXT_URL=$B/app/context
+VITE_PLUGINS_URL=$B/app
 ```
 
 **Checking the app against the real backend with no keys:** `app/e2e/backend/` holds a harness that runs the backend's app routes with its own test fixtures: a made-up library and a fake model that searches, then answers. It also holds browser checks that drive the built app against it. Its README gives the steps. Nothing in it reads real data.
@@ -312,3 +313,80 @@ Read, not run:
 | --- | --- |
 | The notes on what chats read | Go once the backend reads all of it (W-B4, W-B5, W-B6) |
 | The consent text that names project text | A-013 F16, with onboarding (W-B7) |
+
+## 4. Plugins and imports
+
+The Plugins page and a plugin's own page, for the two sources the backend has (YouTube and Instagram, which come in by an export the person sends), and the import of that export: sending the file, and the job that brings it in, stage by stage.
+
+### What the app calls
+
+| Call | App code | Setting | Backend | Checked |
+| --- | --- | --- | --- | --- |
+| `GET {plugins}/plugins`, `GET {plugins}/plugins/catalog` | `plugins/stores.ts` › `createHttpPluginsStore` | `VITE_PLUGINS_URL` = `…/app` | `appstore/plugins_port.py` | Live |
+| `GET {plugins}/plugins/{id}` → `{detail}`: its page, with steps built from its imports | as above, from `usePluginDetail` | as above | `Plugins.detail`, `connection` | Live |
+| `POST …/install`, `PATCH …` (`enabled`), `DELETE …/install`, `POST …/connect`, `DELETE …/connection`, `PATCH …/permissions` | as above | as above | 200 for what's already so; 422 with words for the rest (a source can't be turned off, uninstalled or signed in to) | Live (turning off) |
+| `GET {plugins}/plugins/events` → `plugin`, `connection` and `import` events | as above: one stream, shared by the list, the page and the imports | `VITE_PLUGINS_LIVE=1` | `_plugins_state` (mvp75) | Live |
+| `GET {plugins}/imports` → `{imports, waiting}` | `imports/stores.ts` › `createHttpImportsStore` | `VITE_PLUGINS_URL` | `importjob.view` | Live |
+| `POST {plugins}/imports?name=<file>`, the file as the body → 202 `{name, imports}` | as above (by XMLHttpRequest, for the upload's progress) | as above | `ch.upload` → the person's inbox; the scheduler takes it in | Live |
+| `POST {plugins}/imports/resume` → 202, or 409 with words | as above | as above | `Refresher.resume` | Read |
+
+**An import** is one job of nine stages (search-loop A-038): `upload`, `read`, `vectors` and `switch` bring the export in and can fail it; `video_info`, `video_text`, `privacy`, `themes` and `sessions` run after, and each only skips or fails itself. A stage has a `status` (`pending`, `running`, `done`, `failed`, `skipped`, `interrupted`), and may have `done`, `total`, `estimateUsd`, `costUsd`, `seconds` and a `note` from a fixed list. The import has its own `status` (`running`, `done`, or why it wasn't brought in), `working` (true while later stages run), `sources` (the plugins whose files it brought in), `costUsd` and, once done, `newItems`.
+
+**Which page shows which job:** the newest whose `sources` names the plugin. Until a job names its sources, the job that appears first after a file is sent from a plugin's page is that page's (`useImports`).
+
+### Is it right?
+
+Checked in a browser against the real routes (`app/e2e/backend/live-plugins.cjs`, 19 checks), with a made-up import job in the harness whose stages move over about ten seconds and touch no library (`harness_test.py` › `fake_refresher`). These work:
+- the two sources listed, and the Social media category with its own icon;
+- a source's page with no Connect, Reconnect, Disconnect or "…" in its header;
+- a Takeout sent from YouTube's page: the upload, the job on the page, all nine stages, a counted stage's "n of m", "Send a new export" waiting until the job is in, then "Brought in on Dec 3 · 3 new items. One step didn't run." and the skipped stage's reason;
+- the job's moves arriving as `import` events (one read of the list in all); built without `VITE_PLUGINS_LIVE`, the list is read every 1.5 s while a job works instead;
+- the page read again when the window comes back into view;
+- a file that isn't an export, from Instagram's page: "This export wasn't brought in", the server's reason once, and "Send it again";
+- turning a source off from the list: the server's 422 words in a toast.
+
+Read, not run:
+- "Pick up" (`POST /imports/resume`) for a stage a stop cut off: the harness can't stop its server mid-job;
+- a 413 for a file over the server's limit (2 GB by default).
+
+Found while checking:
+- the backend writes an import's `sources` only when the import ends (`refresh.py`), so a running job doesn't say whose file it is (P-B2);
+- a stage that fails says `it stopped (<the exception's type>)`, and other notes are terse ("no consent to Anthropic", "not set up on this server"): shown as they are, after "Skipped:" or "Stopped:" (P-B3).
+
+### What the backend should change
+
+| # | Change | Why | Size |
+| --- | --- | --- | --- |
+| P-B1 | **Send `authorization` on each plugin record** (the list and the `plugin` event), as the page's detail does. | The list's "…" offers turning a source off, which is refused with 422; the app hides it once the record says `export`. | Small |
+| P-B2 | **Write an import's `sources` as soon as its files are classified**, before the `read` stage, not at the end. | A running job can't be shown on its plugin's page unless the app sent it; one dropped in the inbox, or sent from the test page, shows only once it ends. | Small |
+| P-B3 | **Word the stages' notes for the person**, or send a code the app words: no exception names (`it stopped (KeyError)`), and "you haven't agreed to send this to Anthropic yet" rather than "no consent to Anthropic". | They are shown as they are. | Small |
+| P-B4 | **Say the limit in the 413**: "A file can be at most 2 GB." (as W-B1). | The words are shown as they are. | Small |
+| P-B5 | **A Takeout in parts, and resumable uploads**, later: a file of several GB is sent in one request today, and a dropped connection loses all of it. | Takeout splits large exports into parts of 2 GB or more. | Medium |
+| P-B6 | **One agreed list of plugin and action ids** (search-loop plan B9) with the app's registry. | Only `email.send` matches the app's stand-ins. Needed before rules and integrations go live (page 7). | Medium, both sides |
+
+### What the app changed (3 Dec)
+
+| A-037 row | Now |
+| --- | --- |
+| An upload address, from "Send a new export" | The button opens a file picker (`.zip`, `.tgz`, `.gz`, `.json`); the file goes to `POST /imports?name=` with its progress shown ("Sending your file · 45%") (`imports/stores.ts`, `useImports`) |
+| An import's stages, on the plugin's own page | A card under the export step (`ImportCard`): "Bringing in your export", each stage with a dot, its name and its count, time or reason; a hairline bar under a counted stage under way. Once in: "Your export is in … Still: …" while later stages run, then "Brought in on <day>" with the stages folded behind "Show the steps". Not brought in: the reason and "Send it again". The backend's own "Reading your export" step and its note on the connection give way to the card |
+| A stage that was cut off, and `POST /imports/resume` | "Stopped before the end" and **Pick up**, for a done import with an `interrupted` stage; a 409's words in a toast |
+| Hide uninstall, turn off and sign-in for `authorization: "export"`, and show the 422s | A source's page has no Connect, Reconnect, Disconnect, or "…" in its header (the backend's sources come with the app, so there's nothing to uninstall either). The list hides "Disable" once its record says how it's signed in to (P-B1); until then a refusal's words show in a toast, as do a page's |
+| The `import` event on `/plugins/events` | Read (`toPluginsEvent`), and the store's one stream is shared by the list, the page and the imports. Without events the list of imports is read again while a job works |
+| Read a plugin's page again on focus | `usePluginDetail` reads it again when the window comes back into view, and when a job ends (`settled`); the list is read again then too |
+| A catalog icon named `users` | A glyph for it (`CATEGORY_GLYPHS.users`) |
+| Stage statuses and fields; store methods for the upload and `GET /imports` | `imports/types.ts`, `records.ts` (checked on the way in) |
+| (On the device) | A stand-in store plays a job through when no backend is set: an Instagram file skips the video stages; a file that isn't a `.zip` or `.json` is refused |
+
+### Still open on the app's side
+
+| A-037 row | Why it waits |
+| --- | --- |
+| What the card shows: cost and estimate per stage; the stages while working | A-013 F19 |
+| The video stages need a yes that names Google | A-013 F20, with onboarding |
+| Can a source be turned off? | A-013 F21 |
+| YouTube's own actions (unsubscribe, subscribe, playlists) | A-013 F22 |
+| A Takeout in parts | A-013 F23, then P-B5 |
+| One list of action ids | P-B6, with page 7 (Rules) |
+| `source: "imported"` on a session, a session's digest | Page 5 (History) |
+| The import job's `adding` and `pending` sources for the Tracker | Page 6 (Tracker) |

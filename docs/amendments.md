@@ -60,7 +60,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-013 · One list of the UI decisions the backend work is waiting on
 - **Date:** 2026-12-03
 - **Requested by:** Derrick
-- **Status:** F1–F18 decided by the requester on 3 Dec (none touches the contract): the "Decided" column. Still a standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
+- **Status:** F1–F18 decided by the requester on 3 Dec (none touches the contract): the "Decided" column. F19–F23 (page 4) added on 3 Dec, open; F19 is built with its recommendation, to be changed if decided otherwise. Still a standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
 - **Conflicts with:** nothing yet. Each row asks how a screen should show something the backend now does (or will). A row whose answer changes a doc says which.
 
 **What is requested**
@@ -104,6 +104,16 @@ Collect, in one place, every point of the backend integration where the app need
 | F17 | **A line in the person's own words** (`verbatim` evidence from a chat) | Now | (a) its source reads "Your words, in: <chat>"; (b) nothing different | (a) | 3 Dec: the source reads "Your words, in: <chat>"; the citation chip reads **"Your words"** and nothing else. Built; the chip waits on C-B9 |
 | F18 | **A Right now line with an end date** (`expiresAt`) | Now | (a) a muted "until 10 Dec" after the line; (b) only on hover | (a) for a line that ends on a date; nothing for a line the backend keeps for a week | 3 Dec: as suggested. Built |
 
+**4. Plugins and imports**
+
+| # | Decision | Needs | Options | Recommendation | Decided |
+| --- | --- | --- | --- | --- | --- |
+| F19 | **What an import's card shows** on its plugin's page (built with the recommendation) | Now | Stages: (a) listed while it works, folded behind "Show the steps" once it's in; (b) only the stage under way. Cost: (c) none; (d) the job's total, muted, once it's in; (e) each stage's estimate and cost | (a) and (c): the person sees what's happening and why a step didn't run; cost is ours to watch while testing, and a figure in dollars reads like a bill | |
+| F20 | **The yes that names Google** for the video stages (YouTube's API, Gemini); without it they skip, "no consent to Google" | Onboarding (deferred) | (a) in onboarding's consent screen; (b) on YouTube's page before the first export is sent; (c) on the import's card when the stages skipped for want of it, with a button | (a), with (c) for someone who said no then and sends an export later | |
+| F21 | **Can a source be turned off?** (its history kept but left out of answers and rules) | A backend change, if yes | (a) no: a source is there while its history is; to remove it, delete the history (page 5); (b) yes: "Disable" on its row and page | (a) for now: the backend can't, and the page no longer offers it | |
+| F22 | **Where YouTube's own actions go** (unsubscribe, subscribe, add to a playlist), which the backend can do in a chat | Now (in a chat) | (a) a Permissions tab on a source's page, as an integration's; (b) only in chats and rules | (a): the same place and words as every other action | |
+| F23 | **A Takeout in parts** (Takeout splits a large export into files of 2 GB or more) | P-B5 for large files | (a) pick several files at once and send them one after another, as one job; (b) one file at a time, each its own job | (a) | |
+
 **What the backend needs for the decisions** (rows of `docs/12-app-backend.md`, where each is described)
 
 | For | Backend row | What |
@@ -136,7 +146,7 @@ A row can wait a long time while the backend already sends what it needs; the ap
 Agree. The rows marked "Now" are worth deciding first: F13 and F14 make the app say something untrue until they're built.
 
 **Affected**
-Docs: this entry, `docs/12-app-backend.md` (its "Still open" rows point here) · Code: the rows marked Built (`app/src`) · Contract change: no · Needs both founders: no
+Docs: this entry, `docs/12-app-backend.md` (its "Still open" rows point here) · Code: the rows marked Built (`app/src`), and F19's recommendation (`ImportCard`, `imports/view.ts`) · Contract change: no · Needs both founders: no
 ### A-012 · The tracker: a page to explore your own consumption history, and an opt-in entertainment notice
 - **Date:** 2026-12-03
 - **Requested by:** Derrick

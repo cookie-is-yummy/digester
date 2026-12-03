@@ -65,6 +65,8 @@ import {
 import { PluginDetail } from './components/plugins/PluginDetail';
 import { PluginHeader } from './components/plugins/PluginHeader';
 import { usePluginDetail } from './plugins/usePluginDetail';
+import { useImports } from './imports/useImports';
+import { toImportCard } from './imports/view';
 import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
 import { useStoredSetting } from './settings/useStoredSetting';
@@ -80,7 +82,7 @@ import { BoardCard } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, MESSAGES, PLUGINS, REVEAL, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -351,6 +353,9 @@ function Playground() {
   // Notes at the bottom right: "Project deleted", "“Learning” created".
   const toasts = useToasts();
   const plugins = usePlugins(PLUGINS);
+  // Exports sent from a source's page and their jobs; a job that finishes changes the source's page and the list.
+  const imports = useImports(IMPORTS);
+  const [resuming, setResuming] = useState(false);
   // The plugin being uninstalled, kept while its dialog fades out.
   const [uninstallId, setUninstallId] = useState<string | null>(null);
   const [uninstallOpen, setUninstallOpen] = useState(false);
@@ -447,10 +452,13 @@ function Playground() {
   );
   // The plugin whose page is open, loaded again as it's added, turned off or uninstalled.
   const openedPlugin = pluginView.kind === 'plugin' ? plugins.plugins.find((p) => p.id === pluginView.id) : undefined;
-  const pluginPage = usePluginDetail(PLUGINS, pluginView.kind === 'plugin' ? pluginView.id : null, openedPlugin?.state);
+  const pluginPage = usePluginDetail(PLUGINS, pluginView.kind === 'plugin' ? pluginView.id : null, `${openedPlugin?.state}:${imports.settled}`);
   useEffect(() => {
-    if (pluginPage.error) setLog(`Couldn’t do that: ${pluginPage.error}`);
+    if (pluginPage.error) toasts.show(`Couldn’t do that: ${pluginPage.error}`);
   }, [pluginPage.error]);
+  useEffect(() => {
+    if (imports.settled) plugins.refresh();
+  }, [imports.settled]);
   const pluginRow = (p: PluginRecord) => (
     <PluginRow
       key={p.id}
@@ -473,7 +481,8 @@ function Playground() {
   const pluginUsers = (id: string) =>
     rules.rules.filter((r) => r.connectors.includes(id) || r.allowed.some((a) => a.integration === id)).map((r) => r.title);
   useEffect(() => {
-    if (plugins.error) setLog(`Couldn’t change that plugin: ${plugins.error}`);
+    // The server's own words (a source that can't be turned off says why).
+    if (plugins.error) toasts.show(`Couldn’t change that plugin: ${plugins.error}`);
   }, [plugins.error]);
   const [editAt, setEditAt] = useState<RuleEditSection | undefined>();
   const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
@@ -1504,7 +1513,22 @@ function Playground() {
                             pluginPage.disconnect();
                             setLog(`Disconnected ${record.name}: it stays added; what it brought in stays in your history.`);
                           },
-                          onImport: () => setLog(`Send a new ${record.name} file (comes later).`),
+                          onImport: (file) => {
+                            imports.send(record.id, file);
+                            setLog(`Sending “${file.name}” to bring in your ${record.name} history.`);
+                          },
+                          importCard: page.byExport ? toImportCard(imports.jobFor(record.id), imports.sending[record.id]) : null,
+                          resuming,
+                          onResume: () => {
+                            setResuming(true);
+                            imports.resume().then(
+                              () => setResuming(false),
+                              (e: unknown) => {
+                                setResuming(false);
+                                toasts.show(e instanceof Error ? e.message : 'Couldn’t pick it up.');
+                              },
+                            );
+                          },
                         }}
                         permissions={{
                           choices: PERMISSION_CHOICES,

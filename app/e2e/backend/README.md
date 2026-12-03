@@ -1,6 +1,6 @@
 # The app against the real backend
 
-Browser checks of the built app against the backend on `experiments/search-loop`, with no keys and no real data: the backend's app routes run with its own test fixtures (a made-up library, and a fake model that searches, then answers; a prompt or a feed search with "slow" in it takes 8 seconds). What each check covers is in `docs/12-app-backend.md`.
+Browser checks of the built app against the backend on `experiments/search-loop`, with no keys and no real data: the backend's app routes run with its own test fixtures (a made-up library, and a fake model that searches, then answers; a prompt or a feed search with "slow" in it takes 8 seconds). An export sent to it starts a made-up import job whose stages move over about ten seconds and leave the library as it is (`fake_refresher`): a file whose name holds "takeout" is YouTube's, and one whose name holds "refuse" isn't an export. What each check covers is in `docs/12-app-backend.md`.
 
 1. A checkout of `experiments/search-loop` beside this one, and a Python with `experiments/mvp/requirements.txt`, `experiments/demo/requirements.txt` and `pytest` installed.
 2. Start the backend's routes on port 8765 (it runs until the stop file exists):
@@ -16,7 +16,7 @@ Browser checks of the built app against the backend on `experiments/search-loop`
    npx vite build --outDir dist-live && npx vite preview --outDir dist-live --port 4173 --strictPort
    ```
 
-4. Run a check: `node e2e/backend/live-chat.cjs <folder for screenshots>` (chat), `node e2e/backend/live-scroll.cjs <folder>` (self-scroll) or `node e2e/backend/live-workspace.cjs <folder> <files>` (projects and the personal context; `<files>` holds a `notes.txt`, a `plan.pdf` and a `folder/` of about 1.5 MB of `.md` files). Build with `VITE_WORKSPACE_LIVE=1 VITE_CONTEXT_LIVE=1` for the last. Each starts from the New page; the backend keeps what earlier runs made, which they don't mind.
+4. Run a check: `node e2e/backend/live-chat.cjs <folder for screenshots>` (chat), `node e2e/backend/live-scroll.cjs <folder>` (self-scroll) `node e2e/backend/live-workspace.cjs <folder> <files>` (projects and the personal context; `<files>` holds a `notes.txt`, a `plan.pdf` and a `folder/` of about 1.5 MB of `.md` files), or `node e2e/backend/live-plugins.cjs <folder>` (the two sources and an import; it writes its two small made-up files into `<folder>`). Build with `VITE_WORKSPACE_LIVE=1 VITE_CONTEXT_LIVE=1` for the workspace check, and `VITE_PLUGINS_URL=http://127.0.0.1:8765/app VITE_PLUGINS_LIVE=1` for the plugins one. Each starts from the New page; the backend keeps what earlier runs made, which they don't mind.
 5. `touch /tmp/sd-stop` ends the backend.
 
 `harness_test.py` imports the backend's own fixtures (`mvp.tests.*`), so it follows that branch's tests as they change.

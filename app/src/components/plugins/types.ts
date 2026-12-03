@@ -16,6 +16,8 @@ export type PluginCardData = {
   /** Comes with the app: it can be turned off, not uninstalled. */
   included: boolean;
   state: 'available' | 'installed' | 'disabled';
+  /** False for one that can't be turned off (a source that comes in by export, as the backend's do): no menu offers it. */
+  canTurnOff: boolean;
 };
 
 /** A static category as the page shows it. */
@@ -68,6 +70,34 @@ export type ConnectionStepData = {
   action?: { kind: 'connect' | 'reconnect' | 'disconnect' | 'import'; label: string };
 };
 
+/** One stage of an import as its card lists it. */
+export type ImportStageData = {
+  id: string;
+  label: string;
+  status: 'pending' | 'running' | 'done' | 'failed' | 'skipped' | 'interrupted';
+  /** At the right: "3 of 6", "12 s", "Skipped: no consent to Anthropic". */
+  meta?: string;
+  /** How far a counted stage is, 0 to 1, while it runs. */
+  progress?: number;
+};
+
+/**
+ * An import on its plugin's page (imports/view.ts): the file being sent, or
+ * the job and its stages. `action`: "Pick up" what a stop cut off, or send
+ * the file again.
+ */
+export type ImportCardData = {
+  status: 'working' | 'done' | 'warning';
+  title: string;
+  text?: string;
+  /** The file being sent, 0 to 1. */
+  progress?: number;
+  stages: ImportStageData[];
+  action?: 'resume' | 'send';
+  /** The stages start folded (a finished job): "Show the steps" opens them. */
+  folded?: boolean;
+};
+
 export type PluginConnectionData = {
   status: 'connected' | 'attention' | 'not_connected';
   /** "Connected", "Needs attention", "Not connected". */
@@ -97,6 +127,8 @@ export type PluginPageData = {
   about: AboutBlockData[];
   facts: PluginFactsData;
   connection: PluginConnectionData;
+  /** Comes in by a file the person sends: nothing to sign in to or out of, and the backend's can't be turned off. */
+  byExport: boolean;
   /** An integration's actions; none for social media, which has no Permissions tab. */
   actionGroups: PluginActionGroupData[];
 };

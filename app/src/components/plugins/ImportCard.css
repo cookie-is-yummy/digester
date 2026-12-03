@@ -1,0 +1,147 @@
+/*
+ * An import on its plugin's page (ImportCard): a connection card with its
+ * stages listed under its text. Each stage is a dot, its name and, at the
+ * right, its count, time or why it didn't run; a counted stage under way has
+ * a hairline bar. Colour fades and the bar's width only.
+ */
+.sd-import__stages {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-import__clip {
+  display: block;
+  overflow: hidden;
+}
+
+.sd-import-stage {
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 9px;
+  min-height: 20px;
+  font-family: var(--sd-font);
+  font-size: 11.6px;
+  line-height: 16px;
+}
+
+.sd-import-stage__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.2px var(--sd-ink-muted);
+  transition:
+    background-color var(--sd-fade),
+    box-shadow var(--sd-fade);
+}
+
+.sd-import-stage[data-status='done'] .sd-import-stage__dot {
+  background: var(--sd-flag-ok);
+  box-shadow: none;
+}
+
+.sd-import-stage[data-status='running'] .sd-import-stage__dot {
+  background: var(--sd-strong);
+  box-shadow: none;
+}
+
+.sd-import-stage[data-status='failed'] .sd-import-stage__dot,
+.sd-import-stage[data-status='interrupted'] .sd-import-stage__dot {
+  background: var(--sd-flag-inactive);
+  box-shadow: none;
+}
+
+.sd-import-stage__label {
+  overflow: hidden;
+  color: var(--sd-icon);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--sd-fade);
+}
+
+.sd-import-stage[data-status='running'] .sd-import-stage__label {
+  color: var(--sd-strong);
+}
+
+.sd-import-stage[data-status='pending'] .sd-import-stage__label,
+.sd-import-stage[data-status='skipped'] .sd-import-stage__label {
+  color: var(--sd-ink-muted);
+}
+
+.sd-import-stage__meta {
+  max-width: 260px;
+  overflow: hidden;
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A counted stage under way: a hairline under its name, filling left to right. */
+.sd-import-stage__bar,
+.sd-import__bar {
+  display: block;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--sd-chip-hover);
+}
+
+.sd-import-stage__bar {
+  grid-column: 2 / 4;
+  margin: 1px 0 3px;
+}
+
+.sd-import__bar {
+  margin-top: 6px;
+}
+
+.sd-import-stage__bar > span,
+.sd-import__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--sd-strong);
+  transform-origin: left center;
+  transition: transform 300ms ease;
+}
+
+/* "Show the steps ⌄": a quiet link under a finished job's text. */
+.sd-import__toggle {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-ink-muted);
+  font-family: var(--sd-font);
+  font-size: 11px;
+  line-height: 15px;
+  cursor: pointer;
+  transition: color var(--sd-fade);
+}
+
+.sd-import__toggle:hover {
+  color: var(--sd-strong);
+}
+
+.sd-import__toggle svg {
+  transition: transform 180ms ease;
+}
+
+.sd-import__toggle[data-open] svg {
+  transform: rotate(180deg);
+}
+
+.sd-import__toggle:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--sd-focus);
+}

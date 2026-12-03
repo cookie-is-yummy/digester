@@ -27,6 +27,8 @@ export function PluginRow({ plugin, onSetEnabled, onUninstall, onOpen }: PluginR
   const button = useRef<HTMLButtonElement>(null);
   const off = plugin.state === 'disabled';
   const chips = [...(plugin.included ? ['Included'] : []), ...(off ? ['Disabled'] : [])];
+  // Nothing to offer for one that can be neither turned off nor uninstalled: no "…".
+  const menu = plugin.canTurnOff || !plugin.included;
   return (
     <li className="sd-plugin-row" data-off={off || undefined} data-open={open || undefined} data-openable={onOpen ? '' : undefined}>
       {onOpen && <button type="button" className="sd-plugin__open" aria-label={`Open ${plugin.name}`} onClick={onOpen} />}
@@ -38,22 +40,26 @@ export function PluginRow({ plugin, onSetEnabled, onUninstall, onOpen }: PluginR
         </span>
         <PluginMeta chips={chips} parts={plugin.included ? [plugin.typeLabel] : [plugin.typeLabel, plugin.publisher]} />
       </span>
-      <button
-        ref={button}
-        type="button"
-        className="sd-plugin-row__more"
-        aria-label={`More for ${plugin.name}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        data-open={open || undefined}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <MoreDotsGlyph />
-      </button>
-      <Menu open={open} onClose={() => setOpen(false)} anchorRef={button} placement="bottom-end" offset={6} width={132} aria-label={`${plugin.name} options`}>
-        <MenuItem label={off ? 'Enable' : 'Disable'} onSelect={() => onSetEnabled(off)} />
-        {!plugin.included && <MenuItem label="Uninstall" danger onSelect={onUninstall} />}
-      </Menu>
+      {menu && (
+        <button
+          ref={button}
+          type="button"
+          className="sd-plugin-row__more"
+          aria-label={`More for ${plugin.name}`}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          data-open={open || undefined}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <MoreDotsGlyph />
+        </button>
+      )}
+      {menu && (
+        <Menu open={open} onClose={() => setOpen(false)} anchorRef={button} placement="bottom-end" offset={6} width={132} aria-label={`${plugin.name} options`}>
+          {plugin.canTurnOff && <MenuItem label={off ? 'Enable' : 'Disable'} onSelect={() => onSetEnabled(off)} />}
+          {!plugin.included && <MenuItem label="Uninstall" danger onSelect={onUninstall} />}
+        </Menu>
+      )}
     </li>
   );
 }

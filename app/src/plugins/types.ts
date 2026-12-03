@@ -6,6 +6,8 @@
  */
 
 /** Social media is read from; an integration is acted through (and may be read for context). */
+import type { ImportJob } from '../imports/types';
+
 export type PluginKind = 'social' | 'integration';
 
 /** Not installed; installed and on; installed but turned off (kept connected, not used). */
@@ -29,7 +31,15 @@ export type PluginRecord = {
   installedAt?: string;
   /** The static categories it's listed under, by id. */
   categories: string[];
+  /**
+   * How it's signed in to, if the list says (its page always does). One that
+   * comes in by a file the person sends can't be signed in to or out of, and
+   * the backend's can't be turned off (docs/12-app-backend.md › 4).
+   */
+  authorization?: PluginAuthorization;
 };
+
+export type PluginAuthorization = 'sign_in' | 'export' | 'none';
 
 /**
  * A dynamic category ("Most used", "Trending", "New"): plugins the backend
@@ -73,6 +83,8 @@ export type PluginsEvent =
   | { type: 'plugin'; plugin: PluginRecord }
   /** A connection changed elsewhere: a sign-in finished in another window, or expired. */
   | { type: 'connection'; id: string; connection: PluginConnection }
+  /** An import's job moved: a stage began, counted, ended (imports/types.ts). */
+  | { type: 'import'; import: ImportJob }
   | { type: 'resync' };
 
 /** Where plugins are kept: this device (the stand-in ones), or the backend. */
@@ -167,7 +179,7 @@ export type PluginDetail = {
   /** What it reads and where it sends data: the "Safety and access" lines. */
   access: string[];
   /** How it's signed in to. */
-  authorization: 'sign_in' | 'export' | 'none';
+  authorization: PluginAuthorization;
   listedAt?: string;
   /** "Developer website", "Privacy policy": http(s) only. */
   links: { label: string; url: string }[];

@@ -7,7 +7,9 @@ const message = (error: unknown) => (error instanceof Error ? error.message : 'S
 /**
  * One plugin's page, from a store, while it's open: loaded when `id`
  * changes (or `version` does: the plugin was added, turned off or
- * uninstalled), kept up to date as sign-ins finish or expire elsewhere.
+ * uninstalled, or an import finished), kept up to date as sign-ins finish
+ * or expire elsewhere, and loaded again quietly when the window comes back
+ * into view.
  * Permissions show at once and are put back if the store says no;
  * connecting waits for the store, and opens the platform's sign-in page
  * when it gives one.
@@ -62,6 +64,14 @@ export function usePluginDetail(store: PluginsStore, id: string | null, version 
   }, [store, id, version, attempt]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
+
+  // Back in view: loaded again quietly, as the list is (an import may have finished meanwhile).
+  useEffect(() => {
+    if (!id) return;
+    const onVisible = () => document.visibilityState === 'visible' && setAttempt((n) => n + 1);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [id]);
 
   const setConnection = (connection: PluginConnection) => setDetail((d) => (d ? { ...d, connection } : d));
 

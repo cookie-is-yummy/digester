@@ -18,6 +18,7 @@ import { RECIPE_ANSWER } from './mock/recipeAnswer';
 import { RULE_RUNS, RULE_TEMPLATES, RULES_SEED, mockRunOutcome } from './mock/rules';
 import { mockHistory } from './mock/scrollSessions';
 import { WORKSPACE_SEED } from './mock/workspace';
+import { createHttpImportsStore, createLocalImportsStore } from './imports/stores';
 import { createHttpPluginsStore, createLocalPluginsStore } from './plugins/stores';
 import { createHttpRulesStore, createLocalRulesStore } from './rules/stores';
 import { createHttpSearch } from './search/remote';
@@ -103,6 +104,10 @@ const PLUGINS_URL = url(env.VITE_PLUGINS_URL);
 export const PLUGINS = PLUGINS_URL
   ? createHttpPluginsStore({ url: PLUGINS_URL, live: env.VITE_PLUGINS_LIVE === '1' })
   : createLocalPluginsStore({ seed: PLUGINS_SEED, catalog: PLUGIN_CATALOG, details: pluginDetail, connection: pluginConnection });
+// Exports sent from a source plugin's page, and their import jobs (imports/stores.ts), at the plugins' address; a job's
+// moves come on the plugins' events when they're live, else the list is read again while it works. Else played through
+// on this device.
+export const IMPORTS = PLUGINS_URL ? createHttpImportsStore({ url: PLUGINS_URL, events: PLUGINS.subscribe }) : createLocalImportsStore();
 
 // Self-feed searches (selffeed/search.ts), answering with a list of links; else a mock that finds the stand-in results.
 const FEED_SEARCH_URL = url(env.VITE_FEED_SEARCH_URL);

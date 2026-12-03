@@ -138,7 +138,8 @@ export function createLocalPluginsStore({
  * - Optionally, `{url}/plugins/events` (server-sent events) sends
  *   `{ "type": "plugin", "plugin": {...} }` when one changes elsewhere, and
  *   `{ "type": "connection", "id": "…", "connection": {...} }` when a sign-in
- *   finishes or expires.
+ *   finishes or expires, and `{ "type": "import", "import": {...} }` as an
+ *   import's job moves (imports/types.ts).
  *
  * Errors are a 4xx or 5xx with `{ "error": "…" }`. Installing and connecting
  * carry an `Idempotency-Key`, sent again unchanged if the connection drops.
@@ -185,6 +186,8 @@ export function createHttpPluginsStore({
   };
   const plugin = (id: string) => `/plugins/${encodeURIComponent(id)}`;
   const key = () => `key_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const listeners = new Set<(event: PluginsEvent) => void>();
+  let source: EventSource | null = null;
   return {
     listPlugins: async () => toPlugins(await send('/plugins')),
     getCatalog: async () => toPluginCatalog(await send('/plugins/catalog')),
@@ -204,26 +207,38 @@ export function createHttpPluginsStore({
     disconnect: async (id) => toConnection(await send(`${plugin(id)}/connection`, { method: 'DELETE' })),
     setPermissions: async (id, actions, confirmed = []) =>
       toActionGroups(await send(`${plugin(id)}/permissions`, { method: 'PATCH', body: JSON.stringify(confirmed.length ? { actions, confirmed } : { actions }) })),
+    // One stream, shared by every listener (the plugins list, a plugin's page, imports): opened with the first, closed with the last.
     subscribe: live
       ? (onEvent) => {
-          const source = new EventSource(`${base}/plugins/events`, { withCredentials: credentials === 'include' });
-          let dropped = false;
-          source.onerror = () => {
-            dropped = true;
-          };
-          source.onopen = () => {
-            if (dropped) onEvent({ type: 'resync' });
-            dropped = false;
-          };
-          source.onmessage = (e: MessageEvent<string>) => {
-            try {
-              const event = toPluginsEvent(JSON.parse(e.data));
-              if (event) onEvent(event);
-            } catch {
-              // Not an event: ignored.
+          listeners.add(onEvent);
+          if (!source) {
+            const opened = new EventSource(`${base}/plugins/events`, { withCredentials: credentials === 'include' });
+            source = opened;
+            let dropped = false;
+            const tell = (event: PluginsEvent) => listeners.forEach((l) => l(event));
+            opened.onerror = () => {
+              dropped = true;
+            };
+            opened.onopen = () => {
+              if (dropped) tell({ type: 'resync' });
+              dropped = false;
+            };
+            opened.onmessage = (e: MessageEvent<string>) => {
+              try {
+                const event = toPluginsEvent(JSON.parse(e.data));
+                if (event) tell(event);
+              } catch {
+                // Not an event: ignored.
+              }
+            };
+          }
+          return () => {
+            listeners.delete(onEvent);
+            if (listeners.size === 0) {
+              source?.close();
+              source = null;
             }
           };
-          return () => source.close();
         }
       : undefined,
   };

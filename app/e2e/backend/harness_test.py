@@ -34,6 +34,59 @@ def step(messages):
     return [tu("search", {"query": "watercolor ideas"})]
 
 
+def fake_refresher(bot):
+    """An import job with made-up stages that move over about ten seconds: rows only; the library is left as it is.
+    A file whose name holds "takeout" is a YouTube export; one whose name holds "refuse" is not an export."""
+    from mvp import config, importjob as IJ
+    from mvp.refresh import Refresher, _add_import
+
+    def slow(name, n=4, est=None, cost=None, skip=None):
+        def fn(ctx):
+            if est is not None:
+                ctx.estimate(est)
+            if skip:
+                time.sleep(0.6)
+                raise IJ.Skip(skip)
+            for i in range(n):
+                ctx.progress(i, n)
+                time.sleep(0.5)
+            return {"done": n, "total": n, "cost": cost}
+        return fn
+
+    stages = {"video_info": slow("video_info", 6), "video_text": slow("video_text", 5, est=0.04, cost=0.031),
+              "privacy": slow("privacy", skip="no consent to Anthropic"), "themes": slow("themes", 3, cost=0.002),
+              "sessions": slow("sessions", 2)}
+
+    class Fake(Refresher):
+        def import_files(self, handle, files, now=None):
+            store = self.bot.store
+            person = store.person(handle)
+            names = " ".join(os.path.basename(f).lower() for f in files)
+            source = "youtube" if "takeout" in names else "instagram"
+            for f in files:
+                os.remove(f)
+            row = {"handle": handle, "at": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()), "status": "running",
+                   "sources": json.dumps({source: 1, "refused": 0}), "library": person["library"]}
+            row["id"] = _add_import(store, row)
+            job = IJ.Job(store, row["id"], handle)
+            job.plan(later=True)
+            for name in IJ.IMPORT_STAGES:
+                job.begin(name, total=3 if name == "read" else None, estimate=0.012 if name == "vectors" else None)
+                time.sleep(0.7)
+                if name == "read" and "refuse" in names:
+                    job.close(IJ_WHY["refused"])
+                    _add_import(store, dict(row, status="refused"))
+                    return row
+                job.end(name, cost=0.0118 if name == "vectors" else None, done=3 if name == "read" else None)
+            _add_import(store, dict(row, status="done", new_counts=json.dumps({source: 3})))
+            IJ.run_later(self.bot, job, handle, person["library"], self.stages)
+            return row
+
+    from mvp.refresh import IJ_WHY
+    config.INBOX_MINUTES = 0
+    return Fake(bot, prepare=lambda lib, cap: {"ok": True}, background=True, settle_seconds=0, stages=stages)
+
+
 def test_live(smart, monkeypatch):
     from mvp.channels.app import AppChannel
     from mvp.runtime import Runtime
@@ -51,6 +104,7 @@ def test_live(smart, monkeypatch):
         return search(person, text, *a, **k)
     ch.app_search = app_search
     bot.channel = ch
+    bot.refresher = fake_refresher(bot)
     ch.ready = True
     rt = Runtime(bot, ch, workers=0, join_seconds=0)
     stop = threading.Event()
