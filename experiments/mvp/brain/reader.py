@@ -71,6 +71,36 @@ TOOL = {"name": "read_message",
                     "properties": {"useful": {"type": "boolean"}, "quote": {"type": "string"}}}}}}
 
 
+# ---------- mvp69 (step 5): the reader ahead of the older interpreter (MVP_READER_FIRST=1; off until its eval ran)
+# The same form with one more part, read at two moments: the two marks that route the message are read before
+# anything answers it; the context lines after the turn, as before. One request for a message either way.
+PROMPT_FIRST = "message_reader_v2"
+SYSTEM_FIRST = SYSTEM.replace(
+    "three things about it in a form", "four things about it in a form").replace(
+    "Call read_message once. Write nothing else.",
+    "Fourth, do_now: whether the message asks the assistant to do something now other than answer, explain or "
+    "find things in their history: add or tick off a to-do, send or email or text something, save or delete "
+    "something, put something in a calendar or another app, connect or disconnect an app, change a setting, "
+    "export or import their data, undo something, or run, show, pause or stop one of their rules. A question "
+    "about such things is not one: \"which videos did I save about sending cold emails\", \"what did I watch "
+    "about calendars\". A request to find or show videos, posts or channels is not one either. When "
+    "rule_request.asked is true, asked is false here. When unsure, true: the message then goes to the part that "
+    "can do it.\n\n"
+    "Call read_message once. Write nothing else.")
+TOOL_FIRST = {"name": TOOL["name"], "description": TOOL["description"],
+              "input_schema": dict(TOOL["input_schema"],
+                                   required=TOOL["input_schema"]["required"] + ["do_now"],
+                                   properties=dict(TOOL["input_schema"]["properties"], do_now={
+                                       "type": "object", "additionalProperties": False, "required": ["asked"],
+                                       "properties": {"asked": {"type": "boolean"}}}))}
+
+
+def first():
+    """MVP_READER_FIRST=1: a message the older interpreter would read is read by this model first, and one that
+    asks for no rule and nothing to be done goes to the chat core without the interpreter's request."""
+    return on() and os.environ.get("MVP_READER_FIRST", "0").strip().lower() in ("1", "on", "true", "yes")
+
+
 def on():
     """MVP_READER=0: no message is read by it."""
     return os.environ.get("MVP_READER", "1").strip().lower() not in ("0", "off", "false", "no")
@@ -96,6 +126,18 @@ READER = SM.register(SM.Entry(
     does="Context lines, a rule request or a rule suggestion in the message, as spans of the message."))
 
 
+READER_FIRST = SM.register(SM.Entry(
+    name="message_reader_first", prompt=PROMPT_FIRST, purpose="mvp_reader", system=SYSTEM_FIRST, tool=TOOL_FIRST,
+    max_tokens=MAX_TOKENS, seconds=SECONDS, model=_model, fakes=("brain_reader",),
+    eval_set="evalset/reader_first.jsonl (python -m mvp.eval_first)",
+    cap=SM.Cap(per_message=1, note="in place of message_reader while MVP_READER_FIRST=1; never both for a message"),
+    does="The reader's form plus one mark: whether the message asks for something to be done now."))
+
+
+def entry():
+    return READER_FIRST if first() else READER
+
+
 def user_text(message):
     return "<message>\n" + str(message or "")[:MESSAGE_CHARS] + "\n</message>"
 
@@ -106,7 +148,7 @@ def read(provider, message, timeout=SECONDS, why=None):
     if provider is None:
         return None
     try:
-        got, r = SM.ask(READER, provider, user_text(message), timeout=timeout)
+        got, r = SM.ask(entry(), provider, user_text(message), timeout=timeout)
     except Exception as e:  # noqa: BLE001 - the answer does not wait on this
         if why is not None:
             why.append(type(e).__name__)
@@ -117,12 +159,16 @@ def read(provider, message, timeout=SECONDS, why=None):
             why.append("no form" if got is None else "not the form")
         return None
     # a part that is missing or misshapen holds nothing: the rest of the form still counts
-    rr, rs = got.get("rule_request"), got.get("rule_suggestion")
+    rr, rs, dn = got.get("rule_request"), got.get("rule_suggestion"), got.get("do_now")
     got = {"context": got["context"] if isinstance(got.get("context"), list) else [],
            "rule_request": rr if isinstance(rr, dict) and isinstance(rr.get("asked"), bool) else
            {"asked": False, "kind": "none", "quote": ""},
            "rule_suggestion": rs if isinstance(rs, dict) and isinstance(rs.get("useful"), bool) else
-           {"useful": False, "quote": ""}}
+           {"useful": False, "quote": ""},
+           # mvp69: only the second prompt has this part; one that is missing or misshapen counts as asked, so
+           # the message goes to the part that can act (never to the chat core by a gap in the form)
+           **({"do_now": dn["asked"] if isinstance(dn, dict) and isinstance(dn.get("asked"), bool) else True}
+              if first() else {})}
     return dict(got, cost_usd=SM.cost_of(r))
 
 

@@ -306,6 +306,17 @@ class Store:
         r = self.one("SELECT * FROM rules WHERE id=?", (rule_id,))
         return self._rule_row(r) if r else None
 
+    def rule_runs(self, handle, rule_id, kinds, limit=20, before=None):
+        """mvp69: this person's runs of one rule, newest first; `before`: only runs older than this run id."""
+        marks = ",".join("?" * len(kinds))
+        sql, args = f"SELECT * FROM runs WHERE handle=? AND rule_id=? AND kind IN ({marks})", [handle, rule_id, *kinds]
+        if before is not None:
+            sql, args = sql + " AND id<?", args + [before]
+        return self.q(sql + " ORDER BY id DESC LIMIT ?", (*args, int(limit)))
+
+    def run_of_rule(self, handle, rule_id, run_id):
+        return self.one("SELECT * FROM runs WHERE id=? AND handle=? AND rule_id=?", (run_id, handle, rule_id))
+
     def update_rule(self, rule_id, **fields):
         if "spec" in fields:
             fields["spec"] = json.dumps(fields["spec"])

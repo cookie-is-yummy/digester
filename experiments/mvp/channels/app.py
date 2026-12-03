@@ -77,7 +77,26 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("context-events", re.compile(r"^/app/context/events$")),
              ("context-history", re.compile(r"^/app/context/history$")),
              ("context-backups", re.compile(r"^/app/context/backups$")),
-             ("context-restore", re.compile(rf"^/app/context/backups/{_ID}/restore$")))
+             ("context-restore", re.compile(rf"^/app/context/backups/{_ID}/restore$")),
+             # mvp69 (step 5): the Rules page (VITE_RULES_URL=<this server>/app) and the search
+             # (VITE_SEARCH_URL=<this server>/app/search), in the app's own shapes (appstore/rules_port.py)
+             ("rules", re.compile(r"^/app/rules$")),
+             ("rule-templates", re.compile(r"^/app/rule-templates$")),
+             ("rule", re.compile(rf"^/app/rules/{_ID}$")),
+             ("rule-seen", re.compile(rf"^/app/rules/{_ID}/seen$")),
+             ("rule-run", re.compile(rf"^/app/rules/{_ID}/run$")),
+             ("rule-runs", re.compile(rf"^/app/rules/{_ID}/runs$")),
+             ("rule-run-seen", re.compile(rf"^/app/rules/{_ID}/runs/{_ID}/seen$")),
+             ("rule-run-answer", re.compile(rf"^/app/rules/{_ID}/runs/{_ID}/answer$")),
+             ("rule-allowed", re.compile(rf"^/app/rules/{_ID}/allowed/{_ID}$")),
+             ("search", re.compile(r"^/app/search$")))
+RULE_BODY = 20_000               # one new rule or one change to a rule
+SEARCH_KINDS = ("chat", "scroll", "project", "rule")
+
+
+def RP_NOT_BUILT():   # noqa: N802 - read when asked, like the other late imports of this module
+    from ..appstore import rules_port
+    return rules_port.NOT_BUILT
 CONTEXT_CHANGE_BYTES = 400_000   # one change to the personal context (an editor's save of many lines)
 EVENTS_BEAT_S = 15               # an event stream says it is alive this often (and so notices a page that left)
 EVENTS_MOST = 8                  # event streams held open at once
@@ -262,6 +281,7 @@ class AppChannel(WebChannel):
         self.app_now = {}          # person -> the chat or scroll session whose request is being answered right now
         self.app_gone = {}         # person -> chats deleted while one of those ran
         self.kept = None           # mvp62: what the app keeps for the person (appstore.service.Service)
+        self.rules = None          # mvp69: the Rules page and the search (appstore.rules_port.Rules)
         super().__init__(*a, **kw)
 
     def attach(self, bot):
@@ -273,6 +293,8 @@ class AppChannel(WebChannel):
         from ..appstore import port, service, sqlite
         self.kept = service.Service(port.Router(sqlite.SqliteAdapter(sqlite.beside(bot.store.path))),
                                     on_chats_gone=lambda h, chats: self._chats_gone(BW, h, chats))
+        from ..appstore import rules_port
+        self.rules = rules_port.Rules(bot, self.kept)
         # mvp64: the personal context is the app's: the chat core's document reads and writes it (brain/notes.py)
         if on():
             from ..appstore import notes_port
@@ -316,6 +338,21 @@ class AppChannel(WebChannel):
             super().close()
 
     # ---------- who ----------
+    def rule_made(self, h, rule_id=None):
+        """mvp69 (handler._app_rule): a rule was made (`rule_id`) or one waits for its YES (None). What the app
+        knew of the waiting one goes to the rule it became; a rule made in a turn of the app keeps its chat."""
+        from ..appstore import rules_port as RP
+        if self.rules is None:
+            return
+        with self.lock:
+            chat = self.app_now.get(h) if self.app_now_kind.get(h) == "chat" else None
+        if rule_id is None:
+            self.rules.forget_draft(h)        # a new draft replaces the one before
+            self.rules.made_in(h, RP.DRAFT, chat)
+            return
+        self.rules.draft_became(h, rule_id)
+        self.rules.made_in(h, RP.rid(rule_id), chat)
+
     def app_person(self):
         """The one person this server answers the app for, or None."""
         h = (os.environ.get("MVP_APP_HANDLE") or "").strip()
@@ -429,7 +466,10 @@ class AppChannel(WebChannel):
                 with self.bot.lock_for(h):
                     BW.chat_scope(self.bot, h, chat, fresh=fresh)
                     # mvp67: the app's model and effort pickers go with this one turn (brainwire.pick_of)
-                    BW.turn_scope(self.bot, h, {"links": links, "outside": outside, "pick": BW.pick_of(options)})
+                    # mvp69: the permission picker goes with it too ("manual": a rule waits for a YES; handler)
+                    perm = (options or {}).get("permission") if isinstance(options, dict) else None
+                    BW.turn_scope(self.bot, h, {"links": links, "outside": outside, "pick": BW.pick_of(options),
+                                                "permission": perm if perm in ("manual", "auto") else None})
                     before = BW.last_run(self.bot, h)
                 with self.lock:
                     mark = len(self.threads.get(h, []))
@@ -732,7 +772,7 @@ class AppChannel(WebChannel):
                     return self._json(403, {"error": "origin"})
                 self.send_response(204)
                 self._cors(origin)
-                self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, Idempotency-Key")
                 self.send_header("Access-Control-Max-Age", "600")
                 self.send_header("Content-Length", "0")
@@ -805,8 +845,49 @@ class AppChannel(WebChannel):
                         return self._app_json(200, {"ok": True}, origin)
                     if name.startswith("context"):
                         return self._context(name, method, ids, origin, h)
+                    if name.startswith("rule") or name == "search":
+                        return self._rules(name, method, ids, origin, person)
                 except (SV.Refused, CS.Refused) as e:
                     return self._app_json(e.status, {"error": e.reason}, origin)
+                self._app_json(405, {"error": "That is not something this address does."}, origin)
+
+            # ----- mvp69 (step 5): the Rules page and the search, in the app's own shapes
+            def _rules(self, name, method, ids, origin, person):
+                from urllib.parse import parse_qs
+                rules = ch.rules
+                q = {k: v[0] for k, v in parse_qs(self.path.partition("?")[2]).items()}
+                if (name, method) == ("rules", "GET"):
+                    return self._app_json(200, {"rules": rules.list(person)}, origin)
+                if (name, method) == ("rule-templates", "GET"):
+                    return self._app_json(200, {"templates": []}, origin)   # none are kept on this server yet
+                if (name, method) == ("rules", "POST"):
+                    body = self._app_body(origin, RULE_BODY)
+                    if body is None:
+                        return
+                    return self._app_json(200, {"rule": rules.create(person, body)}, origin)
+                if (name, method) == ("rule", "PATCH"):
+                    body = self._app_body(origin, RULE_BODY)
+                    if body is None:
+                        return
+                    with ch.app_lock(person["handle"]):     # never under a turn of theirs still being answered
+                        return self._app_json(200, {"rule": rules.change(person, ids[0], body)}, origin)
+                if (name, method) == ("rule-seen", "POST"):
+                    rules.seen(person, ids[0])
+                    return self._app_json(200, {"ok": True}, origin)
+                if (name, method) == ("rule-runs", "GET"):
+                    return self._app_json(200, rules.runs(person, ids[0], q.get("cursor"), q.get("limit")), origin)
+                if (name, method) == ("rule-run-seen", "POST"):
+                    rules.run_seen(person, ids[0], ids[1])
+                    return self._app_json(200, {"ok": True}, origin)
+                if (name, method) == ("rule-run", "POST"):
+                    return self._app_json(422, {"error": RP_NOT_BUILT()["run"]}, origin)
+                if (name, method) in (("rule-run-answer", "POST"), ("rule-allowed", "DELETE")):
+                    # no run of this server waits for an answer, and no action is "always allowed" from the page
+                    return self._app_json(404, {"error": "There is nothing like that to answer."}, origin)
+                if (name, method) == ("search", "GET"):
+                    hits = rules.search(person, q.get("q"), q.get("kind") if q.get("kind") in SEARCH_KINDS else None,
+                                        q.get("limit"))
+                    return self._app_json(200, {"hits": hits}, origin)
                 self._app_json(405, {"error": "That is not something this address does."}, origin)
 
             # ----- mvp64: the personal context, in the app's own shapes
@@ -879,6 +960,11 @@ class AppChannel(WebChannel):
                 if self._ws_route() is None:
                     return self._json(404, {"error": "not found"})
                 self._ws("DELETE")
+
+            def do_PATCH(self):
+                if self._ws_route() is None:
+                    return self._json(404, {"error": "not found"})
+                self._ws("PATCH")
 
             def do_GET(self):
                 if self._ws_route() is not None:

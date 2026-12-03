@@ -35,6 +35,8 @@ PINS = {
     "message_reader": ("message_reader_v1", "mvp_reader", "read_message", 5.0, 1200, "7d4f5e5496930672", "5be044553cd27aa4"),
     # new with mvp66
     "never_mention": ("never_mention_v1", "mvp_never_mention", "never_mention", 4.0, 600, "b85d67dc466936c2", "8366c80e51ed208f"),
+    # new with mvp69: the reader's second prompt, used only while MVP_READER_FIRST=1
+    "message_reader_first": ("message_reader_v2", "mvp_reader", "read_message", 5.0, 1200, "c87580feebff3003", "c466bf04ad8de9d8"),
 }
 
 

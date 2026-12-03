@@ -469,6 +469,11 @@ def when_lead(when):
     return when.rstrip(",") + ","
 
 
+def held_rule(what, when):
+    """mvp69: the app's Manual mode: what would start, and the YES it waits for."""
+    return f"Ready to set up: {what}, {when}. Reply YES to start it, or tell me what to change."
+
+
 def preview_tail(when, what, first=None, heads="", offer=""):
     """`heads`, `offer`: a heads-up and an offer (findings 19 and 26), said before the YES they are answered by."""
     return (f"\n\n{cap_first(when_lead(when))} I'll send {what} that I haven't sent you before.{first_send(first)}"

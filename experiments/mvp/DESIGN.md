@@ -11446,3 +11446,46 @@ It names no topic. Naming the topic's kind (health, money) would be a one-line c
 | `message_reader` | Beside the answer | After the turn: context lines. Rule marks from step 5. |
 
 So the split the founder describes exists. In the full chat the agent itself decides whether to search the web.
+
+### 37.3z8 Step 5: the Rules page, the search, Manual mode, the reader first (mvp69, 3 Dec; A-035 Proposed)
+
+**One engine.** `appstore/rules_port.py` reads the bot's `rules` and `runs` rows in the app's shapes. It runs nothing.
+
+| Route | Does |
+| --- | --- |
+| `GET /app/rules` | Every active, paused and finished rule, plus the one waiting for its YES (`draft`). |
+| `PATCH /app/rules/{id}` | Pause, resume, rename, file under a project. On `draft`: `active` is the YES. |
+| `GET /app/rules/{id}/runs` | Scheduled and manual runs, newest first, `limit` and `cursor`. |
+| `POST .../seen`, `POST .../runs/{run}/seen` | The person's seen marks (`rule_app` row). |
+| `POST /app/rules`, `POST .../run` | 422 with the reason. |
+| `GET /app/rule-templates` | An empty list. |
+| `GET /app/search` | Bodies only. The app matches titles itself. |
+
+| Detail | Why |
+| --- | --- |
+| A change is checked whole before anything is written | A change refused in part changes nothing. |
+| `PATCH` holds the person's app lock | Never under a turn of theirs still being answered. |
+| Every read names the gated person | Another person's rule id answers 404. |
+| A snippet's match is counted in UTF-16 units | The app slices JavaScript strings. An emoji is two units. |
+| `q` is never logged | It is their words. |
+| `handler._app_rule` tells the channel | A rule made in an app turn keeps its chat; a draft's row moves to the rule it becomes. |
+
+**Manual mode.** `channels/app.py` puts `options.permission` into the turn's scope. `handler._asks_first` reads it.
+A one-off or own-words reminder then goes to `_hold_rule`: a `confirm_rule` pending row with no preview run, and one line asking for YES.
+`_confirm` starts it as it starts a previewed rule. Outside the app nothing changes (tested).
+
+**The reader first.** `brainwire.at_reader`, after `at_early`, before the interpreter's request. Off unless `MVP_READER_FIRST=1`.
+
+| Piece | Where |
+| --- | --- |
+| Second prompt | `reader.SYSTEM_FIRST`, `TOOL_FIRST`, entry `message_reader_first` (`message_reader_v2`). |
+| Which entry reads | `reader.entry()`: the second while the switch is on, else the first. Never both for a message. |
+| The route | `brainwire.reader_route(text, web, box)` -> ("chat" or "interpreter", why). |
+| The wait | `READER_FIRST_S`, 3 seconds from the reader's start. Still reading: the interpreter. |
+| On the journal | `reader_first`, `reader_first_why`. No text. |
+| The eval | `eval_first.py` over `evalset/reader_first.jsonl`: `before` (code, free) and `after` (the reader). |
+
+`DOING` gained "whenever", "once a week" and "mark": the free arm showed three made-up lines going to the chat core.
+
+**Not built.** The Tracker (no shape on the app branch). Creating a rule or a task from the page. Rule events. Showing a run's output.
+

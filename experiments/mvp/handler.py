@@ -402,6 +402,11 @@ class HandlerMixin:
             ref = bw.at_early(self, person, text, now)
             if ref is not None:
                 return ref
+            # mvp69 (step 5): with MVP_READER_FIRST=1 the small reader reads what code could not call a plain
+            # question, and only a rule request or something to do goes on to the interpreter
+            ref = bw.at_reader(self, person, text, now)
+            if ref is not None:
+                return ref
         if last and not last.get("rule_id"):
             last = dict(last, request=(self.store.get_state(f"lastspec:{handle}") or {}).get("text"))
         try:
@@ -1030,6 +1035,8 @@ class HandlerMixin:
             if it.spec.when.type in ("once", "on_request") or it.spec.content.source in ("note", "todos"):
                 # one send at a stated time, a saved request, or a reminder in their own words: nothing from the
                 # library repeats, so no preview is needed; the reply states what will happen and how to stop it
+                if self._asks_first(h):   # mvp69: the app's Manual mode: no rule is made before their YES
+                    return self._hold_rule(person, said, it.spec, now)
                 self._tl.place_note = place_note   # round 10, slice G: said in the start line instead
                 try:
                     return self._activate(person, text, it.spec)
@@ -1086,6 +1093,7 @@ class HandlerMixin:
                 if length_only:   # fix pass 5, finding 87: "any length" or "include YouTube" may answer it
                     self.store.set_state(f"lengthout:{h}", {"run_id": run_id, "at": now_iso(self.clock())})
                 self._tl.made_pending = True
+                self._app_rule(h)   # mvp69: the app's Rules page shows it as waiting, with the chat it was asked in
                 quiet_note = T.QUIET_EMPTY_NOTE if it.spec.when.if_empty == "quiet" else ""
                 # ---------- round 10, slice G (G3): the app, the kind of thing, the list, the caps, then the YES ----
                 grant_lines, grant_yes = "", ""
@@ -1681,6 +1689,7 @@ class HandlerMixin:
         if spec.when.type in ("on_request", "new_items"):
             rule_id = self.store.add_rule(h, text, spec.stored(), "active", None, created_at=now_iso(now))
             self._wrote_rule(h, f"saved a rule, \"{c.goal}\"", rule_id)
+            self._app_rule(h, rule_id)   # mvp69
             n = self.store.rule_number(h, rule_id)
             from .followup import trigger_word
             start = T.new_items_started(describe(spec.when), what, n) if spec.when.type == "new_items" else \
@@ -1699,6 +1708,7 @@ class HandlerMixin:
             return self.send(h, T.TIME_PASSED)
         self.store.set_slot(rule_id, now_iso(nxt), "active")
         self._wrote_rule(h, f"started a rule, \"{c.goal}\" ({describe(spec.when)})", rule_id)
+        self._app_rule(h, rule_id)   # mvp69
         if preview_run:  # the preview's picks count as sent by this rule, so its first send is something new
             self.store.x("UPDATE deliveries SET rule_id=? WHERE run_id=? AND handle=?", (rule_id, preview_run, h))
             shown = self.store.get_state(f"outside_shown:{h}", {}) or {}
@@ -1738,6 +1748,48 @@ class HandlerMixin:
             notes = T.length_way_out(length_only) + notes
             self.store.set_state(f"lengthout:{h}", {"rule_id": rule_id, "at": now_iso(now)})
         return self.send(h, T.rule_started(edited, describe(spec.when), c.goal, avoid, first) + notes)
+
+    # ---------- mvp69 (step 5): the app's permission mode, and what the app's Rules page is told ----------
+    def _asks_first(self, h):
+        """True in a turn of the app sent in its Manual mode: a rule that would start at once (a one-off, a reminder
+        in their own words) waits for a YES too. A repeating rule over the library waits for its confirmed preview
+        in every mode, as before."""
+        return ((getattr(self, "app_scope", None) or {}).get(h) or {}).get("permission") == "manual"
+
+    def _hold_rule(self, person, text, spec, now):
+        h, c = person["handle"], spec.content
+        never = self._never_sends(person, spec, now)
+        if never:
+            return self.send(h, never)
+        self.store.set_pending(h, "confirm_rule", {"text": text, "spec": spec.stored(), "run_id": None, "more": [],
+                                                   "held": True}, at=now)
+        self._tl.made_pending = True
+        self._app_rule(h)
+        if c.source == "note":
+            what = f"a reminder, \"{c.text}\""
+        elif c.source == "todos":
+            what = "your open to-dos"
+        else:
+            what = T.picks_for(c.count, c.goal) + T.avoid_clause(c.avoid)
+        if spec.when.type == "once":
+            nxt = next_run(spec.when, person["timezone"], now, anchor=now, quiet=self.store.quiet(h))
+            when = say_time(nxt, now, spec.when.tz or person["timezone"]) if nxt else describe(spec.when)
+        elif spec.when.type == "on_request":
+            when = "when you ask for it"
+        else:
+            when = describe(spec.when)
+        return self.send(h, T.held_rule(what, when))
+
+    def _app_rule(self, h, rule_id=None):
+        """Tells the app's channel that a rule was made (`rule_id`) or is waiting for its YES (None). Any other
+        channel has nothing to tell. The rule itself never depends on this."""
+        tell = getattr(self.channel, "rule_made", None)
+        if tell is None:
+            return
+        try:
+            tell(h, rule_id)
+        except Exception as e:  # noqa: BLE001 - the page's own note; the rule is made either way
+            self.note(app_rule_error=type(e).__name__)
 
     # ---------- round 10, slice G (DESIGN.md section 17.G): the place a new rule names, and its grant ----------
     def _place_note(self, person, text, spec):

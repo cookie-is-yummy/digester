@@ -1,0 +1,476 @@
+"""mvp69 (step 5): the app's Rules page and its search, answered from what this server already keeps.
+
+One engine. A rule is a row of the bot's `rules` table (store.py) and runs by the scheduler, as before. This module
+only reads those rows in the app's shapes (app/src/rules/types.ts on the app branch) and passes on the few changes the
+engine can honour. What is only the app's (a title the person gave, the project it is filed under, the chat it was made
+in, which runs they opened) is kept behind appstore's interface as one `rule_app` row for each rule.
+
+What the engine cannot do is refused in plain words, never kept as if it worked: a scheduled task (an agent run on a
+schedule), a rule made on the page (it needs its preview, which is shown in a chat), a new time, wider access.
+
+A rule waiting for its YES (the bot's `pending` row, kind confirm_rule) is one record with status "draft", which the
+app shows as "On hold". Setting it to "active" from the page is the YES."""
+import re
+from datetime import datetime, timezone
+
+from .service import ID, Refused
+
+DRAFT = "draft"                       # the id of the one rule waiting for its YES
+TITLE_MOST = 120
+RUNS_PAGE, RUNS_MOST = 20, 100
+SEEN_MOST = 300                       # runs remembered as opened one by one (older ones are under `seenThrough`)
+UNSEEN_LOOK = 200                     # the newest runs counted for "N new"
+DAYS = {"SUN": 0, "MON": 1, "TUE": 2, "WED": 3, "THU": 4, "FRI": 5, "SAT": 6}
+SHOWN = ("active", "paused", "done")  # a stopped rule is one they ended: it is not on the page
+RUN_KINDS = ("scheduled", "manual")
+FAILED = {"error": "This run did not finish.", "send_failed": "Its message could not be sent.",
+          "missed": "This run was missed."}
+DRAFT_NOTE = "Waiting for you to confirm its preview"
+NOT_BUILT = {
+    "task": "Scheduled tasks are not built on this server yet.",
+    "rule": "A rule is made in a chat for now, so its preview can be shown there. Ask for it in a chat.",
+    "run": "Running a rule from this page is not built yet. Ask for it in a chat.",
+    "text": "A rule's request cannot be rewritten here yet. Ask for the change in a chat.",
+    "when": "A rule's time cannot be changed here yet. Ask for the change in a chat.",
+    "permission": "Rules on this server ask before every action that is not already allowed.",
+    "model": "A rule on this server has no model to choose.",
+    "allowed": "Allowed actions are changed in a chat for now.",
+    "connectors": "A rule's connections are changed in a chat for now.",
+    "access": "What a rule may read is set when it is made. Ask for the change in a chat.",
+    "notify": "Notifications for a rule are not built yet.",
+}
+
+
+def rid(rule_id):
+    return f"r{int(rule_id)}"
+
+
+def engine_id(ident):
+    m = re.fullmatch(r"r(\d{1,12})", ident or "")
+    return int(m.group(1)) if m else None
+
+
+def _iso(value):
+    """A stored time as the app reads it (ISO 8601 with a zone), or None."""
+    if not value:
+        return None
+    try:
+        at = datetime.fromisoformat(str(value))
+    except ValueError:
+        return None
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=timezone.utc)
+    return at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def cron_of(when):
+    """The app's cron (one minute, one or more hours, days of the week or one date) for a stored `when`, or None when
+    this schedule is not one that cron can say: every other week, every third day, a window, two different minutes."""
+    if when.get("type") != "schedule":
+        return None
+    if any(when.get(k) for k in ("every_days", "every_hours", "window", "month_weeks")):
+        return None
+    if (when.get("every_weeks") or 1) != 1 or (when.get("every_months") or 1) != 1:
+        return None
+    times = list(when.get("times") or ([when["time"]] if when.get("time") else []))
+    try:
+        pairs = sorted({(int(t[:2]), int(t[3:5])) for t in times})
+    except (ValueError, TypeError):
+        return None
+    if not pairs or len({m for _, m in pairs}) != 1:
+        return None
+    minute, hours = pairs[0][1], ",".join(str(h) for h, _ in pairs)
+    days, dates = list(when.get("days") or []), list(when.get("month_days") or [])
+    if dates:
+        if days or len(dates) != 1 or not 1 <= dates[0] <= 31:
+            return None
+        return f"{minute} {hours} {dates[0]} * *"
+    if days:
+        if any(d not in DAYS for d in days):
+            return None
+        nums = sorted({DAYS[d] for d in days})
+        return f"{minute} {hours} * * {','.join(str(n) for n in nums)}" if len(nums) < 7 else f"{minute} {hours} * * *"
+    return f"{minute} {hours} * * *"
+
+
+def trigger_of(when, tz, next_run_at=None, fallback_at=None):
+    """-> (the app's RuleTrigger, exact). `exact` False: the app's shapes cannot say this schedule, so the record
+    carries its next send as a one-off and the schedule's own words go into the title (title_of)."""
+    kind = when.get("type")
+    zone = when.get("tz") or tz
+    if kind == "once":
+        at = None
+        if when.get("date") and (when.get("times") or when.get("time")):
+            try:
+                from zoneinfo import ZoneInfo
+                hhmm = (when.get("times") or [when.get("time")])[0]
+                local = datetime.fromisoformat(f"{when['date']}T{hhmm}:00").replace(tzinfo=ZoneInfo(zone))
+                at = _iso(local.isoformat())
+            except Exception:  # noqa: BLE001 - a date this cannot read: the stored next send stands in
+                at = None
+        at = at or _iso(next_run_at) or _iso(fallback_at)
+        return ({"type": "once", "at": at}, True) if at else (None, False)
+    if kind == "schedule":
+        cron = cron_of(when)
+        if cron:
+            return {"type": "schedule", "cron": cron, "timezone": zone}, True
+    if kind == "random":
+        per, count = when.get("per") or "week", int(when.get("count") or 1)
+        if per == "week":
+            return {"type": "random", "perWeek": max(1, min(100, count))}, True
+        if per == "day":
+            n = count * (len(when.get("days") or []) or 7)
+            return {"type": "random", "perWeek": max(1, min(100, n))}, True
+    if kind == "new_items":
+        return {"type": "input_event", "event": "item.saved"}, True
+    at = _iso(next_run_at) or _iso(fallback_at)
+    return ({"type": "once", "at": at}, False) if at else (None, False)
+
+
+def title_of(spec, text, words=None):
+    """A short name for a rule that has none of the person's: what it is for. `words`: its schedule in the engine's
+    own words, added when the app's trigger cannot say it."""
+    c = spec.get("content") or {}
+    base = (c.get("text") if c.get("source") == "note" else None) or c.get("goal") or \
+        {"todos": "My to-dos", "recap": "Weekly recap", "trends": "What I have been into"}.get(c.get("source")) or \
+        (text or "").strip() or "Rule"
+    base = " ".join(str(base).split())
+    base = base[:1].upper() + base[1:]
+    if words:
+        base = f"{base} ({words})"
+    return base if len(base) <= TITLE_MOST else base[:TITLE_MOST - 1].rstrip() + "…"
+
+
+def access_of(spec):
+    """What the rule reads, as the engine runs it (not a wish kept beside it)."""
+    c = spec.get("content") or {}
+    return {"history": c.get("source") not in ("note",), "outside": (c.get("outside") or "none") != "none",
+            "shared": False}
+
+
+def run_record(row, ident, seen):
+    status = "failed" if row.get("status") in FAILED else "succeeded"
+    out = {"id": f"n{row['id']}", "ruleId": ident, "firedAt": _iso(row.get("at")) or _iso(datetime.now(timezone.utc)),
+           "status": status, "seen": bool(seen)}
+    if status == "failed":
+        out["error"] = FAILED[row["status"]]
+    elif row.get("n_picks"):
+        n = int(row["n_picks"])
+        out["summary"] = f"Sent {n} pick{'s' if n != 1 else ''}"
+    return out
+
+
+def utf16(text):
+    """How long a JavaScript string of this text is: the app cuts its strings by these units."""
+    return len(text.encode("utf-16-le")) // 2
+
+
+def find(text, query):
+    """Where `query` first is in `text`, ignoring case, as the app's own matcher: (start, end) in characters."""
+    q = query.strip()
+    if not q:
+        return None
+    low = text.lower()
+    at = low.find(q.lower()) if len(low) == len(text) and len(q.lower()) == len(q) else text.find(q)
+    return None if at < 0 else (at, at + len(q))
+
+
+def snippet(text, query, width=40):
+    """A little of `text` around the match, on one line, cut at words, with "…" where it is cut (the app's
+    snippetAround). The match's place is counted in UTF-16 units, since that is how the app slices."""
+    line = " ".join(text.split())
+    m = find(line, query)
+    if not m:
+        return None
+    room = max(0, width - (m[1] - m[0]))
+    start = max(0, m[0] - room // 4)
+    end = min(len(line), start + width)
+    start = max(0, min(start, end - width))
+    if start > 0:
+        space = line.find(" ", start)
+        if 0 < space < m[0]:
+            start = space + 1
+    stop = end
+    if end < len(line):
+        space = line.rfind(" ", 0, end + 1)
+        if space > m[1]:
+            stop = space
+    lead = "…" if start > 0 else ""
+    cut = lead + line[start:stop] + ("…" if stop < len(line) else "")
+    before = lead + line[start:m[0]]
+    return {"text": cut, "match": {"start": utf16(before), "end": utf16(before) + utf16(line[m[0]:m[1]])}}
+
+
+def turns_text(turns):
+    """A chat's kept turns as the app reads them for its search: what was asked and the answer's text (never a
+    citation or a card)."""
+    parts = []
+    for t in turns or []:
+        if isinstance(t.get("prompt"), str):
+            parts.append(t["prompt"])
+        for b in t.get("blocks") or []:
+            for i in (b.get("inlines") if isinstance(b, dict) else None) or []:
+                if isinstance(i, dict) and isinstance(i.get("text"), str):
+                    parts.append(i["text"])
+    return " ".join(parts)
+
+
+class Rules:
+    """What /app/rules and /app/search answer. `bot`: the handler (its store and clock); `kept`: appstore's Service."""
+
+    def __init__(self, bot, kept):
+        self.bot, self.kept = bot, kept
+
+    # ---------- the app's own part of a rule ----------
+    def _app(self, h, ident):
+        return self.kept.store.get(h, "rule_app", ident) or {}
+
+    def _app_put(self, h, ident, row):
+        self.kept.store.write(h, [("put", "rule_app", "", ident, dict(row, id=ident), 0)])
+
+    def made_in(self, h, ident, chat):
+        """A rule (or the draft) was made in this chat of the app."""
+        if isinstance(chat, str) and ID.match(chat) and not self._app(h, ident).get("chatId"):
+            self._app_put(h, ident, dict(self._app(h, ident), chatId=chat))
+
+    def forget_draft(self, h):
+        if self._app(h, DRAFT):
+            self.kept.store.write(h, [("del", "rule_app", "", DRAFT)])
+
+    def draft_became(self, h, rule_id):
+        """The draft was started: what the app knew of it goes to the rule it became."""
+        row = self._app(h, DRAFT)
+        if row:
+            self.kept.store.write(h, [("del", "rule_app", "", DRAFT)])
+            self._app_put(h, rid(rule_id), {k: v for k, v in row.items() if k != "id"})
+
+    # ---------- reading ----------
+    def _pending(self, h):
+        p = self.bot._live_pending(h, self.bot.clock())
+        if p and p["kind"] == "confirm_rule" and not p["payload"].get("change_of") and p["payload"].get("spec"):
+            return p
+        return None
+
+    def _unseen(self, h, rule_id, app):
+        through, opened = int(app.get("seenThrough") or 0), set(app.get("seenRuns") or [])
+        rows = self.bot.store.rule_runs(h, rule_id, RUN_KINDS, limit=UNSEEN_LOOK)
+        return sum(1 for r in rows if r["id"] > through and r["id"] not in opened)
+
+    def _record(self, person, row):
+        from ..schedule import describe
+        from ..schema import RuleSpec
+        h, ident, spec = person["handle"], rid(row["id"]), row["spec"]
+        app = self._app(h, ident)
+        when, exact = trigger_of(spec.get("when") or {}, person["timezone"], row.get("next_run_at"),
+                                 row.get("last_run_at") or row.get("created_at"))
+        if when is None:
+            return None       # run when asked (a saved request): the page has no shape for it
+        words = None
+        if not exact:
+            try:
+                words = describe(RuleSpec.model_validate(spec).when)
+            except Exception:  # noqa: BLE001
+                words = None
+        created = _iso(row.get("created_at")) or _iso(self.bot.clock())
+        out = {"id": ident, "kind": "rule",
+               "title": app.get("title") or title_of(spec, row.get("text"), words),
+               "text": row.get("text") or "", "when": when,
+               "status": {"done": "completed"}.get(row["status"], row["status"]),
+               "source": "chat", "projectId": app.get("projectId"), "unseen": self._unseen(h, row["id"], app),
+               "createdBy": "user", "permission": "manual", "allowed": [], "connectors": [],
+               "access": access_of(spec), "notify": {"on": False, "push": True, "email": False},
+               "createdAt": created, "updatedAt": _iso(app.get("updatedAt")) or created}
+        if app.get("chatId"):
+            out["chatId"] = app["chatId"]
+        if row["status"] == "done":
+            out["statusNote"] = "It has run"
+        if _iso(row.get("last_run_at")):
+            out["lastRunAt"] = _iso(row["last_run_at"])
+        if row["status"] == "active" and _iso(row.get("next_run_at")):
+            out["nextRunAt"] = _iso(row["next_run_at"])
+        return out
+
+    def _draft(self, person, p):
+        h, spec = person["handle"], p["payload"]["spec"]
+        app = self._app(h, DRAFT)
+        at = _iso(p.get("at")) or _iso(self.bot.clock())
+        when, exact = trigger_of(spec.get("when") or {}, person["timezone"], None, p.get("at"))
+        if when is None:
+            return None
+        out = {"id": DRAFT, "kind": "rule", "title": title_of(spec, p["payload"].get("text")),
+               "text": p["payload"].get("text") or "", "when": when, "status": "draft", "statusNote": DRAFT_NOTE,
+               "source": "chat", "projectId": app.get("projectId"), "unseen": 0, "createdBy": "user",
+               "permission": "manual", "allowed": [], "connectors": [], "access": access_of(spec),
+               "notify": {"on": False, "push": True, "email": False}, "createdAt": at, "updatedAt": at}
+        if app.get("chatId"):
+            out["chatId"] = app["chatId"]
+        return out
+
+    def list(self, person):
+        h = person["handle"]
+        out = [r for r in (self._record(person, row) for row in self.bot.store.rules(h, statuses=SHOWN)) if r]
+        p = self._pending(h)
+        if p:
+            d = self._draft(person, p)
+            if d:
+                out.append(d)
+        return out
+
+    def _row(self, h, ident):
+        n = engine_id(ident)
+        row = self.bot.store.rule(n) if n is not None else None
+        if not row or row["handle"] != h or row["status"] not in SHOWN:
+            raise Refused("No such rule.", 404)
+        return row
+
+    def runs(self, person, ident, cursor=None, limit=RUNS_PAGE):
+        h = person["handle"]
+        if ident == DRAFT:
+            p = self._pending(h)
+            if not p:
+                raise Refused("No such rule.", 404)
+            return {"runs": []}        # its preview is in the chat it was asked in, not a run of a rule
+        row = self._row(h, ident)
+        try:
+            limit = max(1, min(RUNS_MOST, int(limit)))
+        except (TypeError, ValueError):
+            limit = RUNS_PAGE
+        before = None
+        if cursor:
+            m = re.fullmatch(r"n(\d{1,12})", str(cursor))
+            if not m:
+                raise Refused("That page of runs cannot be read.", 400)
+            before = int(m.group(1))
+        rows = self.bot.store.rule_runs(h, row["id"], RUN_KINDS, limit=limit + 1, before=before)
+        app = self._app(h, ident)
+        through, opened = int(app.get("seenThrough") or 0), set(app.get("seenRuns") or [])
+        out = {"runs": [run_record(r, ident, r["id"] <= through or r["id"] in opened) for r in rows[:limit]]}
+        if len(rows) > limit:
+            out["next"] = f"n{rows[limit - 1]['id']}"
+        return out
+
+    # ---------- what the person does on the page ----------
+    def seen(self, person, ident):
+        h = person["handle"]
+        if ident == DRAFT:
+            return
+        row = self._row(h, ident)
+        newest = self.bot.store.rule_runs(h, row["id"], RUN_KINDS, limit=1)
+        app = dict(self._app(h, ident))
+        app["seenThrough"], app["seenRuns"] = max(int(app.get("seenThrough") or 0), newest[0]["id"] if newest else 0), []
+        self._app_put(h, ident, app)
+
+    def run_seen(self, person, ident, run):
+        h = person["handle"]
+        row = self._row(h, ident)
+        m = re.fullmatch(r"n(\d{1,12})", run or "")
+        got = self.bot.store.run_of_rule(h, row["id"], int(m.group(1))) if m else None
+        if not got:
+            raise Refused("No such run.", 404)
+        app = dict(self._app(h, ident))
+        opened = [n for n in (app.get("seenRuns") or []) if n != got["id"]] + [got["id"]]
+        app["seenRuns"] = opened[-SEEN_MOST:]
+        self._app_put(h, ident, app)
+
+    def create(self, person, body):
+        kind = body.get("kind") if isinstance(body, dict) else None
+        raise Refused(NOT_BUILT["task" if kind == "task" else "rule"], 422)
+
+    def change(self, person, ident, body):
+        """PATCH: the rule as kept afterwards. Every field of the change is checked before anything is written."""
+        h = person["handle"]
+        if not isinstance(body, dict) or not body:
+            raise Refused("Send what to change.", 400)
+        known = ("title", "text", "when", "status", "permission", "model", "allowed", "connectors", "access",
+                 "notify", "projectId")
+        if any(k not in known for k in body):
+            raise Refused("That is not something a rule has.", 400)
+        if ident == DRAFT:
+            return self._change_draft(person, body)
+        row = self._row(h, ident)
+        for k in ("text", "when", "model", "allowed", "connectors", "access", "notify"):
+            if k in body:
+                raise Refused(NOT_BUILT[k], 422)
+        if "permission" in body and body["permission"] != "manual":
+            raise Refused(NOT_BUILT["permission"], 422)
+        app, touched = dict(self._app(h, ident)), False
+        if "title" in body:
+            t = body["title"]
+            if not isinstance(t, str) or not t.strip() or len(t) > TITLE_MOST:
+                raise Refused("A title is 1 to 120 characters.", 400)
+            app["title"], touched = " ".join(t.split()), True
+        if "projectId" in body:
+            p = body["projectId"]
+            if p is not None and not (isinstance(p, str) and ID.match(p) and self.kept.store.get(h, "project", p)):
+                raise Refused("No such project.", 400)
+            app["projectId"], touched = p, True
+        status = body.get("status")
+        if "status" in body:
+            if status not in ("active", "paused"):
+                raise Refused("A rule can be paused or set going again here.", 422)
+            if row["status"] == "done":
+                raise Refused("It has run. Ask for a new one in a chat.", 409)
+        now = self.bot.clock()
+        with self.bot.lock_for(h):
+            if status == "paused" and row["status"] == "active":
+                self.bot.store.pause_rule(row["id"])
+            elif status == "active" and row["status"] == "paused":
+                from ..schema import RuleSpec
+                state, nxt = self.bot._next_for(RuleSpec.model_validate(row["spec"]), person, now, row)
+                self.bot.store.set_slot(row["id"], nxt, state)
+                self.bot.store.update_rule(row["id"], paused_until=None)
+            if touched or status:
+                app["updatedAt"] = now.isoformat()
+                self._app_put(h, ident, app)
+        return self._record(person, self.bot.store.rule(row["id"]))
+
+    def _change_draft(self, person, body):
+        h = person["handle"]
+        if set(body) != {"status"} or body["status"] != "active":
+            raise Refused("It is waiting for its YES: start it here, or change it in its chat.", 409)
+        with self.bot.lock_for(h):
+            p = self._pending(h)
+            if not p:
+                raise Refused("No such rule.", 404)
+            before = {r["id"] for r in self.bot.store.rules(h, statuses=SHOWN)}
+            self.bot._confirm(person, p)      # the same YES as in the chat: its start line goes to the thread
+            made = [r for r in self.bot.store.rules(h, statuses=SHOWN) if r["id"] not in before]
+            if not made:
+                raise Refused("It could not be started: its time may have passed. Ask again in a chat.", 409)
+            self.draft_became(h, made[0]["id"])
+            return self._record(person, made[0])
+
+    # ---------- the search (⌘K): bodies only; the app matches titles itself ----------
+    def search(self, person, query, kind=None, limit=60):
+        h = person["handle"]
+        q = (query or "").strip()
+        if not q or len(q) > 200:
+            return []
+        try:
+            limit = max(1, min(100, int(limit)))
+        except (TypeError, ValueError):
+            limit = 60
+        snap, hits = self.kept.snapshot(h), []
+
+        def add(k, ident, title, body, at):
+            if kind not in (None, k) or find(str(title or ""), q):
+                return        # a match in the title is the app's own to show
+            s = snippet(body or "", q)
+            if s:
+                hits.append((str(at or ""), {"kind": k, "id": ident, "snippet": s}))
+
+        for c in snap["chats"]:
+            if c.get("kind") == "scroll":
+                body = " ".join(str(s.get("query") or "") for s in self.kept.searches(h, c["id"]))
+                add("scroll", c["id"], c.get("title"), body, c.get("updatedAt"))
+            else:
+                add("chat", c["id"], c.get("title"), turns_text(self.kept.turns(h, c["id"])), c.get("updatedAt"))
+        for p in snap["projects"]:
+            add("project", p["id"], p.get("name"), " ".join(str(p.get(k) or "") for k in ("description", "instructions")),
+                p.get("updatedAt"))
+        if kind in (None, "rule"):
+            for r in self.list(person):
+                add("rule", r["id"], r["title"], r["text"], r["updatedAt"])
+        hits.sort(key=lambda x: x[0], reverse=True)
+        return [x[1] for x in hits[:limit]]
+

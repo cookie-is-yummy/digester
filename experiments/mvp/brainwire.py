@@ -1073,7 +1073,9 @@ DOING = re.compile(
     r"import\w*|export\w*|upload\w*|forget|remember|note|from now on|always|never|don'?t|do not|allow|start over|"
     r"change|update|edit|rename|turn (?:on|off)|switch|more|less|fewer|shorter|longer|again|another|next|wrong|"
     r"yes|yeah|yep|no|nope|ok(?:ay)?|sure|that one|this one|first|second|third|last one|agree|consent|help|"
-    r"thanks?|thank you|sorry|please|digest|recap|summar\w*|share\w*|my agent|mcp|ask the video)\b|^\W*\d+\W*$", re.I)
+    r"thanks?|thank you|sorry|please|digest|recap|summar\w*|share\w*|my agent|mcp|ask the video|"
+    # mvp69: three more that eval_first's made-up lines showed going to the chat core ("tell me whenever ...")
+    r"whenever|once a (?:day|week|month|year)|mark)\b|^\W*\d+\W*$", re.I)
 NEW_FINDS = re.compile(r"\b(?:new|recommend\w*|suggest\w*|find me|discover\w*|similar|others? like|like this)\b", re.I)
 EARLY_MIN_WORDS = 4
 
@@ -1099,6 +1101,52 @@ def at_early(bot, person, text, now):
         if not early_ok(text, SW.on("web")):
             return None
     except Exception:  # noqa: BLE001 - the interpreter reads it, as before
+        return None
+    return try_turn(bot, person, text, now, "H2", "ask")
+
+
+READER_FIRST_S = 3.0   # the longest a message waits for the reader's two routing marks (the interpreter takes 2 to 6)
+
+
+def reader_route(text, web, box, wait=None):
+    """mvp69: where the reader sends a message the interpreter would otherwise read: "chat" or "interpreter", and
+    why. Only a question-length message with no courtesy, and never an ask for new finds while the web part is off
+    (the older bot finds those). No answer in time, a rule request, or something to do now: the interpreter, as
+    today, so no request is ever lost to the chat core."""
+    t = " ".join(str(text or "").split())
+    if len(t.split()) < EARLY_MIN_WORDS or len(t) > 600 or courtesy(t):
+        return "interpreter", "shape"
+    if not web and NEW_FINDS.search(t):
+        return "interpreter", "new finds"
+    if box is None:
+        return "interpreter", "no reader"
+    if box.get("thread") is not None:
+        box["thread"].join(max(0.0, (READER_FIRST_S if wait is None else wait) - (time.monotonic() - box["t0"])))
+        if box["thread"].is_alive():
+            return "interpreter", "no answer"     # still reading: today's path, and the turn reads the box later
+    out, got = box.get("out"), box.get("checked")
+    if out is None or got is None:
+        return "interpreter", "no answer"
+    if got.get("rule_request") or (out.get("rule_request") or {}).get("asked"):
+        return "interpreter", "rule"      # also a mark whose quote code dropped: the ask itself stands
+    if out.get("do_now", True):
+        return "interpreter", "do now"
+    return "chat", "question"
+
+
+def at_reader(bot, person, text, now):
+    """mvp69 (step 5; before the interpreter, after at_early): MVP_READER_FIRST=1. A message code could not call a
+    plain question is read by the reader; one that asks for no rule and nothing to be done is the chat core's
+    without the interpreter's request. Same conditions as at_early. The reader's request is the turn's own (one a
+    message): the chat core's turn reads the same box for the context lines."""
+    if not RD.first() or not no_hand_over() or not (SW.on("thread") and SW.on("context")):
+        return None
+    try:
+        route, why = reader_route(text, SW.on("web"), start_reader(bot, person, text, now))
+    except Exception as e:  # noqa: BLE001 - the interpreter reads it, as before
+        route, why = "interpreter", "raised:" + type(e).__name__
+    bot.note(reader_first=route, reader_first_why=why)
+    if route != "chat":
         return None
     return try_turn(bot, person, text, now, "H2", "ask")
 
@@ -1944,12 +1992,13 @@ def start_reader(bot, person, text, now=None):
         kept = bot.__dict__.setdefault("_readers", {}).get(h)
         if kept and kept[0] == (text, str(now)):
             return kept[1]
-        prov = small(bot, "message_reader")
+        prov = small(bot, RD.entry().name)   # mvp69: the second prompt's own provider while it reads first
         if prov is None:
             return None
     except Exception:  # noqa: BLE001 - the answer is written without it
         return None
-    box = {"out": None, "checked": None, "t0": time.monotonic(), "seconds": None, "why": [], "key": (text, str(now))}
+    box = {"out": None, "checked": None, "t0": time.monotonic(), "seconds": None, "why": [], "key": (text, str(now)),
+           "prompt": RD.entry().prompt}
     try:   # read here, on the turn's own thread: the list of what they barred, and the judges of a line (mvp66)
         doc = NT.load(bot.store, h)
         doc = {"never": doc["never"], "judge": doc.get("judge")}
@@ -1986,7 +2035,7 @@ def reader_of(bot, person, text, turn, rec, now):
         if box.get("thread") is not None:
             box["thread"].join(max(0.0, min(READER_WAIT_S, RD.SECONDS - (time.monotonic() - box["t0"]))))
         out = box.get("out")
-        held = {"prompt": RD.PROMPT, "answered": out is not None, "seconds": box.get("seconds"),
+        held = {"prompt": box.get("prompt") or RD.PROMPT, "answered": out is not None, "seconds": box.get("seconds"),
                 "why": (box.get("why") or [None])[0] if out is None else None}
         if out is not None:
             got = box.get("checked") or RD.check(None, text, {})

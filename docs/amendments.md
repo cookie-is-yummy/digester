@@ -56,6 +56,134 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-035 · The app's Rules page and search answered by the one rules engine; a rule waits for a YES in Manual mode; the reader may read ahead of the interpreter
+- **Date:** 2026-12-03
+- **Requested by:** the founder (step 5 of the plan agreed on 2 Dec; "let's move on to step 5", 3 Dec)
+- **Status:** **Proposed**. Built on `experiments/search-loop` (mvp69). The reader-first part is off until its eval has run.
+- **Conflicts with:**
+  - `docs/03-data-contract.md` › `rules`, `rule_runs`: the app's rule record has fields the contract lacks (title, project, chat, permission, access, notify, seen marks). Its trigger is cron; ours is the `When` model.
+  - `docs/06-rules-and-actions.md` › Interpreter: one model call reads every request. Here a smaller model may read first and send plain questions past it.
+  - `docs/06-rules-and-actions.md` › Safety limits: "No recurring rule becomes active without a confirmed preview". **Holds in every mode.** Manual mode adds a YES for one-off rules too.
+  - The app branch's A-004 (agent tasks). Its numbering is the app branch's own. Tasks are refused here, not built.
+  - A-029 › the table of kinds: one new kind, `rule_app`, proposed as "sync".
+
+**What is requested**
+Three things, in the app's own shapes (`app/src/rules/`, `app/src/search/` on the app branch).
+
+| Part | What it does |
+| --- | --- |
+| Rules page | `GET /app/rules`, runs, seen marks, pause, resume, rename, file under a project, start a waiting rule. |
+| Search | `GET /app/search?q=&kind=&limit=` over chats' kept turns, projects' text, rules' requests, sessions' queries. |
+| Permission | `options.permission` goes with the turn. `manual`: no rule is made before a YES. |
+| Reader first | `MVP_READER_FIRST=1`: the reader's second prompt routes a message before the interpreter. Off by default. |
+
+Set `VITE_RULES_URL=<server>/app` and `VITE_SEARCH_URL=<server>/app/search`.
+
+**One engine.** A rule stays a row of the bot's `rules` table and runs by its scheduler. Nothing new runs rules.
+The app's own part of a rule is one `rule_app` row behind the appstore interface.
+
+| The app's field | Where it comes from |
+| --- | --- |
+| `id` | `r<number>` for a rule; `draft` for the one waiting for its YES. |
+| `title` | The person's own, if they renamed it. Else what the rule is for. |
+| `text` | Their request, as stored. |
+| `when` | The engine's `When` as the app's trigger (table below). |
+| `status` | `active`, `paused`; `done` reads `completed`; a waiting rule reads `draft` (the app shows "On hold"). |
+| `access` | Read from the rule's spec: what it does read. Not a wish kept beside it. |
+| `permission` | Always `manual`: every action without a grant asks first. |
+| `unseen`, run `seen` | Counted from the engine's runs and the person's seen marks. |
+| `chatId` | The app's chat a rule was made in, when it was made in one. |
+| `allowed`, `connectors` | Empty. Grants are not mapped yet. |
+
+| The engine's `when` | Sent as |
+| --- | --- |
+| `once` | `once` with its moment. |
+| `schedule` with one minute, daily, weekdays or one date a month | `schedule` with cron and the time zone. |
+| `random` a week or a day | `random` with `perWeek`. |
+| `new_items` | `input_event` with `item.saved`. |
+| Every N days or weeks, a window, two minutes, the last day of a month | `once` with the next send. The title carries the schedule in words. |
+| `on_request` | Left off the page. The app has no shape for it. |
+
+**What is refused, in plain words** (nothing is kept as if it worked)
+
+| Request | Answer |
+| --- | --- |
+| `POST /rules` with `kind: task` | 422. Scheduled tasks are not built. |
+| `POST /rules` with `kind: rule` | 422. A rule needs its preview, which is shown in a chat. |
+| `PATCH` of `text`, `when`, `access`, `notify`, `model`, `allowed`, `connectors`, or `permission: auto` | 422, naming why. |
+| `POST /rules/{id}/run` | 422. Its output would have nowhere to go in the app. |
+| Answer a waiting run, remove an allowed action | 404. Neither exists on this server. |
+| `/rules/events` | Not offered. The app's live mode is opt-in. |
+| Rule templates | An empty list. |
+
+**The permission mode**
+
+| Mode | A repeating rule over the library | A one-off or a reminder in their own words |
+| --- | --- | --- |
+| `auto` (the app's default) | Preview, then YES. As today. | Starts at once. As today. |
+| `manual` | Preview, then YES. | Says what it would set up and waits for YES. |
+| Any other channel | As today. | As today. |
+
+A YES in the chat or "active" on the Rules page starts a waiting rule. Both go through the same code.
+
+**The reader ahead of the interpreter** (`MVP_READER_FIRST=1`)
+
+| Step | Detail |
+| --- | --- |
+| Which messages | Only those code cannot call a plain question today. They wait 2 to 6 seconds on the interpreter. |
+| The prompt | `message_reader_v2`: the first prompt, word for word, plus one mark, `do_now`. |
+| The route | No rule request and nothing to do: the chat core. Anything else: the interpreter, as today. |
+| No answer in 3 seconds | The interpreter, as today. No request is lost to a slow reader. |
+| A gap in the form | Counts as "something to do". |
+| One request a message | The turn reads the same answer for its context lines afterwards. |
+
+This is the founder's split, without a second model: one read, used at two moments.
+The immediate part routes the message. The slow part keeps context lines after the turn.
+
+**Why the requester wants it**
+Step 5 of the plan: "Rules, Tracker, Search endpoints in the app's shapes; permission mode = confirm before a rule is created; decide the reader reading ahead of the interpreter; who acts on rule marks."
+On 3 Dec: "The reader might have to be split into an immediate one and one that can take its time."
+
+**Why it is better than the current approach**
+The app's Rules page and search work against real data instead of mock records.
+One engine means a rule made by text and a rule seen in the app are the same row.
+A plain question that holds a word like "sending" or "every" stops waiting on the interpreter.
+Code already sent some rule requests to the chat core ("tell me whenever ..."). The eval's free arm showed three; the word list now covers them.
+
+**Costs and risks**
+- **The Tracker has no shape.** On the app branch it is a menu entry and an icon. Nothing was built for it.
+- A rule made on the Rules page is refused. So is every scheduled task. The page's "New" button will show an error.
+- A schedule cron cannot say shows as a one-off at its next send. The title says the truth; the trigger does not.
+- A rule's output still goes to the bot's thread, not to an app chat. The Rules page shows that it ran, not what it sent.
+- A run's summary is a count ("Sent 3 picks"). A failed run says so without the reason.
+- Starting a waiting rule from the page puts its start line in the bot's thread, not in the chat it was asked in.
+- One waiting rule at a time for a person, as before. A second ask replaces the first.
+- `message_reader_v2` has never met a live model. A reader that misses a rule request sends it to the chat core, which cannot make rules.
+- The routing set is 48 made-up lines by the builder. It shows whether the idea holds, not how real people ask.
+- Under the switch the reader's other marks run on the second prompt too. They must be measured again.
+- The search reads every kept turn for each query. Fine for one person; it needs an index before many.
+- `rule_app` is proposed as "sync". The founders decide the table (A-029).
+
+**Agent's assessment**
+Agree with the page, the search and Manual mode. They add no new way to run anything.
+Keep reader-first off until both runs below are in. Turn it on only if `lost` is 0 and the reader set does not drop.
+Next for rules: creating from the page (compile, preview and confirm without a chat), then showing a run's output.
+
+**Runs the founder is asked to make** (made-up lines only; about 5 cents together)
+
+| Command | What to look for |
+| --- | --- |
+| `python -m mvp.eval_first --out first.json` | `after.lost` is 0. `after.slow` is well under `before.slow` (17 of 48). `over_the_wait` is near 0. |
+| `MVP_READER_FIRST=1 python -m mvp.eval_reader --out reader_v2.json` | No worse than `reader_v1b.json`: 0 unanswered, quiet 54 of 56. |
+
+**Who acts on the reader's rule marks**
+The interpreter. A marked request is routed to it, and it compiles, previews and asks as before.
+A rule suggestion is still only held on the turn's record. Nothing is offered from it yet.
+
+**Affected**
+Docs: `03-data-contract.md` (the rule record's app fields, `rule_app`), `06-rules-and-actions.md` (who reads a request; Manual mode), `05-processor.md` (the small-model list), `10-decisions.md`, once accepted · Code: `experiments/mvp/appstore/rules_port.py` (new), `appstore/kinds.py`, `channels/app.py`, `handler.py`, `texts.py`, `store.py`, `brain/reader.py`, `brainwire.py`, `eval_first.py` (new), `eval_reader.py`, `evalset/reader_first.jsonl` (new), tests `test_brain_r69_rules.py`, `test_brain_r69_first.py` · Contract change: **yes** · Needs both founders: **yes**
+
+
 ### A-034 · The main prompt's next version (no remembering duty, the app's sections, nothing quoted back) and the app's model and effort pickers
 - **Date:** 2026-12-03
 - **Requested by:** the founder (step 4 of the plan agreed on 2 Dec)

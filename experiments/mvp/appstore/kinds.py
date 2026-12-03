@@ -24,6 +24,7 @@ KINDS = {
     "context_history": {"place": DEVICE, "held": "appstore", "what": "each change to the personal context, kept as long as their settings say"},
     "context_backup":  {"place": DEVICE, "held": "appstore", "what": "a copy of the personal context: one a day, and one before a restore"},
     "context_change":  {"place": DEVICE, "held": "appstore", "what": "the ids of context changes already made"},
+    "rule_app":        {"place": SYNC,   "held": "appstore", "what": "the app's own part of a rule: a title they gave, its project, the chat it was made in, which runs they opened"},
     # ---- kept by their own modules today (mvp/store.py and the library folders); declared here, moved later
     "chat_state":     {"place": DEVICE, "held": "brainwire", "what": "a chat's conversation state: thread, window, an opened private topic"},
     "taste":          {"place": DEVICE, "held": "brain/taste", "what": "thumbs on answers and cards, and the lines written from them"},

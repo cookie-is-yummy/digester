@@ -15,6 +15,7 @@ Requests are logged to the ledger and stop at the Claude cap. Only the made-up s
     python3 -m mvp.eval_reader --dry-run     the set's sizes; no call
     python3 -m mvp.eval_reader               asks the model (needs a Claude key), about 2 cents
     python3 -m mvp.eval_reader --out FILE    also writes the result there, to compare a later prompt version with
+    MVP_READER_FIRST=1 python3 -m mvp.eval_reader    the same set under the second prompt (mvp69), to compare
 """
 import json
 import os
@@ -88,7 +89,7 @@ def score(rows, judged):
 
 def run(rows, provider=None):
     from . import brainwire as BW
-    prov = provider or BW.small_provider(RD.PROMPT, "mvp_reader_eval", RD.READER.model())
+    prov = provider or BW.small_provider(RD.entry().prompt, "mvp_reader_eval", RD.READER.model())
     judged, cost, why, dropped, whys = [], 0.0, [], {}, {}
     for r in rows:
         if provider is None and llm.spent_claude() + config.TOTAL_CAP_MARGIN_USD >= config.CLAUDE_CAP_USD:
@@ -104,7 +105,7 @@ def run(rows, provider=None):
         for k, v in ((got or {}).get("dropped") or {}).items():
             dropped[k] = dropped.get(k, 0) + v
         judged.append(judge_row(r, got))
-    return dict(score(rows, judged), model=RD.READER.model(), prompt=RD.PROMPT, cost_usd=round(cost, 4),
+    return dict(score(rows, judged), model=RD.READER.model(), prompt=RD.entry().prompt, cost_usd=round(cost, 4),
                 dropped_by_code=dropped, first_error=why[0] if why else None, no_answer_why=whys)
 
 
