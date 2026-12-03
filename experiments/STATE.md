@@ -12,7 +12,8 @@
 - **Not checked live:** no key reaches the build session. Each paid stage has one command in DESIGN 37.3z10.
 - **Needs both founders:** A-038. It rewords the line that time spent "must not be estimated".
 - **Google:** the two video stages run only with a yes that names Google, or `MVP_IMPORT_GOOGLE=1` on the server.
-- **Tests:** 24 new, fakes only. The wide subset passes (1,948 before the last small fixes).
+- **Next import:** the later stages are on for the real bot, so it makes paid calls. `MVP_IMPORT_STAGES=0` turns them off.
+- **Tests:** 29 new, fakes only. Wide subset 1,948 and rule subset 923 passed before the review fixes; the import files after.
 
 ## Founders' summary - round 12, MVP version 7 (22 Nov 2026; `BRIEF-10.md` section 21, `results/r12-insight-answers.md`, `mvp/DESIGN.md` section 19)
 

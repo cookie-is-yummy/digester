@@ -123,6 +123,34 @@ def _quiet(_line):
     pass
 
 
+class Ticking:
+    """While a stage's own job runs, its progress is read every few seconds from what that job has written so far
+    (`count()` -> items done), so the row moves and does not jump from nothing to all at the end."""
+
+    def __init__(self, ctx, count, total, every=None):
+        import threading
+        self.ctx, self.count, self.total = ctx, count, total
+        self.every = float(os.environ.get("MVP_IMPORT_TICK_SECONDS", "5")) if every is None else every
+        self.stop = threading.Event()
+        self.thread = threading.Thread(target=self._loop, daemon=True, name="import-progress")
+
+    def _loop(self):
+        while not self.stop.wait(self.every):
+            try:
+                self.ctx.progress(max(0, min(self.total, int(self.count()))), self.total)
+            except Exception:  # noqa: BLE001 - a count that could not be read is simply not shown this time
+                pass
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        self.thread.join(timeout=10)
+        return False
+
+
 def google_ok(ctx):
     """The two video stages send to Google: public video ids to YouTube's API, and each video's public text to
     Gemini (A-024). The consent text names Google only in the sentence about asking a video (videoask.consent_note),
@@ -147,7 +175,8 @@ def run_video_info(ctx):
         raise Skip("no YouTube key is set")
     google_ok(ctx)
     ctx.progress(p["already_fresh"], p["videos"])
-    VI.run(ctx.lib, log=_quiet)
+    with Ticking(ctx, lambda: VI.plan(ctx.lib)["already_fresh"], p["videos"]):
+        VI.run(ctx.lib, log=_quiet)
     try:
         VI.run_channels(log=_quiet)                    # public subscriber counts: what the readings' filter reads
     except Exception as e:  # noqa: BLE001 - the filter then skips no channel for its size
@@ -169,7 +198,8 @@ def run_video_text(ctx):
     google_ok(ctx)
     ctx.room(p["est_total_usd"])
     ctx.progress(0, p["to_read"])
-    r = VT.run(ctx.lib, cap=TEXT_CAP_USD, pick=pick, log=_quiet)
+    with Ticking(ctx, lambda: p["to_read"] - VT.plan(ctx.lib, pick=pick)["to_read"], p["to_read"]):
+        r = VT.run(ctx.lib, cap=TEXT_CAP_USD, pick=pick, log=_quiet)
     cost = float(r.get("cost_usd") or 0.0)
     # its calls are already on the MVP ledger (lib/ai.py writes each one): nothing is logged again here
     left = VT.plan(ctx.lib, pick=pick)["to_read"]
@@ -184,6 +214,8 @@ def run_privacy(ctx):
         raise Skip("the privacy read is turned off")
     if "+anthropic" not in str(ctx.person.get("consent_version") or ""):
         raise Skip("no consent to Anthropic")          # the reading goes to Claude: only with their yes to it
+    if not (os.environ.get("DIGESTER_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")):
+        raise Skip("no Claude key is set")             # else it would ask until three parts in a row had failed
     tz = ctx.person.get("timezone") or "UTC"
     view = LibraryView(ctx.lib)
     n = len(PR.todo(view, tz))
@@ -191,7 +223,8 @@ def run_privacy(ctx):
         raise Skip("nothing new to read")
     ctx.room(PR.estimate(n), claude=True)
     ctx.progress(0, n)
-    row = PR.run(view, cap=PRIVACY_CAP_USD, tz=tz, log=_quiet)
+    with Ticking(ctx, lambda: n - len(PR.todo(view, tz)), n):
+        row = PR.run(view, cap=PRIVACY_CAP_USD, tz=tz, log=_quiet)
     note = {"cap": "stopped at its cost cap", "failing": "stopped: the requests kept failing"}.get(row.get("stopped"))
     return {"done": row.get("read") or 0, "total": n, "cost": row.get("cost_usd") or 0.0, "note": note}
 

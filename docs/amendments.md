@@ -93,11 +93,13 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 | Case | Minutes |
 | --- | --- |
 | A video followed by another event | Its length, or the time to that event if sooner. |
-| The last video of a session | Half its length, at most 20 minutes. |
+| A like or save of that same video | Not a next event. It does not cut the video short. |
+| The last video of a session | Until the next session began, if that was before its end. Else half its length, at most 20 minutes. |
 | A video of unknown length | 7 minutes, or the time to the next event if sooner. |
 | A reel or a post | 0.4 and 0.15 minutes. |
 | Reels seen but not listed | Likes and saves divided by the person's own rate of acting, less those listed. |
 | The rate | Their own when the export lists 200 or more reels seen. Else an assumed 1 in 20. |
+| Which likes count for the rate | Only those made in the period the seen list covers. Likes are of all time; the seen list is often a recent window. |
 | A ceiling | The assumed reels never add more than the session's span plus 30 minutes. |
 
 **What is stored, and what is not**
@@ -123,6 +125,9 @@ An export has times but no durations, so a session can only be estimated. The fo
 
 **Costs and risks**
 - **The estimates are rough.** A video left running counts in full. A phone put down mid-session is not seen.
+- **Long videos are undercounted.** A video over 30 minutes ends its session. With nothing after it within its length, it counts 20 minutes at most.
+- **Progress is per item for three stages** (details, readings, the privacy read), read every 5 seconds. Themes and sessions show only running and done.
+- **A library no import built has no job.** Resume finds nothing for it. Its stages are run by each stage's own command, which writes no stage row and does not check the Google yes.
 - **The 1 in 20 rate is an assumption,** not a measured figure. It is named in the basis and in the parameters.
 - **Not checked on a real export.** No key reaches this session. The founder's run of each paid stage is still needed.
 - **An import now spends more.** The readings and the privacy read each have a $1.00 cap per import, inside the total caps.
@@ -207,7 +212,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | --- | --- | --- | --- |
 | An upload address: `POST /app/imports?name=`, the file as the body | To send the file from a plugin's "Send a new export". Today that button only logs a line. | Exports are sent from the test page, or dropped in the inbox folder. | A-038 |
 | An import's stages with progress, cost and time (`GET /app/imports`) | A progress view, read again while `working` is true. | Seen on the test page's status line only. | A-038 |
-| A stage that was cut off, and `POST /app/imports/resume` | A "pick up" button. | Run from the command line. | A-038 |
+| A stage that was cut off, and `POST /app/imports/resume` | A "pick up" button. | Nothing picks it up. Each stage's own command can be run by hand. | A-038 |
 | `source: "imported"` or `"app"` on a session | A field for it, and the "imported" chip. | The "~" shows from `duration.estimated`. No chip. | A-038 |
 | `notListed: {private, friends}` on a session | A small line: "2 private and 3 friends' posts not listed". | The time counts them; nothing says so. | A-038 |
 | No digest for a session (404) | To show "no digest" for an imported session, not "being written". | Reads as not written yet. | A-038 |

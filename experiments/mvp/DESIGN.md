@@ -11548,10 +11548,14 @@ Editors for the schedules cron cannot say. What the app lacks is kept in one lis
 | Off switch | `MVP_IMPORT_STAGES=0`: an import ends at the switch. |
 | A stop | `recover()` marks a running stage `interrupted`. `Refresher.resume(handle, only=None)` runs them again. |
 | What the app reads | `importjob.view(store, handle)`: `GET /app/imports`. |
+| Progress while a stage works | `importjob.Ticking(ctx, count, total)`: every `MVP_IMPORT_TICK_SECONDS` (5), from the stage's own plan. |
+| A library no import built | `resume` returns None. The commands below are the only route, and write no stage row. |
 
 **Sessions.** `sessions.build(lib, tz)` writes `<library>/sessions-v1/sessions.jsonl` and `meta.json`.
 A row is `{id, startedAt, events: [[item id or null, seconds, kind, platform, media]]}`. A null id is a friend's post.
-`sessions.estimate(row, length_of, rate)` works out the minutes when a session is served.
+`sessions.estimate(row, length_of, rate, until)` works out the minutes when a session is served.
+`until` is the time to the next session's start: a long last video counts up to it.
+A like of the same video is not a next event. The rate counts only acts inside the seen list's period.
 `sessions.record(...)` resolves titles and lengths, and leaves out private items (`names.Lib.is_visible`).
 `sessions.page(bot, person, cursor, limit)` merges them with `app_sessions`, newest first.
 The parameters are `sessions.PARAMS`. They are written into `meta.json` with the version.
@@ -11573,6 +11577,7 @@ Nothing is stored. A plugin's steps are read from `imports` and from the library
 | The other plugin addresses | 422 with the reason; 404 for an unknown plugin. |
 
 **Commands for a paid stage, one each** (the founder's to run; each prints counts only).
+They bypass the job: no stage row is written and the Google yes is not checked.
 
 | Stage | Command |
 | --- | --- |
@@ -11584,6 +11589,6 @@ Nothing is stored. A plugin's steps are read from `imports` and from the library
 
 **Consent to Google.** `importjob.google_ok(ctx)`: the person was shown the Google sentence (`consent_video:{h}`), or `MVP_IMPORT_GOOGLE=1`.
 
-**Tests:** `tests/test_brain_r72_import.py` (24). Fakes only.
+**Tests:** `tests/test_brain_r72_import.py` (29). Fakes only.
 
 **Not built.** Digests. Tracker numbers. Events for imports and plugins. A turn-off for a source. An import's upload from the app's own button.

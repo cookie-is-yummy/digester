@@ -175,6 +175,31 @@ def test_a_paid_stage_is_refused_before_its_first_request_when_the_budget_has_no
     assert bot.store.stages(5)["video_text"]["estimate_usd"] == 0.5
 
 
+def test_a_stages_progress_moves_while_its_own_job_runs(fresh):
+    import time
+    bot = fresh["bot"]
+    ctx = IJ.Ctx(bot, IJ.Job(bot.store, 9, H), "video_text", bot.store.person(H), "/x")
+    n = {"done": 0}
+    with IJ.Ticking(ctx, lambda: n["done"], 10, every=0.02):
+        for k in range(1, 8):
+            n["done"] = k
+            time.sleep(0.03)
+        seen = bot.store.stages(9)["video_text"]
+    assert 0 < seen["done"] <= 7 and seen["total"] == 10
+
+
+def test_the_privacy_stage_asks_nothing_with_no_claude_key(fresh, monkeypatch):
+    bot = fresh["bot"]
+    person = dict(bot.store.person(H), consent_version="mvp-consent-v1+anthropic")
+    from mvp import privacyread as PR
+    monkeypatch.setattr(PR, "on", lambda: True)
+    monkeypatch.setattr(PR, "run", lambda *a, **k: pytest.fail("it asked"))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("DIGESTER_ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(IJ.Skip, match="no Claude key"):
+        IJ.run_privacy(IJ.Ctx(bot, IJ.Job(bot.store, 10, H), "privacy", person, person["library"]))
+
+
 def test_the_privacy_stage_needs_their_yes_to_anthropic_and_the_switch(fresh, monkeypatch):
     bot = fresh["bot"]
     person = dict(bot.store.person(H), consent_version="v3")
@@ -292,6 +317,48 @@ def test_a_video_counts_to_its_length_or_the_next_one_and_the_last_for_half_capp
     assert len({i["id"] for i in rec["items"]}) == 4
 
 
+def test_a_like_of_the_same_video_does_not_cut_it_short(tmp_path):
+    lib = str(tmp_path / "lib")
+    _lib(lib, [yt("a", dur=600), yt("b", dur=300)],
+         [{"item_id": "a", "kind": "watch", "at": at(0)}, {"item_id": "a", "kind": "like", "at": at(1)},
+          {"item_id": "b", "kind": "watch", "at": at(12)}, {"item_id": "b", "kind": "like", "at": at(13)}])
+    SES.build(lib)
+    rows, meta = SES.load(lib)
+    from mvp.libview import LibraryView
+    rec = SES.record(rows[0], LibraryView(lib), lambda i: True, {}, meta["act_rate"])
+    # a: its whole 10 minutes (not the 1 minute to its like); b: the last one, half of 5 (its like is no next event)
+    assert rec["duration"]["minutes"] == 12.5
+    assert [i["progress"] for i in rec["items"]] == [1.0, 0.5]
+
+
+def test_a_long_last_video_counts_until_the_next_session_began_when_that_was_sooner(tmp_path):
+    lib = str(tmp_path / "lib")
+    _lib(lib, [yt("long", dur=3600), yt("b", dur=300)],
+         [{"item_id": "long", "kind": "watch", "at": at(0)}, {"item_id": "b", "kind": "watch", "at": at(45)}])
+    assert SES.build(lib)["sessions"] == 2                        # 45 minutes apart: two sessions
+    rows, meta = SES.load(lib)
+    from mvp.libview import LibraryView
+    view = LibraryView(lib)
+    alone = SES.record(rows[1], view, lambda i: True, {}, meta["act_rate"])
+    known = SES.record(rows[1], view, lambda i: True, {}, meta["act_rate"], until=45 * 60)
+    far = SES.record(rows[1], view, lambda i: True, {}, meta["act_rate"], until=5 * 3600)
+    assert alone["duration"]["minutes"] == 20.0 and far["duration"]["minutes"] == 20.0     # half, capped
+    assert known["duration"]["minutes"] == 45.0 and "until your next session began" in known["duration"]["basis"]
+    assert known["items"][0]["progress"] == 0.75
+
+
+def test_the_rate_counts_only_likes_made_while_the_export_listed_what_was_seen(tmp_path):
+    lib = str(tmp_path / "lib")
+    items = [ig(f"v{k}") for k in range(200)] + [ig(f"old{k}") for k in range(300)]
+    inter = [{"item_id": f"v{k}", "kind": "view", "at": at(k % 50, 10 + k // 50)} for k in range(200)]
+    inter += [{"item_id": f"v{k}", "kind": "like", "at": at(k % 50, 10 + k // 50)} for k in range(0, 200, 10)]
+    inter += [{"item_id": f"old{k}", "kind": "like", "at": f"2024-01-{1 + k % 28:02d}T10:00:00+00:00"}
+              for k in range(300)]                                   # years of likes; the seen list is a window
+    _lib(lib, items, inter)
+    rate = SES.build(lib)["act_rate"]
+    assert rate == {"value": 0.1, "basis": "own", "seen": 200, "acts": 20}
+
+
 def test_a_length_past_its_thirty_days_is_simply_unknown_when_the_session_is_served(tmp_path):
     lib = str(tmp_path / "lib")
     item = yt("a")
@@ -312,7 +379,8 @@ def test_instagram_time_is_scaled_from_likes_by_an_assumed_rate_and_says_so(tmp_
     _lib(lib, [ig("r1"), ig("r2")], [{"item_id": "r1", "kind": "like", "at": at(0)},
                                      {"item_id": "r2", "kind": "like", "at": at(10)}])
     meta = SES.build(lib)
-    assert meta["act_rate"] == {"value": 0.05, "basis": "assumed", "seen": 0, "acts": 2}
+    # no seen list in this export: no rate of their own (`acts` counts those inside the seen list's period)
+    assert meta["act_rate"] == {"value": 0.05, "basis": "assumed", "seen": 0, "acts": 0}
     rows, meta = SES.load(lib)
     from mvp.libview import LibraryView
     rec = SES.record(rows[0], LibraryView(lib), lambda i: True, {}, meta["act_rate"])

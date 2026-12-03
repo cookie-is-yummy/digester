@@ -14,11 +14,15 @@ How the minutes are worked out (PARAMS below; the app's Tracker uses the same ga
   - events closer than 30 minutes are one session;
   - a video that is followed by another event counts for its length, or until that next event if that is sooner
     (a video left half-way is counted half-way);
-  - the last video of a session has nothing after it: half its length, at most 20 minutes;
+  - a like or a save of the same video is not a "next event": it does not cut the video short;
+  - the last video of a session has nothing after it: when the next session began before the video would have
+    ended, it counts until then; otherwise half its length, at most 20 minutes;
   - a video of unknown length, a reel, a post: the per-kind minutes (video 7, reel 0.4, post 0.15);
   - Instagram: an export lists every like and save but often not every reel seen. The reels seen are estimated from
     the likes and saves by the person's own rate of acting (acts per reel seen, from the export when it lists at
-    least 200 reels seen), else an assumed 1 act per 20 seen. The reels this adds have no items, only minutes.
+    least 200 reels seen; only the acts inside the period the seen list covers are counted, since an export's
+    seen list is often a recent window and its likes are of all time), else an assumed 1 act per 20 seen. The
+    reels this adds have no items, only minutes.
 """
 import hashlib
 import json
@@ -84,8 +88,11 @@ def events(view):
 
 def act_rate(evs):
     """Acts per Instagram item seen: the person's own, when the export lists enough of what they saw."""
-    seen = sum(1 for e in evs if e[3] == "instagram" and e[2] in SEEN)
-    acts = sum(1 for e in evs if e[3] == "instagram" and e[2] in ACTS)
+    times = [e[0] for e in evs if e[3] == "instagram" and e[2] in SEEN]
+    seen = len(times)
+    # only the acts made while the export was also listing what was seen: likes are kept for all time, the seen
+    # list often for a recent window, and all-time likes over a window's views would be no rate at all
+    acts = sum(1 for e in evs if e[3] == "instagram" and e[2] in ACTS and times and times[0] <= e[0] <= times[-1])
     lo, hi = PARAMS["act_rate_bounds"]
     if seen >= PARAMS["act_rate_min_seen"] and acts:
         return {"value": round(min(hi, max(lo, acts / seen)), 4), "basis": "own", "seen": seen, "acts": acts}
@@ -171,18 +178,21 @@ def _clock(seconds):
     return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
 
 
-def estimate(row, length_of, rate):
+def estimate(row, length_of, rate, until=None):
     """The minutes of one stored session, worked out now. `length_of(item id)` -> seconds or None (today's lengths).
+    `until`: the seconds from this session's start to the start of the next one, when there is one.
     -> {"minutes", "basis", "per": [(seconds counted, length or None, progress or None) per event]}."""
     km = PARAMS["kind_minutes"]
     evs = row["events"]
-    per, listed, known, guessed = [], 0.0, 0, 0
+    per, listed, known, guessed, to_next = [], 0.0, 0, 0, False
     ig_seen = ig_acts = ig_alone = 0
     acted = set()
     seen_here = {e[0] for e in evs if e[0] is not None and e[2] in SEEN}
     for k, (item, off, kind, platform, media) in enumerate(evs):
         default = km.get(media if media in km else ("video" if platform == "youtube" else "post"), km["post"]) * 60
-        nxt = evs[k + 1][1] - off if k + 1 < len(evs) else None
+        # the next thing they did that ends this one: something else seen, or an act on another item (a like of
+        # this same video a minute in does not mean they left it)
+        nxt = next((e[1] - off for e in evs[k + 1:] if e[2] in SEEN or e[0] != item or e[0] is None), None)
         if platform == "instagram":
             ig_seen += kind in SEEN
             # a like or save of something the export does not also list as seen is itself one thing seen
@@ -201,8 +211,13 @@ def estimate(row, length_of, rate):
         length = length_of(item) if item else None
         if length:
             known += 1
-            secs = min(length, nxt) if nxt is not None else min(length * PARAMS["last_share"],
-                                                                 PARAMS["last_cap_minutes"] * 60)
+            if nxt is not None:
+                secs = min(length, nxt)
+            elif until is not None and until - off <= length:
+                secs = max(0.0, until - off)               # the next session began before it would have ended
+                to_next = True
+            else:
+                secs = min(length * PARAMS["last_share"], PARAMS["last_cap_minutes"] * 60)
             per.append((secs, length, round(min(1.0, secs / length), 2)))
         else:
             guessed += 1
@@ -215,9 +230,9 @@ def estimate(row, length_of, rate):
     extra = max(0.0, min(extra_n * km["reel"] * 60, span + PARAMS["gap_minutes"] * 60 - listed))
     parts = ["Estimated from the times in your export."]
     if known or guessed:
-        parts.append("Each video counts for its length or until the next one began; the last one for half its "
-                     "length." + (f" {guessed} of unknown length count {km['video']:g} minutes each." if guessed
-                                  else ""))
+        parts.append("Each video counts for its length or until the next one began; the last one "
+                     + ("until your next session began." if to_next else "for half its length.")
+                     + (f" {guessed} of unknown length count {km['video']:g} minutes each." if guessed else ""))
     if ig_seen or ig_acts:
         parts.append(f"A reel counts {int(km['reel'] * 60)} seconds." if extra <= 0 else
                      f"A reel counts {int(km['reel'] * 60)} seconds; about {int(extra // (km['reel'] * 60))} more "
@@ -227,7 +242,7 @@ def estimate(row, length_of, rate):
     return {"minutes": round((listed + extra) / 60, 1), "basis": " ".join(parts), "per": per}
 
 
-def record(row, view, visible, lengths, rate):
+def record(row, view, visible, lengths, rate, until=None):
     """One stored session as the app's ScrollSessionRecord: titles and lengths resolved now, private items and
     friends' posts counted in the time but never listed."""
     from . import lengths as L
@@ -236,7 +251,7 @@ def record(row, view, visible, lengths, rate):
         it = view.items.get(item_id)
         return L.length_of(it, lengths)[0] if it is not None else None
 
-    est = estimate(row, length_of, rate)
+    est = estimate(row, length_of, rate, until)
     items, private, friends, seen = [], 0, 0, set()
     for k, (item, _off, _kind, _platform, _media) in enumerate(row["events"]):
         if item is None:
@@ -360,10 +375,13 @@ def page(bot, person, cursor=None, limit=None):
     if any(k[2] == "imp" for k in chosen):
         lib = N.Lib(bot, person)
         by_id = {r["id"]: r for r in rows}
+        # rows are newest first: the session after rows[k] in time is rows[k - 1]
+        after = {r["id"]: (_epoch(rows[k - 1]["startedAt"]) - _epoch(r["startedAt"]) if k else None)
+                 for k, r in enumerate(rows)}
         lengths, rate = L.load(), meta["act_rate"]
     for _t, ident, kind in chosen:
         if kind == "imp":
-            out.append(record(by_id[ident], lib.view, lib.is_visible, lengths, rate))
+            out.append(record(by_id[ident], lib.view, lib.is_visible, lengths, rate, after[ident]))
         else:
             row = bot.store.app_session(h, ident)
             try:
@@ -390,7 +408,9 @@ def main(argv=None):
     rows, _ = load(a.library)
     lengths = L.load()
     mins = [estimate(r, lambda i: L.length_of(view.items[i], lengths)[0] if i in view.items else None,
-                     meta["act_rate"])["minutes"] for r in rows]
+                     meta["act_rate"],
+                     (_epoch(rows[k - 1]["startedAt"]) - _epoch(r["startedAt"])) if k else None)["minutes"]
+            for k, r in enumerate(rows)]
     mins.sort()
     print(json.dumps({"sessions": meta["sessions"], "events": meta["events"], "act_rate": meta["act_rate"],
                       "minutes_total": round(sum(mins), 1), "minutes_median": mins[len(mins) // 2] if mins else None,
