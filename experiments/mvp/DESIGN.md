@@ -11360,6 +11360,11 @@ The checks do not change. `said_rule` still refuses a "you said" whose quote is 
 
 **The app's pickers.** The app sends `options.model` and `options.effort` with a chat request. They go with that one turn (`turn_scope`'s `pick`), never onto the bot.
 
+The mapping is **off unless `MVP_APP_PICKERS=1`**. The app starts every chat on `haiku-5.5` at `low`.
+Followed blindly, every plain turn of the app would drop from the configured model and effort to those.
+Low effort gave thin searches on the founder's own asks (mvp41). So the founders switch it on, ideally after the app's starting values change.
+Off, the turn runs as configured and its record still says what the app asked for.
+
 | The app's id | Runs as | Why |
 | --- | --- | --- |
 | `haiku-5.5` | `claude-haiku-5-5` | Priced in `lib/ai_prices.json`; the measured model. |
@@ -11375,7 +11380,9 @@ The checks do not change. `said_rule` still refuses a "you said" whose quote is 
 | none, or another word | The configured effort. |
 
 A picked pair gets its own provider, made once and warmed beside the turn.
-The turn's record holds `picked`: what was asked, what ran, and whether each was mapped. The small models never follow a picker. The app is not told when a pick was not mapped: its stream has no event for it yet.
+Thinking counts toward `max_tokens`, so `high` gets 8,000 and `max` 16,000 in place of 4,000. Both are guesses.
+The time limits do not grow with effort: a `max` turn on a large model may run out of time and end with code's fallback line.
+The turn's record holds `picked`: what was asked, whether it was followed, what ran, and whether each was mapped. The small models never follow a picker. The app is not told when a pick was not mapped: its stream has no event for it yet.
 `options.permission` is read in step 5 (a rule is confirmed before it is created).
 
 **The before/after eval** (`eval_ten.py`, `evalset/ten_convs.jsonl`): ten made-up conversations, each with a made-up document, through the whole bot on each prompt.
@@ -11400,4 +11407,6 @@ Not done in this step.
 | `brain_v10` as the default | Waits for the run. Until then the reader and `remember` both keep lines (paraphrase repeats remain). |
 | A v10 text for the non-context path | `brain_v10` needs the context part; without it the older prompts run. |
 | Telling the app which model ran | Needs an event in the app's stream. |
+| The pickers on by default | The founders' call (`MVP_APP_PICKERS=1`). |
+| t06 and t07 of the eval | "note that ..." and "drop the line ..." may be taken by the older interpreter first. `core` false there is the interpreter, on both arms. |
 | Fable 5.2 | Needs a price row and one checked request shape. |

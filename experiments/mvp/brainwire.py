@@ -347,6 +347,14 @@ PICK_MODELS = {"haiku-5.5": "claude-haiku-5-5", "sonnet-5.5": "claude-sonnet-5-5
 # each of the three takes `output_config.effort` from low through max with adaptive thinking, which is what this core
 # sends (the claude-api skill's model notes, read 3 Dec). None was sent from here above "high" before.
 PICK_EFFORTS = ("low", "medium", "high", "max")
+# thinking counts toward max_tokens, so a higher effort gets more room than the measured 4,000 (a guess, unmeasured)
+PICK_TOKENS = {"high": 8000, "max": 16000}
+
+
+def pickers_on(environ=None):
+    """Off unless MVP_APP_PICKERS=1. The app starts every chat on its smallest model at low effort, so following
+    its pickers changes what every plain turn of the app runs on: that is the founders' call, not a default."""
+    return (os.environ if environ is None else environ).get("MVP_APP_PICKERS", "0") == "1"
 
 
 def pick_of(options):
@@ -360,9 +368,10 @@ def pick_of(options):
     return {"asked": asked, "model": model, "effort": effort}
 
 
-def turn_pick(bot, h):
+def turn_pick(bot, h, asked=False):
+    """The pick this person's turn follows: none while the pickers are off. `asked`: what the app sent, either way."""
     got = (turn_scope_of(bot, h) or {}).get("pick")
-    return got if isinstance(got, dict) else {}
+    return got if isinstance(got, dict) and (asked or pickers_on()) else {}
 
 
 def turn_model(bot, h=None):
@@ -377,7 +386,8 @@ def turn_effort(bot, h=None):
 
 def new_provider(model=None, effort=None):
     """The provider with the measured settings, every one passed explicitly."""
-    return P.AnthropicProvider(model=model or MODEL, effort=effort or EFFORT, max_tokens=MAX_TOKENS, prompt_version=prompt_version(),
+    return P.AnthropicProvider(model=model or MODEL, effort=effort or EFFORT,
+                               max_tokens=PICK_TOKENS.get(effort, MAX_TOKENS) if effort else MAX_TOKENS, prompt_version=prompt_version(),
                                purpose=PURPOSE, thinking=THINKING, strict=STRICT, loose=LOOSE, cache=True,
                                stream=STREAM)
 
@@ -405,6 +415,8 @@ def provider(bot, h=None):
         if name != MODEL:   # a model picked on the page: its own provider, made once
             if _PROV.get(name) is None:
                 _PROV[name] = new_provider(name)
+                if h is not None and turn_pick(bot, h).get("model") == name:   # mvp67: the app's pick, warmed too
+                    threading.Thread(target=_warm, args=(_PROV[name],), daemon=True, name="brain-warm").start()
             return _PROV[name]
         if _PROV["p"] is None:
             _PROV["p"] = new_provider()
@@ -1466,10 +1478,10 @@ def run(bot, person, text, now, st):
         t_run = time.monotonic()
         rec = BL.run_turn(prov, turn, text, screen, rounds=rounds, soft_s=soft_s, deep_s=deep_s, hard_s=hard_s,
                           system=system_text(), tools=tool_list(web, turn.web is not None), check=CHECK)
-        pick = turn_pick(bot, person["handle"])
+        pick = turn_pick(bot, person["handle"], asked=True)
         if pick.get("asked"):
             # mvp67: what the app's pickers asked for and what ran (a fake stands in for any model in a test)
-            rec["picked"] = {"asked": pick["asked"], "model": model_now,
+            rec["picked"] = {"asked": pick["asked"], "followed": pickers_on(), "model": model_now,
                              "effort": turn_effort(bot, person["handle"]),
                              "model_mapped": pick.get("model") is not None,
                              "effort_mapped": pick.get("effort") is not None or "effort" not in pick["asked"]}

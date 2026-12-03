@@ -26,7 +26,9 @@ What it keeps:
 - Nothing the model wrote is sent before code's check: status lines while the turn runs, then the checked answer
   from the footer's own blocks and sources. The unchecked draft is never sent (the app's text cannot be taken back).
 - What the app sends besides the prompt is not trusted and not used: its `history` (this server keeps its own),
-  the rating's `prompt` and `response`, a card's `url` and `query`, the `model`, `effort` and `permission`.
+  the rating's `prompt` and `response`, a card's `url` and `query`, the `permission`. mvp67: the `model` and
+  `effort` are read through a fixed table (brainwire.pick_of) and noted on the turn's record; the turn follows them
+  only with MVP_APP_PICKERS=1.
 - Each chat of the app has its own conversation state (brainwire.chat_scope), so a private topic opened in one
   chat does not carry into the next. A self-feed search has a state of its own, cleared before each search.
   The context document and the thumbs record are the person's, not a chat's: every chat reads them.

@@ -67,7 +67,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 **What is requested**
 A next version of the main prompt, `brain_v10`, picked by `MVP_BRAIN_PROMPT=brain_v10`. `brain_v9` stays the default until a before/after run.
-The app's model and effort pickers are mapped for the one turn that carries them.
+The app's model and effort pickers are mapped for the one turn that carries them, behind `MVP_APP_PICKERS=1` (off by default).
 
 | Under `brain_v10` | Detail |
 | --- | --- |
@@ -83,7 +83,8 @@ The app's model and effort pickers are mapped for the one turn that carries them
 | --- | --- |
 | `haiku-5.5`, `sonnet-5.5`, `opus-5.5` | The API's model of that name. |
 | `fable-5.2`, `opus-5`, `sonnet-5`, anything else | The default model. The turn's record says the pick was not mapped. |
-| `low`, `medium`, `high`, `max` | Sent as is. |
+| `low`, `medium`, `high`, `max` | Sent as is. `high` gets 8,000 output tokens and `max` 16,000 (thinking counts toward the cap). |
+| The switch | Off: the turn runs as configured; its record notes what the app asked for. |
 
 **Why the requester wants it**
 The plan of 2 Dec: "drop remembering duty; personal context woven in without quotes; map the app's model and effort pickers; one before/after eval".
@@ -104,6 +105,8 @@ Evidence so far: tests only. The live before/after run is the founder's to make 
 - An older line with the marks reads under both prompts. A line written under `brain_v10` and then read under `brain_v9` shows as the assistant's, with an end date. Switching back loses that nuance, not the line.
 - `claude-opus-5-5` costs about twice `claude-sonnet-5-5` a token, and its limits here are a guess. The person's daily cap still holds.
 - A pick that is not mapped runs on the default without the app saying so.
+- The app starts every chat on `haiku-5.5` at `low`. With the switch on and the app unchanged, every plain turn runs smaller and thinner than today. Change the app's starting values first.
+- The time limits do not grow with effort. A `max` turn may end with code's fallback line.
 - `max` effort has never been sent from this code. The API notes say all three models take it; a refusal would end that turn with no answer.
 - The eval's ten conversations are made up by the builder. They show whether the change took, not how real people ask.
 

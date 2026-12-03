@@ -228,8 +228,10 @@ def test_the_apps_pickers_are_mapped_by_a_table_and_only_to_what_has_a_price():
 def test_a_pick_goes_with_one_turn_and_never_with_the_small_models(smart, monkeypatch):
     from mvp import brainwire as BW
     bot = smart["bot"]
+    monkeypatch.setenv("MVP_APP_PICKERS", "1")
     made = []
     monkeypatch.setattr(BW, "new_provider", lambda model=None, effort=None: made.append((model, effort)) or object())
+    assert BW.new_provider is not None and BW.PICK_TOKENS == {"high": 8000, "max": 16000}
     monkeypatch.setattr(BW, "_PROV", {"p": None})
     warmed = []
     monkeypatch.setattr(BW, "_warm", warmed.append)
@@ -247,14 +249,32 @@ def test_a_pick_goes_with_one_turn_and_never_with_the_small_models(smart, monkey
         assert all(e.model() != "claude-opus-5-5" for e in BW.SM.entries() if e.size == "small")
         BW.turn_scope(bot, H, {"pick": BW.pick_of({"model": "haiku-5.5", "effort": "max"})})
         assert (BW.turn_model(bot, H), BW.turn_effort(bot, H)) == ("claude-haiku-5-5", "max")
+        # a model alone (the configured effort): its provider is made once and warmed too
+        BW.turn_scope(bot, H, {"pick": BW.pick_of({"model": "opus-5.5"})})
+        BW.provider(bot, H)
+        assert made[-1] == ("claude-opus-5-5", None) and len(warmed) == 2
+        # the pickers are off unless asked for: the turn runs as configured, whatever the app sent
+        monkeypatch.setenv("MVP_APP_PICKERS", "0")
+        assert (BW.turn_model(bot, H), BW.turn_effort(bot, H)) == (BW.current_model(bot), BW.EFFORT)
+        assert BW.turn_pick(bot, H) == {} and BW.turn_pick(bot, H, asked=True)["model"] == "claude-opus-5-5"
     finally:
         BW.turn_scope(bot, H, None)
     assert BW.turn_model(bot, H) == BW.current_model(bot) and BW.turn_effort(bot, H) == BW.EFFORT
 
 
-def test_the_turns_record_says_what_was_asked_and_what_ran(smart):
+def test_the_turns_record_says_what_was_asked_and_what_ran(smart, monkeypatch):
     from mvp import brainwire as BW
     bot = smart["bot"]
+    assert not BW.pickers_on()                                             # off by default
+    BW.turn_scope(bot, H, {"pick": BW.pick_of({"model": "haiku-5.5", "effort": "low"})})   # the app's own start
+    try:
+        _out, _c, d = send(smart, OCT_Q, good())
+    finally:
+        BW.turn_scope(bot, H, None)
+    assert d["rec"]["picked"] == {"asked": {"model": "haiku-5.5", "effort": "low"}, "followed": False,
+                                  "model": BW.current_model(bot), "effort": BW.EFFORT, "model_mapped": True,
+                                  "effort_mapped": True}
+    monkeypatch.setenv("MVP_APP_PICKERS", "1")
     BW.turn_scope(bot, H, {"links": None, "outside": None,
                            "pick": BW.pick_of({"model": "fable-5.2", "effort": "low"})})
     try:
@@ -262,7 +282,8 @@ def test_the_turns_record_says_what_was_asked_and_what_ran(smart):
     finally:
         BW.turn_scope(bot, H, None)
     assert d["decision"] == "sent", d
-    assert d["rec"]["picked"] == {"asked": {"model": "fable-5.2", "effort": "low"}, "model": BW.current_model(bot),
+    assert d["rec"]["picked"] == {"asked": {"model": "fable-5.2", "effort": "low"}, "followed": True,
+                                  "model": BW.current_model(bot),
                                   "effort": "low", "model_mapped": False, "effort_mapped": True}
     _out, _c, d = send(smart, OCT_Q, good())
     assert "picked" not in d["rec"]                                        # no pickers: nothing is added
