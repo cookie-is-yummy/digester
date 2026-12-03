@@ -3,6 +3,8 @@ import json
 import os
 import sys
 import time
+import urllib.error
+import urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -10,16 +12,26 @@ from mvp.tests.test_mvp import env  # noqa: E402,F401  (fixtures)
 from mvp.tests.test_brain_tools import brain, built, no_real_keys  # noqa: E402,F401
 from mvp.tests.test_brain_r36_wire import wired  # noqa: E402,F401
 from mvp.tests.test_brain_r41_doc import smart  # noqa: E402,F401
-from mvp.tests.test_brain_r61_app_api import app, call  # noqa: E402,F401
+from mvp.tests.test_brain_r61_app_api import ORIGIN, app, call  # noqa: E402,F401
 from mvp.tests.test_brain_r62_appstore import req  # noqa: E402
 from mvp.tests.test_brain_r69_rules import ONCE, REMIND, rules, say, turn  # noqa: E402
 from mvp.tests.test_brain_r75_events import Listen  # noqa: E402
+from mvp.tests.test_mvp import compose_picks  # noqa: E402
 from mvp.tests.test_slice2 import H, pasta_spec  # noqa: E402
 
 
-def run(app, ident="r1", key="k1"):
-    code, _h, body = req(app, "POST", f"/app/rules/{ident}/run", {"key": key})
-    return code, json.loads(body)
+def run(app, ident="r1", key="key_mh2k9x1ab3f"):
+    """As the app sends it (app/src/rules/stores.ts): no body, the key as a header."""
+    r = urllib.request.Request(app["base"] + f"/app/rules/{ident}/run", method="POST")
+    r.add_header("Origin", ORIGIN)
+    r.add_header("Accept", "application/json")
+    if key:
+        r.add_header("Idempotency-Key", key)
+    try:
+        with urllib.request.urlopen(r, timeout=60) as res:
+            return res.status, json.loads(res.read().decode())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read().decode())
 
 
 def out(app):
@@ -52,7 +64,7 @@ def test_a_paused_rule_runs_and_stays_paused_and_one_that_cannot_run_says_why(ap
     code, got = run(app, key="k3")
     assert code == 409 and got["error"] and len(out(app)) == n
     assert run(app, "r9")[0] == 404
-    assert req(app, "POST", "/app/rules/r1/run")[0] == 415              # the app sends its key as JSON
+    assert run(app, key=None)[0] == 409                                 # no key: still answered in words
 
 
 def test_a_rule_waiting_for_its_yes_is_not_run(app):
@@ -98,6 +110,27 @@ def test_a_run_that_fails_sends_nothing_and_a_send_that_fails_is_said(app, monke
     code, got = run(app, key="k2")
     assert code == 200 and got["run"]["status"] == "failed" and "could not be sent" in got["run"]["error"]
     assert len(out(app)) == n
+
+
+def test_a_rule_that_searches_and_acts_does_each_once_for_one_press(app):
+    bot = app["bot"]
+    app["e"]["state"]["answers"]["mvp_compose"] = compose_picks({"n": 1, "title": "P", "why": "Good.",
+                                                                "verdict": "clear"})
+    say(app, "pasta every friday at 7pm, and put it on my list", {"intent": "new_rule", "spec": dict(
+        pasta_spec(), do=[{"action": "todo.add"}, {"action": "message.send"}])})
+    say(app, "yes", {"intent": "confirm"})
+    (r,) = bot.store.rules(H)
+    assert r["status"] == "active" and [a["action"] for a in r["spec"]["do"]] == ["todo.add", "message.send"]
+    nxt, n = r["next_run_at"], len(out(app))
+    acts = lambda: [a["action"] for a in bot.store.q("SELECT action FROM action_log WHERE rule_id=? AND status='done' "  # noqa: E731
+                                                     "ORDER BY id", (r["id"],))]
+    before = acts()
+    code, got = run(app)
+    assert code == 200 and got["run"]["status"] == "succeeded" and got["run"]["summary"] == "Sent 1 pick", got
+    m = len(out(app))                                                    # the answer and its link
+    assert acts() == before + ["todo.add", "message.send"] and m > n
+    assert run(app)[1] == got and acts() == before + ["todo.add", "message.send"] and len(out(app)) == m
+    assert bot.store.rule(r["id"])["next_run_at"] == nxt
 
 
 def test_the_rules_stream_tells_the_run(app):

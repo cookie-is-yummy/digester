@@ -4,7 +4,8 @@
 
 - **Built, on:** the Rules page's "Run now" runs the rule, exactly as "run 1" does in a chat.
 - **Its times stay:** the next timed send and the pause are not touched. The same press sent twice runs once.
-- **Where the answer goes:** to the thread, as a timed send does. The page shows the run as a count.
+- **Weak spot:** the app shows the run as a count ("Sent 1 pick"). The pick itself is not shown in the app, as with every timed send.
+- **On with no switch:** recorded as accepted on your sentence about the order of work. Say if it should go back to 422.
 - **Triggers:** every trigger still refused needs something else first (A-044 lists what).
 
 ## Founders' summary - sessions that run and end (3 Dec 2026; mvp78, `mvp/DESIGN.md` 37.3z16, A-043 Proposed)

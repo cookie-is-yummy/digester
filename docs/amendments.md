@@ -66,10 +66,10 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 | Part | What |
 | --- | --- |
-| The call | `POST /app/rules/{id}/run` with `{key}`. It answers `{run}` once the run is over. |
+| The call | `POST /app/rules/{id}/run`, with no body and the app's `Idempotency-Key` header. It answers `{run}` once the run is over. |
 | What runs | The rule as it stands, exactly as "run 1" in a chat: the same search, the same check, the same `do`. |
 | Its times | Untouched. The next timed send, the count of sends and the pause all stay. A paused rule can be run. |
-| Where the answer goes | Where the rule's timed sends go: the person's thread with the bot. The page gets the run's record. |
+| Where the answer goes | Where the rule's timed sends go: the person's message channel. **The app does not show it.** The page gets the run's record, a count. |
 | Asked twice | The same `key` answers the run it made. Nothing runs or is sent again. |
 | Over a cap | 429 in words on the page. No run, and no notice in the thread. |
 | A run that fails | Nothing is sent. The record says `failed` with why. |
@@ -86,7 +86,8 @@ The person can already do this by typing "run 1" in a chat. The page now reaches
 
 | Risk | How it is held |
 | --- | --- |
-| A-035's reason still stands: the app has no place for a run's output | The answer goes to the thread, as a timed send does. A-037 keeps the row for showing a run's output. |
+| A-035's reason still stands: the app has no place for a run's output | A person who only uses the app sees "Sent 1 pick" and not the pick. The same is true of every timed send today. A-037 keeps the row. |
+| What a press sends counts as sent | The rule's later timed sends skip those items, as after "run 1". |
 | The rule's `do` runs again (an email, a calendar entry) | As in the chat. It is the person's own press, and each action keeps its daily limit. |
 | An action that asks first asks in the thread, not on the page | The run's record still reads `succeeded`. A `waiting` state needs the run-output work. |
 | The call is held until the run is over | A rule that searches can take many seconds. The app must show it as running meanwhile. |
@@ -99,7 +100,8 @@ It still needs a new kind of `when` in `RuleSpec`, which is a schema change for 
 `email.received` and `calendar.changed` need a connector that can watch (plan B9).
 
 **Honest assessment**
-Small and low-risk: it is a second door to code that is already used. The weak point is that the page shows a count, not the answer.
+Small: it is a second door to code that is already used. The weak point is real, though: in the app the button gives a count, not the answer.
+It is on with no switch, on the founder's sentence about the order of work. The founder has not read these costs; either founder can send it back to 422.
 
 ### A-043 · A session the app measures runs, ends once, and can hold chats; so can an estimated one
 - **Date:** 2026-12-03
@@ -538,7 +540,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Schedules cron cannot say (every N days or weeks, a window, two minutes, the last day of a month) | A way to show a schedule in words, read-only. Later, an editor for them. | Shown as a one-off at the next send. The title says the schedule. | A-035 |
 | Rules that run when asked (`on_request`) | A trigger of that kind. | Left off the page. | A-035 |
 | No change of a running rule's words or time | To turn the editor off for these, or show the refusal. | A save answers 422 with the reason. | A-035 |
-| "Run now" runs the rule and answers when the run is over (A-044); a run's record is a count, with no output | To show the rule as running until the call answers, and the refusal's words (409, 429). Later, a place for what a run sent. | The button waits with no sign. A run reads "Sent 3 picks"; its answer is in the thread. | A-035, A-044 |
+| "Run now" runs the rule and answers when the run is over (A-044); a run's record is a count, with no output | To show the rule as running until the call answers, and the refusal's words (409, 429). A place for what a run sent. | The button waits with no sign. A run reads "Sent 3 picks"; the picks are not shown anywhere in the app. | A-035, A-044 |
 | No scheduled tasks | To hide the task kind until a runner is decided. | Create answers 422. | A-035, A-036 |
 | No templates, grants or connectors on a rule | Nothing. The lists are empty. | Empty. | A-035 |
 | A rule's sends and its start line go to the bot's thread | A place in the app for what a rule says: a chat, or the run's page. | The page shows that a rule ran, not what it sent. | A-035 |
