@@ -10,6 +10,12 @@ import type { AiLine, ContextEvidence, ContextLine, ContextSnapshot, LineSection
 
 const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+/** The midnight (UTC) after the day `days` from now: a line kept until that day. */
+const throughDay = (days: number) => {
+  const d = new Date(Date.now() + (days + 1) * 86_400_000);
+  d.setUTCHours(0, 0, 0, 0);
+  return d.toISOString();
+};
 
 const last = new Map<string, string | null>();
 const place = (section: LineSectionKey) => {
@@ -67,7 +73,7 @@ const lines: ContextLine[] = [
   ai('ctx_work1', 'working_toward', 'Doing well in the **linear algebra** midterm', 6, [chat('r2')], inferred(0.8)),
   ai('ctx_work2', 'working_toward', 'Building a small portfolio of 3D scenes', 0.4, [chat('c4'), chat('r3')], inferred(0.6)),
   mine('ctu_work3', 'working_toward', 'Cook at home at least four nights a week', 10),
-  ai('ctx_now1', 'right_now', 'Linear algebra midterm in two weeks', 1.5, [chat('r2')], { expiresAt: inDays(14) }),
+  ai('ctx_now1', 'right_now', 'Linear algebra midterm in two weeks', 1.5, [chat('r2')], { expiresAt: throughDay(14) }),
   ai('ctx_now2', 'right_now', 'A trip to Lisbon next month: looking for cafés and day trips', 0.2, [chat('t1'), { kind: 'integration', integration: 'google-calendar', ref: 'event:lisbon' }], { expiresAt: inDays(40) }),
   ai('ctx_int1', 'interests', 'Low-poly 3D modelling in Blender, practising', 4, [chat('r3'), chat('c3')], inferred(0.7)),
   ai('ctx_int2', 'interests', 'Physics explainers, mostly to enjoy', 5, [{ kind: 'session', id: 'l2' }], inferred(0.55)),

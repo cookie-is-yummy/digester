@@ -80,7 +80,7 @@ import { BoardCard } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, MESSAGES, PLUGINS, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, MESSAGES, PLUGINS, REVEAL, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -660,6 +660,19 @@ function Playground() {
     feed.search(text, scrollOptions(), id);
     return id;
   };
+  /**
+   * "Scroll through these" under a chat's answer (A-013 F8): a new scroll session in the chat's project,
+   * seeded by the backend with the cards of the chat's answers (fromChatId); shown under the chat's last question.
+   */
+  const scrollFromChat = (prompt: string) => {
+    const chatId = chat.chatId;
+    const from = chatId ? workspace.snapshot?.chats.find((c) => c.id === chatId) : undefined;
+    if (!chatId || !from) return;
+    const id = workspace.createChat(titleFrom(prompt), from.projectId, 'scroll');
+    setActive(id);
+    feed.search(prompt, scrollOptions(false), id, chatId);
+    setLog(`Started a scroll session from “${from.title}”: its answers’ cards.`);
+  };
   // Boards (A-010): the Boards page lists them; one opens on its canvas. Its name and project are in the workspace, what's on it in BOARDS.
   const [boardsQuery, setBoardsQuery] = useState<BoardsQuery>(DEFAULT_BOARDS_QUERY);
   const { docs: boardDocs, reload: reloadBoards } = useBoardDocs(BOARDS, active === 'boards');
@@ -723,6 +736,8 @@ function Playground() {
     if (e.kind === 'chat' || e.kind === 'session') {
       const s = workspace.snapshot?.chats.find((c) => c.id === e.id);
       const what = e.kind === 'chat' ? 'Chat' : 'Scroll session';
+      // The person's own words, kept as they said them (A-013 F17).
+      if (e.verbatim) return s ? `Your words, in: ${s.title}` : 'Your words, in a deleted chat';
       return s ? `${what}: ${s.title}` : `${what} (deleted)`;
     }
     if (e.kind === 'item') return 'A saved post';
@@ -1054,8 +1069,10 @@ function Playground() {
     submitLabel?: string;
     /** The Chat · Scroll session toggle, in the prompt box beside "+". */
     toggle?: ReactNode;
-    /** A scroll session: its model picker stays (a model runs it), the permission picker folds away. */
+    /** A scroll session: the model and permission pickers fold away (a search doesn't read them yet: A-013 F11, docs/12 S-B2). */
     scroll?: boolean;
+    /** While an answer is written here: the send button stops it (A-013 F1). */
+    onStop?: () => void;
   }) => (
     <>
       <PromptBox
@@ -1065,6 +1082,7 @@ function Playground() {
         submitLabel={box.submitLabel}
         tools={box.toggle}
         maxLength={box.submitLabel === 'Search' ? FEED_QUERY_MAX : CHAT_PROMPT_MAX}
+        onStop={box.onStop}
         onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
         onDictate={() => setLog('Dictation')}
         onVoiceMode={() => setLog('Voice mode')}
@@ -1082,16 +1100,16 @@ function Playground() {
         }
         end={
           <>
-            <ModelPicker
-              models={MODELS}
-              moreModels={MORE_MODELS}
-              value={model}
-              onChange={setModel}
-              efforts={EFFORTS}
-              effort={effort}
-              onEffortChange={setEffort}
-            />
             <Reveal show={!box.scroll}>
+              <ModelPicker
+                models={MODELS}
+                moreModels={MORE_MODELS}
+                value={model}
+                onChange={setModel}
+                efforts={EFFORTS}
+                effort={effort}
+                onEffortChange={setEffort}
+              />
               <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
             </Reveal>
           </>
@@ -1802,9 +1820,9 @@ function Playground() {
                     <PromptOptions
                       end={
                         <>
-                          {/* A model runs a scroll session too; only a chat asks about permissions. */}
-                          <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={EFFORTS} effort={effort} onEffortChange={setEffort} />
+                          {/* A scroll session's search doesn't read the model yet (A-013 F11): both fold away for one. */}
                           <Reveal show={projectMode === 'chat'}>
+                            <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={EFFORTS} effort={effort} onEffortChange={setEffort} />
                             <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
                           </Reveal>
                         </>
@@ -1921,6 +1939,7 @@ function Playground() {
                 placeholder: 'Search what you’ve watched and saved',
                 submitIcon: <SearchGlyph />,
                 submitLabel: 'Search',
+                scroll: true,
                 onSubmit: (text) => {
                   feed.search(text, scrollOptions(), activeSession.id);
                   setLog(`Searched: “${text}”`);
@@ -1974,6 +1993,7 @@ function Playground() {
               }
               composer={composerFor({
                 placeholder: mode === 'chat' ? 'Ask a follow up' : newMode === 'scroll' ? 'Search what you’ve watched and saved' : undefined,
+                ...(mode === 'chat' && chat.busy && CAN_STOP && { onStop: () => { chat.stop(); setLog('Stopped the answer.'); } }),
                 ...(mode === 'ask' && {
                   toggle: <ModeToggle label="What the prompt box starts" choices={SESSION_MODES} value={newMode} onChange={(m) => setNewMode(m as 'chat' | 'scroll')} />,
                   ...(newMode === 'scroll' && { scroll: true, submitIcon: <SearchGlyph />, submitLabel: 'Search' }),
@@ -2044,6 +2064,24 @@ function Playground() {
                           }}
                           onSourcesOpen={() => setTab('sources')}
                           onMore={(id) => setLog(`More for answer ${id} (the menu comes later).`)}
+                          reveal={REVEAL}
+                          noteActions={{
+                            onOpenContext: () => setActive('context'),
+                            onUndo: async (note) => {
+                              if (!note.lineId) throw new Error('No line to take back.');
+                              context.change([{ type: 'line.remove', id: note.lineId }]);
+                              setLog(`Took back “${note.text}” from your context.`);
+                            },
+                            onStartRule: async (rule) => {
+                              if (!(await rules.updateRule(rule.id, { status: 'active' }))) throw new Error('Not started.');
+                              setLog(`Started “${rule.title}”.`);
+                            },
+                            onLaterRule: (rule) => setLog(`“${rule.title}” waits on the Rules page.`),
+                          }}
+                          onScroll={(turnId) => {
+                            const last = [...chat.turns].reverse().find((t) => t.prompt.trim());
+                            scrollFromChat((last ?? chat.turns.find((t) => t.id === turnId))?.prompt ?? 'This chat’s finds');
+                          }}
                         />
                       ),
                     },
@@ -2226,6 +2264,7 @@ function Playground() {
             open={panel === 'memory' && !!panelProject}
             onClose={() => setPanel(null)}
             useAccountMemory={panelProject?.useAccountMemory ?? true}
+            lineCount={panelProjectId ? (context.snapshot?.lines.filter((l) => l.projectId === panelProjectId).length ?? 0) : 0}
             onAccountMemory={(on) => {
               if (!panelProject) return;
               workspace.setAccountMemory(panelProject.id, on);

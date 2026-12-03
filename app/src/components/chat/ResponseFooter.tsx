@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { responseText } from '../../chat/protocol';
+import { FeedIcon } from '../icons/FeedIcon';
 import { useRowEngagement } from '../sidebar/useRowEngagement';
 import { HintButton } from '../tooltip/HintButton';
 import { Tooltip } from '../tooltip/Tooltip';
@@ -19,6 +20,8 @@ export type ResponseFooterProps = {
   onSourcesOpen?: () => void;
   /** The "…" at the end of the row. A placeholder for now. */
   onMore?: () => void;
+  /** "Scroll through these": a scroll session of the answer's cards (A-013 F8). Shown when the answer has cards. */
+  onScroll?: () => void;
 };
 
 /** Logos shown in a summary before the rest are counted ("+2"). */
@@ -54,10 +57,11 @@ function LogoChip({ logos, more, small }: { logos: ReactNode[]; more: number; sm
 
 /**
  * Under a finished answer, as in chat2.svg: copy, good and bad response,
- * then what it drew on: the sites it cites ("3 sources", which opens the
+ * "Scroll through these" when it has cards, then what it drew on: the sites it cites ("3 sources", which opens the
  * Sources tab) and the apps it used ("2 integrations"); "…" at the end.
  */
-export function ResponseFooter({ blocks, feedback = null, onFeedback, onSourcesOpen, onMore }: ResponseFooterProps) {
+export function ResponseFooter({ blocks, feedback = null, onFeedback, onSourcesOpen, onMore, onScroll }: ResponseFooterProps) {
+  const hasCards = blocks.some((b) => b.type === 'media');
   const sources = useMemo(() => collectSources(blocks), [blocks]);
   const origins = useMemo(() => sourceOrigins(sources), [sources]);
   const integrations = useMemo(() => collectIntegrations(blocks), [blocks]);
@@ -103,6 +107,11 @@ export function ResponseFooter({ blocks, feedback = null, onFeedback, onSourcesO
         <ActionButton label="Bad response" pressed={feedback === 'bad'} onClick={() => rate('bad')}>
           <ThumbGlyph down />
         </ActionButton>
+        {onScroll && hasCards && (
+          <ActionButton label="Scroll through these" onClick={onScroll}>
+            <FeedIcon size={11.5} />
+          </ActionButton>
+        )}
       </div>
 
       {sources.length > 0 && (

@@ -10,8 +10,15 @@ import type { ChatRecord, ContextItem, ProjectRecord, WorkspaceChange, Workspace
 export const MAX_NAME_LENGTH = 200;
 /** The longest description kept. */
 export const MAX_DESCRIPTION_LENGTH = 500;
-/** The longest instructions kept. */
+/** The longest instructions kept (older, longer ones aren't cut). */
 export const MAX_INSTRUCTIONS_LENGTH = 20_000;
+/** The longest instructions the dialog lets someone write: instructions should be short (A-013 F13). */
+export const INSTRUCTIONS_TYPED = 4_000;
+/**
+ * How much of them a chat reads now: the backend's limit (docs/12-app-backend.md › W-B5 asks it to read
+ * all of INSTRUCTIONS_TYPED). Set it to INSTRUCTIONS_TYPED once it does, and the dialog's note goes.
+ */
+export const INSTRUCTIONS_READ = 3_000;
 
 /** A change that can't be made, with the reason to show. */
 export class WorkspaceChangeError extends Error {

@@ -60,7 +60,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-013 · One list of the UI decisions the backend work is waiting on
 - **Date:** 2026-12-03
 - **Requested by:** Derrick
-- **Status:** Proposed. A standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
+- **Status:** F1–F18 decided by the requester on 3 Dec (none touches the contract): the "Decided" column. Still a standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
 - **Conflicts with:** nothing yet. Each row asks how a screen should show something the backend now does (or will). A row whose answer changes a doc says which.
 
 **What is requested**
@@ -75,34 +75,53 @@ Collect, in one place, every point of the backend integration where the app need
 
 | # | Decision | Needs | Options | Recommendation | Decided |
 | --- | --- | --- | --- | --- | --- |
-| F1 | **A Stop button** while an answer runs | A cancel route (docs/12 C-B1) | (a) the send button turns into a stop square while answering; (b) a "Stop" text button under the running status | (a): same place and size, a colour fade between the two icons | |
-| F2 | **A confirm card for a rule waiting for a YES** | A stream event (C-B6) | (a) a card under the answer with the rule's preview, "Start" and "Not now"; (b) a line with a link to the Rules page | (a), with the same preview text the Rules page shows; "Not now" leaves the rule waiting | |
-| F3 | **A note under an answer for what it changed in the personal context** | A stream event (C-B6) | (a) one muted line, "Added to your context: …", that opens the line on the Context page; (b) nothing in the chat, a dot on the Context row | (a), with an undo on hover | |
-| F4 | **Consent to looking things up on the web** | An app endpoint for it (today only the test page has one, A-028) | (a) asked once, the first time "Include results outside my watches and saves" is turned on; (b) in onboarding; (c) in settings only | (a), and shown again in settings | |
-| F5 | **Settings for the privacy level, the taste record and links-only answers** | App endpoints for them (A-025, A-026) | (a) a Settings page from the account menu, one section each; (b) on the Context page | (a) | |
-| F6 | **The daily spend cap** | Now (one line in the chat) | (a) keep the backend's one line; (b) a usage view in settings | (a) now, (b) with sign-in and plans | |
-| F7 | **Word-by-word reveal** of an answer that comes whole | Now | (a) none; (b) a quick blur-in by paragraph | (a), or (b) if the answer's arrival feels abrupt | |
+| F1 | **A Stop button** while an answer runs | A cancel route (docs/12 C-B1) | (a) the send button turns into a stop square while answering; (b) a "Stop" text button under the running status | (a): same place and size, a colour fade between the two icons | 3 Dec: (a), a **red** stop square in the send button's place and size. Built; hidden on the backend until C-B1 |
+| F2 | **A confirm card for a rule waiting for a YES** | A stream event (C-B6) | (a) a card under the answer with the rule's preview, "Start" and "Not now"; (b) a line with a link to the Rules page | (a), with the same preview text the Rules page shows; "Not now" leaves the rule waiting | 3 Dec: (a) as recommended. Built against the proposed event (C-B6) |
+| F3 | **A note under an answer for what it changed in the personal context** | A stream event (C-B6) | (a) one muted line, "Added to your context: …", that opens the line on the Context page; (b) nothing in the chat, a dot on the Context row | (a), with an undo on hover | 3 Dec: (a) as recommended, and always in the right place: after the answer, never among its status lines. Built against the proposed event (C-B6) |
+| F4 | **Consent to looking things up on the web** | An app endpoint for it (today only the test page has one, A-028) | (a) asked once, the first time "Include results outside my watches and saves" is turned on; (b) in onboarding; (c) in settings only | (a), and shown again in settings | 3 Dec: (a), asked once, and changed later in settings (F5). Waits on C-B10 |
+| F5 | **Settings for the privacy level, the taste record and links-only answers** | App endpoints for them (A-025, A-026) | (a) a Settings page from the account menu, one section each; (b) on the Context page | (a) | 3 Dec: a settings **pop-up**, opened from the profile at the foot of the sidebar; built later. Waits on C-B11 |
+| F6 | **The daily spend cap** | Now (one line in the chat) | (a) keep the backend's one line; (b) a usage view in settings | (a) now, (b) with sign-in and plans | 3 Dec: both: keep the one line, and a usage view in settings. The cap is $20 a day while testing and demoing (C-B12) |
+| F7 | **Word-by-word reveal** of an answer that comes whole | Now | (a) none; (b) a quick blur-in by paragraph | (a), or (b) if the answer's arrival feels abrupt | 3 Dec: a paragraph (and a card) at a time while the answer comes whole; word by word again once the check can run while streaming (C-B8). Built |
 
 **2. Self-scroll**
 
 | # | Decision | Needs | Options | Recommendation | Decided |
 | --- | --- | --- | --- | --- | --- |
-| F8 | **A scroll session started from a chat's answers** (`fromChatId`) | Now | (a) a "Scroll through these" button in an answer's footer, when it has cards; (b) an item in the chat's own menu | (a): opens a new scroll session seeded with the chat's cards, under the chat's project | |
-| F9 | **"View all" scroll sessions** | History (docs/12 section 5) | (a) History, filtered to scroll sessions; (b) a list page of its own | (a) | |
-| F10 | **The box under the feed** ("Ask a question about what's going on") | A chat that takes a session's results as its subject (search-loop plan) | (a) answers in a panel over the feed; (b) opens a new chat about the session | (b): one kind of chat, and the session is linked from it | |
-| F11 | **The model and effort pickers under the scroll box** | Now (the backend doesn't read them for a search, S-B2) | (a) hide them in scroll mode; (b) keep them, dimmed, with a note | (a), until the backend reads them | |
-| F12 | **Confirm three choices made on 3 Dec**: the creator after a video's title in muted ink; "24+ results" while more may come; "Nothing you've watched or saved matched that." when a search finds nothing | Built | Keep, or change | Keep | |
+| F8 | **A scroll session started from a chat's answers** (`fromChatId`) | Now | (a) a "Scroll through these" button in an answer's footer, when it has cards; (b) an item in the chat's own menu | (a): opens a new scroll session seeded with the chat's cards, under the chat's project | 3 Dec: (a). Built; checked live |
+| F9 | **"View all" scroll sessions** | History (docs/12 section 5) | (a) History, filtered to scroll sessions; (b) a list page of its own | (a) | 3 Dec: (a). With History (section 5) |
+| F10 | **The box under the feed** ("Ask a question about what's going on") | A chat that takes a session's results as its subject (search-loop plan) | (a) answers in a panel over the feed; (b) opens a new chat about the session | (b): one kind of chat, and the session is linked from it | 3 Dec: (a) **for now**: the person pauses a video and asks what's going on in it; the answer reads that moment ("reads the screen"). Waits on S-B5 |
+| F11 | **The model and effort pickers under the scroll box** | Now (the backend doesn't read them for a search, S-B2) | (a) hide them in scroll mode; (b) keep them, dimmed, with a note | (a), until the backend reads them | 3 Dec: the recommendation. Built |
+| F12 | **Confirm three choices made on 3 Dec**: the creator after a video's title in muted ink; "24+ results" while more may come; "Nothing you've watched or saved matched that." when a search finds nothing | Built | Keep, or change | Keep | 3 Dec: confirmed |
 
 **3. Workspace and personal context**
 
 | # | Decision | Needs | Options | Recommendation | Decided |
 | --- | --- | --- | --- | --- | --- |
-| F13 | **How much of a project a chat reads** (search-loop A-041): the first 3,000 characters of its instructions (the box takes 20,000), pasted texts and plain-text files up to 2,000 characters each and 5,000 in all, and 30 of its lines | Now, with `MVP_APP_PROJECTS=1` | (a) the instructions box counts from 2,700 and says "Chats read the first 3,000 characters"; (b) cap the box at 3,000 | (a) for instructions, and a quiet line in the Context dialog: "Chats read text files and pasted text, up to 5,000 characters in all" | |
-| F14 | **A file chats don't read** (PDFs, images, anything not plain text) | Now | (a) a muted "Not read by chats" after the file's size in the Context dialog; (b) a small icon with that hover text | (a) | |
-| F15 | **More than 30 lines in a project's memory** | Now | (a) a line at the foot of the Memory dialog: "Chats read the first 30"; (b) nothing | (a), shown only past 30 | |
-| F16 | **The consent text that names what a person adds to a project** (A-041 stays off until it does) | Onboarding (deferred) | (a) a sentence in the project's Instructions and Context dialogs; (b) in onboarding's consent screen | Both: (b) is the consent, (a) the reminder | |
-| F17 | **A line in the person's own words** (`verbatim` evidence from a chat) | Now | (a) its source reads "Your words, in: <chat>"; (b) nothing different | (a) | |
-| F18 | **A Right now line with an end date** (`expiresAt`) | Now | (a) a muted "until 10 Dec" after the line; (b) only on hover | (a) for a line that ends on a date; nothing for a line the backend keeps for a week | |
+| F13 | **How much of a project a chat reads** (search-loop A-041): the first 3,000 characters of its instructions (the box took 20,000), pasted texts and plain-text files up to 2,000 characters each and 5,000 in all, and 30 of its lines | Now, with `MVP_APP_PROJECTS=1` | (a) the instructions box counts from 2,700 and says "Chats read the first 3,000 characters"; (b) cap the box at 3,000 | (a) for instructions, and a quiet line in the Context dialog: "Chats read text files and pasted text, up to 5,000 characters in all" | 3 Dec: (a), but chats should read **all** of the instructions: the backend reads more (W-B5), and the box is smaller and takes 4,000 characters. Built |
+| F14 | **A file chats don't read** (PDFs, images, anything not plain text) | Now | (a) a muted "Not read by chats" after the file's size in the Context dialog; (b) a small icon with that hover text | (a) | 3 Dec: (a) until the backend reads these files (W-B4). Built |
+| F15 | **More than 30 lines in a project's memory** | Now | (a) a line at the foot of the Memory dialog: "Chats read the first 30"; (b) nothing | (a), shown only past 30 | 3 Dec: (a), but chats should read everything: memory should rarely pass 30 lines, and past that its lines are looked at again and combined (W-B6). Built |
+| F16 | **The consent text that names what a person adds to a project** (A-041 stays off until it does) | Onboarding (deferred) | (a) a sentence in the project's Instructions and Context dialogs; (b) in onboarding's consent screen | Both: (b) is the consent, (a) the reminder | 3 Dec: both, as suggested. The reminder is built; the consent waits on onboarding (W-B7) |
+| F17 | **A line in the person's own words** (`verbatim` evidence from a chat) | Now | (a) its source reads "Your words, in: <chat>"; (b) nothing different | (a) | 3 Dec: the source reads "Your words, in: <chat>"; the citation chip reads **"Your words"** and nothing else. Built; the chip waits on C-B9 |
+| F18 | **A Right now line with an end date** (`expiresAt`) | Now | (a) a muted "until 10 Dec" after the line; (b) only on hover | (a) for a line that ends on a date; nothing for a line the backend keeps for a week | 3 Dec: as suggested. Built |
+
+**What the backend needs for the decisions** (rows of `docs/12-app-backend.md`, where each is described)
+
+| For | Backend row | What |
+| --- | --- | --- |
+| F1 | C-B1 | Cancel a turn. Until then the app shows no stop button on the backend (`VITE_CHAT_CANCEL=1` turns it on) |
+| F2, F3 | C-B6 | Two stream events, in the shapes the app now reads: `context` and `rule.confirm`, after the answer; "Start" counts as the YES |
+| F4 | C-B10 | The web lookup consent, read and set by the app |
+| F5 | C-B11 | The privacy level, the taste record and links-only answers, read and set by the app |
+| F6 | C-B12 | The daily cap at $20 while testing; a usage endpoint for the settings view |
+| F7 | C-B8 | Check an answer while it streams (later); the app then reveals word by word again |
+| F10 | S-B5 | Answer a question about a paused item at a moment in it |
+| F11 | S-B2 | Read `model` and `effort` for a search; the pickers come back then |
+| F13 | W-B5 | Read all of a project's instructions, up to the app's 4,000 characters |
+| F15 | W-B6 | Read all of a project's lines; past 30, combine them |
+| F16 | W-B7 | The consent text that names project text (onboarding); A-041 stays off until then |
+| F17 | C-B9 | Mark a personal source that is the person's own words (`verbatim: true`) |
+
+**Built (3 Dec)**, checked against the mock and, where the backend sends it, live: F1 (`PromptBox` `onStop`), F2 and F3 (`AnswerNotes`), F7 (`ResponseText` `reveal`), F8 (`ResponseFooter` "Scroll through these", `fromChatId`), F11, F13 (`InstructionsDialog`), F14 and F16's reminder (`ContextDialog`), F15 (`MemoryDialog`), F17 (`Citation`, `describeEvidence`), F18 (`lastDay`).
 
 **Why the requester wants it**
 "Let's collect everything that requires a UI decision on my end into a new frontend amendment." The founder decides the screens; the backend work shouldn't wait on them one at a time.
@@ -117,7 +136,7 @@ A row can wait a long time while the backend already sends what it needs; the ap
 Agree. The rows marked "Now" are worth deciding first: F13 and F14 make the app say something untrue until they're built.
 
 **Affected**
-Docs: this entry, `docs/12-app-backend.md` (its "Still open" rows point here) · Code: none until a row is decided · Contract change: no · Needs both founders: no
+Docs: this entry, `docs/12-app-backend.md` (its "Still open" rows point here) · Code: the rows marked Built (`app/src`) · Contract change: no · Needs both founders: no
 ### A-012 · The tracker: a page to explore your own consumption history, and an opt-in entertainment notice
 - **Date:** 2026-12-03
 - **Requested by:** Derrick

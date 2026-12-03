@@ -172,6 +172,7 @@
   --sd-danger: rgb(196 58 42);          /* what can't be undone: "Discard" */
   --sd-danger-fill: color-mix(in srgb, var(--sd-danger) 9%, var(--sd-surface));
   --sd-danger-fill-hover: color-mix(in srgb, var(--sd-danger) 15%, var(--sd-surface));
+  --sd-danger-hover: color-mix(in srgb, var(--sd-danger) 86%, black); /* the stop button, pointed at */
 
   /* Boards (board.svg). */
   --sd-board-bg: rgb(250 248 246);        /* the canvas, under its dot grid */

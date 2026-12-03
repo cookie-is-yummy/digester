@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { ChatTurn } from '../../chat/useChat';
+import { AnswerNotes, type AnswerNotesProps } from './AnswerNotes';
 import { ResponseFooter } from './ResponseFooter';
-import { ResponseText } from './ResponseText';
+import { ResponseText, type Reveal } from './ResponseText';
 import { SentPrompt } from './SentPrompt';
 import type { CitationSource, ResponseFeedback } from './types';
 import './ChatThread.css';
@@ -19,6 +20,12 @@ export type ChatThreadProps = {
   onSourcesOpen?: (turnId: string) => void;
   /** The "…" at the end of an answer's footer (a placeholder for its menu). */
   onMore?: (turnId: string) => void;
+  /** "Scroll through these" under an answer with cards: a scroll session of them. */
+  onScroll?: (turnId: string) => void;
+  /** What a note or rule card under an answer does (AnswerNotes). */
+  noteActions?: Pick<AnswerNotesProps, 'onOpenContext' | 'onUndo' | 'onStartRule' | 'onLaterRule'>;
+  /** How answers appear as they arrive: a word or a paragraph at a time (ResponseText). */
+  reveal?: Reveal;
 };
 
 const EASE = [0.32, 0.72, 0, 1] as const;
@@ -39,7 +46,7 @@ function ArrowDownGlyph() {
  * When there's more below than fits, a round button above the prompt box
  * scrolls to the end.
  */
-export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0, onFeedback, onSourcesOpen, onMore }: ChatThreadProps) {
+export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0, onFeedback, onSourcesOpen, onMore, onScroll, noteActions, reveal }: ChatThreadProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const lastRef = useRef<HTMLDivElement>(null);
   const [below, setBelow] = useState(false);
@@ -119,6 +126,7 @@ export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0, onFe
                       blocks={turn.blocks}
                       streaming={turn.status === 'waiting' || turn.status === 'streaming'}
                       onCitationOpen={onCitationOpen}
+                      reveal={reveal}
                     />
                     {turn.status === 'error' && (
                       <p className="sd-turn__note" role="alert">Something went wrong{turn.error ? `: ${turn.error}` : '.'}</p>
@@ -130,12 +138,14 @@ export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0, onFe
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.3, ease: 'easeOut', delay: 0.15 }}
                       >
+                        <AnswerNotes notes={turn.notes} confirm={turn.confirm} {...noteActions} />
                         <ResponseFooter
                           blocks={turn.blocks}
                           feedback={turn.feedback}
                           onFeedback={(value) => onFeedback?.(turn.id, value)}
                           onSourcesOpen={() => onSourcesOpen?.(turn.id)}
                           onMore={onMore && (() => onMore(turn.id))}
+                          onScroll={onScroll && (() => onScroll(turn.id))}
                         />
                       </motion.div>
                     )}

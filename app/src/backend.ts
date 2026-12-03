@@ -5,6 +5,8 @@ import { createLocalBoardStore } from './boards/stores';
 import { createLocalChatMessagesStore, createHttpChatMessagesStore } from './chat/messages';
 import { createHttpContextStore, createLocalContextStore } from './context/stores';
 import { createHttpFeedback, createHttpTransport, createMockFeedback, createMockTransport } from './chat/transports';
+import type { Reveal } from './components/chat/ResponseText';
+import type { ChatRequest, ResponseEvent } from './chat/protocol';
 import { createHttpHistoryStore, createLocalHistoryStore } from './history/stores';
 import { createMockFeedSearch } from './mock/feedSearch';
 import { BOARD_SEED } from './mock/boards';
@@ -123,7 +125,37 @@ export const BOARD_AGENTS = {
 
 // Where chats are answered: a backend that streams ResponseEvents (chat/protocol.ts); else a mock that answers every prompt with the design's recipe answer.
 const CHAT_URL = url(env.VITE_CHAT_URL);
-export const TRANSPORT = CHAT_URL ? createHttpTransport({ url: CHAT_URL }) : createMockTransport({ answer: () => RECIPE_ANSWER });
+/**
+ * How an answer appears (A-013 F7): the backend checks an answer whole before it sends it, so it arrives at
+ * once and is shown a paragraph or card at a time. The mock streams, a word at a time; so will the backend once
+ * it can check while it streams (docs/12-app-backend.md › C-B8).
+ */
+export const REVEAL: Reveal = CHAT_URL ? 'block' : 'word';
+
+/**
+ * Whether an answer can be stopped while it's written (A-013 F1). The mock stops at once. The backend can't
+ * yet (docs/12-app-backend.md › C-B1, a cancel route): leaving its stream would only hide an answer it goes on
+ * writing, so the stop button waits for VITE_CHAT_CANCEL=1.
+ */
+export const CAN_STOP = !CHAT_URL || env.VITE_CHAT_CANCEL === '1';
+
+/**
+ * The mock's notes after an answer (A-013 F2, F3): a line it added to the context, and, for a prompt that asks
+ * for something regular ("every Friday", "remind me"), a rule waiting for a YES. The ids are the mock context's
+ * and the mock rules', so Undo and Start work on this device.
+ */
+function mockAnswerExtras(request: ChatRequest): ResponseEvent[] {
+  const events: ResponseEvent[] = [{ type: 'context', changes: [{ action: 'added', text: 'Quick weeknight recipes, especially pasta', lineId: 'ctx_int3' }] }];
+  if (/\b(every|each|remind|weekly|daily)\b/i.test(request.prompt)) {
+    events.push({
+      type: 'rule.confirm',
+      rule: { id: 'rul_reading', title: 'Friday reading list', preview: 'Every Friday at 5 PM, an email with the five articles you saved this week and haven’t opened.' },
+    });
+  }
+  return events;
+}
+
+export const TRANSPORT = CHAT_URL ? createHttpTransport({ url: CHAT_URL }) : createMockTransport({ answer: () => RECIPE_ANSWER, extras: mockAnswerExtras });
 
 // Ratings of answers; else a mock that logs them.
 const FEEDBACK_URL = url(env.VITE_FEEDBACK_URL);

@@ -67,7 +67,8 @@ export const RECIPE_ANSWER: ResponseBlock[] = [
   { type: 'status', id: 'think-2', label: 'Thinking', done: false, seconds: 2.4 },
   {
     inlines: [
-      { type: 'text', text: 'Checking your calendar now, you have 5 hours of time to prepare and cook this recipe before 10PM which should be more than enough. Let me know how it goes!' },
+      { type: 'text', text: 'Checking your calendar now, you have 5 hours of time to prepare and cook this recipe before 10PM which should be more than enough, and you said you like to cook on weeknights. Let me know how it goes!' },
+      { type: 'cite', citations: [{ sources: [{ kind: 'personal', title: '“I like to cook on weeknights”', verbatim: true }] }] },
     ],
   },
 ];

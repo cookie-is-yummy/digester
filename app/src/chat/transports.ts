@@ -85,6 +85,8 @@ export type MockTransportOptions = {
   thinkMs?: number;
   /** Pause between pieces. Text comes in 2-9 character pieces, like model tokens. */
   pieceMs?: number;
+  /** Events after the answer: a context note, a rule card (C-B6). */
+  extras?: (request: ChatRequest) => ResponseEvent[];
 };
 
 const sleep = (ms: number, signal: AbortSignal) =>
@@ -107,7 +109,7 @@ export function createMockFeedback({ delayMs = 250 }: { delayMs?: number } = {})
 
 /** Answers every request with a fixed response, streamed in token-sized pieces. */
 export function createMockTransport({
-  answer, run = { label: 'Thinking', doneLabel: 'Finished' }, thinkMs = 1800, pieceMs = 45,
+  answer, extras, run = { label: 'Thinking', doneLabel: 'Finished' }, thinkMs = 1800, pieceMs = 45,
 }: MockTransportOptions): ChatTransport {
   let chats = 0;
   let responses = 0;
@@ -152,6 +154,8 @@ export function createMockTransport({
       }
     }
     yield { type: 'status', id: 'run', label: run.doneLabel, done: true };
+    // What it changed in the context and a rule it set up come after the answer, as the backend sends them (C-B6).
+    for (const event of extras?.(request) ?? []) yield event;
     yield { type: 'done' };
   };
 }

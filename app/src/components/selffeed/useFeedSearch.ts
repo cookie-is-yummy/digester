@@ -8,9 +8,11 @@ import type { FeedSearch, FeedSearchOptions } from './types';
  * (docs/12-app-backend.md › Self-scroll) keeps it there: `sessionId` is the
  * session's record in the workspace, `searchId` names this search in it, and
  * `more` asks for the next page of that search. `signal` aborts the request
- * when a newer search takes over. A runner that keeps nothing ignores them.
+ * when a newer search takes over. `fromChatId` starts the session from a
+ * chat's answers (their cards) rather than a search: the query is then only
+ * what's shown. A runner that keeps nothing ignores them.
  */
-export type FeedSearchContext = { sessionId?: string; searchId?: string; more?: boolean; signal?: AbortSignal };
+export type FeedSearchContext = { sessionId?: string; searchId?: string; more?: boolean; signal?: AbortSignal; fromChatId?: string };
 
 /** What a search answered: how many it found, the ones to show, and (from a backend that keeps sessions) the rest. */
 export type FeedSearchAnswer = {
@@ -55,8 +57,8 @@ const newSearchId = () =>
   `q_${typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID().replace(/-/g, '').slice(0, 20) : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`}`;
 
 /**
- * The self-feed's current search. `search(query, options, sessionId)` starts
- * one (a newer search aborts one still under way), and the status goes from
+ * The self-feed's current search. `search(query, options, sessionId,
+ * fromChatId?)` starts one (from a chat's answers, given fromChatId) (a newer search aborts one still under way), and the status goes from
  * searching to done, with the count, the seconds it took and the results to
  * show, or to failed. `extend(options)` adds more to a done search;
  * `more()` fetches its next page. `open(sessionId)` shows what a backend
@@ -87,13 +89,13 @@ export function useFeedSearch(run: FeedSearchRunner, { load }: { load?: FeedSess
   };
 
   const search = useCallback(
-    (query: string, options: FeedSearchOptions = DEFAULT_OPTIONS, sessionId?: string) => {
+    (query: string, options: FeedSearchOptions = DEFAULT_OPTIONS, sessionId?: string, fromChatId?: string) => {
       const { id, signal } = begin();
       const startedAt = Date.now();
       const searchId = sessionId ? newSearchId() : undefined;
       const seconds = () => (Date.now() - startedAt) / 1000;
       setCurrent({ id, query, options, sessionId, searchId, status: { state: 'searching', startedAt } });
-      run(query, options, undefined, { sessionId, searchId, signal }).then(
+      run(query, options, undefined, { sessionId, searchId, signal, ...(fromChatId ? { fromChatId } : {}) }).then(
         (answer) => {
           if (id !== latest.current) return; // a newer search took over
           keepFeedback(answer);

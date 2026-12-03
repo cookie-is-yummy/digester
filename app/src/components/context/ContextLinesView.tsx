@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { PROJECT_CAP, SECTION_CAP } from '../../context/changes';
-import { isUpdate, sectionLines, type ContextScope } from '../../context/render';
+import { isUpdate, lastDay, sectionLines, type ContextScope } from '../../context/render';
 import { CONTEXT_SECTIONS } from '../../context/sections';
 import type { ContextEvidence, ContextLine, LineSectionKey } from '../../context/types';
 import type { ContextDoc } from '../../context/useContextDoc';
@@ -67,6 +67,7 @@ export function ContextLinesView({ doc, scope, seenAt, projects, onRemoved, desc
       update: isUpdate(line, seenAt),
       project: scope.kind === 'all' && line.projectId ? names.get(line.projectId) ?? 'A project' : undefined,
       title: sourceTitle(line),
+      until: lastDay(line) ?? undefined,
     }),
     [seenAt, scope.kind, names],
   );

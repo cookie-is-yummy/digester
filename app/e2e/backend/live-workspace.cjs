@@ -63,6 +63,15 @@ const id = (prefix) => `${prefix}_${Math.random().toString(36).slice(2, 12)}`;
   ok(pdf && (await fetch(`${API}/workspace/context/${pdf.id}/file`, { headers: { Origin: ORIGIN } })).status === 200, 'the PDF itself is on the server');
   await p.screenshot({ path: `${S}/live3-project.png` });
 
+  // 3b. the Context dialog says which files chats don't read: the PDF, not the texts (A-013 F14)
+  { const r = await p.getByText(/^\d+ files$/).first().boundingBox(); await p.mouse.click(r.x - 30, r.y + r.height / 2); }
+  await p.waitForTimeout(600);
+  const unread = await p.locator('.sd-context__row', { hasText: 'Not read by chats' }).allInnerTexts();
+  ok(unread.length === 1 && unread[0].includes('plan'), `only the PDF is "Not read by chats" (${unread.length})`);
+  await p.screenshot({ path: `${S}/live3-context-dialog.png` });
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(300);
+
   // 4. a chat in the project: its record (with the project) reaches the server before its first message
   await p.getByLabel('Message').click();
   await p.keyboard.type('what should I cook tonight?');

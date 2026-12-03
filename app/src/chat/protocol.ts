@@ -33,6 +33,20 @@ export type ChatOptions = {
   permission: string;
 };
 
+/**
+ * What an answer changed in the person's context (A-013 F3): a line added,
+ * changed or taken out, or a change suggested to one of their own lines
+ * (which waits for them on the Context page). `lineId` names the line, so
+ * an added one can be undone.
+ */
+export type ContextNote = { action: 'added' | 'changed' | 'removed' | 'suggested'; text: string; lineId?: string };
+
+/**
+ * A rule the chat set up, waiting for the person's YES before it runs
+ * (A-013 F2): its title and the same preview the Rules page shows.
+ */
+export type RuleConfirm = { id: string; title: string; preview: string };
+
 export type ResponseEvent =
   /** The chat's id (and a title, for a new chat). */
   | { type: 'chat'; chatId: string; title?: string }
@@ -51,6 +65,13 @@ export type ResponseEvent =
   | { type: 'paragraph' }
   /** Citation chips after the text so far. */
   | { type: 'cite'; citations: CitationData[] }
+  /**
+   * What the answer changed in the person's context. Drawn under the answer,
+   * whatever comes after it in the stream (docs/12-app-backend.md › C-B6).
+   */
+  | { type: 'context'; changes: ContextNote[] }
+  /** A rule set up in this answer, waiting for a YES: a card under the answer (C-B6). */
+  | { type: 'rule.confirm'; rule: RuleConfirm }
   | { type: 'done' }
   | { type: 'error'; message: string };
 
@@ -100,7 +121,7 @@ export function applyResponseEvent(blocks: ResponseBlock[], event: ResponseEvent
   }
   if (event.type === 'media') return [...blocks, { type: 'media', id: event.id, media: event.media }];
   if (event.type === 'paragraph') return [...blocks, { type: 'paragraph', inlines: [] }];
-  if (event.type !== 'text' && event.type !== 'cite') return blocks;
+  if (event.type !== 'text' && event.type !== 'cite') return blocks; // the rest aren't blocks (a turn's notes, its rule card)
 
   // Text and chips go into the last paragraph, or a new one after a status line or card.
   const lastBlock = blocks[blocks.length - 1];

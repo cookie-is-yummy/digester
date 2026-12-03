@@ -30,6 +30,10 @@
   gap: 10.47px;
 }
 
+.sd-prompt-options__end .sd-reveal__inner {
+  gap: 10.47px; /* two pickers folding away together */
+}
+
 .sd-option-trigger {
   display: inline-flex;
   align-items: center;

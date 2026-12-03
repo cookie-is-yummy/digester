@@ -18,17 +18,18 @@ export type CitationProps = {
  * A small chip after a sentence saying where it came from: the site's logo and
  * short name ("instagram"), with a muted count when more sources from that
  * site back it ("+5"), or "personal context" for what the app knows about the
- * person.
+ * person ("Your words" when it is what they said, kept as they said it).
  */
 export function Citation({ citation, onOpen }: CitationProps) {
   const [first, ...rest] = citation.sources;
   const linkProps = useInAppLink(first?.kind === 'link' ? first.url : '');
   if (!first) return null;
   const site = first.kind === 'link' ? siteFor(first.url) : null;
-  const name = first.kind === 'personal' ? 'personal context' : site?.name ?? 'source';
+  const personal = first.kind === 'personal' ? (first.verbatim ? 'Your words' : 'personal context') : null;
+  const name = personal ?? site?.name ?? 'source';
   const more = rest.length;
   // A personal chip names what it rests on (an item of theirs with no link, or a fact about them) in its label and on hover.
-  const label = `Source: ${first.kind === 'personal' ? `personal context${first.title ? `, ${first.title}` : ''}` : site?.domain ?? name}${more ? `, and ${more} more` : ''}`;
+  const label = `Source: ${personal ? `${personal}${first.title ? `, ${first.title}` : ''}` : site?.domain ?? name}${more ? `, and ${more} more` : ''}`;
   const title = first.title;
 
   const body = (

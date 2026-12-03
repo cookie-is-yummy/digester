@@ -9,7 +9,8 @@ const idle = (p) => p.waitForFunction(() => !document.querySelector('.sd-respons
   const p = await b.newPage({ viewport: { width: 1440, height: 950 } });
   const errs = [], reqs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
-  p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+  p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text()));
+  p.on('response', (r) => r.status() >= 400 && errs.push(`${r.status()} ${new URL(r.url()).pathname}${new URL(r.url()).search}`));
   p.on('request', (r) => r.url().includes(':8765') && reqs.push(`${r.method()} ${new URL(r.url()).pathname} ${r.postData() ?? ''}`.slice(0, 220)));
   await p.goto(APP);
   await p.waitForTimeout(800);
@@ -22,6 +23,8 @@ const idle = (p) => p.waitForFunction(() => !document.querySelector('.sd-respons
   await p.click('.sd-prompt__input');
   await p.keyboard.type('any watercolor ideas in my saves?');
   await p.keyboard.press('Enter');
+  await p.waitForTimeout(400);
+  ok(await p.getByRole('button', { name: 'Stop answering' }).count() === 0, 'no stop button: the backend has no cancel yet (A-013 F1)');
   await idle(p);
   await p.waitForTimeout(500);
   const chatReq = reqs.find((r) => r.startsWith('POST /app/chat'));
@@ -30,6 +33,7 @@ const idle = (p) => p.waitForFunction(() => !document.querySelector('.sd-respons
   ok(await p.locator('.sd-response').first().innerText().then((t) => t.includes('Watercolor portrait lesson 1')), 'answer drawn');
   ok(await p.locator('.sd-media').count() >= 1, 'card drawn');
   ok(await p.locator('.sd-citation').count() >= 1, 'chip drawn');
+  ok(await p.locator('.sd-response__paragraph.sd-response__word').count() >= 1, 'shown a paragraph at a time (A-013 F7)');
   await p.waitForTimeout(800);
   ok(reqs.some((r) => r.startsWith('PUT /app/workspace/chats/')), 'turn kept on the server');
 
@@ -76,6 +80,16 @@ const idle = (p) => p.waitForFunction(() => !document.querySelector('.sd-respons
   await p.waitForTimeout(800);
   ok(await p.locator('.sd-turn').count() === 2 && (await p.locator('.sd-turn').nth(1).innerText()).includes('Watercolor portrait lesson 1'), 'its answer arrives without a reload');
   await p.screenshot({ path: `${S}/live1-done.png` });
+
+  // 7. "Scroll through these" (A-013 F8): a scroll session seeded with the chat's cards, from the chat's id
+  await p.getByRole('button', { name: 'Scroll through these' }).last().click();
+  await p.waitForSelector('.sd-embed', { timeout: 60000 });
+  await p.waitForTimeout(2600);
+  const seed = reqs.find((r) => r.startsWith('POST /app/feed-search') && r.includes('"fromChatId":"chat_'));
+  ok(!!seed && seed.includes('"query":""'), `seeded from the chat, with no query: ${(seed ?? '').slice(0, 120)}`);
+  ok(await p.locator('.sd-embed').count() >= 1, 'its cards drawn');
+  ok((await p.locator('.sd-feed-query__input').inputValue()) === 'slow one: more watercolor please', 'under the chat’s last question');
+  await p.screenshot({ path: `${S}/live1-scroll.png` });
 
   console.log('errors', JSON.stringify(errs));
   console.log(reqs.join('\n'));

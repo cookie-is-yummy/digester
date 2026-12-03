@@ -1,11 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { MicIcon, PlusIcon, SendArrowIcon, VoiceBarsIcon } from './glyphs';
+import { MicIcon, PlusIcon, SendArrowIcon, StopSquareIcon, VoiceBarsIcon } from './glyphs';
 import { PromptIconButton } from './PromptIconButton';
 import { BlurSwap } from '../swap/BlurSwap';
 import './PromptBox.css';
 
 export type PromptBoxProps = {
+  /**
+   * While an answer is being written: the send button turns into a red stop
+   * square that calls this (A-013 F1). Enter still sends, replacing it.
+   */
+  onStop?: () => void;
   placeholder?: string;
   /** Enter sends (Shift+Enter for a new line). Receives the trimmed text. */
   onSubmit?: (text: string) => void;
@@ -33,7 +38,8 @@ const COUNT_FROM = 0.9;
  * soft shadow. While you're typing in it, the border darkens and the shadow
  * deepens a little. Below the text: "+" on the left (and `tools` beside it), dictation and voice
  * mode on the right, each naming itself on hover. Once there's text, the
- * voice-mode button turns into a send arrow.
+ * voice-mode button turns into a send arrow; while an answer is written, a
+ * red stop square.
  */
 export function PromptBox({
   placeholder = 'Type @ for connectors',
@@ -45,6 +51,7 @@ export function PromptBox({
   submitLabel = 'Send',
   tools,
   maxLength,
+  onStop,
 }: PromptBoxProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState('');
@@ -123,25 +130,25 @@ export function PromptBox({
         )}
         <PromptIconButton label="Dictation" icon={<MicIcon />} onClick={onDictate} />
         <PromptIconButton
-          label={over ? 'Too long to send' : hasText ? submitLabel : 'Use voice mode'}
-          disabled={over}
+          label={onStop ? 'Stop answering' : over ? 'Too long to send' : hasText ? submitLabel : 'Use voice mode'}
+          disabled={!onStop && over}
           icon={
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
-                key={hasText ? 'send' : 'voice'}
+                key={onStop ? 'stop' : hasText ? 'send' : 'voice'}
                 className="sd-prompt__voice-icon"
                 initial={{ opacity: 0, scale: 0.7 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.7 }}
                 transition={{ duration: 0.16, ease: 'easeOut' }}
               >
-                {hasText ? submitIcon : <VoiceBarsIcon />}
+                {onStop ? <StopSquareIcon /> : hasText ? submitIcon : <VoiceBarsIcon />}
               </motion.span>
             </AnimatePresence>
           }
-          onClick={hasText ? send : onVoiceMode}
+          onClick={onStop ?? (hasText ? send : onVoiceMode)}
           variant="solid"
-          className="sd-prompt__voice"
+          className={`sd-prompt__voice${onStop ? ' sd-prompt__voice--stop' : ''}`}
         />
       </div>
     </div>

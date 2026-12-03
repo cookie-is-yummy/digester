@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ResponseBlock, ResponseFeedback } from '../components/chat/types';
-import { applyResponseEvent, responseText, settleStatuses, type ChatOptions, type ChatTransport, type FeedbackTransport } from './protocol';
+import { applyResponseEvent, responseText, settleStatuses, type ChatOptions, type ChatTransport, type ContextNote, type FeedbackTransport, type RuleConfirm } from './protocol';
 
 export type ChatTurn = {
   id: string;
@@ -16,6 +16,10 @@ export type ChatTurn = {
   feedback?: ResponseFeedback | null;
   /** When the prompt was sent (ISO 8601). */
   sentAt?: string;
+  /** What the answer changed in the person's context: a note under it (A-013 F3). */
+  notes?: ContextNote[];
+  /** A rule set up in the answer, waiting for a YES: a card under it (A-013 F2). */
+  confirm?: RuleConfirm;
   /**
    * Still being answered on the server, as its record of the chat says (a
    * chat reopened while its answer is on the way): drawn from its step lines,
@@ -98,6 +102,15 @@ export function useChat(transport: ChatTransport, { feedback: sendFeedback }: Us
               if (event.title) setTitle(event.title);
             } else if (event.type === 'response') {
               update(id, (t) => ({ ...t, responseId: event.id }));
+            } else if (event.type === 'context') {
+              // From the wire: only well-formed notes are drawn.
+              const changes = (Array.isArray(event.changes) ? event.changes : []).filter(
+                (c) => c && typeof c.text === 'string' && c.text.trim() && ['added', 'changed', 'removed', 'suggested'].includes(c.action),
+              );
+              if (changes.length) update(id, (t) => ({ ...t, notes: [...(t.notes ?? []), ...changes] }));
+            } else if (event.type === 'rule.confirm') {
+              const r = event.rule as Partial<RuleConfirm> | undefined;
+              if (r && typeof r.id === 'string' && typeof r.title === 'string') update(id, (t) => ({ ...t, confirm: { id: r.id!, title: r.title!, preview: typeof r.preview === 'string' ? r.preview : '' } }));
             } else if (event.type === 'done') {
               break;
             } else if (event.type === 'error') {

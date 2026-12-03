@@ -141,6 +141,13 @@
 .sd-prompt__voice[data-engaged] {
   background-color: var(--sd-voice-hover);
 }
+/* While an answer is written: a red stop square in the same place. */
+.sd-prompt__voice--stop {
+  background-color: var(--sd-danger);
+}
+.sd-prompt__voice--stop[data-engaged] {
+  background-color: var(--sd-danger-hover);
+}
 .sd-prompt__voice-icon {
   display: grid;
   place-items: center;

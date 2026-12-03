@@ -22,6 +22,17 @@ export const inScope = (l: ContextLine, scope: ContextScope) =>
   scope.kind === 'all' ? true : scope.kind === 'general' ? l.projectId === null : l.projectId === scope.id;
 
 /** A Right now line past its time. */
+/**
+ * The last day of a line kept until a date, as "Dec 10": such a line ends at
+ * the midnight (UTC) after it. A line kept for a while (a week, by the
+ * backend) ends at any other moment, and has none (A-013 F18).
+ */
+export function lastDay(l: Pick<ContextLine, 'expiresAt'>): string | null {
+  if (!l.expiresAt || !/T00:00:00(\.000)?Z$/.test(l.expiresAt)) return null;
+  const end = new Date(Date.parse(l.expiresAt) - 86_400_000);
+  return Number.isNaN(end.getTime()) ? null : end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+
 export const isExpired = (l: ContextLine, now: Date = new Date()) => !!l.expiresAt && l.expiresAt <= now.toISOString();
 
 /** A section's lines in a scope, in order. */

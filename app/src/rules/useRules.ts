@@ -107,12 +107,17 @@ export function useRules(store: RulesStore) {
           return change(r);
         }),
       );
-      send().then(
-        (kept) => setRules((list) => list.map((r) => (r.id === id ? kept : r))),
+      // Resolves whether it went through, for a caller that says so (a chat's rule card).
+      return send().then(
+        (kept) => {
+          setRules((list) => list.map((r) => (r.id === id ? kept : r)));
+          return true;
+        },
         (e: unknown) => {
           const old = before;
           if (old) setRules((list) => list.map((r) => (r.id === id ? old : r)));
           setError(message(e));
+          return false;
         },
       );
     },

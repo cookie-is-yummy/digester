@@ -61,6 +61,15 @@ export function SendArrowIcon() {
   );
 }
 
+/** A filled square: stops an answer while it's written (the send button's place, A-013 F1). */
+export function StopSquareIcon() {
+  return (
+    <svg style={{ width: chromeRem(9.5), height: chromeRem(9.5) }} viewBox="0 0 10 10" aria-hidden="true">
+      <rect x="0" y="0" width="10" height="10" rx="2" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** Magnifier for a button that searches (the self-feed's send). Same size and stroke as the send arrow. */
 export function SearchGlyph() {
   return (

@@ -1,6 +1,7 @@
 import { ensureOk } from '../http';
 import type { ResponseBlock, ResponseFeedback } from '../components/chat/types';
 import { browserStorage, type KeyValueStorage } from '../storage';
+import type { ContextNote, RuleConfirm } from './protocol';
 import type { ChatTurn } from './useChat';
 
 /*
@@ -33,6 +34,10 @@ export type StoredTurn = {
   feedback?: ResponseFeedback | null;
   /** When the prompt was sent (ISO 8601): turns are kept in this order. */
   at: string;
+  /** What the answer changed in the person's context (protocol.ts ContextNote). */
+  notes?: ContextNote[];
+  /** A rule it set up that waits for a YES (protocol.ts RuleConfirm). */
+  confirm?: RuleConfirm;
 };
 
 /**
@@ -74,6 +79,8 @@ export function toStoredTurn(turn: ChatTurn): StoredTurn | null {
     ...(turn.error !== undefined ? { error: turn.error } : {}),
     ...(turn.responseId !== undefined ? { responseId: turn.responseId } : {}),
     ...(turn.feedback !== undefined ? { feedback: turn.feedback } : {}),
+    ...(turn.notes?.length ? { notes: turn.notes } : {}),
+    ...(turn.confirm ? { confirm: turn.confirm } : {}),
     at: turn.sentAt ?? new Date().toISOString(),
   };
 }

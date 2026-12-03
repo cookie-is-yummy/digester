@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Dialog } from '../dialog/Dialog';
 import { DialogCloseGlyph } from '../rules/glyphs';
 import { BackGlyph, ChevronGlyph, DocumentGlyph, FolderGlyph, InfoGlyph, SearchGlyph, TextGlyph } from './glyphs';
+import { CONTEXT_TEXT_READ } from '../../workspace/context';
 import type { ContextEntryData } from './types';
 import '../rules/buttons.css';
 import './fields.css';
@@ -186,6 +187,12 @@ export function ContextDialog({ open, onClose, entries, filesLabel, used, onAdd,
           </div>
         ) : (
           <>
+            {!folder && !needle && (
+              <p className="sd-context__note">
+                What you add here is sent with this project’s chats to the AI that answers them. Chats read text files and pasted text, up to{' '}
+                {CONTEXT_TEXT_READ.toLocaleString('en-US')} characters in all.
+              </p>
+            )}
             {searching && (
               <input
                 className="sd-field__input sd-context__search"
@@ -220,7 +227,10 @@ export function ContextDialog({ open, onClose, entries, filesLabel, used, onAdd,
                         <span className="sd-context__label">{e.name}</span>
                         {e.tag && <span className="sd-context__tag">{e.tag}</span>}
                       </span>
-                      <span className="sd-context__size" role="cell">{e.size}</span>
+                      <span className="sd-context__size" role="cell">
+                        {e.size}
+                        {e.unread && <span className="sd-context__unread">Not read by chats</span>}
+                      </span>
                       <span className="sd-context__detail" role="cell">
                         {e.detail}
                         {e.kind === 'folder' && !selecting && <ChevronGlyph />}

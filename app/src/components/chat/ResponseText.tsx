@@ -17,18 +17,29 @@ export type ResponseTextProps = {
   streaming?: boolean;
   /** Passed to every citation chip. */
   onCitationOpen?: (sources: CitationSource[]) => void;
+  /**
+   * How a streamed answer appears: a word at a time, as it's written
+   * ('word'), or a paragraph or card at a time ('block'), for an answer the
+   * backend checks whole before sending it (A-013 F7).
+   */
+  reveal?: Reveal;
 };
 
-/** A word with the space after it, a group of citation chips, or a whole block (status line, card). */
+export type Reveal = 'word' | 'block';
+
+/** Between one paragraph (or card) and the next, revealing by block. */
+const BLOCK_STEP_MS = 260;
+
+/** A word with the space after it, a group of citation chips, or a whole block (status line, card, or a paragraph revealed whole). */
 type Unit =
   | { kind: 'word'; text: string }
   | { kind: 'cite'; inline: Extract<ResponseInline, { type: 'cite' }> }
   | { kind: 'block' };
 
 /** Each block as the units it reveals in, in reading order. */
-function toUnits(blocks: ResponseBlock[]): Unit[][] {
+function toUnits(blocks: ResponseBlock[], reveal: Reveal): Unit[][] {
   return blocks.map((b) =>
-    b.type === 'status' || b.type === 'media'
+    b.type === 'status' || b.type === 'media' || reveal === 'block'
       ? [{ kind: 'block' }]
       : b.inlines.flatMap((inline): Unit[] =>
           inline.type === 'cite'
@@ -44,16 +55,19 @@ function toUnits(blocks: ResponseBlock[]): Unit[][] {
  * after the sentences they back, and links shown as cards. While it streams,
  * each word, status line and card fades in as it arrives.
  */
-export function ResponseText({ blocks, streaming = false, onCitationOpen }: ResponseTextProps) {
-  const units = toUnits(blocks);
+export function ResponseText({ blocks, streaming = false, onCitationOpen, reveal = 'word' }: ResponseTextProps) {
+  const units = toUnits(blocks, reveal);
 
-  // While streaming, the last word may be cut mid-way ("recip"): hold it back.
   let total = units.reduce((n, p) => n + p.length, 0);
   const lastBlock = units[units.length - 1];
   const last = lastBlock?.[lastBlock.length - 1];
+  // While streaming, the last word may be cut mid-way ("recip"): hold it back.
   if (streaming && last?.kind === 'word' && !/\s$/.test(last.text)) total -= 1;
+  // By block, a paragraph still being written waits until the next block (or the end) shows it's whole.
+  const tail = blocks[blocks.length - 1];
+  if (streaming && reveal === 'block' && tail && tail.type !== 'status' && tail.type !== 'media') total -= 1;
 
-  const { shown, animate } = useWordReveal(total, streaming);
+  const { shown, animate } = useWordReveal(total, streaming, reveal === 'block' ? { stepMs: BLOCK_STEP_MS, catchUp: Infinity } : undefined);
 
   let index = 0;
   const rendered: ReactNode[] = [];
@@ -75,6 +89,28 @@ export function ResponseText({ blocks, streaming = false, onCitationOpen }: Resp
       continue;
     }
     const words: ReactNode[] = [];
+    if (reveal === 'block') {
+      index++;
+      rendered.push(
+        <p key={key} className="sd-response__paragraph sd-response__word">
+          {block.inlines.map((inline, i) =>
+            inline.type === 'cite' ? (
+              <Fragment key={i}>
+                {' '}
+                <span className="sd-response__cites">
+                  {inline.citations.map((c, j) => (
+                    <Citation key={c.id ?? j} citation={c} onOpen={onCitationOpen} />
+                  ))}
+                </span>
+              </Fragment>
+            ) : (
+              <Fragment key={i}>{inline.text}</Fragment>
+            ),
+          )}
+        </p>,
+      );
+      continue;
+    }
     for (const unit of units[b]) {
       if (index >= shown) break;
       const k = index++;

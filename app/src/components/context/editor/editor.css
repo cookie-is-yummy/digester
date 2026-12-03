@@ -95,6 +95,14 @@
   color: var(--sd-ink-muted);
 }
 
+/* A line kept until a day: "until Dec 10", in muted ink. */
+.sd-ctx-line__until {
+  color: var(--sd-ink-muted);
+  font-size: 10.6px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
 /* New or changed by a chat since the person last looked. */
 .sd-ctx-line__new {
   width: 6px;

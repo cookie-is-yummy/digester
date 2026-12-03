@@ -74,6 +74,8 @@ export type ContextEntryData = {
   detail: string;
   /** Its text, when it's kept (pasted text, small text files): shown when it's opened. */
   text?: string;
+  /** A file whose text chats can't read yet (a PDF, an image, a large file): said quietly after its size. */
+  unread?: boolean;
 };
 
 /** A rule or task in a project, as the "Rules and tasks" dialog lists it. */

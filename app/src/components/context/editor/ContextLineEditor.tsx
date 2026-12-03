@@ -19,6 +19,8 @@ export type LineMeta = {
   update?: boolean;
   /** The project it's about, where lines of several projects show together. */
   project?: string;
+  /** Kept until a day ("Dec 10"): said quietly after it. */
+  until?: string;
   /** Hovering the line: where it came from ("From 2 chats"). */
   title?: string;
 };
@@ -113,7 +115,7 @@ class LineView implements NodeView {
   private render(decorations: readonly Decoration[]) {
     const end = decorations.map((d) => (d.spec as { end?: LineEnd }).end).find(Boolean);
     const m = end?.meta;
-    const key = end ? `${end.id}|${m?.inferred ? 'i' : ''}|${m?.update ? 'u' : ''}|${m?.project ?? ''}` : '';
+    const key = end ? `${end.id}|${m?.inferred ? 'i' : ''}|${m?.update ? 'u' : ''}|${m?.project ?? ''}|${m?.until ?? ''}` : '';
     if (key === this.shown) return;
     this.shown = key;
     this.end.replaceChildren();
@@ -123,6 +125,12 @@ class LineView implements NodeView {
       dot.className = 'sd-ctx-line__new';
       dot.setAttribute('aria-label', 'New');
       this.end.append(dot);
+    }
+    if (m.until) {
+      const until = document.createElement('span');
+      until.className = 'sd-ctx-line__until';
+      until.textContent = `until ${m.until}`;
+      this.end.append(until);
     }
     for (const [text, cls] of [
       [m.project, 'sd-ctx-line__tag'],

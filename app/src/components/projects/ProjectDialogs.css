@@ -33,11 +33,33 @@
   outline: 2px solid var(--sd-focus);
 }
 
-/* "Set project instructions": one big box. */
+/* "Set project instructions": one box, sized for a few short paragraphs (they should be short). */
 textarea.sd-project-instructions__text {
   display: block;
-  min-height: 300px;
-  max-height: calc(100vh - 260px);
+  min-height: 180px;
+  max-height: calc(100vh - 300px);
+}
+
+/* Under it: a note when chats read less than all of it, and the count near the end. */
+.sd-project-instructions__note {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 15px;
+  margin: 6px 2px 0;
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.sd-project-instructions__count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--sd-fade);
+}
+
+.sd-project-instructions__count[data-full] {
+  color: var(--sd-strong);
 }
 
 /* ---------- Context ---------- */
@@ -164,6 +186,13 @@ textarea.sd-project-instructions__text {
   margin-bottom: 8px;
 }
 
+.sd-context__note {
+  margin: 0 0 10px;
+  color: var(--sd-ink-muted);
+  font-size: 11.6px;
+  line-height: 17px;
+}
+
 .sd-context__empty {
   margin: 8px 0;
   color: var(--sd-ink-muted);
@@ -178,7 +207,7 @@ textarea.sd-project-instructions__text {
 
 .sd-context__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 84px 96px;
+  grid-template-columns: minmax(0, 1fr) 100px 96px;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -265,6 +294,13 @@ button.sd-context__row:focus-visible {
   color: var(--sd-icon);
   font-size: 11.6px;
   white-space: nowrap;
+}
+
+.sd-context__unread {
+  display: block;
+  color: var(--sd-ink-muted);
+  font-size: 10.4px;
+  line-height: 13px;
 }
 
 .sd-context__detail {
@@ -378,6 +414,13 @@ button.sd-context__row:focus-visible {
 }
 
 /* The project's lines, under the context's sections (ContextLinesView). */
+
+.sd-memory__over {
+  margin: 12px 0 0;
+  color: var(--sd-ink-muted);
+  font-size: 11.6px;
+  line-height: 17px;
+}
 
 .sd-memory__account {
   display: flex;

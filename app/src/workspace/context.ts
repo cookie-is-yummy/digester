@@ -8,6 +8,9 @@ import type { ContextItem, WorkspaceSnapshot } from './types';
  * picked or text they pasted.
  */
 
+/** How much text from a project's context a chat reads now, in characters, all items together (the backend's limit; docs/12 W-B5). */
+export const CONTEXT_TEXT_READ = 5_000;
+
 /** How much a project's context can hold, in bytes. Stand-in for the backend's own limit. */
 export const CONTEXT_CAPACITY = 10 * 1024 * 1024;
 
@@ -17,6 +20,10 @@ type NewItem = Omit<ContextItem, 'projectId' | 'createdAt'>;
 const TEXT_TYPES = /^(text\/|application\/(json|xml|x-yaml|yaml|csv))/;
 const TEXT_EXTENSIONS = /\.(md|markdown|txt|csv|json|ya?ml|xml|html?|rtf|tex)$/i;
 const isText = (file: File) => TEXT_TYPES.test(file.type) || TEXT_EXTENSIONS.test(file.name);
+/** Files a chat reads from the file kept on the server when their text isn't kept with them (the backend's list). */
+const READ_FROM_FILE = /\.(md|markdown|txt|csv|json|ya?ml)$/i;
+/** Whether chats read a file's text: kept with it, or a plain-text file the backend reads itself. PDFs, images and the rest aren't read (yet). */
+const readByChats = (c: ContextItem) => c.text !== undefined || (c.mime ?? '').startsWith('text/') || READ_FROM_FILE.test(c.name);
 
 /**
  * The items to add for picked files: each file, and a folder for each
@@ -135,6 +142,7 @@ export function contextEntries(items: readonly ContextItem[]): ContextEntryData[
         size: formatSize(sizeOf(c, items)),
         detail: c.kind === 'folder' ? `${inside} ${inside === 1 ? 'item' : 'items'}` : shortDate(c.createdAt),
         ...(c.text !== undefined ? { text: c.text } : {}),
+        ...(c.kind === 'file' && !readByChats(c) ? { unread: true } : {}),
       };
     });
 }

@@ -118,8 +118,13 @@ Read, not run:
 | C-B3 | **Read a project's instructions, files and memory switch** (search-loop plan B6). Built since, behind `MVP_APP_PROJECTS=1` (search-loop A-041, proposed); the app's side is in section 3. | The app's "Set project instructions" says they work in every session of the project. They're kept, not read. | Needs a prompt change and an eval |
 | C-B4 | **Bring the chat body's cap back down** (`CHAT_BODY`, 20 MB). | It was raised only because the app sent `history`. The app no longer does. 1 MB is plenty. | Small |
 | C-B5 | **Send `integration` on a step line that used a connector** (search-loop F12). | The answer's footer counts "N integrations" from it. | Small |
-| C-B6 | **An event for a rule waiting for a YES, and one for a context change, in the stream.** | The app can then show a confirm card and a note under the answer (A-037 rows). | Small per event, after the shape is agreed |
+| C-B6 | **An event for a rule waiting for a YES, and one for a context change, in the stream** (A-013 F2, F3). The app reads these shapes now: `{"type": "context", "changes": [{"action": "added" \| "changed" \| "removed" \| "suggested", "text": "…", "lineId": "ln_…"}]}` (what `NotesPort.apply` and `remember` return today, with the line's id) and `{"type": "rule.confirm", "rule": {"id": "rul_…", "title": "…", "preview": "…"}}`, with the preview the Rules page shows. Send them after the answer's blocks, before `done`; the app draws them under the answer whatever their order. Keep them with the turn (`notes`, `confirm` on the kept turn). The card's "Start" sends `status: "active"` for the rule through the rules route (section 7): take that as the person's YES, as a typed one is now. | The app shows a note under the answer, with Undo for an added line, and a card with "Start" and "Not now". Until then the backend's line about the change is a paragraph of the answer. | Small per event |
 | C-B7 | **Allow `Authorization` in CORS** at sign-in. | The browser won't send it otherwise. | Small, with step 7 |
+| C-B8 | **Check an answer while it streams** (later; A-013 F7). | The answer comes whole after code's check, so the app shows it a paragraph and a card at a time (`REVEAL` in `backend.ts`). Once text can be checked as it's written, the app goes back to word by word. | Large (the check works on the whole answer) |
+| C-B9 | **Mark a personal source that is the person's own words**: `{"kind": "personal", "title": "…", "verbatim": true}` when a sentence rests on a line they stated (`by: "you"` in `NotesPort.lines`). | The chip then reads "Your words" (A-013 F17). | Small |
+| C-B10 | **The web lookup consent, for the app**: read it, and set it when the person agrees. Today only the test page has it (A-028). | Asked once, the first time "Include results outside my watches and saves" is turned on, and changed later in settings (A-013 F4). | Small |
+| C-B11 | **Settings for the app**: the privacy level, the taste record and links-only answers, read and set (A-025, A-026). | The settings pop-up, opened from the profile at the foot of the sidebar (A-013 F5). | Small per setting |
+| C-B12 | **The daily spend cap at $20** while testing and demoing, and **a usage endpoint**: spent today, the cap, and spend by day (search-loop B10). | Keep the one line in the chat when the cap is reached; the usage view goes in settings (A-013 F6). | Small |
 
 ### What the app changed (3 Dec)
 
@@ -136,17 +141,20 @@ Read, not run:
 | Single line breaks | Kept (`white-space: pre-line`) |
 | A turn still running when the chat is reopened | Drawn from `running`, with its step lines. The chat is read again every 2.5 s until the answer is kept (`useKeptChat`) |
 | A stopped or failed turn | Read again until the server's finished answer takes its place, for up to 5 minutes |
+| A-013 F1: Stop | The send button turns into a red stop square while an answer is written (`PromptBox` `onStop`). Hidden on the backend until it can cancel (C-B1): `CAN_STOP` in `backend.ts`, or `VITE_CHAT_CANCEL=1` |
+| A-013 F2, F3: the rule card and the context note | `AnswerNotes`, under a finished answer and before its footer, from the `rule.confirm` and `context` events (C-B6). The mock sends both |
+| A-013 F7: a whole answer | Shown a paragraph and a card at a time (`ResponseText` `reveal: 'block'`); the mock still streams word by word |
+| A-013 F17: "Your words" | A personal source with `verbatim: true` reads "Your words" on its chip (C-B9) |
 
 ### Still open on the app's side
 
 | A-037 row | Why it waits |
 | --- | --- |
-| Word-by-word reveal of a whole answer | A-013 F7. The answer comes whole after code's check |
-| A note under an answer for what it changed in the personal context | A-013 F3, and a stream event (C-B6) |
-| A confirm card for a rule waiting for a YES | A-013 F2, and a stream event (C-B6). The YES is typed |
-| A Stop button | A-013 F1, and a cancel (C-B1) |
-| Web lookup consent, the privacy level, the taste record, links-only answers | A-013 F4, F5. Only the test page has them, and their endpoints are the test page's |
-| A daily spend cap | A-013 F6. One line in the chat is enough until a usage view (search-loop B10) |
+| Word by word again | When the check can run while the answer streams (C-B8) |
+| The note and the card, live | Built; they show once the backend sends the events (C-B6) |
+| The Stop button, live | Built; shown once the backend can cancel (C-B1) |
+| Web lookup consent, the privacy level, the taste record, links-only answers | A-013 F4, F5: the settings pop-up, built later, and C-B10, C-B11 |
+| A usage view | A-013 F6: in the settings pop-up, with C-B12 |
 | A chat's `flags` | Never set by the server (search-loop F13) |
 
 ## 2. Self-scroll
@@ -204,6 +212,8 @@ The mock (no `VITE_FEED_SEARCH_URL`) still searches, and a session opened again 
 | S-B2 | **Read `model` and `effort` for a search, or say they aren't.** The app sends the pickers' choice; `_feed` reads only `includeOutside`. | The pickers sit under the scroll composer, so they look as if they apply. | Small |
 | S-B3 | **Say when `total` is a real count.** Send `exact: true`, or a count of all matches, when the backend knows it. | The app can drop the "+" then. Until then it's kept while `more` is true. | Small |
 | S-B4 | **A further page under the test fixtures.** The fake model answers a `more` page with 503. | So the harness can check the page's items. | Small (tests only) |
+| S-B5 | **Answer a question about a paused item** (A-013 F10): a chat request that names the item (its url) and the moment it was paused at (seconds), answered from what is in it then. For YouTube, the model can be given the video and the moment (search-loop A-017's YouTube input); other platforms later. The app can't capture a frame of a cross-origin player itself; the desktop app's webview could, later. | The box under the feed ("Ask a question about what's going on") then answers about the paused video. | Large |
+| S-B6 | **Send the search's `query` with a seeded session's first answer.** `_seed` keeps it; `_search_body` leaves it out. | The app shows the chat's last question in the bar, which is what `_seed` uses, but it would rather show what's kept. | Small |
 
 ### What the app changed (3 Dec)
 
@@ -216,16 +226,17 @@ The mock (no `VITE_FEED_SEARCH_URL`) still searches, and a session opened again 
 | A search's step lines | On a reopened running search, the latest step line shows in the bar and in the middle of the page, read every 1.2 s, its time counting from the search's `at` |
 | The creator, `source` | After a video's title, muted, unless the title names it already. History's cards wait for section 5 |
 | The server's words | A refusal's words show in place of the results. A search that found nothing shows `message`, else "Nothing you’ve watched or saved matched that." |
+| `fromChatId` (A-013 F8) | "Scroll through these" under an answer with cards: a new scroll session in the chat's project, its first search sent with `fromChatId` and no query, shown under the chat's last question. Checked live |
+| The pickers under the scroll box (A-013 F11) | Folded away in a scroll session, and on a project's page in scroll mode, until S-B2 |
 
 ### Still open on the app's side
 
 | A-037 row | Why it waits |
 | --- | --- |
-| `fromChatId`: a session started from a chat's answers | A-013 F8. The call is one field on the first search |
 | A self-scroll measured and sent to History (`PUT /app/history/sessions/{id}`) | Section 5 |
-| "View all" scroll sessions | A-013 F9. Goes nowhere yet |
-| Asking about the results (the box under the feed) | A-013 F10. Logs a line. It needs the chat to take a session's results as its subject (search-loop plan) |
-| The model and effort pickers under the scroll box | A-013 F11. The backend doesn't read them for a search (S-B2) |
+| "View all" scroll sessions | A-013 F9: History, filtered to scroll sessions (section 5) |
+| Asking about the results (the box under the feed) | A-013 F10: about the paused item, once S-B5 is there. Logs a line until then |
+| The model and effort pickers under the scroll box | Back once the backend reads them (S-B2) |
 
 ## 3. Workspace and personal context
 
@@ -276,6 +287,9 @@ Read, not run:
 | W-B2 | **Keep a file only for a context item it holds.** `file_put` stores a file for any id. | A file whose item was refused, or later removed, stays on the server. The app now sends files only for items the server kept. | Small |
 | W-B3 | **Set a chat's `flags`** when it makes a rule (search-loop F13). | The sidebar's rule icon never shows. | Small |
 | W-B4 | **Read PDFs and other files**, later (A-041). | Until then the app says they aren't read (A-013 F14). | Larger |
+| W-B5 | **Read all of a project's instructions**: `PROJECT_INSTRUCTIONS` from 3,000 to 4,000 characters, the most the app's box takes now (A-013 F13). Pasted texts and text files stay at 5,000 in all for now. | Chats should read all of the instructions. The app says "Chats read the first 3,000 characters for now" past 3,000 (`INSTRUCTIONS_READ`), until then. | Small, with an eval run |
+| W-B6 | **Read all of a project's lines** (`PROJECT_LINES`, 30), and keep them few: past 30, look at the lines again and combine those that say the same thing, as suggestions the person accepts (A-013 F15). | Chats should read everything. The Memory dialog says how many chats read past 30, until then. | Medium (a prompt and an eval) |
+| W-B7 | **The consent text that names what a person adds to a project**, in onboarding; `MVP_APP_PROJECTS` stays off until then (A-041). | The Instructions and Context dialogs remind them already (A-013 F16). | Small, with onboarding |
 
 ### What the app changed (3 Dec)
 
@@ -287,11 +301,14 @@ Read, not run:
 | (Found while checking) A file kept for a refused item | Files are sent once the add has landed, only for the items the server kept (`settled()` answers with the confirmed snapshot) |
 | Evidence marked `verbatim: true` | In the evidence type, and kept through edits. How to show it: A-013 F17 |
 | The personal context, `VITE_CONTEXT_URL`, `VITE_CONTEXT_LIVE` | Were in place. Checked live |
+| What chats read (A-013 F13–F15) | The instructions box is smaller and takes 4,000 characters, counts from 3,600, and says when chats read less of it (`INSTRUCTIONS_READ`). The Context dialog says chats read text files and pasted text up to 5,000 characters in all, and marks a file they don't read "Not read by chats" (a plain-text file is read from the file the server keeps, so only other kinds are marked). The Memory dialog says how many lines chats read, past 30 |
+| The reminder (A-013 F16) | The Instructions and Context dialogs say what's added is sent with the project's chats to the AI that answers them |
+| `verbatim` evidence (A-013 F17) | Its source reads "Your words, in: <chat>" |
+| A line kept until a day (A-013 F18) | "until Dec 10", muted, after a line whose `expiresAt` is a midnight (UTC); nothing for a line kept for a week, which ends at any other moment (`lastDay` in `context/render.ts`) |
 
 ### Still open on the app's side
 
 | A-037 row | Why it waits |
 | --- | --- |
-| Say only plain-text files are read, and only 30 of a project's lines | A-013 F13, F14, F15 |
-| Lines that end after a week (`expiresAt`): an "ends on" label | A-013 F18. An ended line is already hidden |
-| The consent text that names project text | A-013 F16, with onboarding |
+| The notes on what chats read | Go once the backend reads all of it (W-B4, W-B5, W-B6) |
+| The consent text that names project text | A-013 F16, with onboarding (W-B7) |

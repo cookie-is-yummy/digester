@@ -2,8 +2,11 @@
 export type CitationSource =
   /** A web page, post or video. The chip shows its site's name and logo. */
   | { kind: 'link'; url: string; title?: string; /** Overrides the site's logo. */ icon?: string }
-  /** Something the app knows about the person (their saves, habits, level). */
-  | { kind: 'personal'; title?: string };
+  /**
+   * Something the app knows about the person (their saves, habits, level).
+   * `verbatim`: it is their own words, kept as they said them: the chip reads "Your words" (A-013 F17).
+   */
+  | { kind: 'personal'; title?: string; verbatim?: boolean };
 
 /**
  * One chip. Several sources from the same site share a chip: the first names
