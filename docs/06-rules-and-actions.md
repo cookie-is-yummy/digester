@@ -80,7 +80,9 @@ Later: Google Tasks (same Google sign-in), Notion, Apple Reminders (native app o
 | The interpreter | Anything else, or no reader answer in 3 seconds. It compiles a rule as described below. |
 | A scheduled history answer | Allowed by A-021 after a card and a yes. Not built. |
 
-**Manual mode (A-035).** In the app's Manual mode a one-off rule or a reminder also waits for a YES.
+**Manual mode (A-035, A-036).** Manual is the server's default: an app turn is Manual unless it says `auto`.
+A rule can be made on the app's Rules page; it starts only after its preview was shown (A-036).
+In Manual mode a one-off rule or a reminder also waits for a YES.
 A repeating rule always needs its confirmed preview, in every mode.
 
 1. Input: the user's text, their timezone, goals, theme names, connected integrations.

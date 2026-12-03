@@ -146,6 +146,7 @@ One row per item per provider. Public-content enrichment is cached once in `cont
 ### Session and Moment
 
 - `sessions`: `{ id, user_id, started_at, ended_at, item_count, summary? }`; new session after a 30-minute gap between captures (tunable).
+- Estimated sessions ([A-038](amendments.md), accepted 3 Dec 2026): a derived file per library, rebuilt by the processor. Each row is `{ id, startedAt, events: [[item_id or null, seconds_after_start, kind, platform, media_kind]] }`, with the version and parameters beside it. A null id is a friend's post. No minutes, titles or lengths are stored; they are worked out when a session is served.
 - `moments` (long videos): `{ id, item_id, start_s, end_s, summary, score, deep_link }`.
 
 ## Platform extensions (`platform_data`, versioned)
@@ -287,7 +288,16 @@ The shapes are the app's drafts. Each entry in [amendments.md](amendments.md) ho
 | The chat, rating and self-feed requests and replies | Not stored as such | A-028 |
 
 The table of every kind and its place is in A-029. The founders may change a place there.
-The app's part of a rule (`rule_app`) is proposed in A-035 and A-036 and is not accepted yet.
+The app's part of a rule (`rule_app`) is accepted (A-035, A-036): title, project, chat, seen marks, `appId` and `page`.
+A rule waiting for its yes carries `page` and `preview` in its pending payload (A-036).
+
+Accepted with A-038 (3 Dec 2026):
+
+| Record | Holds | Never holds | Kept |
+| --- | --- | --- | --- |
+| `import_stages` | One row per stage of an import: status, done, total, estimate, cost, seconds, a note from a fixed list | A title, a caption, a name | With the person; deleted with their data |
+| `app_sessions` | A session the app measured itself, in the app's `ScrollSessionRecord` shape | Anything outside that shape | With the person; deleted with their data |
+| Plugin records | Nothing is stored. They are built on each read from the imports. | - | - |
 
 ## The chat core's records (accepted 3 Dec 2026)
 
@@ -302,7 +312,7 @@ Prototype shapes on `experiments/search-loop`. Each entry in [amendments.md](ame
 | Personal context | The document the person and the assistant both write | Until deleted; recent lines end after a week | A-023, A-031, A-034 |
 | Privacy level | Strict, standard, or topics the person allows | Until changed | A-025 |
 | Video reading | A summary, form, depth, style and topics of a YouTube video, and one vector | 30 days, with the API data | A-024 step 2 |
-| The app's part of a rule (`rule_app`) | Title, project, chat, seen marks | With the rule | A-035 |
+| The app's part of a rule (`rule_app`) | Title, project, chat, seen marks, the app's own id, made on the page or not | With the rule | A-035, A-036 |
 
 ## Example: one item, end to end
 

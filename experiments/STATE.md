@@ -1,6 +1,6 @@
 # State
 
-## Founders' summary - step 6: one import job, estimated sessions, two plugins (3 Dec 2026; mvp72, `mvp/DESIGN.md` 37.3z10, A-038 Proposed)
+## Founders' summary - step 6: one import job, estimated sessions, two plugins (3 Dec 2026; mvp72, `mvp/DESIGN.md` 37.3z10, A-038 Accepted)
 
 - **Asked for:** step 6 of the plan of 2 Dec. One staged import, YouTube and Instagram plugins, estimated sessions.
 - **Built:** an import now runs nine stages as one job. Each has progress, an estimate, a cost and a time.
@@ -10,7 +10,7 @@
 - **Plugins:** the two sources in the app's shapes, built from real imports. What they cannot do is refused in words.
 - **For the app:** `/app/imports`, `/app/history/sessions`, `/app/plugins`. The gaps are rows in A-037.
 - **Not checked live:** no key reaches the build session. Each paid stage has one command in DESIGN 37.3z10.
-- **Needs both founders:** A-038. It rewords the line that time spent "must not be estimated".
+- **Accepted:** A-036, A-037 and A-038, by both founders on 3 Dec. A paid stage's cap now follows its estimate.
 - **Google:** the two video stages run only with a yes that names Google, or `MVP_IMPORT_GOOGLE=1` on the server.
 - **Next import:** the later stages are on for the real bot, so it makes paid calls. `MVP_IMPORT_STAGES=0` turns them off.
 - **Tests:** 29 new, fakes only. Wide subset 1,948 and rule subset 923 passed before the review fixes; the import files after.

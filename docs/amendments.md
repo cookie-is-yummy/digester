@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-038 · An import is one job of stages; sessions are estimated from an export's times; the two sources are the app's plugins
 - **Date:** 2026-12-03
 - **Requested by:** the founder. Step 6 of the plan of 2 Dec: "Import pipeline as one staged job (upload, import, enrich, privacy read, themes, estimated sessions) with progress and cost per stage; Google/YouTube and Instagram plugins; estimated sessions from Takeout/Instagram export labelled with "~" and an "imported" chip." On sessions: "we can still make estimates based on watch time and video duration (accounting for attention span, i.e. incomplete videos) as well as reels that are not liked (based on say, average rate of interaction). they will be clearly labelled as estimated".
-- **Status:** **Proposed.** The requesting founder asked for it. The co-founder's yes is still needed: it touches the data contract, intake and a privacy line. Built on `experiments/search-loop` (mvp72, DESIGN 37.3z10). The app's addresses are served only with `MVP_APP_API=1`.
+- **Status:** **Accepted** (3 Dec 2026, by both founders: "A-036, A-037 and A-038 have all been agreed to by us"). Built on `experiments/search-loop` (mvp72, DESIGN 37.3z10). The app's addresses are served only with `MVP_APP_API=1`. The founder added on acceptance: a paid stage's cap follows its estimate; rough estimates are fine; the plugin pages should show the import job's statuses (a row in A-037).
 - **Conflicts with:**
   - `docs/07-privacy-and-safety.md` › Honesty: "'Time spent' requires on-device data (later native app) and must not be estimated as if measured." **Kept in spirit.** Every estimate is marked as one and says how it was made. The line needs new words: "may be estimated, never shown as measured".
   - `docs/00-vision.md` › Out of scope for now: "habits, screen-time measurement". An estimated session length is a step towards it. Nothing is measured.
@@ -77,7 +77,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 | The stages | Upload, read, vectors, switch. Then video details, video readings, the privacy read, themes, sessions. |
 | The first four | They are the import, as before. A failure there fails it. |
 | The last five | They run after the switch. A failure or a skip never undoes the import or stops the next stage. |
-| Budget | Each paid stage is checked against the cap before its first request, and has its own cap. |
+| Budget | Each paid stage is checked against the total cap before its first request. Its own cap follows its estimate. |
 | A stop | A stage cut off is marked. `POST /app/imports/resume` runs what is left. Each stage skips what it did. |
 | Upload | `POST /app/imports?name=`, the file as the body, streamed to the person's inbox. |
 | Progress | `GET /app/imports`: the last imports with their stages and costs. |
@@ -130,25 +130,24 @@ An export has times but no durations, so a session can only be estimated. The fo
 - **A library no import built has no job.** Resume finds nothing for it. Its stages are run by each stage's own command, which writes no stage row and does not check the Google yes.
 - **The 1 in 20 rate is an assumption,** not a measured figure. It is named in the basis and in the parameters.
 - **Not checked on a real export.** No key reaches this session. The founder's run of each paid stage is still needed.
-- **An import now spends more.** The readings and the privacy read each have a $1.00 cap per import, inside the total caps.
+- **An import now spends more.** The readings and the privacy read each stop before a cap: the stage's estimate and a quarter, at least $1.00, never over what the total caps have left. The vectors keep their refusal at $1.50.
 - **The consent text does not name Google for the two video stages.** They run only for a person who was shown the Google sentence, or with `MVP_IMPORT_GOOGLE=1`. Else they are skipped and say so.
-- **The honesty line changes.** If the co-founder holds to "must not be estimated", sessions are served without a duration.
 - **A third kind of session.** A-030's scroll sessions, the app's measured ones, and these. Ids keep them apart (`imp_`).
 - **The later stages hold a thread** for minutes. One import per person runs at a time, as before.
 - **No digest.** A digest is a new prompt. It needs an eval set first.
 - **No live events** for imports or plugins. The app must read again.
 
 **Agent's assessment**
-Agree, with the honesty line reworded and accepted by both founders before any estimate reaches a tester.
+Agree, with the honesty line reworded (done on acceptance: `07-privacy-and-safety.md`).
 The staged job and the plugins are low risk. The estimates are the part to judge on a real export first.
 
 **Affected**
-Docs: `03-data-contract.md` (three records), `04-intake.md` (the job), `05-processor.md` (sessions), `07-privacy-and-safety.md` (the honesty line), `00-vision.md`, `10-decisions.md`, once accepted · Code: `experiments/mvp/importjob.py`, `sessions.py`, `appstore/plugins_port.py`, `refresh.py`, `store.py`, `channels/app.py` · Contract change: yes · Needs both founders: yes
+Docs: `03-data-contract.md` (three records), `04-intake.md` (the job), `05-processor.md` (sessions), `07-privacy-and-safety.md` (the honesty line), `00-vision.md`, `10-decisions.md` (all updated on acceptance) · Code: `experiments/mvp/importjob.py`, `sessions.py`, `appstore/plugins_port.py`, `refresh.py`, `store.py`, `channels/app.py` · Contract change: yes · Needs both founders: yes
 
 ### A-037 · One list of what the backend has that the app has no structure for yet
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "keep track of what changes or implementation the backend has that the frontend will need to accommodate for and does not have the structure for currently. all of those should go into amendments."
-- **Status:** **Proposed.** The requesting founder wrote "A-036 and A-037 sound good" on 3 Dec. The co-founder's yes is still needed. It is a record. It changes no code and no contract on this branch.
+- **Status:** **Accepted** (3 Dec 2026, by both founders). It is a standing record: rows are still added with the code. It changes no code and no contract on this branch.
 - **Conflicts with:**
   - The app's drafts on the branch `claude/adoring-mendel-0juis3` (`app/src/rules/`, `app/src/chat/`, `app/src/selffeed/`, `app/src/search/`). Each row below is a place where the backend does something those drafts have no shape for.
   - `AGENTS.md` › What we are building: the frontend is deferred. This list asks for nothing to be built now.
@@ -212,10 +211,11 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | --- | --- | --- | --- |
 | An upload address: `POST /app/imports?name=`, the file as the body | To send the file from a plugin's "Send a new export". Today that button only logs a line. | Exports are sent from the test page, or dropped in the inbox folder. | A-038 |
 | An import's stages with progress, cost and time (`GET /app/imports`) | A progress view, read again while `working` is true. | Seen on the test page's status line only. | A-038 |
+| The same stages, for the plugin whose export it is (`sources` on each import names the plugin) | Each plugin's own page to show its import job: the stage, its progress, its status and a failure's reason. The founder asked for this on 3 Dec. | The plugin's page shows one "Reading your export" step with the running stage's name. | A-038 |
 | A stage that was cut off, and `POST /app/imports/resume` | A "pick up" button. | Nothing picks it up. Each stage's own command can be run by hand. | A-038 |
 | `source: "imported"` or `"app"` on a session | A field for it, and the "imported" chip. | The "~" shows from `duration.estimated`. No chip. | A-038 |
 | `notListed: {private, friends}` on a session | A small line: "2 private and 3 friends' posts not listed". | The time counts them; nothing says so. | A-038 |
-| No digest for a session (404) | To show "no digest" for an imported session, not "being written". | Reads as not written yet. | A-038 |
+| No digest for a session (404) | Until digests exist, to show what is known of an imported session: its items, its estimated time, what was not listed. They came in in bulk. | Reads as not written yet. | A-038 |
 | A session's page cursor is the last id of the page before | Nothing. It is the app's own local behaviour. | Works. | A-038 |
 | No Tracker numbers (`history_stats`, `history_day`, `history_trends`) | Nothing yet. The Tracker is for later. | The Tracker runs on the app's own records. | A-038 |
 | Two plugins that cannot be uninstalled, turned off or signed in to | To show the server's reason, and hide those buttons for `authorization: "export"`. | Each answers 422 with the reason. | A-038 |
@@ -254,7 +254,7 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 ### A-036 · A rule can be made on the app's Rules page; a waiting rule keeps one id; an app turn is Manual unless it says auto
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "ensure that the backend mechanisms are in place for that" (rules made on the page) and "the app's default should be manual".
-- **Status:** **Proposed.** The requesting founder wrote "A-036 and A-037 sound good" on 3 Dec. The co-founder's yes is still needed. Built on `experiments/search-loop` (mvp70, DESIGN 37.3z9). Served only with `MVP_APP_API=1`.
+- **Status:** **Accepted** (3 Dec 2026, by both founders). Built on `experiments/search-loop` (mvp70, DESIGN 37.3z9). Served only with `MVP_APP_API=1`.
 - **Conflicts with:**
   - A-035 › What is refused: "`POST /rules` with `kind: rule`: 422". Here it is answered.
   - A-035 › The app's field `id`: "`r<number>` for a rule; `draft` for the one waiting". Here a waiting rule has its own id and keeps it.

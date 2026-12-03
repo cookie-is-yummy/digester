@@ -34,8 +34,18 @@ STAGES = (("upload", "Receiving your file"), ("read", "Reading the export"), ("v
 IMPORT_STAGES = ("upload", "read", "vectors", "switch")       # these fail the import
 LATER_STAGES = ("video_info", "video_text", "privacy", "themes", "sessions")
 LABEL = dict(STAGES)
-TEXT_CAP_USD = float(os.environ.get("MVP_IMPORT_TEXT_CAP_USD", "1.00"))        # the readings of one import, at most
-PRIVACY_CAP_USD = float(os.environ.get("MVP_IMPORT_PRIVACY_CAP_USD", "1.00"))  # the privacy read of one import
+# A paid later stage stops before its cap. The cap follows the stage's own estimate (the founder, 3 Dec: "paid
+# stages should have a higher cap according to their estimates"): the estimate and a margin, never under the floor
+# below, never over the room the total budget has left. The vectors' cap (config.IMPORT_CAP_USD) is not this: it
+# refuses an import whose estimate is over it, so it cannot follow the estimate.
+TEXT_CAP_USD = float(os.environ.get("MVP_IMPORT_TEXT_CAP_USD", "1.00"))        # the floor for one import's readings
+PRIVACY_CAP_USD = float(os.environ.get("MVP_IMPORT_PRIVACY_CAP_USD", "1.00"))  # the floor for its privacy read
+CAP_MARGIN = float(os.environ.get("MVP_IMPORT_CAP_MARGIN", "1.25"))            # an estimate is rough: a quarter over
+
+
+def stage_cap(floor, estimate, room):
+    """The dollars a paid stage may spend: its estimate with the margin, at least `floor`, at most `room`."""
+    return round(max(0.0, min(max(floor, float(estimate or 0.0) * CAP_MARGIN), room)), 4)
 
 
 def later_on():
@@ -108,15 +118,19 @@ class Ctx:
         self.job._put(self.stage, estimate_usd=round(float(usd), 4))
 
     def room(self, usd, claude=False):
-        """Refuses a paid stage the budget has no room for, before its first request."""
+        """Refuses a paid stage the budget has no room for, before its first request. -> the dollars the total
+        budget has left (the stage's own cap is never above it)."""
         self.estimate(usd)
         if claude:
-            if llm.spent_claude() + usd > config.CLAUDE_CAP_USD:
+            left = config.CLAUDE_CAP_USD - llm.spent_claude()
+            if usd > left:
                 raise Skip("the Claude budget has no room for it")
-            return
+            return left
         libs = [p["library"] for p in self.bot.store.q("SELECT library FROM people")]
-        if llm.spent_total(libs) + usd > config.TOTAL_CAP_USD:
+        left = config.TOTAL_CAP_USD - llm.spent_total(libs)
+        if usd > left:
             raise Skip("the budget has no room for it")
+        return left
 
 
 def _quiet(_line):
@@ -196,15 +210,15 @@ def run_video_text(ctx):
     if VT.missing_keys():
         raise Skip("no key is set for the readings")
     google_ok(ctx)
-    ctx.room(p["est_total_usd"])
+    cap = stage_cap(TEXT_CAP_USD, p["est_total_usd"], ctx.room(p["est_total_usd"]))
     ctx.progress(0, p["to_read"])
     with Ticking(ctx, lambda: p["to_read"] - VT.plan(ctx.lib, pick=pick)["to_read"], p["to_read"]):
-        r = VT.run(ctx.lib, cap=TEXT_CAP_USD, pick=pick, log=_quiet)
+        r = VT.run(ctx.lib, cap=cap, pick=pick, log=_quiet)
     cost = float(r.get("cost_usd") or 0.0)
     # its calls are already on the MVP ledger (lib/ai.py writes each one): nothing is logged again here
     left = VT.plan(ctx.lib, pick=pick)["to_read"]
     return {"done": p["to_read"] - left, "total": p["to_read"], "cost": cost,
-            "note": "stopped at its cost cap" if left and cost >= TEXT_CAP_USD * 0.9 else None}
+            "note": "stopped at its cost cap" if left and (r.get("stopped_at_cap") or cost >= cap * 0.9) else None}
 
 
 def run_privacy(ctx):
@@ -221,10 +235,10 @@ def run_privacy(ctx):
     n = len(PR.todo(view, tz))
     if not n:
         raise Skip("nothing new to read")
-    ctx.room(PR.estimate(n), claude=True)
+    cap = stage_cap(PRIVACY_CAP_USD, PR.estimate(n), ctx.room(PR.estimate(n), claude=True))
     ctx.progress(0, n)
     with Ticking(ctx, lambda: n - len(PR.todo(view, tz)), n):
-        row = PR.run(view, cap=PRIVACY_CAP_USD, tz=tz, log=_quiet)
+        row = PR.run(view, cap=cap, tz=tz, log=_quiet)
     note = {"cap": "stopped at its cost cap", "failing": "stopped: the requests kept failing"}.get(row.get("stopped"))
     return {"done": row.get("read") or 0, "total": n, "cost": row.get("cost_usd") or 0.0, "note": note}
 

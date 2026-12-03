@@ -61,7 +61,7 @@ Backend first. Two inputs, two outputs, a basic but real processor.
 - **Desktop app and local-first storage.** A real future direction ("your data stays on your machine", local MCP server). Keep all storage behind `scrolldigest/db/` so it can move later; do not build for it now.
 - **MCP server.** Designed (`01-architecture.md`), built after the query API is stable.
 - **More platforms** (TikTok, Reddit, X, LinkedIn, articles). The adapter design must make them additive.
-- **Recommendations from outside the user's own data, habits, screen-time measurement.** Changed in part by [A-021 and A-023](amendments.md) (accepted 3 Dec 2026): the chat may add context and finds from outside the library, always marked apart from the person's history, and web lookups only after their consent.
+- **Recommendations from outside the user's own data, habits, screen-time measurement.** Changed in part by [A-021 and A-023](amendments.md) (accepted 3 Dec 2026): the chat may add context and finds from outside the library, always marked apart from the person's history, and web lookups only after their consent. Changed again by [A-038](amendments.md) (accepted 3 Dec 2026): a session's length may be estimated from an export's times, always marked as an estimate. Nothing is measured.
 
 ## Planned later: boards and related-media search (frontend)
 

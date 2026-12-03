@@ -188,6 +188,26 @@ def test_a_stages_progress_moves_while_its_own_job_runs(fresh):
     assert 0 < seen["done"] <= 7 and seen["total"] == 10
 
 
+def test_a_paid_stages_cap_follows_its_estimate_and_never_passes_the_room_left(fresh, monkeypatch):
+    assert IJ.stage_cap(1.0, 0.20, 9.0) == 1.0          # a small job keeps the floor
+    assert IJ.stage_cap(1.0, 4.00, 9.0) == 5.0          # a large one: its estimate and a quarter
+    assert IJ.stage_cap(1.0, 4.00, 4.5) == 4.5          # never over what the budget has left
+    assert IJ.stage_cap(1.0, None, 0.3) == 0.3
+    from mvp import config, llm
+    from mvp import videotext as VT
+    bot = fresh["bot"]
+    person = dict(bot.store.person(H), consent_version="mvp-consent-v1")
+    monkeypatch.setenv("MVP_IMPORT_GOOGLE", "1")
+    monkeypatch.setattr(llm, "spent_total", lambda libs: config.TOTAL_CAP_USD - 6.0)
+    monkeypatch.setattr(VT, "plan", lambda lib, pick=None: {"to_read": 900, "est_total_usd": 4.0})
+    monkeypatch.setattr(VT, "missing_keys", lambda: [])
+    caps = []
+    monkeypatch.setattr(VT, "run", lambda lib, cap=None, **k: caps.append(cap) or {"cost_usd": 3.9})
+    ctx = IJ.Ctx(bot, IJ.Job(bot.store, 11, H), "video_text", person, person["library"])
+    assert IJ.run_video_text(ctx)["cost"] == 3.9 and caps == [5.0]
+    assert bot.store.stages(11)["video_text"]["estimate_usd"] == 4.0
+
+
 def test_the_privacy_stage_asks_nothing_with_no_claude_key(fresh, monkeypatch):
     bot = fresh["bot"]
     person = dict(bot.store.person(H), consent_version="mvp-consent-v1+anthropic")

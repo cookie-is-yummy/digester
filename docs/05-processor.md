@@ -201,6 +201,11 @@ It re-does computed numbers and sends nothing it cannot verify.
 **Video readings (A-024 step 2).** One AI text pass per YouTube video over its title, channel and API row.
 It runs as a stage of the import. A reading and its vector are deleted with the API data after 30 days.
 
+**Estimated sessions (A-038, accepted 3 Dec 2026).** The last stage of an import groups the export's dated acts into sessions (a 30-minute gap).
+Only ids and times are stored. Minutes are worked out when a session is served, from the lengths held that day.
+A video counts for its length or until the next one began. Unlisted reels are scaled from likes and saves.
+Every session is marked `estimated`, with its basis in words.
+
 ## Small models beside the chat (A-032, Accepted 3 Dec)
 
 Prototype code on `experiments/search-loop`; see `experiments/mvp/DESIGN.md` 37.3z4.

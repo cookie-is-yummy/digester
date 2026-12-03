@@ -71,6 +71,19 @@ Message `content` fields are never read into records, logs or memory beyond the 
 - Each new playlist entry is a `share`-strength capture: `kind=playlist_item`, `capture_method=playlist`.
 - API data has retention rules: set `refresh_by` (30 days) so a job refreshes or deletes it.
 
+## The import as one job (A-038, accepted 3 Dec 2026)
+
+An import is one job of stages. Each stage records its status, progress, estimate, cost and time.
+
+| Stage | Side | Fails the import |
+| --- | --- | --- |
+| Upload, read, vectors, switch | Intake, then the processor's vectors | Yes |
+| Video details, video readings | Enrichment | No |
+| The privacy read, themes, estimated sessions | Processor | No |
+
+A later stage that fails or is skipped leaves a library that answers. A paid stage's cap follows its estimate.
+The two video stages run only for a person whose consent named Google.
+
 ## Enrichment
 
 The processor decides **when** an item needs more understanding (`05-processor.md` › Tiers) and enqueues `intake.enrich {item_id, tier, reason}`. Intake decides **how** to get it.

@@ -50,5 +50,5 @@ Trust is the positioning: the user's data is theirs. These rules are requirement
 ## Honesty in outputs
 
 - Inferred statements are labelled as inferred, with evidence; no personality labels or psychological claims.
-- Don't overclaim: the Instagram export has engagement, not minutes. "Time spent" requires on-device data (later native app) and must not be estimated as if measured.
+- Don't overclaim: the Instagram export has engagement, not minutes. Time spent may be estimated from an export's own times, and is never shown as measured: every estimate is marked as one and says how it was made ([A-038](amendments.md), accepted 3 Dec 2026). Measured time needs on-device data (later native app).
 - Entertainment is never shamed in outputs; watching is not wanting.

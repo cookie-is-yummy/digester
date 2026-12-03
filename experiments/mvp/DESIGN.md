@@ -11493,7 +11493,7 @@ A one-off or own-words reminder then goes to `_hold_rule`: a `confirm_rule` pend
 **Not built.** The Tracker (no shape on the app branch). Creating a task from the page (a rule: 37.3z9). Rule events. Showing a run's output.
 
 
-### 37.3z9 A rule made on the page, one id, Manual by default (mvp70, 3 Dec; A-036 Proposed)
+### 37.3z9 A rule made on the page, one id, Manual by default (mvp70, 3 Dec; A-036 Accepted)
 
 **`POST /app/rules` with `kind: rule`** is answered by `handler.rule_from_page(person, text, when)`.
 
@@ -11524,7 +11524,7 @@ The app sends `auto` today, so its turns are unchanged until the app's own defau
 **Not built.** Scheduled tasks (no runner; A-021, accepted 3 Dec, allows a scheduled history answer, which is not built either). A place in the app for `preview.text`.
 Editors for the schedules cron cannot say. What the app lacks is kept in one list: A-037.
 
-### 37.3z10 An import as one job of stages; estimated sessions; the two sources as plugins (mvp72, 3 Dec; A-038 Proposed)
+### 37.3z10 An import as one job of stages; estimated sessions; the two sources as plugins (mvp72, 3 Dec; A-038 Accepted)
 
 **The job.** `importjob.Job(store, import_id, handle)` writes one row per stage to `import_stages`.
 
@@ -11542,7 +11542,8 @@ Editors for the schedules cron cannot say. What the app lacks is kept in one lis
 | The later stages run after the switch, outside the person's lock | `importjob.run_later`, called by `Refresher.import_files`. |
 | The lock is held only to look | Does the person exist, and is this still their library? |
 | A stage's error never leaves it | `Skip` gives a fixed phrase; any other error gives its type only. |
-| Budget before the first request | `Ctx.room(usd, claude=False)`. |
+| Budget before the first request | `Ctx.room(usd, claude=False)` returns what the total cap has left. |
+| A paid stage's own cap | `stage_cap(floor, estimate, room)`: the estimate and `MVP_IMPORT_CAP_MARGIN` (1.25), at least the floor, at most the room. |
 | No second ledger row | Each stage's own calls already write to the MVP ledger. |
 | A refresher given its own build runs no later stage | `Refresher(stages="default")`: real ones only when `prepare is None`. |
 | Off switch | `MVP_IMPORT_STAGES=0`: an import ends at the switch. |
@@ -11589,6 +11590,6 @@ They bypass the job: no stage row is written and the Google yes is not checked.
 
 **Consent to Google.** `importjob.google_ok(ctx)`: the person was shown the Google sentence (`consent_video:{h}`), or `MVP_IMPORT_GOOGLE=1`.
 
-**Tests:** `tests/test_brain_r72_import.py` (29). Fakes only.
+**Tests:** `tests/test_brain_r72_import.py` (30). Fakes only.
 
 **Not built.** Digests. Tracker numbers. Events for imports and plugins. A turn-off for a source. An import's upload from the app's own button.
