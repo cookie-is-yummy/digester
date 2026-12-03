@@ -6,23 +6,26 @@ The founder asked for it on 3 Dec: "yes, we should create an agreed to list of p
 
 ## Why a list is needed
 
-Three places name actions today, and they do not agree.
+Five places name actions or plugins today, and they do not agree.
 
 | Place | What it holds | Status |
 | --- | --- | --- |
 | `docs/06-rules-and-actions.md`, "MVP actions" | Four ids: `email.send`, `calendar.create_event`, `instagram.reply`, `document.append` | Proposed |
 | `experiments/mvp/actions/__init__.py`, `REGISTRY` | 18 actions that run today | Prototype |
 | The app's stand-in data, `app/src/mock/pluginDetails.ts` and `app/src/mock/integrations.ts` at `c3dd747` | 26 action ids: 24 across 7 integrations, and 2 more on the rule page | Stand-in |
+| A rule as the server sends it (`/app/rules`) | `allowed` and `connectors`, both always empty. The app's rule page names integrations from its stand-in, whatever store it uses (`app/src/main.tsx`). | No id crosses yet |
+| The chat's status lines, `app/src/components/chat/integrations.ts` | Two integration ids with a hyphen: `gmail`, `google-calendar` | The plugin page writes `google_calendar` |
 
-Only `email.send` is the same in all three.
+Only `email.send` is the same in the first three.
 
 ## The rules proposed for an id
 
 | Rule | Why |
 | --- | --- |
 | A plugin id is lower case with underscores: `google_calendar`. | The app's ids already look like this. |
-| An action id is `<namespace>.<verb>_<noun>`: `calendar.create_event`. | The app's and `docs/06`'s ids already look like this. |
-| Each action belongs to one plugin. A namespace belongs to one plugin. | The permissions page lists actions by plugin. |
+| An action id is `<namespace>.<verb>`, with a noun added where the verb alone is unclear: `calendar.create_event`, `youtube.unsubscribe`. | The app's and `docs/06`'s ids already look like this. |
+| One spelling of a plugin id everywhere, with an underscore. The chat's `google-calendar` becomes `google_calendar`. | Two spellings of one service will not match. |
+| Each action belongs to one plugin, or to the app itself. | The permissions page lists actions by plugin. |
 | One id for one thing the person sees, however many routes do it. | Todoist by token and Todoist by sign-in are one "Add a task". |
 | An agreed id never changes. A new meaning gets a new id. | Rules and permissions are kept by id. |
 | The server maps an agreed id to its own action name. The prototype's names stay. | No rename in `experiments/`; the map lives where the app is served. |
@@ -61,8 +64,8 @@ The reply in the chat (`message.send`) is not a plugin. It is the answer itself 
 | `todoist.add` | Tasks in Todoist, by a token | Operator | Yes | Delete | Yes | `todoist.create_task` | `todoist` | `todoist.create_task` |
 | `todoist.mcp_add` | The same, by the person's sign-in | Operator | Yes | Delete | Yes | `todoist.create_task` | `todoist` | `todoist.create_task` |
 | `ticktick.add` | Tasks in TickTick, by a token | Operator | Yes | Delete | Yes | `ticktick.create_task` | `ticktick` | None |
-| `mailbox.draft` | One draft in the operator's Drafts folder | Operator | No; it sends nothing | Delete | No | `gmail.create_draft` | `gmail` | `gmail.create_draft` |
-| `mailbox.send` | Sends one draft from the operator's address, after a hold | Operator | Yes | Hold | No | `gmail.send_draft` | `gmail` | None |
+| `mailbox.draft` | One draft in the operator's Drafts folder | Operator | No; it sends nothing | Delete | No | Not listed. `gmail.create_draft` is kept for a Google route. | None | `gmail.create_draft` |
+| `mailbox.send` | Sends one draft from the operator's address, after a hold | Operator | Yes | Hold | No | Not listed. See question 7. | None | None |
 | `youtube.playlist_make` | One private playlist | Anyone | Yes | Delete | No | `youtube.create_playlist` | `youtube` | None |
 | `youtube.playlist_add` | Videos onto a playlist | Anyone | Yes | Delete | Yes | `youtube.add_to_playlist` | `youtube` | None |
 | `youtube.unsubscribe` | Unsubscribes from the channels shown | Anyone | Yes | Subscribe again | No | `youtube.unsubscribe` | `youtube` | None |
@@ -79,7 +82,7 @@ One thing must not be blurred. The server's `calendar.add` is not the app's `cal
 | --- | --- | --- |
 | `google_calendar` | `calendar.read_events`, `calendar.find_free_time`, `calendar.create_event`, `calendar.update_event`, `calendar.delete_event` | Google sign-in (step 7); a read connector; an action that writes |
 | `gmail` | `gmail.search_threads`, `gmail.read_thread`, `gmail.delete_draft` | Google sign-in; reading mail is new, and `docs/07-privacy-and-safety.md` must say what is kept |
-| `google_drive` | `drive.read_document`, `drive.create_document`, `drive.share`, `document.append` | Google sign-in; all new |
+| `google_drive` | `drive.read_document`, `drive.create_document`, `drive.share`, and `document.append` (see question 4) | Google sign-in; all new |
 | `notion` | `notion.search`, `notion.append_page`, `notion.add_row`, `notion.archive_page` | All new |
 | `todoist` | `todoist.list_tasks`, `todoist.complete_task`, `todoist.delete_task` | Delete exists as undo only; list and complete are new |
 | `obsidian` | `obsidian.search`, `obsidian.write_note` | A local folder: not reachable from a server |
@@ -105,9 +108,10 @@ Setting `allow` on an action that asks today changes rule 6. That is A-045, stag
 | 1 | The app says a social plugin has no actions. YouTube has four. Do they sit on `youtube`, or on a second plugin? | On `youtube`. One name for one service. The app's type gains actions for a social plugin (an A-037 row when built). |
 | 2 | Are operator-only helpers (`mac.*`, `webhook.post`) ever listed? | No. |
 | 3 | Is the mailbox `gmail`, or a provider-neutral `mailbox`? The server's route is IMAP and SMTP, which fits any provider. | `gmail` in the app after step 7, by Google sign-in. Keep the IMAP route for the operator, unlisted. |
-| 4 | Are `boards`, `context` and `documents` plugins, or parts of the app? | Parts of the app. Their actions (`board.add`, `context.add`, `document.append`) keep those ids but need no install or sign-in. Each still only proposes. |
+| 4 | Are `boards`, `context` and `documents` plugins, or parts of the app? The stand-in also lists `document.append` under `google_drive`. | Parts of the app. Their actions (`board.add`, `context.add`, `document.append`) keep those ids but need no install or sign-in. Each still only proposes. Drive's own becomes `drive.append_document`. |
 | 5 | `email.open_draft` goes to someone else. The app's `email` plugin says "Never to anyone else". | Keep it: the person sends it from their own mail app, not us. Change the app's line to "We never send to anyone else". |
-| 6 | Is the naming rule (`<namespace>.<verb>_<noun>`) agreed, with `email.send` and `message.send` kept as they are? | Yes. |
+| 6 | Is the naming rule agreed, and the one spelling of `google_calendar`? | Yes. |
+| 7 | May a listed plugin ever send mail to someone else from the person's own mailbox? The server can, for the operator, after a hold. The stand-in's Gmail says it never sends. | Not in the app for now. Drafts only. A send from their mailbox would be its own amendment. |
 
 ## What follows a yes
 
@@ -116,5 +120,6 @@ Setting `allow` on an action that asks today changes rule 6. That is A-045, stag
 | `docs/06-rules-and-actions.md` gets the agreed table in place of "MVP actions (Proposed)". | A-047 accepted by both founders |
 | The server lists `email`, `calendar_link` and `todo` with their real actions and real permissions. | The same; no sign-in needed |
 | `youtube` lists its actions for a person who has connected it. | Question 1 |
-| The rule page reads its integrations from the server, not the stand-in. | An A-037 row |
+| The rule page reads its integrations from the server, not the stand-in. Today it reads the stand-in with every store. | An A-037 row |
+| The chat's status lines use the agreed plugin ids. | An A-037 row |
 | Everything that signs in to an outside service. | Step 7, last |

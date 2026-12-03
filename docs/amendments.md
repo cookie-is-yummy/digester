@@ -62,9 +62,10 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 - **Status:** **Proposed**. Nothing is built. It needs both founders: it replaces the action list in `docs/06-rules-and-actions.md`.
 - **Conflicts with:**
   - `docs/06-rules-and-actions.md`, "MVP actions (Proposed)": four ids, of which the prototype runs one under the same name.
-  - The app's stand-in plugins at `c3dd747`: 26 action ids, of which three match something the server runs.
+  - The app's stand-in plugins at `c3dd747`: 26 action ids, of which two match something the server would list (`email.send`, `todoist.create_task`).
+  - The app's chat names one plugin `google-calendar`; its plugin page names it `google_calendar`.
 
-**The proposal** is one page: [docs/research/2026-12-03-plugin-and-action-ids.md](research/2026-12-03-plugin-and-action-ids.md). It holds the naming rule, every plugin, every action the server runs with its proposed id, and six questions.
+**The proposal** is one page: [docs/research/2026-12-03-plugin-and-action-ids.md](research/2026-12-03-plugin-and-action-ids.md). It holds the naming rule, every plugin, every action the server runs with its proposed id, and seven questions.
 
 | Point | Now | Proposed |
 | --- | --- | --- |

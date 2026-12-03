@@ -1,5 +1,13 @@
 # State
 
+## Founders' summary - one list of plugin and action ids, proposed (3 Dec 2026; A-047 Proposed, nothing built)
+
+- The page: `docs/research/2026-12-03-plugin-and-action-ids.md`. It needs both founders.
+- Five places name actions or plugins. Only `email.send` is the same in the docs, the prototype and the app's stand-in.
+- The server's `calendar.add` is a link and a file, so it is not the app's `calendar.create_event`. It gets its own id.
+- Seven questions are open. The largest: where YouTube's four actions sit, and whether a plugin may ever send mail to others.
+- Tracker, after review: private items are read at each request; the table goes with delete-my-data; a year to come is refused.
+
 ## Founders' summary - the Tracker's data (3 Dec 2026; mvp80, `mvp/DESIGN.md` 37.3z18, A-046)
 
 - **Built, on:** the three operations the Tracker page asks for. They only count; no model is asked and nothing is written.
