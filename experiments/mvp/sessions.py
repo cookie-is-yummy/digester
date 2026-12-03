@@ -601,6 +601,69 @@ def delete(store, handle, sid):
         raise Refused("That session is not in your history.", 404)
 
 
+# ---------------------------------------------------------------- mvp88 (app-branch H-B7): one scroll, listed once
+FOLD_GAP = 600        # seconds either side of a measured session in which an estimated one may be the same scroll
+FOLD_SHARE = 0.5      # the share of the estimated session's own items the measured one must show
+FOLD_OPEN = 3600      # how long a measured session with no end is taken to last
+
+
+def _link_key(url):
+    u = str(url or "").split("#")[0].rstrip("/").lower()
+    for head in ("https://", "http://"):
+        if u.startswith(head):
+            u = u[len(head):]
+    for head in ("www.", "m."):
+        if u.startswith(head):
+            u = u[len(head):]
+    return u
+
+
+def held_by_app(bot, person, rows, view_of):
+    """-> the ids of estimated sessions a measured one already holds: the two overlap in time, and at least half of
+    the estimated one's own items are links the measured one shows. Such a scroll happened in the app and came back
+    in the export: it is listed once, as measured. Nothing is deleted; the export's rows and the built sessions stay
+    as they are. `view_of()`: the library's view, made only when two sessions overlap in time."""
+    h = person["handle"]
+    apps = bot.store.app_sessions(h)
+    if not apps or not rows:
+        return set()
+    spans = []
+    for a in apps:
+        t0 = _epoch(a["started_at"])
+        if t0 is None:
+            continue
+        st = bot.store.app_session_state(h, a["id"])
+        t1 = st["ended_at"] if st is not None and st["ended_at"] is not None else t0 + FOLD_OPEN
+        spans.append((t0 - FOLD_GAP, max(t0, float(t1)) + FOLD_GAP, a["id"]))
+    near = []
+    for r in rows:
+        a = _epoch(r["startedAt"]) or 0.0
+        b = a + (r["events"][-1][1] if r.get("events") else 0)
+        ids = [i for lo, hi, i in spans if a <= hi and b >= lo]
+        if ids:
+            near.append((r, ids))
+    if not near:
+        return set()
+    view, links, out = view_of(), {}, set()
+    for r, ids in near:
+        own = {e[0] for e in r["events"] if e[0] is not None}
+        mine = {_link_key(view.items[i].url) for i in own if i in view.items and getattr(view.items[i], "url", None)}
+        if not mine:
+            continue                                   # friends' posts alone: nothing says it is the same scroll
+        for sid in ids:
+            if sid not in links:
+                row = bot.store.app_session(h, sid)
+                try:
+                    rec = json.loads(row["record"]) if row else {}
+                except ValueError:
+                    rec = {}
+                links[sid] = {_link_key(i.get("url")) for i in rec.get("items") or [] if isinstance(i, dict)}
+            if len(mine & links[sid]) >= max(1, -(-len(mine) * FOLD_SHARE // 1)):
+                out.add(r["id"])
+                break
+    return out
+
+
 # ---------------------------------------------------------------- what the app reads
 def page(bot, person, cursor=None, limit=None, kept=None):
     """A page of the person's sessions, newest first: those the app measured and those estimated from the export,
@@ -617,7 +680,12 @@ def page(bot, person, cursor=None, limit=None, kept=None):
     if live():
         end_due(bot.store, h)
         states, chats = bot.store.app_session_states(h), chats_of(bot.store, kept, h, rows)
-    keys = [(_epoch(r["startedAt"]) or 0.0, r["id"], "imp") for r in rows]
+    try:   # mvp88 (H-B7): a scroll the app measured is not listed again once its export comes in
+        held = held_by_app(bot, person, rows, lambda: N.Lib(bot, person).view)
+    except Exception as e:  # noqa: BLE001 - the type only; the list is then served whole, as before
+        print(f"sessions fold: {type(e).__name__}", file=__import__("sys").stderr)
+        held = set()
+    keys = [(_epoch(r["startedAt"]) or 0.0, r["id"], "imp") for r in rows if r["id"] not in held]
     keys += [(_epoch(r["started_at"]) or 0.0, r["id"], "app") for r in bot.store.app_sessions(h)]
     keys.sort(key=lambda k: (-k[0], k[1]))
     start = 0

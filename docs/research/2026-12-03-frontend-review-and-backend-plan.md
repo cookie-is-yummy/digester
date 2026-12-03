@@ -312,7 +312,7 @@ The app branch listed what it needs from the server. Each row is here once, with
 | H-B4 | A digest of a measured session | Not built | After H-B7. |
 | H-B5, H-B9 | The person's own accounts | Not built | Counts only until confirmed. Needs the DM adapter's suggestion first. |
 | H-B6 | List a session's private items | Built, mvp82 | Friends' posts listed (app-branch A-014) changes rule 8: entry A-049 (Proposed here). |
-| H-B7 | Don't import a session the app measured | Not built | Fold when sessions are built; raw stays as it is. Then the Tracker can count app sessions. |
+| H-B7 | Don't import a session the app measured | Built, mvp88 | Left out of the list when it is read; raw and the built sessions stay. The Tracker still counts estimated sessions only, so a scroll is counted once there too. |
 | H-B8 | The scroll's prompt tells two asks apart | Deferred | A router prompt and an eval. With S-B5. |
 | T-B1 | Two topics never share a name | Built, mvp85 | The smaller bar reads "Name (2)". Merging the two themes is the processor's work, not done. |
 | T-B2 | The entertainment notice | Not built | Large: a RuleSpec field and an action. Entry A-050 (Proposed here). After H-B7. |

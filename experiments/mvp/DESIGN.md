@@ -11914,3 +11914,21 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 **Limits.** No `asked` run event: no run waits yet. The run event costs one small read for each rule at each poll of the stream.
 
 **Tests.** `test_brain_r87_small.py` (3); `test_brain_r72_import.py` and `test_brain_r79_runnow.py` updated.
+
+### 37.3z24 One scroll, listed once (mvp88; app-branch H-B7)
+
+**The case.** A person scrolls in the app; the app measures the session. Later their export holds the same views, and an estimated session is built from them. History then showed the scroll twice.
+
+**The rule.** `sessions.held_by_app`: an estimated session is left out of the list when a measured one overlaps it in time (ten minutes either side) and shows at least half of its own items' links.
+
+| Decision | Why |
+| --- | --- |
+| Decided when the list is read, not when sessions are built | Raw and derived rows stay as they are (rule 2). Removing the measured session brings the estimated one back. |
+| Links are compared, not titles | A title can be edited; a link is the item. Scheme, `www.`, a trailing slash and a fragment are ignored. |
+| Friends' posts never count toward the match | They have no link here. A session of friends' posts alone is never folded. |
+| Less than half shared: both stay | The export then holds things watched elsewhere in the same sitting. |
+| The Tracker is unchanged | It counts estimated sessions only (A-046), so the scroll is counted once there. |
+
+**Limits.** A digest asked for by the estimated session's id is still served. A measured session with no end is taken to last an hour.
+
+**Tests.** `test_brain_r88_fold.py` (2).

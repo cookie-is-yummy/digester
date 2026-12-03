@@ -9,6 +9,8 @@
 - **Not built:** stage 2 (an action that waits for your yes) and stage 3 (waits for both founders).
 - **Your part:** `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks` (about 30 requests, made-up data only).
 - **To decide:** may a task search outside your history while you are away? It is off.
+- **Also built (mvp87, mvp88):** the search finds what is on a board; the rules stream tells a run; an import's notes are in plain words; a scroll measured in the app is listed once when its export arrives.
+- **Proposed, yours to decide:** A-049 (list friends' posts as links and handles) and A-050 (the entertainment notice). Both were agreed on the app branch; neither is built.
 
 ## Founders' summary - what the app's review asked for, first part (3 Dec 2026; mvp83 and mvp84, `mvp/DESIGN.md` 37.3z21)
 
