@@ -896,6 +896,9 @@ class Store:
     def set_state(self, key, value):
         self.x("INSERT OR REPLACE INTO state(key,value) VALUES(?,?)", (key, json.dumps(value)))
 
+    def del_state(self, key):
+        self.x("DELETE FROM state WHERE key=?", (key,))
+
     @property
     def deletions_path(self):
         """review fix PRIV-3: one deletion list per store, beside it. The real store (mvp.sqlite) keeps

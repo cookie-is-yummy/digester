@@ -495,6 +495,8 @@ class Tasks:
         run = dict(run, answered={"requestId": request_id, "answer": answer, "at": _now_iso(now)})
         if answer == "deny":
             return self._swap(h, ident, self._closed(run, said="denied"))
+        if not actions_on():      # switched off since the run asked: nothing is sent; "deny" above still works
+            raise RP.Refused("Sending from a task is switched off on this server.", 409)
         if self._sent_today(h, now) >= ACTIONS_A_DAY:
             run.pop("answered")
             return self._swap(h, ident, self._closed(run, why="many"))

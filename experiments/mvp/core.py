@@ -168,7 +168,7 @@ class Bot(HandlerMixin, FollowupMixin, OnboardingMixin, TodoMixin, OutputsMixin,
         with self._views_lock:
             # read each time, never kept: an import gives the person a new library, and the switch follows them
             off = self._read_history_off(library)
-            key = (library, off) if off else library
+            key = (os.path.abspath(library), off) if off else library
             if key not in self.views:
                 self.views[key] = LibraryView(library, off) if off else LibraryView(library)
             return self.views[key]
@@ -177,8 +177,10 @@ class Bot(HandlerMixin, FollowupMixin, OnboardingMixin, TodoMixin, OutputsMixin,
     def _read_history_off(self, library):
         off = set()
         try:
-            for r in self.store.q("SELECT handle FROM people WHERE library=?", (library,)):
-                off |= set(self.store.get_state(f"history_off:{r['handle']}") or [])
+            want = os.path.abspath(library)       # a caller may hand the folder as kept, or as a whole path
+            for r in self.store.q("SELECT handle, library FROM people WHERE library IS NOT NULL"):
+                if r["library"] and os.path.abspath(r["library"]) == want:
+                    off |= set(self.store.get_state(f"history_off:{r['handle']}") or [])
         except Exception as e:  # noqa: BLE001 - a store that cannot be read switches nothing off or on
             print(f"history switch: {type(e).__name__}", file=__import__("sys").stderr)
         return frozenset(off)

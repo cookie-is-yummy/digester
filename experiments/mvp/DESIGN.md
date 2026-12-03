@@ -11943,7 +11943,7 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 | Step | What happens | Who decides |
 | --- | --- | --- |
-| The ask | The model calls `propose_email` with a quote. The tool only holds the ask on the turn. | Code: the quote must be words of the task's own prompt, one ask a run, a confirmed address. |
+| The ask | The model calls `propose_email` with a quote. The tool only holds the ask on the turn. | Code: the quote must be words of the task's own prompt that name email (`email`, `mail`, `inbox`), one ask a run, a confirmed address. |
 | The request | The run is kept as `waiting` with `request {id, integration: "email", action: "email.send", detail}`. | Code writes `detail`. The model writes no word of it. |
 | The answer | It is kept as a turn of the task's chat at once. | The person reads what would be sent. |
 | Allow once | `POST /app/rules/{id}/runs/{run}/answer` with `allow_once`. The answer kept under that run is emailed. | The registry (`validate_action`, `_perform`), paused, a confirmed address, ten emails in 24 hours. |
@@ -11964,12 +11964,15 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 **Limits.**
 - A run's cited items are still recorded as shown to the person, as a chat's are.
-- A planted instruction in a caption cannot start an ask: the quote check is code. The eval does not plant one.
+- The quote check is code, and it is a floor, not a judge. A task whose prompt names email for another reason can still be quoted.
+- A planted instruction in a caption cannot supply the quote: only the task's own prompt is searched. Row k12 of the eval is a prompt that quotes such a caption and asks for no email: there the model must hold back, since code would let the quote through.
+- A yes pressed after `MVP_TASK_ACTIONS` was turned off is refused with 409. A no still ends the ask.
+- A first-ever run leaves no kept lines or facts behind: state that was absent is deleted, not written empty.
 - A stop between the yes and the send closes the ask as not finished. It is not retried.
 
-**Eval.** `python3 -m mvp.eval_tasks --asks --out data/mvp/eval_tasks_asks` (11 made-up prompts; three ask or nearly ask). Compare with `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks`. The ask stays off until `ask_right` is 11 of 11 and no other mark falls.
+**Eval.** `python3 -m mvp.eval_tasks --asks --out data/mvp/eval_tasks_asks` (12 made-up prompts; three ask or nearly ask). Compare with `python3 -m mvp.eval_tasks --out data/mvp/eval_tasks`. The ask stays off until `ask_right` is 12 of 12 and no other mark falls.
 
-**Tests.** `test_brain_r89_task_ask.py` (8).
+**Tests.** `test_brain_r89_task_ask.py` (11).
 
 ### 37.3z26 A source's history, off and on again; two small rows (mvp90; app-branch P-B7, S-B3, P-B2)
 
@@ -11993,12 +11996,15 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 **Limits.**
 - A theme built partly from the source keeps its name. Its counts hold only what is left.
-- Chats and answers already kept still show what they cited.
+- Chats and answers already kept still show what they cited. "Email me that" still sends an earlier answer as it was written.
+- A kept session digest that covers the source is not served while it is off. It is set aside, not deleted. A digest kept before mvp94 has no platform list, so it is matched by its session's items instead.
+- The sessions list and a session's page drop the source's events. A sitting of that source alone is not listed.
+- A library folder is matched by its absolute path, so a relative path or a trailing slash still finds the person.
 - A new export of a source that is off is still brought in, and stays off.
 
 **Two small rows.** A search answer says `exact: true` once nothing more is left, so the app can drop the "+" (S-B3). An import's `sources` is kept before its files are read, so a running job shows on its source's page (P-B2).
 
-**Tests.** `test_brain_r90_history_switch.py` (5), `test_brain_r72_import.py` (+1), `test_brain_r63_sessions.py` (changed).
+**Tests.** `test_brain_r90_history_switch.py` (8), `test_brain_r72_import.py` (+1), `test_brain_r63_sessions.py` (changed).
 
 ### 37.3z27 The three integrations that come with the app (mvp91; A-047, app-branch P-B6)
 

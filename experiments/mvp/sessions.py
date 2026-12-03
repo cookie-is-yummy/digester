@@ -142,8 +142,18 @@ def build(lib, tz="UTC", view=None, log=None):
     return meta
 
 
-def load(lib):
-    """-> (rows newest first, meta) of the library's build, or ([], None) when there is none."""
+def off_of(store, handle):
+    """mvp90 (app-branch P-B7): the platforms whose history this person switched off."""
+    return frozenset(store.get_state(f"history_off:{handle}") or [])
+
+
+def load(lib, off=None):
+    """-> (rows newest first, meta) of the library's build, or ([], None) when there is none. `off`: platforms
+    whose history is switched off: their events are left out, and a session with nothing left is not there."""
+    if off:
+        rows, meta = load(lib)
+        kept = [dict(r, events=[e for e in r["events"] if e[3] not in off]) for r in rows]
+        return [r for r in kept if r["events"]], meta
     lib = os.path.abspath(lib)
     path = os.path.join(folder(lib), "sessions.jsonl")
     try:
@@ -501,7 +511,8 @@ def _start_of(store, person, sid):
     if not ID_OK.match(sid or ""):
         return None
     if sid.startswith("imp_"):
-        rows, _meta = load(person["library"]) if person.get("library") else ([], None)
+        rows, _meta = load(person["library"], off_of(store, person["handle"])) if person.get("library") \
+            else ([], None)
         return next((r["startedAt"] for r in rows if r["id"] == sid), None)
     row = store.app_session(person["handle"], sid)
     return row["started_at"] if row else None
@@ -573,7 +584,7 @@ def one(bot, person, sid, kept, store=None):
     if sid.startswith("imp_"):
         from . import lengths as L
         from .brain import names as N
-        rows, meta = load(person["library"]) if person.get("library") else ([], None)
+        rows, meta = load(person["library"], off_of(store, h)) if person.get("library") else ([], None)
         k = next((k for k, r in enumerate(rows) if r["id"] == sid), None)
         if k is None:
             return None
@@ -683,7 +694,7 @@ def page(bot, person, cursor=None, limit=None, kept=None):
     except (TypeError, ValueError):
         limit = PAGE
     h = person["handle"]
-    rows, meta = load(person["library"]) if person.get("library") else ([], None)
+    rows, meta = load(person["library"], off_of(bot.store, h)) if person.get("library") else ([], None)
     states = chats = None
     if live():
         end_due(bot.store, h)

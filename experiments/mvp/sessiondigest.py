@@ -76,9 +76,10 @@ def measured_row(bot, person, sid):
             "minutes": SES.flat_duration(rec.get("items") or [])["minutes"]}
 
 
-def find(person, sid):
-    """The stored session `sid` of the person's library, and the seconds until the next one began (or None)."""
-    rows, meta = SES.load(person["library"]) if person.get("library") else ([], None)
+def find(person, sid, off=None):
+    """The stored session `sid` of the person's library, and the seconds until the next one began (or None).
+    `off`: platforms whose history is switched off (their events are not in the session)."""
+    rows, meta = SES.load(person["library"], off) if person.get("library") else ([], None)
     for k, r in enumerate(rows):
         if r["id"] == sid:
             after = (SES._epoch(rows[k - 1]["startedAt"]) - SES._epoch(r["startedAt"])) if k else None
@@ -368,18 +369,20 @@ def _path(lib, sid):
     return os.path.join(folder(lib), sid + ".json")
 
 
-def kept(person, sid, never=()):
+def kept(person, sid, never=(), off=None):
     """The digest kept for the session as it stands now, in the app's shape, or None: none written, written by
     another version, or the session's events changed since (a rebuild). `never`: what they bar today; a paragraph
     that holds such a word is left out, and a digest with nothing left is not served."""
     try:
         with open(_path(person["library"], sid), encoding="utf-8") as f:
             rec = json.load(f)
+        if off and set(off) & set(rec.get("platforms") or ()):
+            return None      # mvp90: it names things of a source whose history is off; served again when it is on
         if rec.get("measured"):
             # mvp92: a measured session does not change once it has ended, and its digest goes when it does
             # (sessions.delete), so the kept one stands for it while the version is the same
             return public(rec, never) if rec.get("processorVersion") == version() else None
-        row, _meta, _after = find(person, sid)
+        row, _meta, _after = find(person, sid, off)
     except (NoSession, OSError, ValueError, KeyError, TypeError):
         return None
     if rec.get("fingerprint") != fingerprint(row) or rec.get("processorVersion") != version():
@@ -403,11 +406,12 @@ def public(rec, never=()):
     return {k: rec[k] for k in ("sessionId", "title", "sections", "processorVersion", "createdAt") if k in rec}
 
 
-def flag(person, sid, writing=()):
+def flag(person, sid, writing=(), off=None):
     """What a session's record says of its digest (app-branch H-B1): "kept", "writing" or "none"."""
     if sid in writing:
         return "writing"
-    return "kept" if os.path.exists(_path_or_none(person, sid) or "") and kept(person, sid) is not None else "none"
+    return "kept" if os.path.exists(_path_or_none(person, sid) or "") and kept(person, sid, off=off) is not None \
+        else "none"
 
 
 def _path_or_none(person, sid):
@@ -566,7 +570,7 @@ def build(bot, person, sid, now):
     """The session as the model is shown it -> the envelope, with code's own side list `_rows` (never sent)."""
     from .brain import tools as TL
     if sid.startswith("imp_"):
-        row, meta, after = find(person, sid)
+        row, meta, after = find(person, sid, SES.off_of(bot.store, person["handle"]))
     else:
         row, meta, after = measured_row(bot, person, sid), None, None
     turn = TL.Turn(bot, person, now, message="")
@@ -638,6 +642,7 @@ def write(bot, person, sid, now, provider, taken=None):
            "processorVersion": version(), "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "fingerprint": fingerprint(row), "model": DIGEST.model(), "prompt": PROMPT,
            **({"measured": True} if row.get("measured") else {}),
+           "platforms": sorted({e[3] for e in row["events"] if e[3]}),
            "dropped": len(dropped), "cost_usd": cost}
     os.makedirs(folder(person["library"]), exist_ok=True)
     path = _path(person["library"], sid)

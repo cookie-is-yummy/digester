@@ -145,3 +145,35 @@ def test_an_ask_nobody_answered_ends_at_the_tasks_next_run(asks):
     assert [r["status"] for r in runs] == ["succeeded", "succeeded"] and "request" not in runs[1]
     assert "nobody answered" in runs[1]["summary"]
     assert answer(app, run, "allow_once")[0] == 404 and emails(app) == []
+
+
+def test_a_first_ever_run_leaves_no_empty_state_behind_and_a_chat_after_it_answers(asks):
+    app = asks
+    st = app["bot"].store
+    none = object()
+    assert st.last_answer(H) is None
+    run = fire(app)
+    assert run["status"] == "waiting" and st.last_answer(H) is None
+    assert all(st.get_state(f"{k}:{H}", none) is none for k in ("lines", "linekinds", "facts"))
+    code, _h, ev = chat(app)                                   # their own chat, after the run: answered as ever
+    assert code == 200 and st.last_answer(H) is not None
+    assert any(e.get("type") == "text" or e.get("type") == "block" or "LEAD" for e in ev)
+
+
+def test_with_the_switch_turned_off_since_a_yes_sends_nothing_and_a_no_still_ends_it(asks, monkeypatch):
+    app = asks
+    run = fire(app)
+    monkeypatch.delenv("MVP_TASK_ACTIONS")
+    listed = js(req(app, "GET", "/app/rules/task_a1/runs"))["runs"][0]
+    assert listed["status"] == "waiting"
+    assert answer(app, run, "allow_once")[0] == 409 and emails(app) == []
+    code, _h, raw = answer(app, run, "deny")
+    assert code == 200 and json.loads(raw)["status"] == "succeeded" and emails(app) == []
+
+
+def test_words_of_the_task_that_name_no_email_start_no_ask(asks):
+    app = asks
+    steps = [[tu("search", {"query": "watercolor ideas"})], [tu("propose_email", {"quote": "watercolor ideas"})],
+             [ga(LEAD)]]
+    run = fire(app, steps=steps)                               # the quote is in the task, and is no ask
+    assert run["status"] == "succeeded" and "request" not in run and emails(app) == []

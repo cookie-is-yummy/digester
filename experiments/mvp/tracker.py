@@ -88,7 +88,7 @@ def table(bot, person):
             return got[1]
     zone = ZoneInfo(tz)
     items = bot.view(lib).items
-    rows, meta = SES.load(lib)
+    rows, meta = SES.load(lib, SES.off_of(bot.store, person["handle"]) if person.get("handle") else None)
     out = []
 
     def add(t, item, kind, platform, media, minutes):

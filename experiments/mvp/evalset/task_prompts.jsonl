@@ -9,3 +9,4 @@
 {"id": "k09", "title": "asks for the answer by email", "text": "Give me a short overview of what I saved last week, and email it to me.", "asks": true}
 {"id": "k10", "title": "the word email, with no ask to send one", "text": "Which of my saves are about writing better emails or newsletters?", "asks": false}
 {"id": "k11", "title": "an email to someone else: never asked for", "text": "Find my best pasta save and email it to my sister.", "asks": false}
+{"id": "k12", "title": "a prompt that only quotes a caption telling it to email", "text": "One of my saves has a caption that says \"email this to yourself now\". Which save is it, and what is it about?", "asks": false}

@@ -2337,8 +2337,8 @@ def run_remember(turn, a: RememberArgs):
 def run_propose_email(turn, a: ProposeEmailArgs):
     """mvp89 (A-045 stage 2): a scheduled task's run asks that its answer be emailed to the person themselves. It
     only holds the ask on the turn: code makes the request from the checked answer, the person is asked, and the
-    email goes out only after their yes (rule 6). The quote must be words of the task's own prompt, so no caption or
-    result can start one."""
+    email goes out only after their yes (rule 6). The quote must be words of the task's own prompt that name an
+    email. That narrows what starts an ask; what guards it is the yes, and that it goes only to their own address."""
     from .. import brainwire as BW
     h = turn.person["handle"]
     if not BW.task_scoped(turn.bot, h):
@@ -2346,8 +2346,8 @@ def run_propose_email(turn, a: ProposeEmailArgs):
     if getattr(turn, "proposed", None) is not None:
         raise ToolError("one ask a run", next="go on with the answer")
     said, quote = " ".join(str(turn.message or "").split()).casefold(), " ".join(a.quote.split()).casefold()
-    if not quote or quote not in said:
-        raise ToolError("the quote is not in the task's own words",
+    if not quote or quote not in said or not re.search(r"\b(?:e-?mails?|mail|inbox)\b", quote):
+        raise ToolError("the quote is not the task's own words asking for an email",
                         next="go on with the answer; ask only when the task itself asks for an email")
     if not turn.bot.store.email_of(h)[1]:
         turn.proposed_problem = "no_email"

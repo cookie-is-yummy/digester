@@ -423,6 +423,12 @@ def _plugins_events(ch, person, before, now):
     return out
 
 
+def SES_OFF(bot, person):
+    """mvp90: the platforms whose history this person switched off (a kept digest that names one is not served)."""
+    from .. import sessions as SES
+    return SES.off_of(bot.store, person["handle"])
+
+
 def _digest_flags(ch, person, recs):
     """app-branch H-B1: each session's record says whether it has a digest, so the app reads one only when there
     is one. Nothing is said while the switch is off."""
@@ -430,7 +436,8 @@ def _digest_flags(ch, person, recs):
     if not SD.on():
         return recs
     writing = ch.digest_writing(person["handle"])
-    return [dict(r, digest=SD.flag(person, r["id"], writing)) if isinstance(r, dict) and r.get("id") else r
+    off = SES_OFF(ch.bot, person)
+    return [dict(r, digest=SD.flag(person, r["id"], writing, off)) if isinstance(r, dict) and r.get("id") else r
             for r in recs]
 
 
@@ -488,7 +495,7 @@ def _history_events(ch, person, before, now):
     from .. import sessiondigest as SD
     for sid, at in now.get("digests", {}).items():       # mvp77: a digest written, in the app's own event
         if before.get("digests", {}).get(sid) != at:
-            got = SD.kept(person, sid, SD.never_of(ch.bot, person["handle"]))
+            got = SD.kept(person, sid, SD.never_of(ch.bot, person["handle"]), SES_OFF(ch.bot, person))
             if got:
                 out.append({"type": "digest", "digest": got})
     for sid, why in now.get("failed", {}).items():
@@ -908,14 +915,15 @@ class AppChannel(WebChannel):
                     # is put back as it was once the run is over.
                     st = self.bot.store
                     before = st.last_answer(h)
-                    held = {k: st.get_state(f"{k}:{h}") for k in ("lines", "linekinds", "facts")}
+                    none = object()
+                    held = {k: st.get_state(f"{k}:{h}", none) for k in ("lines", "linekinds", "facts")}
                     try:
                         ref = BW.try_turn(self.bot, dict(who), row["text"], now, "TASK", "ask")
                         after = st.last_answer(h)
                     finally:
                         st.put_back_last_answer(h, before)
-                        for k, v in held.items():
-                            st.set_state(f"{k}:{h}", v)
+                        for k, v in held.items():      # one that was not there is taken away again, not set empty
+                            st.del_state(f"{k}:{h}") if v is none else st.set_state(f"{k}:{h}", v)
                     answer_run = after["run_id"] if after and (not before or after["run_id"] != before["run_id"]) \
                         else None
                     last = getattr(tl, "brain_last", None) or {}
@@ -1048,7 +1056,7 @@ class AppChannel(WebChannel):
         from .. import brainwire as BW
         from .. import sessiondigest as SD
         h, bot = person["handle"], self.bot
-        got = SD.kept(person, sid, SD.never_of(bot, h))
+        got = SD.kept(person, sid, SD.never_of(bot, h), SES_OFF(bot, person))
         if got is not None:
             return 200, {"status": "kept", "digest": got}
         flights = self.__dict__.setdefault("app_digesting", set())
@@ -1629,7 +1637,7 @@ class AppChannel(WebChannel):
                     return self._app_json(200, got, origin)
                 if (name, method) == ("history-digest", "GET"):
                     # reading never writes one and never spends (mvp77, A-042 Proposed; off unless MVP_DIGESTS=1)
-                    got = SD.kept(person, ids[0], SD.never_of(bot, h)) if SD.on() else None
+                    got = SD.kept(person, ids[0], SD.never_of(bot, h), SES_OFF(bot, person)) if SD.on() else None
                     if got is None:
                         return self._app_json(404, {"error": "No digest is written for that session."}, origin)
                     return self._app_json(200, got, origin)

@@ -80,8 +80,11 @@ def test_the_tracker_and_the_sessions_list_leave_it_out(tr):
     assert left["headline"]["total"] == stats(tr, filters={"platform": "instagram"})["headline"]["total"]
     code, _h, raw = call(tr, "/app/history/sessions?limit=50")
     sessions = json.loads(raw)["sessions"]
-    assert code == 200 and len(sessions) <= n_sessions
+    assert code == 200 and 0 < len(sessions) < n_sessions            # a sitting of the source alone is not there
     assert "youtube" not in json.dumps(sessions).lower()
+    # what is left is counted from what is left: minutes are those of the other source alone
+    only_ig = stats(tr, filters={"platform": "instagram"})
+    assert 0 < left["headline"]["est_minutes"] == only_ig["headline"]["est_minutes"] < whole["headline"]["est_minutes"]
     switch(tr, "youtube", True)
     assert stats(tr)["headline"]["total"] == whole["headline"]["total"]
 
@@ -103,6 +106,7 @@ def test_the_older_bots_answer_is_offered_nothing_from_it(env):
     st["answers"]["mvp_compose"] = compose_answer
     bot.on_message("+15550001", "pasta ideas?")
     assert last(env["ch"])                                            # it answered; nothing broke
+    assert seen and "<item>" in seen[0]                               # it was offered things, none of the source
     assert not any(t in u for u in seen for t in gone)
     ids = [r["item_id"] for r in bot.store.q("SELECT item_id FROM deliveries WHERE handle=?", (H,))]
     assert all(bot.view(lib).get(i) is not None for i in ids)
@@ -120,3 +124,56 @@ def test_a_new_library_after_an_import_keeps_the_switch(app):
     assert "youtube" in {it.platform for it in bot.view(new).items.values()}        # nobody's library yet
     bot.store.x("UPDATE people SET library=? WHERE handle=?", (new, H))
     assert {it.platform for it in bot.view(new).items.values()} == {"instagram"}
+
+
+def test_a_folder_named_another_way_is_still_the_persons(app):
+    bot = app["bot"]
+    person = bot.store.person(H)
+    bot.set_history(H, "youtube", False)
+    for path in (os.path.abspath(person["library"]), person["library"].rstrip("/") + "/",
+                 os.path.join(person["library"], ".")):
+        assert {it.platform for it in bot.view(path).items.values()} == {"instagram"}, path
+
+
+def test_a_kept_digest_that_names_the_source_is_not_served_while_it_is_off(app, monkeypatch):
+    from mvp import sessiondigest as SD
+    from mvp import sessions as SES
+    from mvp.tests.test_brain_r77_digest import GOOD, get, model, post, wait_for
+    monkeypatch.setenv("MVP_DIGESTS", "1")
+    bot = app["bot"]
+    person = bot.store.person(H)
+    SES.build(person["library"], person.get("timezone") or "UTC")
+    import shutil
+    shutil.rmtree(SD.folder(person["library"]), ignore_errors=True)
+    rows, _meta = SES.load(person["library"])
+    big = max(rows, key=lambda r: len(r["events"]))
+    d = dict(app, sid=big["id"])
+    imported(app)
+    model(d, GOOD)
+    assert post(d)[0] == 202
+    assert wait_for(lambda: get(d)[0] == 200 and get(d)[1])
+    listed = lambda: {x["id"]: x for x in json.loads(call(d, "/app/history/sessions?limit=50")[2])["sessions"]}  # noqa: E731
+    assert listed()[big["id"]]["digest"] == "kept"
+    switch(app, "youtube", False)
+    assert get(d)[0] == 404 and big["id"] not in listed()
+    assert os.path.exists(SD._path(person["library"], big["id"]))                  # set aside, not deleted
+    switch(app, "youtube", True)
+    assert get(d)[0] == 200 and listed()[big["id"]]["digest"] == "kept"
+    shutil.rmtree(SD.folder(person["library"]), ignore_errors=True)
+
+
+def test_after_an_answer_that_named_the_source_the_next_asks_still_answer(app):
+    """Warm state: ids of the source are kept from before the switch (the last answer, a chat's thread)."""
+    from mvp.tests.test_brain_r61_app_api import LEAD, chat, ga, tu
+    imported(app)
+    code, _h, ev = chat(app)                                                       # cites a video of the source
+    cid = ev[0]["chatId"]
+    assert code == 200 and "Watercolor portrait lesson 1" in json.dumps(ev)
+    switch(app, "youtube", False)
+    code, _h, ev = chat(app, prompt="and anything else like it?", chat_id=cid,
+                        steps=[[tu("search", {"query": "watercolor ideas"})], [ga(LEAD)]])
+    assert code == 200 and ev[-1]["type"] in ("done", "end", "final") or code == 200
+    words = json.dumps([e for e in ev if e.get("type") not in ("chat", "status")])
+    assert "Watercolor portrait lesson 1" not in words                            # nothing of it can be cited now
+    results = json.dumps(app["bot"].brain_provider.sent[-1][2])
+    assert "Watercolor portrait lesson" not in results.split("and anything else like it?")[-1]
