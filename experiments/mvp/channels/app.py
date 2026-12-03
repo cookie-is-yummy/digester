@@ -397,7 +397,8 @@ class AppChannel(WebChannel):
     def post_message(self, handle, text, _app=False):
         if not _app and handle in self.app_busy:
             return   # a request of the app is in hand for this person: the page's message would be joined to it
-        return super().post_message(handle, text)
+        # mvp73: a message of the app's chat was measured at its own limit already (CHAT_PROMPT_MAX), never cut
+        return super().post_message(handle, text, CHAT_PROMPT_MAX) if _app else super().post_message(handle, text)
 
     def _idle(self, h, seconds):
         end = time.monotonic() + seconds
@@ -525,7 +526,8 @@ class AppChannel(WebChannel):
 
     def feed_saw(self, h, meta_row):
         """mvp73: what a search with no session showed, by link, so a later "more" can leave it out early.
-        Kept in memory only (a restart forgets it; the links are then left out of the answer, as before)."""
+        Kept in memory only, as this channel's own thread is: a restart forgets it, and the links are then left
+        out of the answer, as before."""
         if not meta_row:
             return
         with self.lock:
@@ -706,7 +708,8 @@ class AppChannel(WebChannel):
     def _seed(self, h, search, from_chat):
         """A scroll session started from a chat: the cards of the chat's answers, newest answer first, under the
         chat's last question. Only this server's own record of those answers is read, never a turn the app kept."""
-        answers = self.kept.responses(h, from_chat)
+        # mvp73: an answer no run made (a line of code's) has no cards and is no question to search by
+        answers = [a for a in self.kept.responses(h, from_chat) if a.get("run") is not None]
         if not answers:
             return None
         items, srcs, have = [], {}, set()
@@ -1235,7 +1238,7 @@ class AppChannel(WebChannel):
                     # mvp73 (A-039): a line of code's (setup, a command, a cap's line) has an id too, so it can be
                     # rated: the rating is kept beside the id and reaches no record of the chat core
                     rid = "n" + secrets.token_hex(8)
-                    response = (rid, None, False, prompt, [])
+                    response = (rid, None, False, "", [])   # no words kept: nothing searches by them
                 tail.append({"type": "response", "id": rid})
                 tail += events
                 tail.append({"type": "status", "id": "run", "label": "Finished", "done": True,

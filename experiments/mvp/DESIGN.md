@@ -11601,10 +11601,10 @@ From the review of 3 Dec (`docs/research/2026-12-03-frontend-review-and-backend-
 | Fix | Where | How |
 | --- | --- | --- |
 | A long chat | `channels/app.py` `CHAT_BODY` (20 MB) | `/app/chat` alone reads a large body. `history` is still not read. |
-| A long message | `CHAT_PROMPT_MAX` (8,000) | Whole up to the limit. Above it, 413 with the limit in words. Never cut. |
+| A long message | `CHAT_PROMPT_MAX` (8,000); `web.post_message(most=)` | Whole up to the limit, at the chat core too. Above it, 413 with the limit in words. Never cut. |
 | A stopped or failed turn | `appstore/service.py` `_unfinished`, `turn_close` | The app's unfinished copy is noted on the open turn (`app_turn`). When the answer comes, that copy is deleted and the server's turn carries `replaces`. |
-| A failed copy after the answer | `_unfinished` | The newest finished turn with the same words takes `replaces`; the app's copy is not stored. Sent again, it is still not stored. |
-| A rating for every answer | `_chat`, `app_rate_answer`, `Service.response_rate` | A line of code's gets an id `n…` and a response record with `run: None`. Its rating is written on that record only. |
+| A failed copy after the answer | `_unfinished` | Matched by the answer's id, else by the same words within ten minutes. The finished turn takes `replaces`; the app's copy is not stored, also when sent again. |
+| A rating for every answer | `_chat`, `app_rate_answer`, `Service.response_rate` | A line of code's gets an id `n…` and a response record with `run: None` and no words. Its rating is written on that record only. A scroll session does not start from such a record. |
 | A board | `appstore/workspace.py` | `chat.create` with `kind: "board"` raises `ChangeError`. |
 | "More" with no session | `AppChannel.feed_saw`, `feed_skip` | Links shown by such searches are remembered in memory (5,000 a person) with their item keys. Excluded links found there go into `page.skip`, before the limit. |
 | Nothing more | `NO_MORE` | A search with no items carries `message`. |
@@ -11613,7 +11613,7 @@ From the review of 3 Dec (`docs/research/2026-12-03-frontend-review-and-backend-
 **Left as it is, on the founder's word.** An outside find still says so in `siteName`.
 
 **Titles.** A card always has a title. A row with no title never becomes a card (`brain/sources._item`, `brain/answer`).
-The word "Untitled" in `channels/app.py` is a fallback no checked answer reaches.
+The word "Untitled" in `channels/app.py` is a fallback no checked answer reaches. Only a link card of code's own, sent with no title, could.
 What can go missing is the card itself: an item with no title, such as a reel with no caption, is never shown as one.
 
 **Tests:** `tests/test_brain_r73_fixes.py` (5); `tests/test_brain_r63_background.py` (one rewritten). Fakes only.

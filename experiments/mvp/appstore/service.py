@@ -27,6 +27,16 @@ TURN_STATUS = ("done", "stopped", "error")
 MIME = re.compile(r"^[A-Za-z0-9!#$&^_.+-]{1,60}/[A-Za-z0-9!#$&^_.+-]{1,80}$")
 
 
+def _near(a, b, seconds=600):
+    """Whether two ISO times are within ten minutes: the same words asked on another day are another turn."""
+    from datetime import datetime
+    try:
+        x, y = (datetime.fromisoformat(str(v).replace("Z", "+00:00")) for v in (a, b))
+        return abs((x - y).total_seconds()) <= seconds
+    except (ValueError, TypeError):
+        return False
+
+
 class Refused(Exception):
     """A request that cannot be kept, with the reason to show and the status to answer."""
     def __init__(self, reason, status=400):
@@ -173,6 +183,13 @@ class Service:
         mine = self.store.rows(person, "server_turn", chat)
         if any(t.get("replaces") == turn_id for t in mine):
             return True                              # sent again after the answer took its place
+        rid = turn.get("responseId")
+        if isinstance(rid, str):                     # the stream was cut after the answer's id came
+            whole = [t for t in mine if t.get("responseId") == rid]
+            if whole:
+                self.store.write(person, [("put", "server_turn", chat, whole[0]["id"],
+                                           dict(whole[0], replaces=turn_id), time.time())])
+            return bool(whole)
         entries = [e for _, e in sorted(self._open.get(person, {}).items(), reverse=True)
                    if e["chat"] == chat and e["prompt"] == turn["prompt"] and "search" not in e]
         if any(e.get("app_turn") == turn_id for e in entries):
@@ -182,7 +199,8 @@ class Service:
             waiting[0]["app_turn"] = turn_id         # the newest: kept until the answer comes, then it goes
             return False
         done = [t for t in sorted(mine, key=lambda t: str(t.get("at") or ""), reverse=True)
-                if t.get("prompt") == turn["prompt"] and not t.get("replaces")]
+                if t.get("prompt") == turn["prompt"] and not t.get("replaces")
+                and _near(t.get("at"), turn.get("at"))]
         if done:                                     # the answer came before the app's failed copy did
             self.store.write(person, [("put", "server_turn", chat, done[0]["id"],
                                        dict(done[0], replaces=turn_id), time.time())])
@@ -200,8 +218,7 @@ class Service:
             raise Refused("That isn’t a finished turn.")
         with self.lock(person):
             had = self.store.get(person, "chat_turn", turn_id, chat) is not None
-            if turn["status"] != "done" and not isinstance(turn.get("responseId"), str) \
-                    and self._unfinished(person, chat, turn_id, turn):
+            if turn["status"] != "done" and self._unfinished(person, chat, turn_id, turn):
                 return
             if not had:
                 if self._count(person, "chat_turn", chat) >= TURNS_A_CHAT:

@@ -95,6 +95,14 @@ def test_a_turn_the_person_stopped_or_that_failed_in_the_app_keeps_its_answer(ke
     assert [t["id"] for t in sv.turns(P, "c4")] == ["srv_late"]
     put(sv, "c4", turn("turn_err2", "late", "error", at="2026-12-02T10:05:00.000Z"))   # a second failure of its own
     assert [t["id"] for t in sv.turns(P, "c4")] == ["srv_late", "turn_err2"]
+    # the stream was cut after the answer's id came: the whole answer stands, not the app's cut copy
+    k = sv.turn_open(P, "c6", "cut", AT)
+    assert sv.turn_close(P, k, turn("srv_cut", "cut", responseId="r6"), ("r6", 6, False, "cut")) is True
+    put(sv, "c6", turn("turn_cut", "cut", "error", responseId="r6"))
+    assert [t["id"] for t in sv.turns(P, "c6")] == ["srv_cut"]
+    # the same words failed on another day: an older answer does not stand for it
+    put(sv, "c6", turn("turn_day", "cut", "error", at="2026-12-09T10:00:00.000Z"))
+    assert [t["id"] for t in sv.turns(P, "c6")] == ["srv_cut", "turn_day"]
     # a failed turn whose answer never came keeps the app's copy
     k = sv.turn_open(P, "c5", "none", AT)
     put(sv, "c5", turn("turn_n", "none", "error"))

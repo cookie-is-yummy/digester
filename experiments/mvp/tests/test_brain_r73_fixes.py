@@ -35,6 +35,8 @@ def test_a_message_over_the_limit_is_refused_in_words_and_never_cut(app):
     long = "watercolor " * 300                                                         # 3,300 characters: whole
     code, _h, ev = chat(app, prompt=long, chat_id="c_long")
     assert code == 200 and asked == [long.strip()]
+    mine = [m["text"] for m in app["ch"].threads[H] if m.get("dir") == "in"]
+    assert mine[-1] == long.strip()                                                    # whole at the chat core too
 
 
 def test_an_answer_of_codes_has_an_id_and_its_rating_is_kept_beside_it_only(app):
@@ -46,7 +48,10 @@ def test_an_answer_of_codes_has_an_id_and_its_rating_is_kept_beside_it_only(app)
     assert rid.startswith("n") and ev[-1]["type"] == "done"
     assert call(app, "/app/feedback", {"responseId": rid, "rating": "good"})[0] == 200
     row = c.kept.response_get(H, rid)
-    assert row["run"] is None and row["rating"] == "up"
+    assert row["run"] is None and row["rating"] == "up" and row["ask"] == ""
+    # a scroll session cannot start from a chat that holds only lines of code's
+    code, _h, raw = call(app, "/app/feed-search", {"sessionId": "s_seed", "searchId": "q1", "fromChatId": "c_code"})
+    assert code == 404
     assert call(app, "/app/feedback", {"responseId": rid, "rating": None})[0] == 200
     assert c.kept.response_get(H, rid)["rating"] is None
     assert call(app, "/app/feedback", {"responseId": rid, "rating": "odd"})[0] == 404

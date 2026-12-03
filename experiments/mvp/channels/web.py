@@ -352,8 +352,8 @@ class WebChannel(Channel):
             self.server.shutdown()
 
     # ---------- the page's side ----------
-    def post_message(self, handle, text):
-        text = (text or "").strip()[:2000]
+    def post_message(self, handle, text, most=2000):
+        text = (text or "").strip()[:most]
         if not text:
             return
         n = next(self._ids)

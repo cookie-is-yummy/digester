@@ -89,7 +89,9 @@ The answer a person paid for is no longer dropped. A limit is said in words, not
 - 8,000 characters reach the chat core. That costs more than 2,000 did. The daily caps still apply.
 - The answer to a stopped turn now shows on reopen, though the person stopped it. That is what was asked.
 - A rating of a line of code's is kept and read by nothing. It is deleted with the chat.
-- With the workspace on the server, the app cannot make a board until it keeps a board's record itself (A-037).
+- With the workspace on the server, the app cannot make a board until it keeps a board's record itself (A-037). Read at `c3dd747`, the app drops the refused change and shows the server's words. Later changes are not held up.
+- An unfinished turn is matched to its answer by the answer's id, else by the same words within ten minutes. Clocks further apart than that show both.
+- A line of code's keeps no words with its id, and a scroll session cannot start from it.
 - The "already shown" memory for a search with no session is in memory only. After a restart the old behaviour applies.
 
 **Agent's assessment**
