@@ -179,6 +179,9 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | No templates, grants or connectors on a rule | Nothing. The lists are empty. | Empty. | A-035 |
 | A rule's sends and its start line go to the bot's thread | A place in the app for what a rule says: a chat, or the run's page. | The page shows that a rule ran, not what it sent. | A-035 |
 | The Rules page's own address | `VITE_RULES_URL=<server>/app`. | The app's mock records. | A-035 |
+| A change is taken whole or refused whole (422) | To send a title or project change on its own, and show the server's words. | A title change sent with a refused field is lost. Plan F10. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Limits: a title of 120 characters, a text of 2,000 | The same limits in the editor. | A longer one answers 422. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Four triggers refused: `deadline`, and the events `email.received`, `calendar.changed`, `session.ended` | To hide them until they are served. | Create answers 422. Plan B8. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 
 **Chat**
 
@@ -192,6 +195,21 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Its own thread for each chat; the app's `history` is not read | Nothing, unless chats must survive a new server. | Works. | A-028 |
 | Web lookup only for a person who consented | A consent screen. | Outside results come only for a person who consented on the test page. | A-028 |
 | Settings only the test page has: the privacy level, the taste record, links-only answers | Screens for them. The endpoints are the test page's, not the app's. | Set on the test page. | A-025, A-026 |
+| A refusal in words before the stream starts (`{error}` with 400, 403, 413, 415, 503) | To show `error`. The same for a rating, a feed search and the board helpers. | Reads "The server answered 413." | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| The app's `history` is not read, yet counts against the body's cap | To stop sending it. | A long chat answers 413 on every send. Plan F1. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A prompt limit of 2,000 characters | The same limit in the prompt box. | Cut without a word. Plan F5. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Its own kept copy of each turn (`srv_` ids), paired by `responseId`, else by the prompt | Not to keep a stopped or failed turn over one still running. To read the turns again after. | The finished answer is thrown away. Plan F3. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| No way to cancel a turn | A Stop button only once a cancel route exists. | A turn the app left still runs and is paid for. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| An answer with no `response` id (setup, a command, a cap's line) | To hide the thumbs when no id came. | The thumb lights, then snaps back. Plan F4. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A find from outside the history | A marker of its own on a media card. | The sentence rides in `siteName`: "Open on Not from your history". Plan F6. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A `personal` chip that names an item with no link | A label for it. | Every such chip reads "personal context". | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A rule that waits for a YES inside a chat | A confirm card. The stream has no event for one yet. | The YES is typed as a new prompt. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Answers with single line breaks (setup, a rule's preview) | To keep line breaks. Later, lists and links. | The lines run together. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Manual only decides whether a rule waits for a YES | Picker wording that says so. | The app says it asks before new tools and sites. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A project's instructions, files and memory switch are kept, not read; `options.projectId` is not read | Not to promise that every chat starts with them, until plan B6. | The promise is untrue. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Evidence marked `verbatim: true` on a context line | A shape for it. | Dropped. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Caps: 2,000 projects, 20,000 chats, 10,000 context items, 1.2 MB a change, 25 MB a file, 400 kB a turn | To show the server's words on a 409 or 413. | A turn over the cap is never kept; the app only logs it. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A daily spend cap, said as one plain line in a chat | A usage view, later. | One line. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 
 **Scroll sessions, search, context**
 
@@ -204,6 +222,11 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Lines that end after a week (`expiresAt`) | A small "ends on" label. | No label. | A-034 |
 | No thumbnails or durations | An agreed source for them. | The app fills what it can from the link. | A-028 |
 | A feed's `total` is the links returned, not all matches | To not show it as a count of everything. | Reads low for a wide search. | A-028 |
+| `fromChatId`: a session started from a chat's answers | To send it. | Not used. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A search's step lines (`now.steps` at `GET /app/status`; `running` on a kept session) | To draw them while a search runs. | A plain spinner. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A search ignores `model` and `effort` | Nothing, or hide the pickers there. | Sent and not read. Plan F9. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| The creator, sent as `source` on a card | To draw it on video cards, in the feed and in History. | Drawn for web articles only. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| One request at a time for a person | To abort an older search when a newer one starts. | The new search waits behind the old one. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 
 **Imports, history, plugins**
 
@@ -223,6 +246,18 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | No plugin or import events | To read again on focus. | A finished import shows after a reload. | A-038 |
 | History's own address | `VITE_HISTORY_URL=<server>/app/history`. | The app's local records. | A-038 |
 | The video stages need a yes that names Google (YouTube's API, Gemini) | A consent screen that names it. | Skipped with "no consent to Google", unless the server's setting says all were told. | A-038 |
+| Stage statuses `running`, `failed`, `skipped`, `interrupted`, with `done`, `total`, `estimateUsd`, `costUsd`, `seconds`, `note` | Those statuses and fields on a plugin's step; a `resume` action; store methods for the upload and `GET /app/imports`. | A running import is flattened to one step that reads "Not yet". | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A plugin's record changes while an import runs | The plugin's own page to read again on focus, as the list does. | Stale until reopened. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A catalog icon named `users` | A glyph for it. | Falls back to a tag. Plan F8. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| YouTube's own actions (unsubscribe, subscribe, playlists) | A place for actions on a source plugin. | Reached in a chat only. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Action ids of its own (`calendar.add`, `todoist.add`, `mailbox.draft`), and actions with no plugin | One agreed list of plugin and action ids. | Only `email.send` matches the app's stand-ins. Plan B9. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| `PUT /app/history/sessions/{id}` for a session the app measured | To measure a self-scroll (start, time per item, end) and send it under the scroll session's id. | Never called. Plan B4. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Limits on that `PUT`: 400 items, 256 kB, an id of 64 characters, 5,000 sessions; an `imp_` id answers 409 | To show the server's words. A chat cannot be tied to an imported session yet. | Silent. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A session with no listed items, and a cap of 200 listed | To draw an empty session with its count line. | Unverified. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A page of sessions that is gone (410) | To say so and start from the top. | Silent. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Minutes to one decimal | To show under a minute as such. | 0.4 reads "~1m". | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| No way to delete a session | Nothing yet. | Neither side has it. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| The import job knows which sources are still being added | For the Tracker later: `adding` and `pending` come from it. Keep `VITE_TRACKER_URL` unset. | With it set, the page shows a network error. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 
 **Across the app**
 
@@ -231,6 +266,12 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | One person, named by a setting | Sign-in, then a person with each request. | Everyone is that one person. | A-028, step 7 |
 | Kinds that stay on the device only | To keep them out of any server call. | Held by the local store. | A-029 |
 | Its own amendment numbers | One list before the branches merge. | Both branches use A-001 to A-009 for different things. | A-028 |
+| No events for the workspace, history, rules or plugins | To keep the four `_LIVE` settings off and read again on focus. | With one on, the stream answers 404 or 405. Plan B1. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A chat's `flags` are never set, though the server knows which chat made a rule | Nothing until the server sends them. | The rule icon on a sidebar row never shows. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A board's `kind` is dropped on `chat.create` | To keep boards on the device until plan F2. | A board comes back as a plain chat. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| `GET /app/status`: ready or not, and what is served | To call it before the first request. | Never called. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| No account name, plan or kept preferences | To take them from sign-in. Model, effort and permission reset on reload. | Fixed text in the app. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| `Idempotency-Key` is allowed and not read | Nothing. | A repeat is caught by the change's own id. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 
 **Why the requester wants it**
 The backend moves ahead of the app on purpose. Without a list, each gap is found again when the screens are built.
@@ -242,7 +283,8 @@ The gaps were spread over eight entries and two notes under `docs/research/`. On
 - The list goes stale if a row is not added with the code. The rule is: same commit.
 - It was made by reading the app branch at one commit. The app may have moved since.
 - It was gathered from A-028 to A-036, DESIGN 37.3x to 37.3z9 and the two notes of 2 Dec. A gap none of them names is not here.
-- Gaps on the backend's side are not rows: project instructions and project lines are kept but not read by the chat core.
+- Gaps on the backend's side are not rows. They are the plan in `docs/research/2026-12-03-frontend-review-and-backend-plan.md`.
+- The rows marked "review of 3 Dec" came from reading the app at commit `c3dd747`, not from running it.
 - The older note `docs/research/2026-12-02-frontend-integration-list.md` holds the shapes. This list points at what is missing, not how to build it.
 
 **Agent's assessment**
