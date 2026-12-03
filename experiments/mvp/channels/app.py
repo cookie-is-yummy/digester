@@ -726,9 +726,11 @@ class AppChannel(WebChannel):
                 return {"rows": rows, "out": out} if ref is not None else None
             finally:
                 BW.turn_scope(self.bot, h, None)
-                self.app_now.pop(h, None)
-                self.app_now_kind.pop(h, None)
-                self.app_busy.discard(h)
+                with self.lock:    # (with the stop's own flag: an ask to stop never outlives its request)
+                    self.app_now.pop(h, None)
+                    self.app_now_kind.pop(h, None)
+                    self.app_busy.discard(h)
+                    BW.cancel_arm(self.bot, h)
 
     def _app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None, options=None):
         """Runs one message of the app through the handler and returns this server's thread rows of its answer
@@ -777,13 +779,25 @@ class AppChannel(WebChannel):
                 with self.bot.lock_for(h):
                     run = BW.last_run(self.bot, h)
                 # a line of code's (no run of the chat core) leaves the earlier run in hand: nothing to rate
-                return {"rows": rows, "run_id": run if run != before else None}
+                return {"rows": rows, "run_id": run if run != before else None,
+                        "stopped": BW.cancel_asked(self.bot, h)}
             finally:
                 BW.turn_scope(self.bot, h, None)
-                self.app_now.pop(h, None)
-                self.app_now_kind.pop(h, None)
-                self.__dict__.get("app_project", {}).pop(h, None)
-                self.app_busy.discard(h)
+                with self.lock:    # (with the stop's own flag: an ask to stop never outlives its request)
+                    self.app_now.pop(h, None)
+                    self.app_now_kind.pop(h, None)
+                    self.__dict__.get("app_project", {}).pop(h, None)
+                    self.app_busy.discard(h)
+                    BW.cancel_arm(self.bot, h)
+
+    def rule_card_waits(self, h, pending):
+        """mvp83 (app-branch F2): whether this waiting rule was asked for in a chat of the app, so the app shows it
+        as a card: it is started from the card (or a plain yes), and another message leaves it waiting."""
+        if self.rules is None or (pending.get("payload") or {}).get("page"):
+            return False
+        from ..appstore import rules_port as RP
+        row = self.rules._app(h, RP.DRAFT)
+        return bool(row) and row.get("at") == pending.get("at") and bool(row.get("chatId"))
 
     def rule_waiting(self, h):
         """The moment of the rule waiting for its YES now, or None (read before a turn, to tell a new one after)."""
@@ -819,10 +833,10 @@ class AppChannel(WebChannel):
         with self.lock:
             busy = h in self.app_busy
             now, kind = self.app_now.get(h), self.app_now_kind.get(h)
-        if not busy or (ident is not None and now != ident) or (ident is None and (kind != "session" or now)):
-            return False
-        BW.cancel_ask(self.bot, h)
-        return True
+            if not busy or (ident is not None and now != ident) or (ident is None and (kind != "session" or now)):
+                return False
+            BW.cancel_ask(self.bot, h)     # under the lock the request's end clears it under
+            return True
 
     # ---- mvp77 (A-042, Proposed): a digest of one session, written when the person asks for it
     def digest_view(self, person):
@@ -1787,7 +1801,7 @@ class AppChannel(WebChannel):
                     emit({"type": "status", "id": f"s{len(shown)}", "label": shown[-1], "done": True})
                 if got is None or not got["rows"]:
                     ch.kept.turn_close(h, key)
-                    stopped = got is not None and __import__("mvp.brainwire", fromlist=["x"]).cancel_asked(ch.bot, h)
+                    stopped = got is not None and got.get("stopped")
                     emit({"type": "error", "message": "Stopped." if stopped else
                           "No answer came back in time. Try again."})
                     return

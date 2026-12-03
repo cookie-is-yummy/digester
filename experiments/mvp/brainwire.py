@@ -1031,14 +1031,27 @@ def _setup_open(bot, h):
     return isinstance(st, dict) and st.get("step") not in (None, "done")
 
 
-def holds_turn(pending):
+def holds_turn(pending, bot=None, h=None):
     """Whether something open waits for the person's next message. A rule made on the Rules page waits for the
     page's own Start, not for a message (app-branch X-B1): until its preview was shown in a chat, every chat and
-    search goes on as usual."""
+    search goes on as usual. mvp83 (app-branch C-B6, F2): so does a rule the app shows as a card with "Start" and
+    "Not now": it waits for the card (or a plain yes or no, which the handler reads before this), and any other
+    message is answered as usual and leaves it waiting."""
     if pending is None:
         return False
     pl = pending.get("payload") or {}
-    return not (pending.get("kind") == "confirm_rule" and pl.get("page") and not pl.get("seen"))
+    if pending.get("kind") == "confirm_rule" and pl.get("page") and not pl.get("seen"):
+        return False
+    return not card_waits(bot, h, pending)
+
+
+def card_waits(bot, h, pending):
+    """Whether this waiting rule is one the app drew a card for (the channel says; no channel but the app's does)."""
+    fn = getattr(getattr(bot, "channel", None), "rule_card_waits", None) if bot is not None else None
+    try:
+        return bool(fn and pending and pending.get("kind") == "confirm_rule" and fn(h, pending))
+    except Exception:  # noqa: BLE001 - the older reading: it holds the turn
+        return False
 
 
 def not_eligible(bot, person, now):
@@ -1053,7 +1066,7 @@ def not_eligible(bot, person, now):
     tl = bot._tl
     if any(getattr(tl, k, None) for k in ("in_split", "merged_text", "setup_text", "code_only")):
         return "open"
-    if holds_turn(bot._live_pending(h, now)) or bot.open_draft(h, now) is not None or _setup_open(bot, h):
+    if holds_turn(bot._live_pending(h, now), bot, h) or bot.open_draft(h, now) is not None or _setup_open(bot, h):
         return "open"
     if bot._over_cap(person):
         return "cap"
@@ -1173,7 +1186,7 @@ def at_reader(bot, person, text, now):
     if not RD.first() or not no_hand_over() or not (SW.on("thread") and SW.on("context")):
         return None
     try:
-        if holds_turn(bot._live_pending(person["handle"], now)):
+        if holds_turn(bot._live_pending(person["handle"], now), bot, person["handle"]):
             return None       # a preview or a question of the older bot is open: the reader sees the message alone
         route, why = reader_route(text, SW.on("web"), start_reader(bot, person, text, now))
     except Exception as e:  # noqa: BLE001 - the interpreter reads it, as before

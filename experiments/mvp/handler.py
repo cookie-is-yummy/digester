@@ -970,7 +970,11 @@ class HandlerMixin:
                 return ref
         if pending and not chained and (pending["kind"] == "clarify" or it.intent in ENDS_PENDING
                                         or (it.intent == "new_rule" and not it.edits_pending)):
-            self.store.clear_pending(h)  # a different request ends the question that was open; an answer uses it up
+            # mvp83 (app-branch F2): a rule the app shows as a card stays waiting through any other request
+            # ("Not now" leaves it); only a new rule takes its place
+            from . import brainwire as _BW
+            if not (it.intent != "new_rule" and _BW.card_waits(self, h, pending)):
+                self.store.clear_pending(h)  # a different request ends the open question; an answer uses it up
             if pending["kind"] == "clarify" and it.intent in ("new_rule", "change_rule"):
                 text = pending["payload"].get("text", "") + " / " + text   # the rule keeps the whole request
             pending = None

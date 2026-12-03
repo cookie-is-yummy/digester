@@ -38,6 +38,8 @@ def test_a_stop_asked_during_a_turn_ends_it_before_its_next_request_and_the_next
     assert len(app["bot"].brain_provider.sent) == 1                      # the second request was never made
     assert len(getattr(app["ch"], "outbox", [])) == outbox
     assert json.loads(call(app, f"/app/chat/{cid}/cancel", {})[2]) == {"cancelled": False}     # late: nothing in hand
+    from mvp import brainwire as BW
+    assert not BW.cancel_asked(app["bot"], H)                            # the ask ended with its request
     code, _h, ev = chat(app, chat_id=cid)                                # and the next turn is whole
     assert ev[-1]["type"] == "done" and any(e["type"] == "text" for e in ev)
 
