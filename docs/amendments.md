@@ -966,6 +966,10 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | A deleted rule chat is made again by the rule's next send. A stopped rule leaves its chat, without the flag. A typed follow-up in a rule's chat is a plain chat turn: it does not know the run's picks. | To say so if it lets people type there. | None. | app-branch R-B9 |
 | `PATCH /app/rules/{id}` with `text` and/or `when` alone on a started rule: the record gains `change: {text, when, preview: {text, seen}}`. The rule runs as it was. `status: "active"` with `previewSeen: true` applies it; `change: null` drops it. 409 when the rule changed since. | To show the change's preview with "Start it" and a way to drop it. One thing waits a person: 409 when another rule waits. | 422 today. | app-branch R-B4, F35 |
 | The same `PATCH` on a waiting rule changes it where it is: same id, title and project, a new preview | "Change it" can edit in place. | 409 today; the app makes a new draft. | app-branch R-B4, F37 |
+| A 413 says the limit ("It can be at most 1.2 MB.", "A file can be at most 2 GB."). The chat's body is capped at 1 MB again. | Nothing: the words are shown as they are. | Works. | app-branch W-B1, P-B4, C-B4 |
+| `authorization: "export"` on each record of the plugin list | To hide "turn off" for a source reached by export. | The list's menu offers what is refused. | app-branch P-B1 |
+| `theme_id` beside `topic` on a Tracker day's item. Two topic bars with one name: the smaller reads "Name (2)". | Nothing new. | Works. | app-branch T-B3, T-B1 |
+| A title or project sent with new words or a new time is taken first, on its own | Nothing. | The title is kept even when the words are refused. | app-branch R-B8 |
 | `Idempotency-Key` is allowed and not read | Nothing. | A repeat is caught by the change's own id. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 
 **Why the requester wants it**

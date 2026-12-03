@@ -54,7 +54,7 @@ MAX_BODY = 200_000            # a ChatRequest carries the chat's earlier turns (
 PROMPT_MAX = 2000
 # mvp73 (A-039): a chat's own limits. The app sends the chat's earlier turns with each message (never read here),
 # so the body of a chat request is allowed to be large; a message over its limit is refused in words, never cut.
-CHAT_BODY = 20_000_000
+CHAT_BODY = 1_000_000          # mvp85 (app-branch C-B4): the app no longer sends the chat's history
 CHAT_PROMPT_MAX = 8000
 NO_MORE = "No more good matches were found."
 FEED_SEEN_MOST = 5000         # links of searches with no session, remembered to leave them out of "more"
@@ -178,6 +178,15 @@ def chat_id_of(value):
 
 
 # ---------------------------------------------------------------- the answer, as the app's events
+def size_words(n):
+    """A byte limit in words a person reads: "2 GB", "1.2 MB", "200 KB"."""
+    for unit, size in (("GB", 2 ** 30), ("MB", 10 ** 6), ("KB", 10 ** 3)):
+        if n >= size:
+            v = n / size
+            return f"{v:.1f}".rstrip("0").rstrip(".") + " " + unit
+    return f"{n} bytes"
+
+
 RULE_PREVIEW_MAX = 4000
 NOTE_ACTIONS = ("added", "changed", "removed", "suggested")
 
@@ -1211,7 +1220,8 @@ class AppChannel(WebChannel):
                 except ValueError:
                     n = -1
                 if n < 0 or n > most:
-                    self._app_json(413, {"error": "That is too long."}, origin)
+                    # mvp85 (app-branch W-B1): the words are shown as they are, so they say the limit
+                    self._app_json(413, {"error": f"That is too large. It can be at most {size_words(most)}."}, origin)
                     return None
                 return self.rfile.read(n)
 
@@ -1432,7 +1442,9 @@ class AppChannel(WebChannel):
                     except ValueError as e:
                         self.close_connection = True      # what was not read is not read as a next request
                         return self._app_json(413 if str(e) == "too large" else 400,
-                                              {"error": "That file is too large." if str(e) == "too large" else
+                                              {"error": "A file can be at most " + size_words(
+                                                  __import__("mvp.config", fromlist=["x"]).UPLOAD_MAX_MB * 2 ** 20) + "."
+                                               if str(e) == "too large" else
                                                "That file could not be taken."}, origin)
                     return self._app_json(202, {"name": kept_as, "imports": IJ.view(bot.store, h)}, origin)
                 if (name, method) == ("imports-resume", "POST"):

@@ -113,9 +113,8 @@ def test_pausing_renaming_and_filing_a_rule_are_kept_and_what_the_engine_cannot_
     r = json.loads(req(app, "PATCH", "/app/rules/r1", {"status": "active"})[2])["rule"]
     assert r["status"] == "active" and r["nextRunAt"] and bot.store.rule(1)["status"] == "active"
     assert req(app, "PATCH", "/app/rules/r1", {"projectId": "p_none"})[0] == 400       # no such project
-    # (mvp84: its words or time change alone, as a preview that waits; never beside another field)
-    for change, code in (({"when": {"type": "once", "at": "2027-01-01T09:00:00Z"}}, 400), ({"text": "x"}, 400),
-                         ({"permission": "auto"}, 422), ({"access": {"outside": True}}, 422),
+    # (mvp84: its words or time change as a preview that waits: tests/test_brain_r84_change.py)
+    for change, code in (({"permission": "auto"}, 422), ({"access": {"outside": True}}, 422),
                          ({"notify": {"on": True}}, 422), ({"status": "completed"}, 422), ({"colour": "red"}, 400),
                          ({"title": ""}, 400)):
         got, _h, body = req(app, "PATCH", "/app/rules/r1", dict({"title": "Changed"}, **change))

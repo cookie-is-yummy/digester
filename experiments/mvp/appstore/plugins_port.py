@@ -96,7 +96,8 @@ class Plugins:
         p = self._known(ident)
         rec = {"id": ident, "name": p["name"], "kind": "social", "description": p["description"],
                "publisher": PUBLISHER, "verified": True, "included": True, "state": "installed",
-               "categories": p["categories"]}
+               "categories": p["categories"],
+               "authorization": "export"}       # mvp85 (app-branch P-B1): on the list too, as on the detail
         done = [r for r in self._imports(person["handle"], ident) if r["status"] == "done"]
         if done and done[-1].get("at"):
             rec["installedAt"] = done[-1]["at"]       # the first export of it that came in

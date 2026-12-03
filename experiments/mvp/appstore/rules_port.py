@@ -679,6 +679,12 @@ class Rules:
         row = self._row(h, ident)
         ident = rid(row["id"])
         if "text" in body or "when" in body or "change" in body:
+            # mvp85 (app-branch R-B8): a new title or project sent with new words is taken on its own first, so it
+            # is not lost when the words or time are refused
+            side = {k: body[k] for k in ("title", "projectId") if k in body}
+            if side and "change" not in body:
+                self.change(person, ident, side)
+                body = {k: v for k, v in body.items() if k not in side}
             return self._change_started(person, row, body)      # mvp84 (R-B4)
         if body.get("status") == "active" and seen and self._change(h, row["id"]):
             with self.bot.lock_for(h):                          # "Start it" on the change's preview: its yes

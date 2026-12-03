@@ -216,6 +216,16 @@ def _split(evs):
             "source_kind": _parts(evs, lambda e: e.skind, lambda k: SOURCE_KIND_NAMES.get(k, k))}
 
 
+def _tell_apart(bars):
+    """mvp85 (app-branch T-B1): two bars never read the same. Themes are told apart by id, so two can carry one
+    name; the smaller one says which it is by its place ("Name (2)"). The larger keeps the plain name."""
+    seen = {}
+    for bar in bars:
+        n = seen[bar["label"]] = seen.get(bar["label"], 0) + 1
+        if n > 1:
+            bar["label"] = f"{bar['label']} ({n})"
+
+
 def _bars(evs, key, label, trend_end=None):
     groups = {}
     for e in evs:
@@ -303,6 +313,7 @@ def stats(tab, body, now, adding=(), title_of=None):
         return {"id": str(h), "label": f"{h:02d}:00", "count": 0, "split": {"platform": [], "source_kind": []}}
 
     topics = _bars(without["theme_id"], lambda e: e.topic, topic_name, hi + 1)[:BARS_MOST]
+    _tell_apart(topics)
     channels = _bars(without["creator"], lambda e: e.channel, lambda k: k, hi + 1)[:BARS_MOST]
     wd = {b["id"]: b for b in _bars(without["weekday"], lambda e: str(e.wd), lambda k: WEEKDAYS[int(k)][:3])}
     hr = {b["id"]: b for b in _bars(without["hour"], lambda e: str(e.hour), lambda k: f"{int(k):02d}:00")}
@@ -391,6 +402,7 @@ def day(tab, body, item_of, list_private=False):
                "title": got["title"], "platform": e.platform, "media_kind": e.media, "action": e.action}
         if e.topic is not None and th is not None and th.shown(int(e.topic)):
             one["topic"] = th.shown(int(e.topic))
+            one["theme_id"] = str(int(e.topic))     # mvp85 (app-branch T-B3): as the bars name it
         if e.channel:
             one["channel"] = e.channel
         if got.get("url"):

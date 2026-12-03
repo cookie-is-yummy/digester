@@ -79,3 +79,20 @@ def test_the_templates_are_rules_this_engine_runs_in_the_persons_own_timezone(ap
     tpl = json.loads(req(app, "GET", "/app/rule-templates")[2])["templates"]
     assert len({t["id"] for t in tpl}) == len(tpl) >= 3
     assert all(t["when"].get("timezone", "Asia/Tokyo") == "Asia/Tokyo" and t["title"] and t["text"] for t in tpl)
+
+
+def test_a_refusal_for_size_says_the_limit_and_a_list_record_says_how_a_source_is_reached(app):
+    from mvp.channels.app import CHAT_BODY, size_words
+    assert (size_words(2048 * 2 ** 20), size_words(1_200_000), size_words(200_000), size_words(12)) == \
+        ("2 GB", "1.2 MB", "200 KB", "12 bytes")
+    code, _h, raw = req(app, "POST", "/app/chat", raw=b"x" * (CHAT_BODY + 1), ctype="application/json")
+    assert code == 413 and "at most 1 MB" in json.loads(raw)["error"]
+    plugins = json.loads(req(app, "GET", "/app/plugins")[2])["plugins"]
+    assert plugins and all(p["authorization"] == "export" for p in plugins)
+
+
+def test_two_bars_never_read_the_same():
+    from mvp import tracker as TR
+    bars = [{"label": "Pasta"}, {"label": "Bread"}, {"label": "Pasta"}, {"label": "Pasta"}]
+    TR._tell_apart(bars)
+    assert [b["label"] for b in bars] == ["Pasta", "Bread", "Pasta (2)", "Pasta (3)"]

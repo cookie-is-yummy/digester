@@ -111,6 +111,7 @@ def test_a_day_lists_what_was_consumed_and_only_counts_a_friends_post_and_a_priv
     assert [i["at"] for i in d["items"]] == sorted(i["at"] for i in d["items"])
     for i in d["items"]:
         assert i["title"] and i["url"].startswith("https://") and i["action"] in TR().ACTIONS and i["media_kind"]
+    assert all(("theme_id" in i) == ("topic" in i) for i in d["items"])            # mvp85 (T-B3)
     hidden = d["items"][0]["id"].split("@")[0]
     from mvp.brain import names as N
     real = N.Lib.is_visible

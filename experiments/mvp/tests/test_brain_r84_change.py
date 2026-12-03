@@ -56,11 +56,12 @@ def test_a_started_rules_change_waits_with_its_preview_and_the_rule_runs_as_it_w
 def test_a_change_can_be_dropped_and_a_bad_or_stale_one_changes_nothing(app):
     was = started(app)
     spec = app["bot"].store.rules(H)[0]["spec"]
-    for bad in ({"text": ""}, {"text": "x" * 2001}, {"text": "water the fern", "title": "T"}, {"change": {"x": 1}}):
+    for bad in ({"text": ""}, {"text": "x" * 2001}, {"text": "water the fern", "status": "paused"}, {"change": {"x": 1}}):
         assert patch(app, "rule_a1", bad)[0] == 400, bad
     assert patch(app, "rule_a1", {"when": {"type": "deadline", "at": "2027-01-01T00:00:00Z"}})[0] == 422
     reads(app, {"intent": "chat", "reply": "Hello!"})
-    assert patch(app, "rule_a1", {"text": "say hi"})[0] == 422
+    assert patch(app, "rule_a1", {"text": "say hi", "title": "New name"})[0] == 422
+    assert rules(app)[0]["title"] == "New name"            # mvp85 (R-B8): the title is taken though the words were not
     assert app["bot"].store.pending(H) is None and app["bot"].store.rules(H)[0]["spec"] == spec
     reads(app, FERN)
     assert patch(app, "rule_a1", {"when": FRI})[1]["change"]["text"] == was["text"]          # its time alone
