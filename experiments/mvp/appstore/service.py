@@ -166,6 +166,27 @@ class Service:
             self.store.write(person, ops + [("put", "server_turn", entry["chat"], turn["id"], turn, time.time())])
             return True
 
+    def server_turn(self, person, chat, turn):
+        """mvp84 (app-branch R-B9, R-B1): a turn this server wrote with nobody asking (what a rule's run sent), kept
+        in a chat that exists. When the chat is full its oldest such turn goes. -> True when kept."""
+        if not (isinstance(chat, str) and ID.match(chat) and isinstance(turn, dict) and ID.match(str(turn.get("id")))):
+            return False
+        with self.lock(person):
+            chats = self.store.rows(person, "chat")
+            at = next((n for n, c in enumerate(chats) if c["id"] == chat), None)
+            if at is None:
+                return False
+            ops, mine = [], self.store.rows(person, "server_turn", chat)
+            if len(mine) >= TURNS_A_CHAT:
+                oldest = min(mine, key=lambda t: str(t.get("at") or ""))
+                ops.append(("del", "server_turn", chat, oldest["id"]))
+            ops.append(("put", "server_turn", chat, turn["id"], turn, time.time()))
+            if str(turn.get("at") or "") > str(chats[at].get("updatedAt") or ""):
+                ops.append(("put", "chat", "", chat, dict(chats[at], updatedAt=turn["at"]), at))
+            self._moved(person)
+            self.store.write(person, ops)
+            return True
+
     def running(self, person, chat):
         """-> the turns of this chat still being answered, oldest first: [{"prompt", "at"}]."""
         with self.lock(person):

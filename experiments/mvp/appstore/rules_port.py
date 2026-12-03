@@ -21,6 +21,7 @@ TITLE_MOST = 120
 TEXT_MOST = 2000
 RUNS_PAGE, RUNS_MOST = 20, 100
 SEEN_MOST = 300                       # runs remembered as opened one by one (older ones are under `seenThrough`)
+RUN_TURNS = 300                       # runs whose turn is remembered (older runs stay as counts)
 UNSEEN_LOOK = 200                     # the newest runs counted for "N new"
 DAYS = {"SUN": 0, "MON": 1, "TUE": 2, "WED": 3, "THU": 4, "FRI": 5, "SAT": 6}
 SHOWN = ("active", "paused", "done")  # a stopped rule is one they ended: it is not on the page
@@ -29,6 +30,7 @@ NOT_RUNS = ("paused", "paused_quiet")   # a slot that passed while it was paused
 FAILED = {"error": "This run did not finish.", "send_failed": "Its message could not be sent.",
           "missed": "This run was missed."}
 DRAFT_NOTE = "Waiting for you to confirm its preview"
+CHANGE_NOTE = "A change is waiting for you to confirm its preview"
 OVER_DAY = "Today's budget for answers is used up. It can run again tomorrow."
 OVER_TOTAL = "The budget for answers is used up, so it cannot run now."
 NOT_BUILT = {
@@ -208,10 +210,15 @@ def access_of(spec):
             "shared": False}
 
 
-def run_record(row, ident, seen):
+def run_record(row, ident, seen, app=None):
+    """`app` (mvp84, app-branch R-B1): the rule's own row of the app; a run whose sends were kept names the chat
+    and the turn that hold them. The words are kept once, there."""
     status = "failed" if row.get("status") in FAILED else "succeeded"
     out = {"id": f"n{row['id']}", "ruleId": ident, "firedAt": _iso(row.get("at")) or _iso(datetime.now(timezone.utc)),
            "status": status, "seen": bool(seen)}
+    turn = ((app or {}).get("runTurns") or {}).get(str(row["id"]))
+    if turn and (app or {}).get("runsChatId"):
+        out["chatId"], out["turnId"] = app["runsChatId"], turn
     if status == "failed":
         out["error"] = FAILED[row["status"]]
     elif row.get("n_picks"):
@@ -351,10 +358,75 @@ class Rules:
             if at and row.get("at") == at:
                 self._app_put(h, rid(rule_id), {k: v for k, v in row.items() if k not in ("id", "at")})
 
+    # ---------- mvp84 (app-branch R-B9, R-B1): the rule's own chat, where what it sends lands ----------
+    def runs_chat(self, person, rule_id):
+        """-> the id of the rule's own chat, made the first time it is needed (and again if the person deleted
+        it), through the workspace's own change, so every listening app hears of it. None: the rule is gone."""
+        h, key = person["handle"], rid(rule_id)
+        row = self.bot.store.rule(rule_id)
+        if not row or row["handle"] != h:
+            return None
+        app = dict(self._app(h, key))
+        have = app.get("runsChatId")
+        if have and self.kept.store.get(h, "chat", have) is not None:
+            return have
+        rec = self._record(person, row) or {}
+        project = rec.get("projectId")
+        if project is not None and self.kept.store.get(h, "project", project) is None:
+            project = None
+        cid = "rc_" + secrets.token_hex(8)
+        self.kept.change(h, {"changeId": "change_" + secrets.token_hex(8), "at": _iso(self.bot.clock()),
+                             "type": "chat.create",
+                             "chat": {"id": cid, "title": rec.get("title") or "Rule", "projectId": project}})
+        self._app_put(h, key, dict(self._app(h, key), runsChatId=cid))
+        return cid
+
+    def sent(self, person, rule_id, run_id, blocks):
+        """What a run of the rule sent, as one turn of the rule's chat (no prompt: nobody asked). The run's record
+        then names the turn. -> the turn's id, or None."""
+        h, key = person["handle"], rid(rule_id)
+        cid = self.runs_chat(person, rule_id)
+        if cid is None or not blocks:
+            return None
+        app = self._app(h, key)
+        turn = {"id": "srv_" + secrets.token_hex(12), "prompt": "", "blocks": blocks, "status": "done",
+                "at": _iso(self.bot.clock()), "ruleId": app.get("appId") or key}
+        if run_id is not None:
+            turn["runId"] = f"n{run_id}"
+        if not self.kept.server_turn(h, cid, turn):
+            return None
+        if run_id is not None:
+            turns = dict(app.get("runTurns") or {})
+            turns[str(run_id)] = turn["id"]
+            for old in sorted(turns, key=int)[:-RUN_TURNS]:
+                turns.pop(old)
+            self._app_put(h, key, dict(self._app(h, key), runTurns=turns))
+        return turn["id"]
+
+    def flagged(self, h):
+        """The chats a rule hangs off (the one it was set up in, and its own): the sidebar's rule icon."""
+        out = set()
+        for row in self.kept.store.rows(h, "rule_app"):
+            n = engine_id(row.get("id") or "")
+            if n is not None:
+                r = self.bot.store.rule(n)
+                if not r or r["handle"] != h or r["status"] not in SHOWN:
+                    continue
+            out.update(c for c in (row.get("chatId"), row.get("runsChatId")) if c)
+        return out
+
     # ---------- reading ----------
     def _pending(self, h):
         p = self.bot._live_pending(h, self.bot.clock())
         if p and p["kind"] == "confirm_rule" and not p["payload"].get("change_of") and p["payload"].get("spec"):
+            return p
+        return None
+
+    def _change(self, h, rule_id):
+        """The change of this started rule that waits for its Start (made on its page), or None."""
+        p = self.bot._live_pending(h, self.bot.clock())
+        pl = (p or {}).get("payload") or {}
+        if p and p["kind"] == "confirm_rule" and pl.get("page") and pl.get("change_of") == rule_id and pl.get("spec"):
             return p
         return None
 
@@ -390,6 +462,16 @@ class Rules:
                "createdAt": created, "updatedAt": _iso(app.get("updatedAt")) or created}
         if app.get("chatId"):
             out["chatId"] = app["chatId"]
+        if app.get("runsChatId"):
+            out["runsChatId"] = app["runsChatId"]     # mvp84 (R-B9): the rule's own chat, where its sends land
+        ch = self._change(h, row["id"])
+        if ch:
+            # mvp84 (R-B4): a change of its words or time waits for its Start; the rule runs as it was until then
+            cw, _x = trigger_of(ch["payload"]["spec"].get("when") or {}, person["timezone"], None, ch.get("at"))
+            out["change"] = {"text": ch["payload"].get("text") or "", "when": cw,
+                             "preview": {"text": ch["payload"].get("preview") or "",
+                                         "seen": bool(ch["payload"].get("seen"))}}
+            out["statusNote"] = CHANGE_NOTE
         if row["status"] == "done":
             out["statusNote"] = "It has run"
         # its last timed send, or a run the person started themselves since (A-044), whichever is later
@@ -464,7 +546,7 @@ class Rules:
         rows = self.bot.store.rule_runs(h, row["id"], RUN_KINDS, limit=limit + 1, before=before, skip=NOT_RUNS)
         app = self._app(h, rid(row["id"]))
         through, opened = int(app.get("seenThrough") or 0), set(app.get("seenRuns") or [])
-        out = {"runs": [run_record(r, ident, r["id"] <= through or r["id"] in opened) for r in rows[:limit]]}
+        out = {"runs": [run_record(r, ident, r["id"] <= through or r["id"] in opened, app) for r in rows[:limit]]}
         if len(rows) > limit:
             out["next"] = f"n{rows[limit - 1]['id']}"
         return out
@@ -513,7 +595,7 @@ class Rules:
             if key and app.get("runKey") == key:
                 got = bot.store.run_of_rule(h, row["id"], int(app.get("runId") or 0))
                 if got:
-                    return {"run": run_record(got, ident, False)}
+                    return {"run": run_record(got, ident, False, self._app(h, name))}
             person = bot.store.person(h)
             spec = RuleSpec.model_validate(row["spec"])
             if spec.content.source in ("library", "recent"):
@@ -536,7 +618,7 @@ class Rules:
                     bot.store.x("UPDATE runs SET status='send_failed', error=? WHERE id=?",
                                 (type(e).__name__, run_id))
                     bot._unrecord(h, run_id, before)
-            return {"run": run_record(bot.store.run_of_rule(h, row["id"], run_id), ident, False)}
+            return {"run": run_record(bot.store.run_of_rule(h, row["id"], run_id), ident, False, self._app(h, name))}
 
     def create(self, person, body):
         """POST /rules (A-036): a rule made on the page. It is compiled, held with its preview, and answered as a
@@ -585,17 +667,28 @@ class Rules:
         if not isinstance(body, dict) or not body:
             raise Refused("Send what to change.", 400)
         known = ("title", "text", "when", "status", "permission", "model", "allowed", "connectors", "access",
-                 "notify", "projectId", "previewSeen")
+                 "notify", "projectId", "previewSeen", "change")
         if any(k not in known for k in body):
             raise Refused("That is not something a rule has.", 400)
         if self._key(h, ident) == DRAFT:
             return self._change_draft(person, body)
+        seen = body.get("previewSeen") is True
         body = {k: v for k, v in body.items() if k != "previewSeen"}   # (a Start sent again, once it has started)
         if not body:
             raise Refused("Send what to change.", 400)
         row = self._row(h, ident)
         ident = rid(row["id"])
-        for k in ("text", "when", "model", "allowed", "connectors", "access", "notify"):
+        if "text" in body or "when" in body or "change" in body:
+            return self._change_started(person, row, body)      # mvp84 (R-B4)
+        if body.get("status") == "active" and seen and self._change(h, row["id"]):
+            with self.bot.lock_for(h):                          # "Start it" on the change's preview: its yes
+                ch = self._change(h, row["id"])
+                why = self.bot.page_change_yes(person, ch["payload"]) if ch else None
+                if why:
+                    raise Refused(why, 409)
+                self._app_put(h, ident, dict(self._app(h, ident), updatedAt=self.bot.clock().isoformat()))
+            row = self._row(h, ident)
+        for k in ("model", "allowed", "connectors", "access", "notify"):
             if k in body:
                 raise Refused(NOT_BUILT[k], 422)
         if "permission" in body and body["permission"] != "manual":
@@ -631,10 +724,62 @@ class Rules:
                 self._app_put(h, ident, app)
         return self._record(person, self.bot.store.rule(row["id"]))
 
+    def _words_and_time(self, person, body, text, when):
+        """What a change of `text` and/or `when` asks for, checked: (the words, the stored when)."""
+        if "text" in body:
+            text = body["text"]
+            if not isinstance(text, str) or not text.strip() or len(text) > TEXT_MOST:
+                raise Refused("Say what it should send you, in up to 2,000 characters.", 400)
+            text = " ".join(text.split())
+        if "when" in body:
+            when = when_of(body["when"], person["timezone"])
+        return text, when
+
+    def _change_started(self, person, row, body):
+        """mvp84 (app-branch R-B4, F35): a started rule's words or time. Nothing of the rule changes here: the
+        change is read and previewed like a new rule, and waits for "Start it" (`status: active` with
+        `previewSeen: true`). `change: null` drops a waiting change. The rule runs as it was meanwhile."""
+        h = person["handle"]
+        if "change" in body:
+            if body["change"] is not None or set(body) != {"change"}:
+                raise Refused("Send \"change\": null alone to drop a waiting change.", 400)
+            with self.bot.lock_for(h):
+                if self._change(h, row["id"]):
+                    self.bot.store.clear_pending(h)
+            return self._record(person, self.bot.store.rule(row["id"]))
+        if not set(body) <= {"text", "when"}:
+            raise Refused("Change its words or its time alone, then start the change.", 400)
+        if row["status"] not in ("active", "paused"):
+            raise Refused("It has run. Ask for a new one in a chat.", 409)
+        text, when = self._words_and_time(person, body, row.get("text") or "", (row["spec"] or {}).get("when"))
+        with self.bot.lock_for(h):
+            got = self.bot.rule_from_page(person, text, when, change_of=row["id"])
+            if got.get("error"):
+                raise Refused(got["error"], got.get("status") or 422)
+        return self._record(person, self.bot.store.rule(row["id"]))
+
     def _change_draft(self, person, body):
         h = person["handle"]
+        if set(body) & {"text", "when"} and set(body) <= {"text", "when"}:
+            # mvp84 (app-branch R-B4, F37): the waiting rule's words or time change where it is: a new preview
+            # under the same id, title and project, which waits for its Start again
+            with self.bot.lock_for(h):
+                p = self._pending(h)
+                if not p:
+                    raise Refused("No such rule.", 404)
+                keep = dict(self._app(h, DRAFT)) if self._app(h, DRAFT).get("at") == p.get("at") else {}
+                text, when = self._words_and_time(person, body, p["payload"].get("text") or "",
+                                                  p["payload"]["spec"].get("when"))
+                got = self.bot.rule_from_page(person, text, when)
+                if got.get("error"):
+                    raise Refused(got["error"], got.get("status") or 422)
+                p = self._pending(h)
+                row = dict(self._app(h, DRAFT), page=True, at=p.get("at"),
+                           **{k: keep[k] for k in ("appId", "title", "projectId", "chatId") if keep.get(k)})
+                self._app_put(h, DRAFT, row)
+                return self._draft(person, p)
         if not {"status"} <= set(body) <= {"status", "previewSeen"} or body["status"] != "active":
-            raise Refused("It is waiting for its YES: start it here, or change it in its chat.", 409)
+            raise Refused("It is waiting for its YES: start it here, or change its words or time.", 409)
         with self.bot.lock_for(h):
             p = self._pending(h)
             if not p:

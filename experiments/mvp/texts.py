@@ -1545,6 +1545,7 @@ DRAFT_CHANGE_HINT = "To change it: \"say ...\", \"subject: ...\", \"to: ...\", \
 DRAFT_ONE_AT_A_TIME = "I can write to one person at a time. Who first?"
 DRAFT_NOT_READY = "The email isn't finished yet. Answer my question above first, or say \"cancel\"."
 DRAFT_STILL_OPEN = "Your email draft is still open: say \"show the draft\" to see it."
+PAGE_CHANGE_DONE = "Done. The rule now runs as that preview showed."
 DRAFT_YES = "To send it, tap the link above and press Send in your mail app. Or tell me what to change."
 DRAFT_YES_MAILBOX = "To send it, reply \"send\". Or tell me what to change."
 DRAFT_THANKS = "Thanks."

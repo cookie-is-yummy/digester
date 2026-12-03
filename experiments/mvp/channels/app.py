@@ -357,7 +357,7 @@ def _ws_state(ch, person):
 
 
 def _ws_events(ch, person, before=None, now=None):
-    return [ch.kept.snapshot(person["handle"])]       # the workspace's stream carries the snapshot whole
+    return [ch.snapshot(person["handle"])]       # the workspace's stream carries the snapshot whole
 
 
 def _rules_state(ch, person):
@@ -789,6 +789,37 @@ class AppChannel(WebChannel):
                     self.__dict__.get("app_project", {}).pop(h, None)
                     self.app_busy.discard(h)
                     BW.cancel_arm(self.bot, h)
+
+    def rule_sent(self, person, rule_id, run_id, mark):
+        """mvp84 (app-branch R-B9, R-B1; the founder on A-044): what a run of a rule just sent (this thread's rows
+        from `mark`) is kept as a turn of the rule's own chat, in the app's shape. Called after the send; nothing
+        here can fail the run or send anything."""
+        if self.rules is None:
+            return None
+        from ..appstore import blocks as BL
+        h = person["handle"]
+        with self.lock:
+            rows = [dict(m) for m in self.threads.get(h, [])[mark:] if m.get("dir") == "out"]
+        if not rows:
+            return None
+        events, _meta = answer_events(rows)
+        now, blocks = time.time() * 1000, []
+        for ev in events:
+            blocks = BL.apply(blocks, ev, now)
+        return self.rules.sent(person, rule_id, run_id, BL.settle(blocks, now))
+
+    def snapshot(self, h):
+        """The workspace as the app reads it: each chat a rule hangs off carries the `rule` flag (worked out here,
+        never kept: the app's changes cannot set it)."""
+        snap = self.kept.snapshot(h)
+        try:
+            marked = self.rules.flagged(h) if self.rules is not None else set()
+        except Exception:  # noqa: BLE001 - the workspace is served without the icons
+            marked = set()
+        if marked:
+            snap = dict(snap, chats=[dict(c, flags=sorted(set(c.get("flags") or []) | {"rule"}))
+                                     if c["id"] in marked else c for c in snap["chats"]])
+        return snap
 
     def rule_card_waits(self, h, pending):
         """mvp83 (app-branch F2): whether this waiting rule was asked for in a chat of the app, so the app shows it
@@ -1230,12 +1261,13 @@ class AppChannel(WebChannel):
                     if name in TOPICS and method == "GET":
                         return self._topic_events(name, origin, person)
                     if (name, method) == ("snapshot", "GET"):
-                        return self._app_json(200, kept.snapshot(h), origin)
+                        return self._app_json(200, ch.snapshot(h), origin)
                     if (name, method) == ("changes", "POST"):
                         body = self._app_body(origin, SV.CHANGE_BYTES)
                         if body is None:
                             return
-                        return self._app_json(200, kept.change(h, body), origin)
+                        kept.change(h, body)
+                        return self._app_json(200, ch.snapshot(h), origin)
                     if (name, method) == ("turns", "GET"):
                         turns, running = kept.turns(h, ids[0]), kept.running(h, ids[0])
                         if turns is None and not running:

@@ -1590,6 +1590,9 @@ class HandlerMixin:
             finally:
                 self._tl.join_write = False
         # ---------- round 10, slice G: the YES to a change preview of a stored rule (its place and grant) ----------
+        if pending["kind"] == "confirm_rule" and pending["payload"].get("change_of") and pending["payload"].get("page"):
+            why = self.page_change_yes(person, pending["payload"])     # mvp84: a change made on the rule's page
+            return self.send(h, why or T.PAGE_CHANGE_DONE)
         if pending["kind"] == "confirm_rule" and pending["payload"].get("change_of"):
             from .grants import change_yes
             return self.send(h, change_yes(self, person, pending["payload"], self.clock()))
@@ -1803,7 +1806,7 @@ class HandlerMixin:
             when = describe(spec.when)
         return T.held_rule(what, when, ask)
 
-    def rule_from_page(self, person, text, when):
+    def rule_from_page(self, person, text, when, change_of=None):
         """mvp70 (A-036): a rule made on the app's Rules page. The interpreter compiles what it sends from `text`
         (never a code-read helper: nothing the text says is done); code sets the time from the page's own editor
         (`when`, a stored When). It then waits for its YES like any other, with its preview held for the page to
@@ -1818,6 +1821,16 @@ class HandlerMixin:
         waiting = self._live_pending(h, now)
         if waiting and waiting["kind"] != "confirm_rule":   # a question of theirs is open in a chat: never dropped
             return {"error": "Something is waiting for your answer in a chat. Answer it there first.", "status": 409}
+        base = None
+        if change_of is not None:
+            # mvp84 (app-branch R-B4): a change of a started rule's words or time, from its page. It is read and
+            # previewed like a new rule, and the rule runs as it was until the person starts the change.
+            old = self.store.rule(change_of)
+            if not old or old["handle"] != h or old["status"] not in ("active", "paused"):
+                return {"error": "No such rule.", "status": 404}
+            if waiting and waiting["payload"].get("change_of") != change_of:
+                return {"error": "Another rule is waiting for its start. Start it or drop it first.", "status": 409}
+            base = old["spec"]
         rules = self.store.rules(h)
         try:
             it, _ = interpret(text, person, rules, None, None, now, about=P.about_lines(self.store, h, text),
@@ -1863,10 +1876,34 @@ class HandlerMixin:
             preview = str(preview)        # (a message of parts: the page gets its words, links written out)
             if self._run_failed(run_id):
                 return {"error": preview, "status": 422}
-        self.store.set_pending(h, "confirm_rule", {"text": text, "spec": spec.stored(), "run_id": run_id, "more": [],
-                                                   "page": True, "preview": preview}, at=now)
-        self._app_rule(h)
+        payload = {"text": text, "spec": spec.stored(), "run_id": run_id, "more": [], "page": True, "preview": preview}
+        if change_of is not None:
+            payload.update(change_of=change_of, base=base)
+        self.store.set_pending(h, "confirm_rule", payload, at=now)
+        if change_of is None:
+            self._app_rule(h)
         return {"preview": preview}
+
+    def page_change_yes(self, person, payload):
+        """mvp84 (app-branch R-B4): the yes to a change made on a rule's page. The rule takes the words, the time and
+        the spec its preview showed; its grant ends (the page makes no rule with a place). -> None, or why not."""
+        from .schema import RuleSpec
+        h, now, rule_id = person["handle"], self.clock(), payload["change_of"]
+        rule = self.store.rule(rule_id)
+        if not rule or rule["handle"] != h or rule["status"] not in ("active", "paused"):
+            self.store.clear_pending(h)
+            return "No such rule."
+        if rule["spec"] != payload.get("base"):
+            self.store.clear_pending(h)
+            return "It changed since this preview was made. Change it again."
+        spec = RuleSpec.model_validate(payload["spec"])
+        self.store.end_grants(h, rule_id=rule_id, reason="rule_changed", at=now)
+        self.store.update_rule(rule_id, spec=spec.stored(), text=payload.get("text") or rule.get("text"))
+        if rule["status"] == "active":
+            state, nxt = self._next_for(spec, person, now, self.store.rule(rule_id))
+            self.store.set_slot(rule_id, nxt, state)
+        self.store.clear_pending(h)
+        return None
 
     def _app_rule(self, h, rule_id=None):
         """Tells the app's channel that a rule was made (`rule_id`) or is waiting for its YES (None). Any other

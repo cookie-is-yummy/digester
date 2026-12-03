@@ -90,6 +90,26 @@ class OutputsMixin:
 
     # ---------- the executor's do list ----------
     def deliver(self, person, spec, msg, run_id, kind="ask", rule_id=None, slot=None, request_text=None, after=""):
+        """Performs the spec's `do` for this run's answer and sends the reply (`_deliver`). mvp84 (app-branch R-B9,
+        R-B1): what a rule's run sent is then handed to a channel that keeps it (the app's: the rule's own chat).
+        That copy is made after the send and can never fail it or send anything again."""
+        keep = getattr(self.channel, "rule_sent", None) if rule_id and kind in ("scheduled", "manual") else None
+        mark = None
+        if keep is not None:
+            try:
+                mark = self.channel.count(person["handle"])
+            except Exception:  # noqa: BLE001
+                keep = None
+        ref = self._deliver(person, spec, msg, run_id, kind=kind, rule_id=rule_id, slot=slot,
+                            request_text=request_text, after=after)
+        if keep is not None:
+            try:
+                keep(person, rule_id, run_id, mark)
+            except Exception as e:  # noqa: BLE001 - the send went out; only its copy in the rule's chat is missing
+                self.note(rule_chat_error=type(e).__name__)
+        return ref
+
+    def _deliver(self, person, spec, msg, run_id, kind="ask", rule_id=None, slot=None, request_text=None, after=""):
         """Performs the spec's `do` for this run's answer and sends the reply. `after` is a note that ends the reply
         however it is sent ("That was the last one of this rule."). Returns the thread message's reference."""
         h = person["handle"]
