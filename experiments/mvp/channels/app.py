@@ -365,6 +365,17 @@ def _plugins_events(ch, person, before, now):
     return out
 
 
+def _digest_flags(ch, person, recs):
+    """app-branch H-B1: each session's record says whether it has a digest, so the app reads one only when there
+    is one. Nothing is said while the switch is off."""
+    from .. import sessiondigest as SD
+    if not SD.on():
+        return recs
+    writing = ch.digest_writing(person["handle"])
+    return [dict(r, digest=SD.flag(person, r["id"], writing)) if isinstance(r, dict) and r.get("id") else r
+            for r in recs]
+
+
 def _history_state(ch, person):
     from .. import sessions as SES
     lib = person.get("library")
@@ -382,7 +393,7 @@ def _history_state(ch, person):
             tied[r["session_id"]] = tied.get(r["session_id"], ()) + (r["chat_id"],)
     return {"built": built, "app": ch.bot.store.app_sessions_marks(h), "ended": ended, "tied": tied,
             "digests": SD.marks(lib) if lib and SD.on() else {},
-            "failed": dict(ch.__dict__.get("app_digest_failed", {}).get(h, {}))}
+            "failed": SD.failed(ch.bot.store, person, ch.bot.clock()) if SD.on() else {}}
 
 
 def _history_events(ch, person, before, now):
@@ -397,7 +408,7 @@ def _history_events(ch, person, before, now):
             told.add(i)
             rec = SES.one(ch.bot, person, i, ch.kept)
             if rec:
-                out.append({"type": "session", "session": rec})
+                out.append({"type": "session", "session": _digest_flags(ch, person, [rec])[0]})
 
     for i, at in now["app"].items():
         if before["app"].get(i) != at:
@@ -743,9 +754,14 @@ class AppChannel(WebChannel):
         h = person["handle"]
         with self.lock:
             writing = sorted(s for (who, s) in self.__dict__.get("app_digesting", set()) if who == h)
-            failed = {s: w[1] for s, w in self.__dict__.get("app_digest_failed", {}).get(h, {}).items()}
-        return {"on": SD.on(), "quota": SD.quota(self.bot.store, person, self.bot.clock()), "writing": writing,
+        now = self.bot.clock()
+        failed = {s: w[1] for s, w in SD.failed(self.bot.store, person, now).items()}   # kept past a restart
+        return {"on": SD.on(), "quota": SD.quota(self.bot.store, person, now), "writing": writing,
                 "failed": failed}
+
+    def digest_writing(self, h):
+        with self.lock:
+            return {s for (who, s) in self.__dict__.get("app_digesting", set()) if who == h}
 
     def digest_ask(self, person, sid):
         """-> (status, body). 200: one is kept already (free). 202: being written; a `digest` event follows on the
@@ -757,7 +773,7 @@ class AppChannel(WebChannel):
         if got is not None:
             return 200, {"status": "kept", "digest": got}
         flights = self.__dict__.setdefault("app_digesting", set())
-        failed = self.__dict__.setdefault("app_digest_failed", {})
+        gate = self.__dict__.setdefault("app_digest_lock", threading.Lock())
         with self.lock:
             if (h, sid) in flights:
                 return 202, {"status": "writing"}
@@ -771,7 +787,7 @@ class AppChannel(WebChannel):
             with self.lock:
                 if (h, sid) in flights:
                     return 202, {"status": "writing"}
-            with self.__dict__.setdefault("app_digest_lock", threading.Lock()):
+            with gate:
                 taken = SD.take(bot, person, sid, now)   # one at a time: the last of the quota is not shared
         except SD.NoSession:
             return 404, {"error": "That session is not in your history."}
@@ -779,17 +795,18 @@ class AppChannel(WebChannel):
             return e.status, {"error": e.reason, "quota": SD.quota(bot.store, person, now)}
         with self.lock:
             flights.add((h, sid))
-            failed.get(h, {}).pop(sid, None)
 
         def work():
+            # a failure is ours (the model's error, a check that left nothing): the attempt goes back to the quota
+            # and what failed is kept in the store, so it is still said after a restart (app-branch H-B2, H-B3)
             try:
                 SD.write(bot, person, sid, now, prov, taken=taken)
             except SD.Refused as e:
-                with self.lock:
-                    failed.setdefault(h, {})[sid] = (time.time(), e.reason)
+                with gate:
+                    SD.give_back(bot.store, person, now, sid, e.reason)
             except Exception:  # noqa: BLE001 - said in words on the stream; never a crash of the server
-                with self.lock:
-                    failed.setdefault(h, {})[sid] = (time.time(), "The digest could not be written this time.")
+                with gate:
+                    SD.give_back(bot.store, person, now, sid, "The digest could not be written this time.")
             finally:
                 with self.lock:
                     flights.discard((h, sid))
@@ -1270,8 +1287,9 @@ class AppChannel(WebChannel):
                                                              "or one is running."}, origin)
                     return self._app_json(202, {"imports": IJ.view(bot.store, h)}, origin)
                 if (name, method) == ("history-sessions", "GET"):
-                    return self._app_json(200, SES.page(bot, person, q.get("cursor"), q.get("limit"), ch.kept),
-                                          origin)
+                    got = SES.page(bot, person, q.get("cursor"), q.get("limit"), ch.kept)
+                    got["sessions"] = _digest_flags(ch, person, got["sessions"])
+                    return self._app_json(200, got, origin)
                 if (name, method) == ("history-digest", "GET"):
                     # reading never writes one and never spends (mvp77, A-042 Proposed; off unless MVP_DIGESTS=1)
                     got = SD.kept(person, ids[0], SD.never_of(bot, h)) if SD.on() else None
@@ -1301,10 +1319,10 @@ class AppChannel(WebChannel):
                         return self._app_json(200, {"ok": True}, origin)
                     if (name, method) == ("history-session-chat", "PUT"):
                         SES.tie(bot.store, ch.kept, person, ids[0], ids[1])
-                        return self._app_json(200, {"session": SES.one(bot, person, ids[0], ch.kept)}, origin)
+                        return self._app_json(200, {"session": _digest_flags(ch, person, [SES.one(bot, person, ids[0], ch.kept)])[0]}, origin)
                     if (name, method) == ("history-session-chat", "DELETE"):
                         SES.untie(bot.store, person, ids[0], ids[1])
-                        return self._app_json(200, {"session": SES.one(bot, person, ids[0], ch.kept)}, origin)
+                        return self._app_json(200, {"session": _digest_flags(ch, person, [SES.one(bot, person, ids[0], ch.kept)])[0]}, origin)
                 if (name, method) == ("plugins", "GET"):
                     return self._app_json(200, {"plugins": plugins.list(person)}, origin)
                 if (name, method) == ("plugins-catalog", "GET"):

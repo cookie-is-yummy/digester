@@ -141,7 +141,19 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 ### A-047 · One agreed list of plugin and action ids
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "yes, we should create an agreed to list of plugin and action ids."
-- **Status:** **Proposed**. Nothing is built. It needs both founders: it replaces the action list in `docs/06-rules-and-actions.md`.
+- **Status:** **Accepted** by the requesting founder on 3 Dec 2026: "The proposed rules for id naming sound good, same for the currently suggested plugins, current actions and permissions." It replaces the action list in `docs/06-rules-and-actions.md`, so the co-founder's yes is still to be recorded; the app branch asked for this list (P-B6). The seven answers are in the page and below.
+
+**The seven answers, 3 Dec 2026**
+
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | May a social plugin have actions? | Yes. A social plugin has two parts in one plugin: content retrieval, which has no actions, and action, which has them. |
+| 2 | Are operator-only helpers listed? | Never. |
+| 3 | Gmail, or a mailbox of any provider? | A provider-neutral `mailbox`, once IMAP and SMTP are ready. |
+| 4 | Are boards, context and documents plugins? | No. They are parts of the app. |
+| 5 | Keep `email.open_draft`? | Yes: the person sends it themselves. |
+| 6 | The naming rule, and `google_calendar` | Agreed. |
+| 7 | May a listed plugin send mail to someone else? | Yes, when the permission is properly granted. |
 - **Conflicts with:**
   - `docs/06-rules-and-actions.md`, "MVP actions (Proposed)": four ids, of which the prototype runs one under the same name.
   - The app's stand-in plugins at `c3dd747`: 26 action ids, of which two match something the server would list (`email.send`, `todoist.create_task`).
@@ -170,6 +182,7 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "yeah, i can give a go ahead for the tracker."
 - **Status:** **Built** on `experiments/search-loop` (mvp80, DESIGN 37.3z18), on with no switch: it only reads, asks no model and writes nothing. The page itself is app-branch A-012, which that branch records as accepted by both founders. **This entry is Proposed** for the points where the server differs from A-012's text, below.
+- **The founder's answers, 3 Dec 2026:** (1) "If we are talking about the scroll sessions that happen on the app, the minutes should also use the app's flat figure to estimate the session time, and the app's flat figure should be put somewhere on that session screen." (2) "YouTube is 'streaming' for now since that's what it's been classified as." The second closes the open question below; the first is in DESIGN 37.3z20.
 - **Conflicts with:**
   - `docs/05-processor.md`, query API: three ops are added. `docs/03-data-contract.md` has none of A-012's history tables on this branch.
   - App-branch A-012: three derived tables (`consumption_hourly`, `history_records`, `history_status`). None is written here.
@@ -222,7 +235,8 @@ The one real change to A-012 is the minutes, and I think it is the right one.
 ### A-045 · Scheduled tasks: a stored prompt run for the person, and when its actions may run without a yes
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "It would mean that any requests, or valid requests to using tools and interacting with integrations should always be permitted as long as the auto-mode checker approves the request as not being malicious."
-- **Status:** **Proposed.** Nothing is built. It changes rule 6, adds a prompt and adds tables, so it needs both founders.
+- **Status:** **Agreed by the requesting founder** on 3 Dec 2026, with the limits on stage 3 below ("Agreed with the limitations"). It changes rule 6, adds a prompt and adds tables, so the co-founder's yes is still to be recorded. Stages 1 and 2 hold rule 6 as it stands and are being built behind a switch; stage 3 is not switched on before both say yes.
+- **Stage 3's limits, as agreed:** the "may never approve" list in the table below stands. A checker never approves a delete, a send to anyone but the person, a spend, a change to a rule, task, permission or the never-mention list, a first use of an integration by the task, or an action whose text came from third-party text. Those always ask. A send to someone else can still run without a yes each time when the person has granted that permission themselves (A-047, answer 7); the checker cannot grant it.
 - **Conflicts with:**
   - `AGENTS.md` rule 6: "Anything that changes something is proposed as a card … and runs only after the person's yes. An LLM never calls an output integration directly."
   - A-035: a `kind: task` rule is refused with 422, because no part of this server runs a stored prompt.
@@ -286,6 +300,7 @@ I recommend keeping that line. A checker judges intent; it cannot judge whether 
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "I agree with doing the rule triggers and run now triggers first before moving onto the ones that require dependencies."
 - **Status:** **Accepted** by the requester on 3 Dec 2026. Built (mvp79, DESIGN 37.3z17). It adds no table, shape, prompt or boundary. If the co-founder objects, it goes back to 422.
+- **Where the answer goes, decided 3 Dec 2026:** "this would be resolved by creating a chat for every rule where the outputs can be stored." That is app-branch R-B9 with R-B1: a rule has a chat of its own, and what a run sends lands there as a turn.
 - **Conflicts with:** A-035: "`POST /rules/{id}/run` | 422. Its output would have nowhere to go in the app."
 
 **What is requested**
@@ -332,7 +347,15 @@ It is on with no switch, on the founder's sentence about the order of work. The 
 ### A-043 · A session the app measures runs, ends once, and can hold chats; so can an estimated one
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "We can always show running sessions in the history page and only end them once say 30 minutes has passed or something."
-- **Status:** **Proposed.** Built on `experiments/search-loop` (mvp78, DESIGN 37.3z16) as a prototype, off unless `MVP_SESSIONS_LIVE=1`. It adds two tables and fields to a served shape, so it needs both founders.
+- **Status:** **Accepted** by the requesting founder on 3 Dec 2026 ("A-043: Accepted"), with the three answers below. It adds two tables and fields to a served shape, so the co-founder's yes is still to be recorded here. Built (mvp78, DESIGN 37.3z16); the switch `MVP_SESSIONS_LIVE=1` stays until then.
+
+**The founder's answers, 3 Dec 2026**
+
+| Question | Answer | State |
+| --- | --- | --- |
+| A video seen twice in one session | "one item that is marked as having been replayed" | See DESIGN 37.3z20 |
+| May the app end a session itself? | "Yes, that should be possible" | See DESIGN 37.3z20 |
+| Does removing a scroll session remove its history session? | No. "They should be separate unless deemed not so in the user's settings." | See DESIGN 37.3z20 |
 - **Conflicts with:**
   - `docs/03-data-contract.md`: a session's `status`, `endedAt`, per-item times and the two tables are in no contract.
   - A-038: a `PUT` to a session is kept whole each time, and its `chats` are kept as the app sent them.
@@ -395,7 +418,41 @@ The 30-minute rule is simple, but it will end a session under a long video unles
 ### A-042 · A digest of one session, written when the person asks for it, under a daily quota
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "Old sessions should not run as an optional import stage as that would be very expensive to do. We should just try to do one at a time on open where the user gets to choose whether it loads or not, but they should have a quota for doing this."
-- **Status:** **Proposed.** Built on `experiments/search-loop` (mvp77, DESIGN 37.3z15) as a prototype, off unless `MVP_DIGESTS=1`. No live eval has been run. It adds a prompt and a derived kind, so it needs both founders.
+- **Status:** **Accepted** on 3 Dec 2026 by both founders ("Accepted by us both"). Built (mvp77, DESIGN 37.3z15; prompt `session_digest_v2` since mvp82). It stays off (`MVP_DIGESTS=1`) until the v2 eval run is read: the first live run, on v1, kept an overview for 2 of 15 sittings.
+
+**The founders' decision, 3 Dec 2026**
+
+| Point | Decision | State |
+| --- | --- | --- |
+| The digest as built | Accepted by both founders | Built |
+| A citation of the personal context, and themes | Wanted: "I like the citation for personal context and themes." | Not built yet. Each adds to what the model is shown, so each gets its own eval lines. |
+| A one-line summary | "should be added later" | Not built |
+| Follow-up prompts | "can be tabled as an idea" | Tabled |
+
+**The first live eval, and prompt v2** (3 Dec, the founder's run of 15 made-up sittings, $0.07)
+
+| Mark | v1 |
+| --- | --- |
+| Sittings that kept a digest | 9 of 15 |
+| Sittings with an overview | 2 of 15 |
+| Sentences dropped | 19: 13 for saying time spent, 5 for a name the rows do not hold, 2 for a number in words, 1 with no marker |
+
+The cause was the prompt, not the model. v1 told the model to cite the sitting's estimated minutes.
+The chat core's check drops a sentence that reads as time spent, so nearly every overview was lost.
+The same recorded answers, with only the minutes taken out, keep an overview for 13 of 15.
+The other two failed on a subject word the rows do not hold ("maths" over titles that say "calculus").
+v2 therefore does three things. The model is no longer shown the sitting's minutes, and is told the page shows them.
+A count is a figure with a marker, never a word. A theme is named with a word the rows use.
+v1's text is kept in the code as `SYSTEM_V1`. A digest written by v1 is no longer served, since the version changed.
+
+**The quota, changed with v2** (app-branch H-B1 to H-B3)
+
+| Before | Now |
+| --- | --- |
+| Every attempt counted, also one that failed | An attempt that fails on our side is given back. Six of the 15 above would have cost the person a place. |
+| Nothing bounded failures | Failures have their own ceiling: twice the quota a day (`MVP_DIGESTS_FAILS_A_DAY`). Past it: 429 in words. |
+| What failed was held in memory | It is kept with the quota, so it is still said after a restart. Asking again clears it. |
+| The app asked for each session's digest to learn if there was one | Each session's record carries `digest`: `kept`, `writing` or `none` (only while the switch is on). |
 - **Conflicts with:**
   - `docs/03-data-contract.md`: a session digest is in no contract. The shape is the app's draft (`app/src/history/types.ts` at `c3dd747`).
   - `docs/08-evals-and-quality.md`: a new prompt needs an eval. The set and its command are ready; the run is the founder's.

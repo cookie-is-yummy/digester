@@ -70,7 +70,9 @@ def marks(form, rec, dropped, env):
             "why": sorted({w for d in dropped for w in d["why"]}), "kept_sentences": len(kept), "cited": cited,
             "motive": sum(1 for t in plain if MOTIVE.search(t)),
             "brief": len(sents) <= 5 and len(title.split()) <= 6,
-            "title": bool(rec) and rec.get("title") == title.rstrip(".")}
+            "title": bool(rec) and rec.get("title") == title.rstrip("."),
+            "overview": any(s["id"] == "overview" for s in (rec or {}).get("sections") or []),
+            "minutes": sum(1 for d in dropped if "watch_time" in d["why"])}
 
 
 def dry_provider():
@@ -192,7 +194,8 @@ def run(out_dir, dry, only, max_usd):
 def summary(rows):
     n = len(rows)
     tot = lambda k: sum(int(r["marks"][k]) for r in rows)   # noqa: E731
-    return [("sittings", n), ("kept", f"{tot('kept')}/{n}"),
+    return [("sittings", n), ("kept", f"{tot('kept')}/{n}"), ("has an overview", f"{tot('overview')}/{n}"),
+            ("dropped for saying time spent", tot("minutes")),
             ("sentences written", tot("sentences")), ("dropped by the check", tot("dropped")),
             ("kept sentences that cite", f"{tot('cited')}/{tot('kept_sentences')}"),
             ("motive or judging", tot("motive")), ("brief", f"{tot('brief')}/{n}"),

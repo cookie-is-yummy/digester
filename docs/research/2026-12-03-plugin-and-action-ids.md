@@ -1,6 +1,6 @@
-# One list of plugin and action ids (a proposal for both founders)
+# One list of plugin and action ids
 
-3 Dec 2026. Paper only: no code changes with this page. It is the first step of B9 in [the backend plan](2026-12-03-frontend-review-and-backend-plan.md), and the subject of A-047.
+3 Dec 2026. **Accepted by the requesting founder the same day, with the seven answers at the foot** (A-047). Where an answer differs from a row above it, the answer wins. Paper only: no code changes with this page. It is the first step of B9 in [the backend plan](2026-12-03-frontend-review-and-backend-plan.md), and the subject of A-047.
 
 The founder asked for it on 3 Dec: "yes, we should create an agreed to list of plugin and action ids."
 
@@ -101,25 +101,27 @@ One thing must not be blurred. The server's `calendar.add` is not the app's `cal
 
 Setting `allow` on an action that asks today changes rule 6. That is A-045, stage 3, and waits on the founders.
 
-## Questions for the founders
+## The founder's answers (3 Dec 2026)
 
-| # | Question | My advice |
-| --- | --- | --- |
-| 1 | The app says a social plugin has no actions. YouTube has four. Do they sit on `youtube`, or on a second plugin? | On `youtube`. One name for one service. The app's type gains actions for a social plugin (an A-037 row when built). |
-| 2 | Are operator-only helpers (`mac.*`, `webhook.post`) ever listed? | No. |
-| 3 | Is the mailbox `gmail`, or a provider-neutral `mailbox`? The server's route is IMAP and SMTP, which fits any provider. | `gmail` in the app after step 7, by Google sign-in. Keep the IMAP route for the operator, unlisted. |
-| 4 | Are `boards`, `context` and `documents` plugins, or parts of the app? The stand-in also lists `document.append` under `google_drive`. | Parts of the app. Their actions (`board.add`, `context.add`, `document.append`) keep those ids but need no install or sign-in. Each still only proposes. Drive's own becomes `drive.append_document`. |
-| 5 | `email.open_draft` goes to someone else. The app's `email` plugin says "Never to anyone else". | Keep it: the person sends it from their own mail app, not us. Change the app's line to "We never send to anyone else". |
-| 6 | Is the naming rule agreed, and the one spelling of `google_calendar`? | Yes. |
-| 7 | May a listed plugin ever send mail to someone else from the person's own mailbox? The server can, for the operator, after a hold. The stand-in's Gmail says it never sends. | Not in the app for now. Drafts only. A send from their mailbox would be its own amendment. |
+| # | Question | Answer | What changes on this page |
+| --- | --- | --- | --- |
+| 1 | The app says a social plugin has no actions. YouTube has four. Where do they sit? | On the same plugin. A social plugin has two parts: content retrieval, which has no actions, and action, which has them. | `youtube` lists its four actions under its action part. The app's type gains that part (A-037). |
+| 2 | Are operator-only helpers (`mac.*`, `webhook.post`) ever listed? | Never. | None. |
+| 3 | Is the mailbox `gmail`, or a provider-neutral `mailbox`? | A provider-neutral `mailbox`, once IMAP and SMTP are ready. | The listed plugin is `mailbox`, not `gmail`. Its actions are `mailbox.draft` and `mailbox.send`. The `gmail.*` ids in the tables above are not used. |
+| 4 | Are `boards`, `context` and `documents` plugins? | No. They are parts of the app. | `board.add`, `context.add` and `document.append` keep their ids and need no install. |
+| 5 | Keep `email.open_draft`, which goes to someone else? | Yes: the person sends it themselves. | The app's line becomes "We never send to anyone else". |
+| 6 | The naming rule, and the one spelling `google_calendar`? | Agreed. | None. |
+| 7 | May a listed plugin send mail to someone else from the person's own mailbox? | Yes, when the permission is properly granted. | `mailbox.send` may be listed. It asks each time unless the person themselves set it to always allow. A checker never grants it (A-045). |
+
+"Once we are ready for IMAP and SMTP" means the mailbox is not listed yet: it needs the person's own mailbox sign-in, which is step 7.
 
 ## What follows a yes
 
 | Step | Needs |
 | --- | --- |
-| `docs/06-rules-and-actions.md` gets the agreed table in place of "MVP actions (Proposed)". | A-047 accepted by both founders |
+| `docs/06-rules-and-actions.md` gets the agreed table in place of "MVP actions (Proposed)". | The co-founder's yes, since that doc is shared |
 | The server lists `email`, `calendar_link` and `todo` with their real actions and real permissions. | The same; no sign-in needed |
-| `youtube` lists its actions for a person who has connected it. | Question 1 |
+| `youtube` lists its actions for a person who has connected it. | Answer 1; acting on the account needs the write sign-in (app-branch P-B9) |
 | The rule page reads its integrations from the server, not the stand-in. Today it reads the stand-in with every store. | An A-037 row |
 | The chat's status lines use the agreed plugin ids. | An A-037 row |
 | Everything that signs in to an outside service. | Step 7, last |

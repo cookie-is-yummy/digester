@@ -140,15 +140,54 @@ def test_a_sentence_that_fails_the_check_is_dropped_and_a_digest_with_nothing_le
     assert "Secret Topic" not in words and "99" not in words and "example.com" not in words
     assert [s["id"] for s in dg["sections"]] == ["overview", "stood_out"]
     assert dg["title"] == "Saturday 17 October"                       # code's own title: the model's did not pass
-    # nothing passes: nothing kept, said in words, and the attempt still counts
+    # nothing passes: nothing kept, said in words, and the attempt is given back (it failed on our side)
     model(d, {"title": "x", "overview": ["You watched 99 videos."], "stood_out": [], "so_what": []})
     ear = Listen(d, "/app/history/events")
     assert post(d, d["other"])[0] == 202
     got = wait_for(lambda: [e for e in ear.got if e.get("type") == "digest.failed"])
     ear.close()
     assert got and got[0]["sessionId"] == d["other"] and "did not pass the check" in got[0]["error"]
-    assert get(d, d["other"])[0] == 404 and view(d)["quota"]["used"] == 2
+    assert get(d, d["other"])[0] == 404 and view(d)["quota"]["used"] == 1
     assert d["other"] in view(d)["failed"]
+    # what failed is in the store, so it is still said after a restart; asking again clears it
+    d["bot"].channel.__dict__.pop("app_digest_failed", None)
+    assert d["other"] in view(d)["failed"] and SD().failed(d["bot"].store, d["person"], d["bot"].clock())
+    SD()._count(d["bot"].store, d["person"], d["bot"].clock(), d["other"])
+    assert d["other"] not in view(d)["failed"]
+
+
+def test_failures_on_our_side_have_a_ceiling_of_their_own(digests, monkeypatch):
+    d = digests
+    monkeypatch.setenv("MVP_DIGESTS_A_DAY", "1")
+    nothing = {"title": "x", "overview": ["You watched 99 videos."], "stood_out": [], "so_what": []}
+    prov = model(d, nothing, nothing, nothing)
+    for k in range(2):                                   # twice the quota: each given back, each counted as a fail
+        assert post(d)[0] == 202
+        assert wait_for(lambda k=k: SD()._state(d["bot"].store, d["person"], d["bot"].clock())["fails"] == k + 1)
+        assert view(d)["quota"]["used"] == 0
+    code, body = post(d)
+    assert code == 429 and "several times today" in body["error"] and len(prov.sent) == 2
+
+
+def test_each_session_says_whether_it_has_a_digest(digests):
+    d = digests
+    def flags():
+        page = json.loads(call(d, "/app/history/sessions?limit=50")[2])
+        return {s["id"]: s.get("digest") for s in page["sessions"]}
+    assert set(flags().values()) == {"none"}
+    model(d, GOOD)
+    assert post(d)[0] == 202 and wait_for(lambda: get(d)[0] == 200)
+    got = flags()
+    assert got[d["sid"]] == "kept" and got[d["other"]] == "none"
+
+
+def test_the_model_is_not_shown_the_sittings_minutes_and_is_told_not_to_say_them(digests):
+    d = digests
+    prov = model(d, GOOD)
+    assert post(d)[0] == 202 and wait_for(lambda: get(d)[0] == 200)
+    system, _tools, messages = prov.sent[0]
+    assert "estimated_minutes" not in json.dumps(messages) and "estimated_minutes" not in system
+    assert "how long the sitting lasted" in system and SD().PROMPT == "session_digest_v2"
 
 
 def test_the_quota_counts_attempts_by_the_persons_day_and_is_said_in_words(digests, monkeypatch):
