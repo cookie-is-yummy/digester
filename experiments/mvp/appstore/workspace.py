@@ -199,14 +199,14 @@ def apply_change(snap, change):
         cid = _id(ch.get("id"), "chat")
         if any(c["id"] == cid for c in snap["chats"]):
             raise ChangeError("That chat already exists.")
-        if ch.get("kind") == "board":
-            # mvp73 (A-039): a board is kept on the person's device only; its record never comes to a server
-            raise ChangeError("A board is kept on this device only. The server keeps nothing of it.")
-        scroll = ch.get("kind") == "scroll"
-        rec = {"id": cid, "title": clean_name(ch.get("title"), "scroll session" if scroll else "chat"),
+        # mvp74 (A-040): a board's record is kept as one (its name and project); what is on it is saved whole,
+        # at regular points, through the boards' own address (service.board_put), never change by change
+        kind = ch.get("kind") if ch.get("kind") in ("scroll", "board") else None
+        rec = {"id": cid, "title": clean_name(ch.get("title"), {"scroll": "scroll session", "board": "board"}
+                                              .get(kind, "chat")),
                "projectId": _parent(snap, ch.get("projectId")), "createdAt": at, "updatedAt": at}
-        if scroll:
-            rec["kind"] = "scroll"
+        if kind:
+            rec["kind"] = kind
         return dict(snap, chats=snap["chats"] + [rec])
     if kind == "chat.rename":
         _chat(snap, change.get("id"))

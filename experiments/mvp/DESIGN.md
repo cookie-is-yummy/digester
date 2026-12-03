@@ -11620,3 +11620,22 @@ What can go missing is the card itself: an item with no title, such as a reel wi
 
 **Not checked live.** Whether "more" now always finds more on a real library needs a run by the founder.
 
+### 37.3z12 A board on the server: its record, and whole saves (mvp74, 3 Dec; A-040 Proposed)
+
+The founder corrected A-039's line on boards: a board is kept on the server, but not change by change.
+
+| Part | Where | How |
+| --- | --- | --- |
+| The record | `appstore/workspace.py` | `chat.create` keeps `kind: "board"` as it keeps `scroll`. |
+| A save | `Service.board_put` | The whole board (`id`, `elements`, `links`, `settings`, `updatedAt`). Other keys are dropped. Only for a chat whose kind is board (else 404). |
+| Order | `board_put` | A save older than the kept one answers 409. |
+| Limits | `BOARD_BYTES` 2 MB, `BOARD_ELEMENTS` 5,000 | 413 in words. |
+| Reading | `board_get`, `boards` | One board, or all of them for the previews. |
+| Gone | `Service.change` | A deleted board's `board_doc` goes with its other rows. |
+| Addresses | `channels/app.py` | `GET /app/boards`, `GET`, `PUT`, `DELETE /app/boards/{id}`. |
+| Place | `appstore/kinds.py` | `board_doc`: device. |
+
+No code reads an element. Nothing of a board reaches a model.
+
+**Tests:** `tests/test_brain_r73_fixes.py` (the board test). Fakes only.
+

@@ -291,8 +291,10 @@ The table of every kind and its place is in A-029. The founders may change a pla
 The app's part of a rule (`rule_app`) is accepted (A-035, A-036): title, project, chat, seen marks, `appId` and `page`.
 A rule waiting for its yes carries `page` and `preview` in its pending payload (A-036).
 
+Proposed with A-040 (3 Dec 2026), built as a prototype:
+- A board's record is kept as a board. What is on it is one more kept kind (`board_doc`), saved whole by the app. Nothing reads it.
+
 Accepted with A-039 (3 Dec 2026):
-- A board's record stays on the device. The server refuses it.
 - An answer's id record may carry `rating` when no run of the chat core made the answer. Nothing reads it.
 - A turn the server finished may carry `replaces`: the id of the app's unfinished copy it stands for. It is never sent to the app.
 

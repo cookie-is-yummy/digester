@@ -19,6 +19,8 @@ FILES = 2_000
 CHANGE_BYTES = 1_200_000      # one change (a context.add may carry several pasted texts)
 PROJECTS, CHATS, CONTEXT_ITEMS = 2_000, 20_000, 10_000
 CHANGES_KEPT = 5_000
+BOARD_BYTES = 2_000_000       # one board saved whole (its elements, ties and settings)
+BOARD_ELEMENTS = 5_000
 RESPONSES_KEPT = 5_000
 SEARCHES_A_SESSION = 200      # searches kept in one scroll session
 ITEMS_A_SEARCH = 600          # links one search may grow to, over its pages
@@ -95,6 +97,7 @@ class Service:
                 ops.append(("del_scope", "server_turn", chat))
                 ops.append(("del_scope", "scroll_search", chat))
                 ops.append(("del_scope", "response", chat))
+                ops.append(("del", "board_doc", "", chat))
                 self._open_drop(person, chat)
             ops.append(("put", "change", "", cid, {"at": change.get("at")}, time.time()))
             self.store.write(person, ops)
@@ -247,6 +250,53 @@ class Service:
             self._open_drop(person, chat)
         if self.on_chats_gone is not None:
             self.on_chats_gone(person, [chat])
+        return had
+
+    # ---------- what is on a board (mvp74, A-040) ----------
+    # Saved whole by the app at regular points, never change by change. Kept as the app's own data: no code
+    # here reads an element and nothing of it reaches a model.
+    def _is_board(self, person, board):
+        return any(c["id"] == board and c.get("kind") == "board" for c in self.store.rows(person, "chat"))
+
+    def board_put(self, person, board, doc, size):
+        if not isinstance(board, str) or not ID.match(board):
+            raise Refused("That board has no usable id.")
+        if size > BOARD_BYTES:
+            raise Refused("That board is too large to save whole.", 413)
+        if not (isinstance(doc, dict) and doc.get("id") == board and isinstance(doc.get("elements"), list)
+                and isinstance(doc.get("links"), list) and isinstance(doc.get("settings"), dict)
+                and isinstance(doc.get("updatedAt"), str) and len(doc["updatedAt"]) <= 40
+                and all(isinstance(e, dict) for e in doc["elements"] + doc["links"])):
+            raise Refused("That isn’t a board as the app keeps one.")
+        if len(doc["elements"]) + len(doc["links"]) > BOARD_ELEMENTS:
+            raise Refused("That board holds too much to save whole.", 413)
+        with self.lock(person):
+            if not self._is_board(person, board):
+                raise Refused("No such board.", 404)
+            had = self.store.get(person, "board_doc", board)
+            if had is not None and str(had.get("updatedAt") or "") > doc["updatedAt"]:
+                raise Refused("A newer save of this board is kept.", 409)
+            keep = {k: doc[k] for k in ("id", "elements", "links", "settings", "updatedAt")}
+            self.store.write(person, [("put", "board_doc", "", board, keep, 0)])
+
+    def board_get(self, person, board):
+        if not isinstance(board, str) or not ID.match(board):
+            return None
+        with self.lock(person):
+            return self.store.get(person, "board_doc", board) if self._is_board(person, board) else None
+
+    def boards(self, person):
+        """-> every kept board's contents, for the Boards page's previews."""
+        with self.lock(person):
+            mine = {c["id"] for c in self.store.rows(person, "chat") if c.get("kind") == "board"}
+            return [d for d in self.store.rows(person, "board_doc") if d.get("id") in mine]
+
+    def board_delete(self, person, board):
+        if not isinstance(board, str) or not ID.match(board):
+            return False
+        with self.lock(person):
+            had = self.store.get(person, "board_doc", board) is not None
+            self.store.write(person, [("del", "board_doc", "", board)])
         return had
 
     # ---------- context files ----------

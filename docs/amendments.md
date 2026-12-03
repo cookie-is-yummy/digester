@@ -56,10 +56,49 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-040 · A board is kept on the server: its record, and what is on it saved whole at regular points
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026: "there should also still be some way a board is kept on the server, I just meant that regular changes should be saved to the server, not all changes."
+- **Status:** **Proposed.** Built on `experiments/search-loop` (mvp74, DESIGN 37.3z12) as a prototype. It changes the contract, so it needs both founders. Served only with `MVP_APP_API=1`.
+- **Conflicts with:**
+  - A-039 › A board: "Refused in words (400). A board is kept on the device only." That line was a misreading of the founder's ask. This replaces it.
+  - A-029 › the kinds table: it has no kind for what is on a board.
+  - App-branch A-010: a board store that takes "each change as it's made". Here the server takes a whole save, not each change.
+
+**What is requested**
+
+| Part | What |
+| --- | --- |
+| The record | `chat.create` with `kind: "board"` is kept as a board. Its name and project live in the workspace, as the app has it. |
+| What is on it | `PUT /app/boards/{id}` takes the whole board: `id`, `elements`, `links`, `settings`, `updatedAt`. The app sends it at regular points, not on every change. |
+| Reading it back | `GET /app/boards/{id}` → `{board}`, or 404 when nothing is saved. `GET /app/boards` → `{boards}` for the previews. |
+| Removing it | `DELETE /app/boards/{id}`. Deleting the board in the workspace removes what was on it too. |
+| Order of saves | A save older than the one kept is refused (409). The newest `updatedAt` wins. |
+| Limits | 2 MB a save; 5,000 elements and ties together. Over that, 413 in words. |
+| Who reads it | Nobody yet. It is kept as the app's own data and reaches no model. The board helpers (plan B7) will need their own entry. |
+
+**Why the requester wants it**
+A board should survive a lost device and show on another one. Sending every stroke and move is not needed for that.
+
+**Why it is better than the current approach**
+Under A-039 a board could not be made at all with the workspace on the server. A whole save is simple and cannot drift from the device.
+
+**Costs and risks**
+- Changes made since the last save are lost if the device is lost. That is the trade the founder chose.
+- Two devices editing one board: the later save wins whole. There is no merge.
+- A board holds the person's own notes and drawings. It is kept device-side in the kinds table, like a chat's turns.
+- The app has no store for this yet (A-037). Until it does, a board's record syncs and its contents stay local.
+
+**Agent's assessment**
+Agree. It is the smallest thing that keeps a board safe. A merge can wait until two devices are real.
+
+**Affected**
+Docs: `03-data-contract.md`, A-037's rows, A-039's status · Code: `experiments/mvp/appstore/workspace.py`, `service.py`, `kinds.py`, `channels/app.py` · Tests: `tests/test_brain_r73_fixes.py` · Contract change: yes (a new kept kind) · Needs both founders: yes
+
 ### A-039 · A chat's long history and long messages, an answer that outlives a stop, a rating for every answer, boards on the device only
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026, after the review of that day: "Long chats or prompts should be fixed and the board should have a version kept locally, not on the server. A stopped or failed turn should not lose its answer and we should ensure that they can all be rated."
-- **Status:** **Accepted** (3 Dec 2026, by both founders: "we've both agreed to all the new changes"). Built on `experiments/search-loop` (mvp73, DESIGN 37.3z11). Served only with `MVP_APP_API=1`.
+- **Status:** **Accepted** (3 Dec 2026, by both founders: "we've both agreed to all the new changes"). Built on `experiments/search-loop` (mvp73, DESIGN 37.3z11). Served only with `MVP_APP_API=1`. Its line on boards is replaced by A-040 (Proposed): the founder meant whole saves, not no server copy.
 - **Conflicts with:**
   - A-029 › "An answer after the person left": the server's finished copy of a turn went once the app kept one, even an unfinished one. Now an unfinished copy does not replace it.
   - A-029 › the kinds table: a chat or scroll session record may sync. A board's record may not.
@@ -312,7 +351,8 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Its own amendment numbers | One list before the branches merge. | Both branches use A-001 to A-009 for different things. | A-028 |
 | No events for the workspace, history, rules or plugins | To keep the four `_LIVE` settings off and read again on focus. | With one on, the stream fails. Plan B1. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A chat's `flags` are never set, though the server knows which chat made a rule | Nothing until the server sends them. | The rule icon on a sidebar row never shows. Plan F13. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
-| A board is refused on `chat.create` (400, in words): it stays on the device (A-039) | To keep a board's record in its own local store, and not send it. | With the workspace on the server, making a board fails with the server's words. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A board's record is kept as a board (`kind: "board"`) | Nothing new. | Works. | A-040 |
+| What is on a board, saved whole: `PUT`, `GET`, `DELETE /app/boards/{id}`, and `GET /app/boards` | A board store that saves the whole board at regular points (a timer, and on leaving the board), with `VITE_BOARDS_URL=<server>/app/boards`. To show a 409 or 413 in the server's words. | A board's contents stay on the device. | A-040 |
 | `GET /app/status`: ready or not, and what is served | To call it before the first request. | Never called. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | No account name, plan or kept preferences | To take them from sign-in. Model, effort and permission reset on reload. | Fixed text in the app. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | `Idempotency-Key` is allowed and not read | Nothing. | A repeat is caught by the change's own id. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |

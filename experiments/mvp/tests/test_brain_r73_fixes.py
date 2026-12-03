@@ -60,16 +60,44 @@ def test_an_answer_of_codes_has_an_id_and_its_rating_is_kept_beside_it_only(app)
     assert json.loads(raw)["turns"][0]["responseId"] == rid
 
 
-def test_a_board_is_not_kept_on_the_server_and_the_refusal_says_so(kept):
+def test_a_boards_record_is_kept_and_what_is_on_it_is_saved_whole(app, kept):
+    """mvp74 (A-040): the record through the workspace; the contents whole, at regular points, never by change."""
     import pytest
     from mvp.appstore import service as S
     sv = kept["sv"]
+    sv.change(P, ch(type="chat.create", chat={"id": "b1", "title": "Plans", "kind": "board"}))
+    assert [(c["id"], c["kind"]) for c in sv.snapshot(P)["chats"]] == [("b1", "board")]
+    doc = {"id": "b1", "elements": [{"id": "e1", "kind": "note", "text": "MADE-UP NOTE"}], "links": [],
+           "settings": {"snap": True}, "updatedAt": "2026-12-03T10:00:00.000Z", "extra": "dropped"}
+    assert sv.board_get(P, "b1") is None and sv.boards(P) == []
+    sv.board_put(P, "b1", doc, 200)
+    assert sv.board_get(P, "b1") == {k: v for k, v in doc.items() if k != "extra"} and len(sv.boards(P)) == 1
+    with pytest.raises(S.Refused) as e:                                   # an older save never takes a newer one's place
+        sv.board_put(P, "b1", dict(doc, updatedAt="2026-12-03T09:00:00.000Z"), 200)
+    assert e.value.status == 409
+    for bad, status in ((dict(doc, id="b2"), 400), (dict(doc, elements="x"), 400)):
+        with pytest.raises(S.Refused) as e:
+            sv.board_put(P, "b1", bad, 200)
+        assert e.value.status == status
     with pytest.raises(S.Refused) as e:
-        sv.change(P, ch(type="chat.create", chat={"id": "b1", "title": "Plans", "kind": "board"}))
-    assert "device" in str(e.value)
-    assert sv.snapshot(P)["chats"] == []
-    sv.change(P, ch(type="chat.create", chat={"id": "s1", "title": "Feed", "kind": "scroll"}))
-    assert [c["id"] for c in sv.snapshot(P)["chats"]] == ["s1"]
+        sv.board_put(P, "b1", doc, S.BOARD_BYTES + 1)
+    assert e.value.status == 413
+    sv.change(P, ch(type="chat.create", chat={"id": "c1", "title": "Chat"}))
+    with pytest.raises(S.Refused) as e:                                   # a chat is no board
+        sv.board_put(P, "c1", dict(doc, id="c1"), 200)
+    assert e.value.status == 404
+    sv.change(P, ch(type="chat.delete", id="b1"))                         # the board goes: so does what was on it
+    assert kept["dev"].rows(P, "board_doc") == []
+    # over HTTP, for the app's own person
+    body = {"type": "chat.create", "chat": {"id": "b9", "title": "Ideas", "kind": "board"}, "changeId": "chg_b9",
+            "at": "2026-12-03T10:00:00.000Z"}
+    assert call(app, "/app/workspace/changes", body)[0] == 200
+    assert call(app, "/app/boards/b9")[0] == 404
+    code, _h, raw = call(app, "/app/boards/b9", dict(doc, id="b9"), method="PUT")
+    assert code == 200, raw
+    assert json.loads(call(app, "/app/boards/b9")[2])["board"]["elements"][0]["id"] == "e1"
+    assert [b["id"] for b in json.loads(call(app, "/app/boards")[2])["boards"]] == ["b9"]
+    assert call(app, "/app/boards/b9", method="DELETE")[0] == 200 and call(app, "/app/boards/b9")[0] == 404
 
 
 def test_more_with_no_session_leaves_out_what_was_shown_before_the_limit_and_says_when_nothing_is_left(app):
@@ -84,4 +112,5 @@ def test_more_with_no_session_leaves_out_what_was_shown_before_the_limit_and_say
     # a link this server never showed is still left out of the answer
     code, again, seen = feed(app, exclude=["https://example.com/never-shown"])
     assert code == 200 and not (seen and seen[0].get("skip"))
-    assert json.loads(call(app, "/app/status")[2])["serves"][-5:] == ["rules", "search", "imports", "history", "plugins"]
+    assert json.loads(call(app, "/app/status")[2])["serves"][9:14] == ["rules", "search", "imports", "history", "plugins"]
+    assert "boards" in json.loads(call(app, "/app/status")[2])["serves"]

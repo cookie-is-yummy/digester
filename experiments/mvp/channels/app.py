@@ -99,6 +99,9 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              # mvp72 (step 6; A-038): an import as one job of stages (importjob.py), the sessions estimated from
              # the export (VITE_HISTORY_URL=<this server>/app/history) and the two sources as the app's plugins
              # (VITE_PLUGINS_URL=<this server>/app)
+             # mvp74 (A-040): what is on a board, saved whole (VITE_BOARDS_URL=<this server>/app/boards)
+             ("boards", re.compile(r"^/app/boards$")),
+             ("board", re.compile(rf"^/app/boards/{_ID}$")),
              ("imports", re.compile(r"^/app/imports$")),
              ("imports-resume", re.compile(r"^/app/imports/resume$")),
              ("history-sessions", re.compile(r"^/app/history/sessions$")),
@@ -871,6 +874,26 @@ class AppChannel(WebChannel):
                             turn = None
                         kept.turn_put(h, ids[0], ids[1], turn, len(raw))
                         return self._app_json(200, {"ok": True}, origin)
+                    if (name, method) == ("boards", "GET"):
+                        return self._app_json(200, {"boards": kept.boards(h)}, origin)
+                    if (name, method) == ("board", "GET"):
+                        got = kept.board_get(h, ids[0])
+                        if got is None:
+                            return self._app_json(404, {"error": "Nothing is saved for that board."}, origin)
+                        return self._app_json(200, {"board": got}, origin)
+                    if (name, method) == ("board", "PUT"):
+                        raw = self._app_raw(origin, SV.BOARD_BYTES)
+                        if raw is None:
+                            return
+                        try:
+                            doc = json.loads(raw or b"null")
+                        except ValueError:
+                            doc = None
+                        kept.board_put(h, ids[0], doc, len(raw))
+                        return self._app_json(200, {"ok": True}, origin)
+                    if (name, method) == ("board", "DELETE"):
+                        kept.board_delete(h, ids[0])
+                        return self._app_json(200, {"ok": True}, origin)
                     if (name, method) == ("file", "PUT"):
                         raw = self._app_raw(origin, SV.FILE_BYTES)
                         if raw is None:
@@ -1117,7 +1140,7 @@ class AppChannel(WebChannel):
                                      "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
                                                 "workspace", "context-files", "chat-turns", "scroll-sessions",
                                                 "personal-context", "rules", "search", "imports", "history",
-                                                "plugins"],
+                                                "plugins", "boards"],
                                      # mvp64: where the request in hand stands, for a search sent with no session id
                                      "now": ch.app_in_hand(person["handle"])}, origin)
 

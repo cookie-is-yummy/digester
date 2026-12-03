@@ -7,7 +7,7 @@
 - **Long messages:** whole up to 8,000 characters. Above that, refused in words. Never cut.
 - **Stopped or failed turns:** the answer is kept and takes the unfinished turn's place when the chat is reopened.
 - **Ratings:** every answer has an id. A rating of a line of code's is kept beside it and read by nothing.
-- **Boards:** the server refuses a board in words. The app must keep a board's record itself (A-037).
+- **Boards:** corrected the same day (mvp74, A-040 Proposed). A board's record is kept, and the app saves the whole board at regular points.
 - **More:** links already shown are left out before the search's limit. An empty answer says no more good matches were found.
 - **Titles:** a card always has one. An item with no title never becomes a card at all. That is the thing to look at.
 - **Not checked live:** whether "more" always finds more on a real library.
