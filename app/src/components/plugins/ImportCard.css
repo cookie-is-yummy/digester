@@ -1,3 +1,4 @@
+/* sd-scale: --sd-chrome-scale */
 /*
  * An import on its plugin's page (ImportCard): a connection card with its
  * stages listed under its text. Each stage is a dot, its name and, at the
@@ -144,4 +145,19 @@
 .sd-import__toggle:focus-visible {
   border-radius: 3px;
   outline: 2px solid var(--sd-focus);
+}
+
+/* What the card asks before skipped stages can run (A-013 F20): why, then the button. */
+.sd-import__ask {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--sd-hover);
+  color: var(--sd-icon);
+  font-size: 11.6px;
+  line-height: 17px;
 }

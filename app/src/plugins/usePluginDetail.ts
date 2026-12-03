@@ -114,6 +114,29 @@ export function usePluginDetail(store: PluginsStore, id: string | null, version 
     );
   }, [store, id]);
 
+  /** Uses a source's history, or leaves it out (A-013 F21): waits for the store, then shows the page as kept. */
+  const setHistory = useCallback(
+    (enabled: boolean) => {
+      if (!id) return;
+      const gen = generation.current;
+      setBusy(true);
+      setError(null);
+      store.setHistory(id, enabled).then(
+        (d) => {
+          if (gen !== generation.current) return;
+          setBusy(false);
+          setDetail(d);
+        },
+        (e: unknown) => {
+          if (gen !== generation.current) return;
+          setBusy(false);
+          setError(message(e));
+        },
+      );
+    },
+    [store, id],
+  );
+
   /** Sets actions' permissions (one action, or a whole group's); `confirmed` names overrides the person confirmed. */
   const setPermissions = useCallback(
     (changes: Record<string, ActionPermission>, confirmed: readonly string[] = []) => {
@@ -143,5 +166,5 @@ export function usePluginDetail(store: PluginsStore, id: string | null, version 
     [store, id, detail],
   );
 
-  return { detail, status, error, busy, reload, connect, disconnect, setPermissions };
+  return { detail, status, error, busy, reload, connect, disconnect, setHistory, setPermissions };
 }

@@ -30,12 +30,17 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   const social = p.locator('.sd-plugin-category', { hasText: 'Social media' }).first();
   ok(await social.locator('circle[r="3.3"]').count() === 1, 'Social media has its own icon, not the tag');
 
-  // 2. a source's page: nothing to sign in to, out of, or turn off
+  // 2. a source's page: nothing to sign in to or out of; Disable (the service) in the header; how to get the file
   await p.getByRole('button', { name: 'Open YouTube' }).first().click();
   await p.waitForSelector('.sd-plugin-steps', { timeout: 10000 });
-  ok(await p.getByRole('button', { name: 'More for YouTube' }).count() === 0, 'no "…" in the header (it can’t be turned off)');
-  ok(await p.getByRole('button', { name: /Connection options/ }).count() === 0, 'no Reconnect or Disconnect');
+  ok(await p.getByRole('button', { name: 'More for YouTube' }).count() === 1, 'the header’s "…" offers Disable (A-013 F21)');
+  ok(await p.getByRole('button', { name: /Connection options/ }).count() === 0, 'no Reconnect or Disconnect (and no history switch: the server sends none yet, P-B7)');
   ok(await p.getByRole('button', { name: 'Connect', exact: true }).count() === 0, 'no Connect');
+  ok(await p.getByRole('button', { name: 'How to get your file' }).count() === 1, 'the Takeout guide is under the steps');
+  if ((await p.getByRole('button', { name: 'How to get your file' }).getAttribute('aria-expanded')) === 'false') await p.getByRole('button', { name: 'How to get your file' }).click();
+  await p.waitForTimeout(300);
+  ok(await p.locator('a[href="https://takeout.google.com/"]').count() >= 1, 'its link to Google Takeout');
+  await p.screenshot({ path: `${S}/live-plugins-guide.png` });
 
   // 3. send a Takeout: the job and its stages, moving, on the page
   const before = reqs.length;
@@ -82,17 +87,13 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   ok(await p.getByRole('button', { name: 'Send it again' }).count() === 1, '"Send it again"');
   await p.screenshot({ path: `${S}/live-plugins-refused.png` });
 
-  // 6. turning a source off from the list: the server's reason in a toast
+  // 6. disabling a source (the service) from the list: until the server allows it (P-B7), its reason in a toast
   await p.getByRole('button', { name: 'Plugins' }).first().click();
   await p.waitForTimeout(800);
-  const more = p.getByRole('button', { name: 'More for YouTube' });
-  if (await more.count()) {
-    await more.first().click();
-    await p.getByRole('menuitem', { name: 'Disable' }).click();
-    await p.waitForTimeout(1200);
-    const toast = await p.locator('.sd-toast').allInnerTexts();
-    ok(toast.some((t) => t.startsWith('Couldn’t change that plugin:') && t.length > 40), `the 422's words in a toast (${toast.join(' | ').slice(0, 140)})`);
-  } else ok(true, 'the list knows it can’t be turned off (the record says how it’s signed in to)');
+  await p.getByRole('button', { name: 'More for YouTube' }).first().click();
+  await p.getByRole('menuitem', { name: 'Disable' }).click();
+  await p.waitForTimeout(1200);
+  { const toast = await p.locator('.sd-toast').allInnerTexts(); ok(toast.some((t) => t.startsWith('Couldn’t change that plugin:') && t.length > 40), `the 422's words in a toast (${toast.join(' | ').slice(0, 140)})`); }
 
   console.log('errors', JSON.stringify(errs));
   await b.close();

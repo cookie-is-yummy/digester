@@ -126,6 +126,7 @@ Read, not run:
 | C-B10 | **The web lookup consent, for the app**: read it, and set it when the person agrees. Today only the test page has it (A-028). | Asked once, the first time "Include results outside my watches and saves" is turned on, and changed later in settings (A-013 F4). | Small |
 | C-B11 | **Settings for the app**: the privacy level, the taste record and links-only answers, read and set (A-025, A-026). | The settings pop-up, opened from the profile at the foot of the sidebar (A-013 F5). | Small per setting |
 | C-B12 | **The daily spend cap at $20** while testing and demoing, and **a usage endpoint**: spent today, the cap, and spend by day (search-loop B10). | Keep the one line in the chat when the cap is reached; the usage view goes in settings (A-013 F6). | Small |
+| C-B13 | **A permission request in the stream**: when an agent in a chat wants to perform an action the person hasn't always allowed (YouTube's unsubscribe, an email), a `permission` event with the action's id, what it would do in a line, and an id to answer; the turn waits; `POST …/permissions/{id}` with `allow`, `allow_always` or `deny`. | A-013 F22: an action asked for in a chat is asked there, in the same words as the plugin's Permissions tab. The app builds the card once the shape is agreed. | Medium |
 
 ### What the app changed (3 Dec)
 
@@ -329,6 +330,8 @@ The Plugins page and a plugin's own page, for the two sources the backend has (Y
 | `GET {plugins}/imports` → `{imports, waiting}` | `imports/stores.ts` › `createHttpImportsStore` | `VITE_PLUGINS_URL` | `importjob.view` | Live |
 | `POST {plugins}/imports?name=<file>`, the file as the body → 202 `{name, imports}` | as above (by XMLHttpRequest, for the upload's progress) | as above | `ch.upload` → the person's inbox; the scheduler takes it in | Live |
 | `POST {plugins}/imports/resume` → 202, or 409 with words | as above | as above | `Refresher.resume` | Read |
+| `PATCH {plugins}/plugins/{id}/history` `{enabled}` → `{detail}` | `plugins/stores.ts` › `setHistory`, from the source's connection "…" | as above | not yet (P-B7); shown only when the detail has `history` | Mock |
+| `POST {plugins}/imports/consent` `{google: true}` → 202 `{imports}` | `imports/stores.ts` › `consent`, from the import card | `VITE_IMPORTS_CONSENT=1` | not yet (P-B8) | Mock |
 
 **An import** is one job of nine stages (search-loop A-038): `upload`, `read`, `vectors` and `switch` bring the export in and can fail it; `video_info`, `video_text`, `privacy`, `themes` and `sessions` run after, and each only skips or fails itself. A stage has a `status` (`pending`, `running`, `done`, `failed`, `skipped`, `interrupted`), and may have `done`, `total`, `estimateUsd`, `costUsd`, `seconds` and a `note` from a fixed list. The import has its own `status` (`running`, `done`, or why it wasn't brought in), `working` (true while later stages run), `sources` (the plugins whose files it brought in), `costUsd` and, once done, `newItems`.
 
@@ -338,12 +341,15 @@ The Plugins page and a plugin's own page, for the two sources the backend has (Y
 
 Checked in a browser against the real routes (`app/e2e/backend/live-plugins.cjs`, 19 checks), with a made-up import job in the harness whose stages move over about ten seconds and touch no library (`harness_test.py` › `fake_refresher`). These work:
 - the two sources listed, and the Social media category with its own icon;
-- a source's page with no Connect, Reconnect, Disconnect or "…" in its header;
+- a source's page with no Connect, Reconnect or Disconnect, and "Disable" (the plugin, not its history) in its header's "…";
+- "How to get your file" under the steps, with its link to Google Takeout;
 - a Takeout sent from YouTube's page: the upload, the job on the page, all nine stages, a counted stage's "n of m", "Send a new export" waiting until the job is in, then "Brought in on Dec 3 · 3 new items. One step didn't run." and the skipped stage's reason;
 - the job's moves arriving as `import` events (one read of the list in all); built without `VITE_PLUGINS_LIVE`, the list is read every 1.5 s while a job works instead;
 - the page read again when the window comes back into view;
 - a file that isn't an export, from Instagram's page: "This export wasn't brought in", the server's reason once, and "Send it again";
-- turning a source off from the list: the server's 422 words in a toast.
+- disabling a source from the list: the server's 422 words in a toast, until P-B7.
+
+On the stand-in (`app/e2e/mock-imports.cjs`, 13 checks): the history switch and its warning, "History off" and "Turn it back on"; the guide's link; two parts of a Takeout sent one after another as one job ("Sending 1 of 2 files"); the video stages skipped for want of Google, then run by "Allow and run them"; with `showCosts`, each stage's cost or estimate and the job's total.
 
 Read, not run:
 - "Pick up" (`POST /imports/resume`) for a stage a stop cut off: the harness can't stop its server mid-job;
@@ -363,6 +369,10 @@ Found while checking:
 | P-B4 | **Say the limit in the 413**: "A file can be at most 2 GB." (as W-B1). | The words are shown as they are. | Small |
 | P-B5 | **A Takeout in parts, and resumable uploads**, later: a file of several GB is sent in one request today, and a dropped connection loses all of it. | Takeout splits large exports into parts of 2 GB or more. | Medium |
 | P-B6 | **One agreed list of plugin and action ids** (search-loop plan B9) with the app's registry. | Only `email.send` matches the app's stand-ins. Needed before rules and integrations go live (page 7). | Medium, both sides |
+| P-B7 | **Two switches for a source** (A-013 F21). Its history: `history: {enabled}` on its detail, and `PATCH /plugins/{id}/history {enabled}` answering `{detail}`; off sets aside what its exports brought in (search, answers, digests, themes, rules leave it out) and deletes nothing, until it's back on. The plugin: let `PATCH /plugins/{id} {enabled: false}` stop it reaching the account (sign-in, playlist, actions) instead of refusing with 422. | The app shows both: Disable in the plugin's menus, the history's switch (with its warning) in the connection's "…". | Medium: every reader of the library has to honour the switch |
+| P-B8 | **Allow Google from the import card** (A-013 F20): `POST /imports/consent {google: true}` records `consent_video:{handle}` and runs the stages of the last import that skipped "no consent to Google"; 202 `{imports}`. Onboarding's consent screen sets the same state. | "Allow and run them" on the card, built behind `VITE_IMPORTS_CONSENT=1`. | Small |
+| P-B9 | **The right to act on a YouTube account** (A-013 F22): a Google sign-in with the write scope (`youtube.force-ssl`) kept apart from the Takeout, its token stored per person, and each action checked against the person's permissions before it runs (rules 5 and 6). To be worked out: Google's verification of an app with that scope, and what happens when the token is revoked. Until then YouTube's actions can't be allowed, and its Permissions tab says so. | The Permissions tab and a chat's permission request (C-B13) need something to grant. | Large: Google's app verification |
+| P-B10 | **A guide from the backend** (optional): how to get each source's file, with its link, on the detail. | The app keeps the guides itself for now (`plugins/exportGuides.ts`); the backend knows what it can read (HTML or JSON, which parts). | Small |
 
 ### What the app changed (3 Dec)
 
@@ -371,22 +381,26 @@ Found while checking:
 | An upload address, from "Send a new export" | The button opens a file picker (`.zip`, `.tgz`, `.gz`, `.json`); the file goes to `POST /imports?name=` with its progress shown ("Sending your file · 45%") (`imports/stores.ts`, `useImports`) |
 | An import's stages, on the plugin's own page | A card under the export step (`ImportCard`): "Bringing in your export", each stage with a dot, its name and its count, time or reason; a hairline bar under a counted stage under way. Once in: "Your export is in … Still: …" while later stages run, then "Brought in on <day>" with the stages folded behind "Show the steps". Not brought in: the reason and "Send it again". The backend's own "Reading your export" step and its note on the connection give way to the card |
 | A stage that was cut off, and `POST /imports/resume` | "Stopped before the end" and **Pick up**, for a done import with an `interrupted` stage; a 409's words in a toast |
-| Hide uninstall, turn off and sign-in for `authorization: "export"`, and show the 422s | A source's page has no Connect, Reconnect, Disconnect, or "…" in its header (the backend's sources come with the app, so there's nothing to uninstall either). The list hides "Disable" once its record says how it's signed in to (P-B1); until then a refusal's words show in a toast, as do a page's |
+| Hide uninstall, turn off and sign-in for `authorization: "export"`, and show the 422s | A source's page has no Connect, Reconnect or Disconnect unless it has actions of its own (which need a sign-in, A-013 F22). "Disable" is in its menus again (A-013 F21: the plugin, apart from its history); the backend's refusal shows in a toast until P-B7 |
 | The `import` event on `/plugins/events` | Read (`toPluginsEvent`), and the store's one stream is shared by the list, the page and the imports. Without events the list of imports is read again while a job works |
 | Read a plugin's page again on focus | `usePluginDetail` reads it again when the window comes back into view, and when a job ends (`settled`); the list is read again then too |
 | A catalog icon named `users` | A glyph for it (`CATEGORY_GLYPHS.users`) |
 | Stage statuses and fields; store methods for the upload and `GET /imports` | `imports/types.ts`, `records.ts` (checked on the way in) |
-| (On the device) | A stand-in store plays a job through when no backend is set: an Instagram file skips the video stages; a file that isn't a `.zip` or `.json` is refused |
+| (On the device) | A stand-in store plays a job through when no backend is set: an Instagram file skips the video stages; a file that isn't a `.zip` or `.json` is refused; YouTube's video stages skip until Google is allowed |
+| (A-013 F19) | With the `showCosts` setting (`VITE_SHOW_COSTS=1`), each stage shows its cost, or its estimate while it waits ("est. $0.040"), and the done card the job's total ("$0.018 in all") |
+| (A-013 F20) | "Allow and run them" on a done import whose video stages skipped for want of Google, with why in a line; behind `VITE_IMPORTS_CONSENT=1` (P-B8) |
+| (A-013 F21) | "Turn off this history" in a source's connection "…", after a warning ("Turn off your YouTube history?"); then "History off", a line that nothing is deleted, and "Turn it back on" (P-B7) |
+| (A-013 F23) | The file picker takes several files; they go one after another, as one export ("Sending 2 of 3 files · 45%") |
+| How to get the file | "How to get your file" under the steps: open until something is in, then folded. Takeout: YouTube only, history as JSON, no videos, a .zip of 2 GB; Instagram: JSON, all time, messages left out; each with its link (`ExportGuideCard`, `plugins/exportGuides.ts`) |
 
 ### Still open on the app's side
 
 | A-037 row | Why it waits |
 | --- | --- |
-| What the card shows: cost and estimate per stage; the stages while working | A-013 F19 |
-| The video stages need a yes that names Google | A-013 F20, with onboarding |
-| Can a source be turned off? | A-013 F21 |
-| YouTube's own actions (unsubscribe, subscribe, playlists) | A-013 F22 |
-| A Takeout in parts | A-013 F23, then P-B5 |
+| A debug switch for `showCosts` | The settings pop-up, built later (A-013 F19) |
+| The yes that names Google in onboarding | Onboarding, deferred (A-013 F20); the card's button waits on P-B8 |
+| The history switch, live | P-B7: shown once the detail has `history` |
+| YouTube's own actions (unsubscribe, subscribe, playlists) in its Permissions tab, and asked for in a chat | P-B9 (the right to act), C-B13 (the request in a chat); the backend sends no `actionGroups` for YouTube yet |
 | One list of action ids | P-B6, with page 7 (Rules) |
 | `source: "imported"` on a session, a session's digest | Page 5 (History) |
 | The import job's `adding` and `pending` sources for the Tracker | Page 6 (Tracker) |

@@ -11,6 +11,11 @@ import { useCallback, useEffect, useState } from 'react';
 export const SETTINGS = {
   /** Videos, songs and episodes in the self-feed start playing as they come into focus. */
   autoplay: { key: 'sd.settings.autoplay', fallback: false },
+  /**
+   * What imports and answers cost, beside each step (A-013 F19): for watching costs while the app is built. Starts on
+   * with VITE_SHOW_COSTS=1; a debug switch in Settings will set it.
+   */
+  showCosts: { key: 'sd.settings.showCosts', fallback: import.meta.env.VITE_SHOW_COSTS === '1' },
 } as const satisfies Record<string, { key: string; fallback: boolean }>;
 
 export type SettingName = keyof typeof SETTINGS;

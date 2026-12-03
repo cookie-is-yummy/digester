@@ -425,6 +425,8 @@ export function pluginDetail(plugin: PluginRecord): PluginDetail {
     ...(page.listedAt ? { listedAt: page.listedAt } : {}),
     links: page.links ?? [],
     connection,
+    // A source with a file to send has its history's own switch, apart from the plugin's.
+    ...([...page.connected, ...page.notConnected].some((s) => s.action?.kind === 'import') ? { history: { enabled: true } } : {}),
     actionGroups: structuredClone(page.actionGroups ?? []),
   };
 }

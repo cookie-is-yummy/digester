@@ -62,7 +62,15 @@ export type UploadOptions = {
   signal?: AbortSignal;
   /** The plugin it was sent from. The backend reads the file to tell; the stand-in store goes by this. */
   source?: string;
+  /**
+   * More files of the same export follow (a Takeout in parts, sent together, A-013 F23). The backend waits for the
+   * last part by itself (search-loop `INBOX_PARTS_MINUTES`); the stand-in store starts the job at the last one.
+   */
+  more?: boolean;
 };
+
+/** What an import may send out, once the person allows it (A-013 F20): `google`, video ids to YouTube's own API. */
+export type ImportConsent = 'google';
 
 /** Where imports are read and files sent: the backend, or a stand-in that plays a job through on this device. */
 export type ImportsStore = {
@@ -71,6 +79,11 @@ export type ImportsStore = {
   upload(file: File, options?: UploadOptions): Promise<ImportsSnapshot>;
   /** Runs the stages a stop cut off, on the last import that finished. */
   resume(): Promise<ImportsSnapshot>;
+  /**
+   * Allows what the stages that were skipped for want of it need, and runs them on the last import
+   * (docs/12-app-backend.md › 4, P-B8). Missing where the backend has no way to ask yet.
+   */
+  consent?(what: ImportConsent): Promise<ImportsSnapshot>;
   /**
    * A job as it moves, if the store hears of it; without it the hook reads the list again while one works.
    * `onResync`: the store may have missed some (its stream dropped and came back).

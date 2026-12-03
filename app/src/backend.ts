@@ -107,7 +107,8 @@ export const PLUGINS = PLUGINS_URL
 // Exports sent from a source plugin's page, and their import jobs (imports/stores.ts), at the plugins' address; a job's
 // moves come on the plugins' events when they're live, else the list is read again while it works. Else played through
 // on this device.
-export const IMPORTS = PLUGINS_URL ? createHttpImportsStore({ url: PLUGINS_URL, events: PLUGINS.subscribe }) : createLocalImportsStore();
+// With VITE_IMPORTS_CONSENT=1 once the backend can be asked to allow what skipped stages need (A-013 F20, P-B8).
+export const IMPORTS = PLUGINS_URL ? createHttpImportsStore({ url: PLUGINS_URL, events: PLUGINS.subscribe, consent: env.VITE_IMPORTS_CONSENT === '1' }) : createLocalImportsStore();
 
 // Self-feed searches (selffeed/search.ts), answering with a list of links; else a mock that finds the stand-in results.
 const FEED_SEARCH_URL = url(env.VITE_FEED_SEARCH_URL);

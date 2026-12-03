@@ -60,7 +60,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-013 · One list of the UI decisions the backend work is waiting on
 - **Date:** 2026-12-03
 - **Requested by:** Derrick
-- **Status:** F1–F18 decided by the requester on 3 Dec (none touches the contract): the "Decided" column. F19–F23 (page 4) added on 3 Dec, open; F19 is built with its recommendation, to be changed if decided otherwise. Still a standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
+- **Status:** F1–F18 decided by the requester on 3 Dec (none touches the contract): the "Decided" column. F19–F23 (page 4) added and decided on 3 Dec. Still a standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
 - **Conflicts with:** nothing yet. Each row asks how a screen should show something the backend now does (or will). A row whose answer changes a doc says which.
 
 **What is requested**
@@ -108,11 +108,11 @@ Collect, in one place, every point of the backend integration where the app need
 
 | # | Decision | Needs | Options | Recommendation | Decided |
 | --- | --- | --- | --- | --- | --- |
-| F19 | **What an import's card shows** on its plugin's page (built with the recommendation) | Now | Stages: (a) listed while it works, folded behind "Show the steps" once it's in; (b) only the stage under way. Cost: (c) none; (d) the job's total, muted, once it's in; (e) each stage's estimate and cost | (a) and (c): the person sees what's happening and why a step didn't run; cost is ours to watch while testing, and a figure in dollars reads like a bill | |
-| F20 | **The yes that names Google** for the video stages (YouTube's API, Gemini); without it they skip, "no consent to Google" | Onboarding (deferred) | (a) in onboarding's consent screen; (b) on YouTube's page before the first export is sent; (c) on the import's card when the stages skipped for want of it, with a button | (a), with (c) for someone who said no then and sends an export later | |
-| F21 | **Can a source be turned off?** (its history kept but left out of answers and rules) | A backend change, if yes | (a) no: a source is there while its history is; to remove it, delete the history (page 5); (b) yes: "Disable" on its row and page | (a) for now: the backend can't, and the page no longer offers it | |
-| F22 | **Where YouTube's own actions go** (unsubscribe, subscribe, add to a playlist), which the backend can do in a chat | Now (in a chat) | (a) a Permissions tab on a source's page, as an integration's; (b) only in chats and rules | (a): the same place and words as every other action | |
-| F23 | **A Takeout in parts** (Takeout splits a large export into files of 2 GB or more) | P-B5 for large files | (a) pick several files at once and send them one after another, as one job; (b) one file at a time, each its own job | (a) | |
+| F19 | **What an import's card shows** on its plugin's page (built with the recommendation) | Now | Stages: (a) listed while it works, folded behind "Show the steps" once it's in; (b) only the stage under way. Cost: (c) none; (d) the job's total, muted, once it's in; (e) each stage's estimate and cost | (a) and (c): the person sees what's happening and why a step didn't run; cost is ours to watch while testing, and a figure in dollars reads like a bill | 3 Dec: (a) and (c), with a way to watch costs: the setting `showCosts` (on with `VITE_SHOW_COSTS=1`; a debug switch in Settings later) shows (e) and the job's total. Built |
+| F20 | **The yes that names Google** for the video stages (YouTube's API, Gemini); without it they skip, "no consent to Google" | Onboarding (deferred) | (a) in onboarding's consent screen; (b) on YouTube's page before the first export is sent; (c) on the import's card when the stages skipped for want of it, with a button | (a), with (c) for someone who said no then and sends an export later | 3 Dec: (a), with onboarding, and (c): "Allow and run them" on the card. (c) built, on with `VITE_IMPORTS_CONSENT=1` once P-B8 is there |
+| F21 | **Can a source be turned off?** (its history kept but left out of answers and rules) | A backend change, if yes | (a) no: a source is there while its history is; to remove it, delete the history (page 5); (b) yes: "Disable" on its row and page | (a) for now: the backend can't, and the page no longer offers it | 3 Dec: (a) for now, but the backend should allow it, with a warning before turning off YouTube's or Instagram's. Two switches: **Disable** the plugin stops it reaching the account (sign-in, actions); **Turn off this history** sets aside what its exports brought in, nothing deleted, until it's back on. Built: Disable is back in the menus (the backend refuses it until P-B7), the history switch in the connection's "…" with its warning (shown once the backend sends `history`) |
+| F22 | **Where YouTube's own actions go** (unsubscribe, subscribe, add to a playlist), which the backend can do in a chat | Now (in a chat) | (a) a Permissions tab on a source's page, as an integration's; (b) only in chats and rules | (a): the same place and words as every other action | 3 Dec: (a); an agent that asks to perform one in a chat asks there, as a permission request (C-B13); how the backend gains the right to act on the account is to be worked out (P-B9). Built: a source with actions has Connect again (its sign-in) |
+| F23 | **A Takeout in parts** (Takeout splits a large export into files of 2 GB or more) | P-B5 for large files | (a) pick several files at once and send them one after another, as one job; (b) one file at a time, each its own job | (a) | 3 Dec: (a). Built |
 
 **What the backend needs for the decisions** (rows of `docs/12-app-backend.md`, where each is described)
 
@@ -130,8 +130,12 @@ Collect, in one place, every point of the backend integration where the app need
 | F15 | W-B6 | Read all of a project's lines; past 30, combine them |
 | F16 | W-B7 | The consent text that names project text (onboarding); A-041 stays off until then |
 | F17 | C-B9 | Mark a personal source that is the person's own words (`verbatim: true`) |
+| F20 | P-B8 | Allow sending video ids to Google from the card, and run the stages that skipped for want of it |
+| F21 | P-B7 | `history` on a source's page and a switch for it; let a source's plugin be disabled (it stops reaching the account) |
+| F22 | P-B9, C-B13 | The right to act on a YouTube account (a sign-in with write scope); a chat event for an action an agent asks to perform |
+| F23 | P-B5 | Join the parts of a Takeout sent one after another (the inbox already waits `INBOX_PARTS_MINUTES` for the last) |
 
-**Built (3 Dec)**, checked against the mock and, where the backend sends it, live: F1 (`PromptBox` `onStop`), F2 and F3 (`AnswerNotes`), F7 (`ResponseText` `reveal`), F8 (`ResponseFooter` "Scroll through these", `fromChatId`), F11, F13 (`InstructionsDialog`), F14 and F16's reminder (`ContextDialog`), F15 (`MemoryDialog`), F17 (`Citation`, `describeEvidence`), F18 (`lastDay`).
+**Built (3 Dec)**, checked against the mock and, where the backend sends it, live: F1 (`PromptBox` `onStop`), F2 and F3 (`AnswerNotes`), F7 (`ResponseText` `reveal`), F8 (`ResponseFooter` "Scroll through these", `fromChatId`), F11, F13 (`InstructionsDialog`), F14 and F16's reminder (`ContextDialog`), F15 (`MemoryDialog`), F17 (`Citation`, `describeEvidence`), F18 (`lastDay`). Page 4: F19 (`ImportCard`, `imports/view.ts`, the `showCosts` setting), F20 (c) (`ImportCard` `ask`, `ImportsStore.consent`), F21 (`PluginConnection` history switch, `HistoryOffDialog`, Disable in `PluginRow` and `PluginHeader`), F22 (`signIn` on the page), F23 (`useImports` `send` of several files). With them, how to get the file: `ExportGuideCard`, `plugins/exportGuides.ts` (Takeout: YouTube only, history as JSON, no videos, .zip; Instagram: JSON, all time, no messages).
 
 **Why the requester wants it**
 "Let's collect everything that requires a UI decision on my end into a new frontend amendment." The founder decides the screens; the backend work shouldn't wait on them one at a time.
@@ -146,7 +150,7 @@ A row can wait a long time while the backend already sends what it needs; the ap
 Agree. The rows marked "Now" are worth deciding first: F13 and F14 make the app say something untrue until they're built.
 
 **Affected**
-Docs: this entry, `docs/12-app-backend.md` (its "Still open" rows point here) · Code: the rows marked Built (`app/src`), and F19's recommendation (`ImportCard`, `imports/view.ts`) · Contract change: no · Needs both founders: no
+Docs: this entry, `docs/12-app-backend.md` (its "Still open" rows point here) · Code: the rows marked Built (`app/src`) · Contract change: no · Needs both founders: no
 ### A-012 · The tracker: a page to explore your own consumption history, and an opt-in entertainment notice
 - **Date:** 2026-12-03
 - **Requested by:** Derrick

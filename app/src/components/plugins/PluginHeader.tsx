@@ -55,7 +55,7 @@ export function PluginHeader({ plugin, tagline, onAdd, onSetEnabled, onUninstall
             {off ? 'Disabled' : 'Added'}
           </span>
         )}
-        {added && (plugin.canTurnOff || !plugin.included) && (
+        {added && (
           <>
             <button
               ref={more}
@@ -70,7 +70,7 @@ export function PluginHeader({ plugin, tagline, onAdd, onSetEnabled, onUninstall
               <MoreDotsGlyph />
             </button>
             <Menu open={open} onClose={() => setOpen(false)} anchorRef={more} placement="bottom-end" offset={6} width={132} aria-label={`${plugin.name} options`}>
-              {plugin.canTurnOff && <MenuItem label={off ? 'Enable' : 'Disable'} onSelect={() => onSetEnabled(off)} />}
+              <MenuItem label={off ? 'Enable' : 'Disable'} onSelect={() => onSetEnabled(off)} />
               {!plugin.included && <MenuItem label="Uninstall" danger onSelect={onUninstall} />}
             </Menu>
           </>

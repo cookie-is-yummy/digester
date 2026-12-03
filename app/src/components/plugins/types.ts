@@ -16,8 +16,6 @@ export type PluginCardData = {
   /** Comes with the app: it can be turned off, not uninstalled. */
   included: boolean;
   state: 'available' | 'installed' | 'disabled';
-  /** False for one that can't be turned off (a source that comes in by export, as the backend's do): no menu offers it. */
-  canTurnOff: boolean;
 };
 
 /** A static category as the page shows it. */
@@ -96,6 +94,8 @@ export type ImportCardData = {
   action?: 'resume' | 'send';
   /** The stages start folded (a finished job): "Show the steps" opens them. */
   folded?: boolean;
+  /** Stages that didn't run for want of the person's OK (A-013 F20): why, and the button that gives it. */
+  ask?: { text: string; label: string };
 };
 
 export type PluginConnectionData = {
@@ -127,8 +127,12 @@ export type PluginPageData = {
   about: AboutBlockData[];
   facts: PluginFactsData;
   connection: PluginConnectionData;
-  /** Comes in by a file the person sends: nothing to sign in to or out of, and the backend's can't be turned off. */
+  /** Comes in by a file the person sends: its export step sends one, and its imports show under it. */
   byExport: boolean;
+  /** Has an account to sign in to: an integration, or a source with actions of its own (A-013 F22). Else no Connect, Reconnect or Disconnect. */
+  signIn: boolean;
+  /** A source from a file: whether what its exports brought in is used (A-013 F21). */
+  history?: { enabled: boolean };
   /** An integration's actions; none for social media, which has no Permissions tab. */
   actionGroups: PluginActionGroupData[];
 };

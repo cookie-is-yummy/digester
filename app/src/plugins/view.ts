@@ -19,12 +19,8 @@ export function toPluginCard(p: PluginRecord): PluginCardData {
     verified: p.verified,
     included: p.included,
     state: p.state,
-    canTurnOff: turnsOff(p.included, p.authorization),
   };
 }
-
-/** The backend's sources come in by export and with the app: there's nothing to turn off (docs/12-app-backend.md › 4, P-B3). */
-const turnsOff = (included: boolean, authorization: PluginRecord['authorization']) => !(included && authorization === 'export');
 
 /** Installed ones (on or off), by name: the ones included with the app first. */
 export function installedPlugins(list: PluginRecord[]): PluginRecord[] {
@@ -111,8 +107,11 @@ export function toPluginPage(plugin: PluginRecord, detail: PluginDetail, catalog
     };
   });
   return {
-    card: { ...toPluginCard(plugin), canTurnOff: turnsOff(plugin.included, detail.authorization) },
-    byExport: detail.authorization === 'export',
+    card: toPluginCard(plugin),
+    // Comes in by export, or has an export step beside its sign-in (YouTube's Takeout beside its playlist).
+    byExport: detail.authorization === 'export' || detail.connection.steps.some((s) => s.action?.kind === 'import'),
+    signIn: detail.authorization === 'sign_in' || detail.actionGroups.length > 0,
+    ...(detail.history ? { history: detail.history } : {}),
     tagline: detail.tagline || plugin.description,
     about: detail.about.length > 0 ? detail.about : [{ type: 'text', text: plugin.description }],
     facts: {

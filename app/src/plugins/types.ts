@@ -184,7 +184,14 @@ export type PluginDetail = {
   /** "Developer website", "Privacy policy": http(s) only. */
   links: { label: string; url: string }[];
   connection: PluginConnection;
-  /** An integration's actions; social media has none (it is only read from). */
+  /**
+   * A source that comes in by export: whether what its exports brought in is
+   * used. Off, it's kept but left out of answers, digests, themes and rules
+   * until turned on again. Apart from the plugin's own on and off, which is
+   * its access to the account (signing in, acting on it) (A-013 F21).
+   */
+  history?: { enabled: boolean };
+  /** An integration's actions; a source's own (YouTube's unsubscribe) once it signs in. Social media from a file has none. */
   actionGroups: PluginActionGroup[];
 };
 
@@ -196,6 +203,8 @@ export type PluginDetailStore = {
   getPlugin(id: string): Promise<PluginDetail>;
   connect(id: string): Promise<ConnectResult>;
   disconnect(id: string): Promise<PluginConnection>;
+  /** Uses what a source's exports brought in, or leaves it out until turned on again (A-013 F21). Answers with the page. */
+  setHistory(id: string, enabled: boolean): Promise<PluginDetail>;
   /**
    * Sets actions' permissions, by action id; answers with every group as
    * kept. "Always allow" on an action that always asks is refused unless

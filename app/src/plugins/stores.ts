@@ -92,6 +92,12 @@ export function createLocalPluginsStore({
         return { connection: connect(id, 'connected') };
       }),
     disconnect: (id) => later(() => connect(id, 'not_connected')),
+    setHistory: (id, enabled) =>
+      later(() => {
+        const kept = { ...page(id), history: { enabled } };
+        pages.set(id, kept);
+        return structuredClone(kept);
+      }),
     setPermissions: (id, changes, confirmed) =>
       later(() => {
         const kept = applyPermissions(page(id).actionGroups, changes, confirmed);
@@ -133,6 +139,9 @@ export function createLocalPluginsStore({
  * - `POST {url}/plugins/{id}/connect` starts signing in: `{ "connection": {...},
  *   "signInUrl": "https://…" }`, the platform's page to finish it on, if any.
  * - `DELETE {url}/plugins/{id}/connection` signs out: `{ "connection": {...} }`.
+ * - `PATCH {url}/plugins/{id}/history` with `{ "enabled": true | false }`, for
+ *   a source that comes in by export, answers with `{ "detail": {...} }`: its
+ *   page, with `history` as kept (docs/12-app-backend.md › 4, P-B7).
  * - `PATCH {url}/plugins/{id}/permissions` with `{ "actions": { "calendar.create_event": "allow" | "ask" | "blocked" } }`
  *   answers with `{ "actionGroups": [...] }`, every group as kept.
  * - Optionally, `{url}/plugins/events` (server-sent events) sends
@@ -205,6 +214,11 @@ export function createHttpPluginsStore({
       return { connection: toConnection(body), ...(/^https:\/\//.test(url) ? { signInUrl: url } : {}) };
     },
     disconnect: async (id) => toConnection(await send(`${plugin(id)}/connection`, { method: 'DELETE' })),
+    setHistory: async (id, enabled) => {
+      const detail = toPluginDetail(await send(`${plugin(id)}/history`, { method: 'PATCH', body: JSON.stringify({ enabled }) }));
+      if (!detail) throw new Error('The server’s answer couldn’t be read.');
+      return detail;
+    },
     setPermissions: async (id, actions, confirmed = []) =>
       toActionGroups(await send(`${plugin(id)}/permissions`, { method: 'PATCH', body: JSON.stringify(confirmed.length ? { actions, confirmed } : { actions }) })),
     // One stream, shared by every listener (the plugins list, a plugin's page, imports): opened with the first, closed with the last.

@@ -104,7 +104,7 @@ export function PluginDetail({ page, connection, permissions, onOpenCategory, re
                 <About blocks={page.about} />
                 <section className="sd-plugin-overview__section" aria-labelledby="sd-plugin-connection">
                   <h2 id="sd-plugin-connection" className="sd-plugin-overview__title">Connection</h2>
-                  <PluginConnection plugin={page.card} connection={page.connection} byExport={page.byExport} {...connection} />
+                  <PluginConnection plugin={page.card} connection={page.connection} byExport={page.byExport} signIn={page.signIn} history={page.history} {...connection} />
                 </section>
               </div>
               <aside className="sd-plugin-overview__side" aria-label={`About ${page.card.name}`}>

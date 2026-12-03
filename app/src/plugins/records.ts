@@ -229,6 +229,7 @@ export function toPluginDetail(v: unknown): PluginDetail | null {
       return label && url ? { label, url } : null;
     }),
     connection: toConnection(o.connection),
+    ...(isObj(o.history) && typeof o.history.enabled === 'boolean' ? { history: { enabled: o.history.enabled } } : {}),
     actionGroups: toActionGroups(o.actionGroups),
   };
 }

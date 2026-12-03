@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ImportJob, ImportsStore } from './types';
+import type { ImportConsent, ImportJob, ImportsStore } from './types';
 
 const message = (error: unknown) => (error instanceof Error ? error.message : 'Something went wrong.');
 
-/** A file being sent from a plugin's page: how much of it has gone, or why it couldn't be. */
-export type Sending = { name: string; loaded: number; total: number; error?: string };
+/**
+ * Files being sent from a plugin's page, one after another: how much of all of them has gone, or why one couldn't be.
+ * `name` is the one going now; `file` is which of `files` it is, from 1.
+ */
+export type Sending = { name: string; loaded: number; total: number; file: number; files: number; error?: string };
 
 /** How often the list is read again while a job works and the store sends no events. */
 const POLL_MS = 1500;
@@ -85,28 +88,57 @@ export function useImports(store: ImportsStore | null) {
     return () => window.clearInterval(id);
   }, [store, busy, refresh]);
 
-  /** Sends `file` from plugin `pluginId`'s page. */
+  /**
+   * Sends `files` from plugin `pluginId`'s page, one after another, as one export (a Takeout in parts): the job is
+   * the one the server lists after the last.
+   */
   const send = useCallback(
-    (pluginId: string, file: File) => {
-      if (!store) return;
-      setSending((s) => ({ ...s, [pluginId]: { name: file.name, loaded: 0, total: file.size } }));
-      store
-        .upload(file, {
-          source: pluginId,
-          onProgress: (loaded, total) => setSending((s) => (s[pluginId] ? { ...s, [pluginId]: { ...s[pluginId], loaded, total } } : s)),
-        })
-        .then(
-          (snapshot) => {
-            setJobs((list) => {
-              waiting.current = { pluginId, seen: new Set([...list, ...snapshot.imports].map((j) => j.id)) };
-              return list;
+    (pluginId: string, files: File[]) => {
+      if (!store || files.length === 0) return;
+      const total = files.reduce((sum, f) => sum + f.size, 0);
+      const at = (i: number, loaded: number): Sending => ({
+        name: files[i].name,
+        loaded: files.slice(0, i).reduce((sum, f) => sum + f.size, 0) + loaded,
+        total,
+        file: i + 1,
+        files: files.length,
+      });
+      setSending((s) => ({ ...s, [pluginId]: at(0, 0) }));
+      void (async () => {
+        let i = 0;
+        try {
+          for (; i < files.length; i++) {
+            const n = i;
+            setSending((s) => (s[pluginId] ? { ...s, [pluginId]: at(n, 0) } : s));
+            const snapshot = await store.upload(files[n], {
+              source: pluginId,
+              more: n < files.length - 1,
+              onProgress: (loaded) => setSending((s) => (s[pluginId] ? { ...s, [pluginId]: at(n, Math.min(loaded, files[n].size)) } : s)),
             });
-            refresh();
-          },
-          (e: unknown) => setSending((s) => ({ ...s, [pluginId]: { name: file.name, loaded: 0, total: file.size, error: message(e) } })),
-        );
+            if (n === files.length - 1) {
+              setJobs((list) => {
+                waiting.current = { pluginId, seen: new Set([...list, ...snapshot.imports].map((j) => j.id)) };
+                return list;
+              });
+              refresh();
+            }
+          }
+        } catch (e: unknown) {
+          setSending((s) => ({ ...s, [pluginId]: { ...at(Math.min(i, files.length - 1), 0), loaded: 0, error: message(e) } }));
+        }
+      })();
     },
     [store, refresh],
+  );
+
+  /** Allows what skipped stages needed, and runs them (A-013 F20). Rejects with the server's words. */
+  const allow = useCallback(
+    async (what: ImportConsent) => {
+      if (!store?.consent) return;
+      const snapshot = await store.consent(what);
+      merge(snapshot.imports, true);
+    },
+    [store, merge],
   );
 
   /** Runs what a stop cut off. Rejects with the server's words. */
@@ -133,5 +165,5 @@ export function useImports(store: ImportsStore | null) {
     [jobs, claims],
   );
 
-  return { jobs, sending, settled, jobFor, send, resume, dismiss, refresh };
+  return { jobs, sending, settled, jobFor, send, resume, allow, canAllow: Boolean(store?.consent), dismiss, refresh };
 }

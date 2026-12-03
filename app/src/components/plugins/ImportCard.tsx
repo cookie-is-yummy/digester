@@ -13,6 +13,9 @@ export type ImportCardProps = {
   onSend?: () => void;
   /** Picking up: its button waits. */
   busy?: boolean;
+  /** Gives the OK the card asks for (`card.ask`), and runs the stages that waited on it. */
+  onAllow?: () => void;
+  allowing?: boolean;
 };
 
 const OPEN = { height: 'auto', opacity: 1 };
@@ -52,7 +55,7 @@ function Stage({ stage }: { stage: ImportStageData }) {
  * then its stages in order, each with its count, its time or why it didn't
  * run. A finished job's stages fold away behind "Show the steps".
  */
-export function ImportCard({ card, onResume, onSend, busy = false }: ImportCardProps) {
+export function ImportCard({ card, onResume, onSend, busy = false, onAllow, allowing = false }: ImportCardProps) {
   const [open, setOpen] = useState(!card.folded);
   const listId = useId();
   const shown = card.stages.length > 0 && (open || !card.folded);
@@ -72,6 +75,14 @@ export function ImportCard({ card, onResume, onSend, busy = false }: ImportCardP
           {card.title}
         </span>
         {card.text && <span className="sd-plugin-step__text">{card.text}</span>}
+        {card.ask && onAllow && (
+          <span className="sd-import__ask">
+            <span>{card.ask.text}</span>
+            <button type="button" className="sd-rule-btn" disabled={allowing} onClick={onAllow}>
+              {allowing ? 'Allowing…' : card.ask.label}
+            </button>
+          </span>
+        )}
         {card.progress !== undefined && (
           <span className="sd-import__bar" role="progressbar" aria-label="Sent" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(card.progress * 100)}>
             <span style={{ transform: `scaleX(${card.progress})` }} />

@@ -67,6 +67,7 @@ import { PluginHeader } from './components/plugins/PluginHeader';
 import { usePluginDetail } from './plugins/usePluginDetail';
 import { useImports } from './imports/useImports';
 import { toImportCard } from './imports/view';
+import { EXPORT_GUIDES } from './plugins/exportGuides';
 import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
 import { useStoredSetting } from './settings/useStoredSetting';
@@ -356,6 +357,8 @@ function Playground() {
   // Exports sent from a source's page and their jobs; a job that finishes changes the source's page and the list.
   const imports = useImports(IMPORTS);
   const [resuming, setResuming] = useState(false);
+  const [allowing, setAllowing] = useState(false);
+  const [showCosts] = useStoredSetting('showCosts');
   // The plugin being uninstalled, kept while its dialog fades out.
   const [uninstallId, setUninstallId] = useState<string | null>(null);
   const [uninstallOpen, setUninstallOpen] = useState(false);
@@ -1513,11 +1516,40 @@ function Playground() {
                             pluginPage.disconnect();
                             setLog(`Disconnected ${record.name}: it stays added; what it brought in stays in your history.`);
                           },
-                          onImport: (file) => {
-                            imports.send(record.id, file);
-                            setLog(`Sending “${file.name}” to bring in your ${record.name} history.`);
+                          onImport: (files) => {
+                            imports.send(record.id, files);
+                            setLog(
+                              files.length === 1
+                                ? `Sending “${files[0].name}” to bring in your ${record.name} history.`
+                                : `Sending ${files.length} files, the parts of one export, to bring in your ${record.name} history.`,
+                            );
                           },
-                          importCard: page.byExport ? toImportCard(imports.jobFor(record.id), imports.sending[record.id]) : null,
+                          importCard: page.byExport
+                            ? toImportCard(imports.jobFor(record.id), imports.sending[record.id], { costs: showCosts, canAllow: imports.canAllow })
+                            : null,
+                          ...(page.byExport && EXPORT_GUIDES[record.id] ? { guide: EXPORT_GUIDES[record.id] } : {}),
+                          onSetHistory: (enabled) => {
+                            pluginPage.setHistory(enabled);
+                            setLog(
+                              enabled
+                                ? `Turned your ${record.name} history back on: answers and digests use it again.`
+                                : `Turned off your ${record.name} history: nothing is deleted, and nothing uses it until it’s back on.`,
+                            );
+                          },
+                          allowing,
+                          onAllow: () => {
+                            setAllowing(true);
+                            imports.allow('google').then(
+                              () => {
+                                setAllowing(false);
+                                setLog('Allowed sending video ids to YouTube: its steps run now.');
+                              },
+                              (e: unknown) => {
+                                setAllowing(false);
+                                toasts.show(e instanceof Error ? e.message : 'Couldn’t allow that.');
+                              },
+                            );
+                          },
                           resuming,
                           onResume: () => {
                             setResuming(true);
