@@ -1,5 +1,13 @@
 # State
 
+## Founders' summary - review fixes, own accounts (3 Dec 2026; mvp94 and mvp95, `mvp/DESIGN.md` 37.3z25, 37.3z26, 37.3z30)
+
+- **History switch, after review (mvp94):** a kept session digest of a source that is off is not served. The sessions list and the tracker drop that source. A library is found by its full path.
+- **Tasks stage 2, after review (mvp94):** the quoted words must name email. A yes after the switch was turned off sends nothing. A first run leaves no empty kept state. Eval row k12 added: 12 prompts now.
+- **Own accounts (mvp95):** a person can name an Instagram account as theirs. The next import keeps its posts instead of dropping them as a friend's. Up to five. No switch.
+- **Why nothing is suggested:** the import never opens the messages folder, so no thread can be judged. Reading share objects from it is a separate step.
+- **For both founders to know:** nothing checks that a named account is the person's. Naming a friend's account would bring that friend's captions in.
+
 ## Founders' summary - tasks stage 2, the digest form fix, your answers (3 Dec 2026; mvp89, `mvp/DESIGN.md` 37.3z25)
 
 - **Recorded:** A-048 accepted (co-founder's yes to note); A-049 and A-050 accepted, not built; a task does not search outside your history.

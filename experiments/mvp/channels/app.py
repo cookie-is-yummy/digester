@@ -129,6 +129,9 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("history-session-end", re.compile(rf"^/app/history/sessions/{_ID}/end$")),
              ("history-session-chat", re.compile(rf"^/app/history/sessions/{_ID}/chats/{_ID}$")),
              ("history-digests", re.compile(r"^/app/history/digests$")),
+             # mvp95 (app-branch H-B5, H-B9): the accounts the person says are their own
+             ("history-own-accounts", re.compile(r"^/app/history/own-accounts$")),
+             ("history-own-account", re.compile(rf"^/app/history/own-accounts/{_ID}$")),
              ("plugins", re.compile(r"^/app/plugins$")),
              ("plugins-catalog", re.compile(r"^/app/plugins/catalog$")),
              ("plugins-events", re.compile(r"^/app/plugins/events$")),
@@ -1631,6 +1634,25 @@ class AppChannel(WebChannel):
                     if skipped and getattr(bot, "refresher", None):
                         bot.refresher.resume(h, only=set(skipped))
                     return self._app_json(202, {"imports": IJ.view(bot.store, h)}, origin)
+                if name in ("history-own-accounts", "history-own-account"):
+                    from ..appstore import own_port as OWN
+                    try:
+                        if (name, method) == ("history-own-accounts", "GET"):
+                            return self._app_json(200, OWN.listing(bot, person), origin)
+                        if (name, method) in (("history-own-accounts", "POST"), ("history-own-account", "PUT")):
+                            body = self._app_body(origin, 2000)
+                            if body is None:
+                                return
+                            with bot.lock_for(h):
+                                got = OWN.add(bot, person, body) if name == "history-own-accounts" \
+                                    else OWN.put(bot, person, ids[0], body)
+                            return self._app_json(200, got, origin)
+                        if (name, method) == ("history-own-account", "DELETE"):
+                            with bot.lock_for(h):
+                                return self._app_json(200, OWN.remove(bot, person, ids[0]), origin)
+                    except OWN.Refused as e:
+                        return self._app_json(e.status, {"error": e.reason}, origin)
+                    return self._app_json(405, {"error": "That is not something this address does."}, origin)
                 if (name, method) == ("history-sessions", "GET"):
                     got = SES.page(bot, person, q.get("cursor"), q.get("limit"), ch.kept)
                     got["sessions"] = _digest_flags(ch, person, got["sessions"])

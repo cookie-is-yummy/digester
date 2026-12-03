@@ -12067,3 +12067,34 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 | A match in a title is still the app's own to show | Unchanged. |
 
 **Tests.** `test_brain_r87_small.py` (+1).
+
+### 37.3z30 The accounts a person says are their own (mvp95; app-branch H-B5 and H-B9, first slice)
+
+**What was found first.** The import here never opens the export's messages. So no thread exists to judge, and nothing can be suggested. The importer's `own_names` changes nothing on this path. What does miscount is the friend rule: a mutual follow's posts leave the library, and an own second account is a mutual follow.
+
+**What is built.** The person names an Instagram account as their own. The next import no longer takes its posts for a friend's.
+
+| Route | Answer |
+| --- | --- |
+| `GET /app/history/own-accounts` | `{accounts: [{id, platform, handle, status, confirmedAt, applied, counts: {posts}, note?}], most, note?}` |
+| `POST /app/history/own-accounts` `{handle, platform?}` | The list. A handle, an `@handle` or a profile link is taken. Only `instagram`. |
+| `PUT /app/history/own-accounts/{id}` `{status}` | `confirmed` changes nothing. `rejected` removes it. |
+| `DELETE /app/history/own-accounts/{id}` | The list. |
+
+| Decision | Why |
+| --- | --- |
+| It counts from the next import, not at once | A friend's post is removed at import. It has no vector to search by. Bringing it back is a build. |
+| Naming or removing one lets the same export be brought in again | That export now reads differently. The daily limit on builds still holds. |
+| The post keeps `owner_relation: following` | The contract lists `mutual`, `following`, `none`. The person does follow the account. No new value. |
+| At most five accounts | They are the person's own. The list is not a way to name friends. |
+| `applied` says whether the library in use was built with it | The person can see why a count is still 0. |
+| Nothing is suggested | A suggestion needs each thread's share ratio, so the messages folder would have to be opened for its share objects. That is a separate step. |
+
+**Limits.**
+- Nothing checks that the account is theirs. A person who names a friend's account brings that friend's posts and captions in. Rule 8 then rests on their word, as it does when they confirm a suggestion.
+- A removed account's posts stay until the next import.
+- Sends to themselves in DMs are still not read, so those are still missing from the library.
+- YouTube has no friend rule, so no account is named there.
+
+**Tests.** `test_brain_r95_own_accounts.py` (4): the routes, the limit of five, a made-up export brought in before and after naming and after removing, and deletion with the person's data.
+

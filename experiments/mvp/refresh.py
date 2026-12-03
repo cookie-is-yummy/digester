@@ -730,9 +730,12 @@ class Refresher:
             return finish("too_many", T.import_too_many(len(builds)))
         root = config.LIBRARY_ROOT or os.path.dirname(os.path.abspath(old_lib))
         routers = [old_lib, os.path.join(config.REPO, "data", "all")]
+        # mvp95 (app-branch H-B5): the accounts the person named as their own are not taken for friends
+        from .appstore import own_port as OWN
+        own = OWN.handles(store, handle)
         try:
             new_lib = ingest.create_library(root, f"{inbox_name(handle)}-{datetime.now().strftime('%Y%m%d')}",
-                                            ig, yt, own_names=(), router_from=routers)
+                                            ig, yt, own_names=tuple(own), router_from=routers)
         except ValueError as e:
             return finish("refused", T.IMPORT_HTML if "HTML" in str(e) else T.IMPORT_NOT_EXPORT, error="ValueError")
         row["library"] = new_lib
@@ -742,7 +745,10 @@ class Refresher:
             return finish("refused", T.IMPORT_NO_FOLLOWERS)
         man["mvp_import"] = True   # its build rows are mirrored in the MVP ledger (llm.py counts them once)
         LIB.write_json(LIB.p(new_lib, "library.json"), man)
-        carried = carry_over(old_lib, new_lib, set(sources), graph=social_graph(ig) if ig else None)
+        graph = social_graph(ig) if ig else None
+        if graph is not None and own:
+            graph = (graph[0] - set(own), graph[1])
+        carried = carry_over(old_lib, new_lib, set(sources), graph=graph)
         row["carried"] = carried
         try:   # mvp60: what the small model read of the old library's items comes over (privacyread)
             from . import privacyread as PR
@@ -795,6 +801,8 @@ class Refresher:
             if store.person(handle) is None:   # deleted during the build (PRIV-6): removed, nothing sent
                 return finish("deleted", None)
             store.switch_library(handle, new_lib)
+            if ig:   # which of their own accounts this library was built with (own_port's listing says so)
+                OWN.mark_applied(store, handle, own)
             row.update(status="done", seconds=round(time.time() - t0, 1))
             row["id"] = _add_import(store, row)
             job.end("switch", done=len(fresh))

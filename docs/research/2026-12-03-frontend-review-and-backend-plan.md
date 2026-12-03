@@ -310,7 +310,7 @@ The app branch listed what it needs from the server. Each row is here once, with
 | P-B10 | A guide from the backend | Optional | The app keeps its own. |
 | H-B1 to H-B3 | Digest flag, failures not counted, `failed` kept | Built, mvp82 | |
 | H-B4 | A digest of a measured session | Built, mvp92, off unless `MVP_DIGESTS_MEASURED=1` | Its library items are the rows; outside finds are counted. The founder runs `eval_digest --measured` first. |
-| H-B5, H-B9 | The person's own accounts | Not built | Counts only until confirmed. Needs the DM adapter's suggestion first. |
+| H-B5, H-B9 | The person's own accounts | First slice built (mvp95) | Named by handle, used by the next import. No suggestion: the import never opens messages. A second account's own export is not built. |
 | H-B6 | List a session's private items | Built, mvp82 | Friends' posts listed (app-branch A-014) changes rule 8: entry A-049 (Proposed here). |
 | H-B7 | Don't import a session the app measured | Built, mvp88 | Left out of the list when it is read; raw and the built sessions stay. The Tracker still counts estimated sessions only, so a scroll is counted once there too. |
 | H-B8 | The scroll's prompt tells two asks apart | Deferred | A router prompt and an eval. With S-B5. |

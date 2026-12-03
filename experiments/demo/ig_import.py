@@ -248,6 +248,11 @@ def _import(ex, own_names):
     followers = set().union(*[handles(ex.load(x)) for x in fz]) if fz else set()
     following = set().union(*[handles(ex.load(x)) for x in gz]) if gz else set()
     mutual = followers & following
+    # an account the person confirmed as their own is no friend, though it follows back (docs/05-processor.md)
+    own = {str(n).lower().lstrip("@") for n in own_names if n}
+    own_kept = sum(1 for it in items.values()
+                   if (it["platform_data"].get("owner_handle") or "").lower() in (mutual & own))
+    mutual -= own
     for item in items.values():
         h = (item["platform_data"].get("owner_handle") or "").lower()
         item["platform_data"]["owner_relation"] = "mutual" if h in mutual else "following" if h in following \
@@ -256,6 +261,7 @@ def _import(ex, own_names):
     out_items = [it for it in items.values() if it["id"] not in friends]
     out_inter = [r for r in interactions if r["item_id"] not in friends]
     stats = {"items": len(out_items), "interactions": len(out_inter), "friends_posts_removed": len(friends),
+             "own_posts_kept": own_kept,
              "followers_file": bool(fz), "following_file": bool(gz), **dict(counts)}
     if not (fz and gz):
         stats["warning"] = ("No followers / following lists in this export, so friends' posts could not be "
