@@ -28,6 +28,7 @@ import { PLATFORM_NAMES } from './components/embed/platforms';
 import { createHttpFeedSearch, createHttpFeedSessionLoader } from './selffeed/search';
 import { createHttpContextFileStore, createLocalContextFileStore } from './workspace/files';
 import { createHttpWorkspaceStore, createLocalWorkspaceStore } from './workspace/stores';
+import type { TriggerOffer } from './components/rules/TriggerField';
 
 /*
  * Where everything the app reads and keeps comes from: one store per kind of
@@ -80,6 +81,20 @@ const RULES_URL = url(env.VITE_RULES_URL);
 export const RULES = RULES_URL
   ? createHttpRulesStore({ url: RULES_URL, live: env.VITE_RULES_LIVE === '1' })
   : createLocalRulesStore({ key: 'sd.playground.rules.v1', seed: RULES_SEED, runs: RULE_RUNS, templates: RULE_TEMPLATES, outcome: mockRunOutcome });
+/** Scheduled tasks can be made: not yet on the backend, which has no task runner (A-045 on search-loop is Proposed; A-013 F33). */
+export const RULES_TASKS = !RULES_URL;
+/**
+ * The triggers a rule can have: on the backend, set times, random times and a
+ * save (A-037's Rules rows; plan B8 serves the rest). Undefined: all of them.
+ */
+export const RULES_TRIGGERS: TriggerOffer | undefined = RULES_URL ? { kinds: ['schedule', 'random', 'input_event', 'once'], events: ['item.saved'] } : undefined;
+/**
+ * The rules are this device's stand-in: "Run now" ends at once, and a rule
+ * waiting for its YES is changed where it is. On the backend a run answers
+ * once it's over, and a waiting rule can't be changed (409): a new one,
+ * with its words, replaces it (A-013 F37).
+ */
+export const RULES_STAND_IN = !RULES_URL;
 
 // The search (⌘K) looking in the records' text (search/remote.ts); else it looks on this device, loading chats' turns as it opens.
 const SEARCH_URL = url(env.VITE_SEARCH_URL);

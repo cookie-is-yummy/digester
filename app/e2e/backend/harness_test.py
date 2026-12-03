@@ -142,6 +142,23 @@ def digest_step(messages):
                                 "so_what": [so]})]
 
 
+def interpret(user):
+    """The made-up interpreter (page 7, Rules): "remind me to …" is a reminder, "send me …" a rule over the library
+    (watercolor ideas, three at a time), anything else a question, as before. The time is the editor's, not this."""
+    import re
+    text = str(user)
+    low = text.lower()
+    if "remind me to " in low:
+        what = re.split(r"[\"\\\n]", text[low.index("remind me to ") + len("remind me to "):])[0].strip(" .") or "do it"
+        return {"intent": "new_rule", "spec": {"when": {"type": "schedule", "times": ["07:00"]},
+                                               "content": {"source": "note", "text": what}}}
+    if "send me " in low:
+        return {"intent": "new_rule", "spec": {"when": {"type": "schedule", "times": ["07:00"]},
+                                               "content": {"goal": "watercolor ideas", "searches": ["watercolor"],
+                                                           "count": 3}}}
+    return ASK
+
+
 def test_live(smart, monkeypatch):
     from mvp.channels.app import AppChannel
     from mvp.runtime import Runtime
@@ -181,7 +198,11 @@ def test_live(smart, monkeypatch):
             stop.wait(0.02)
     t = threading.Thread(target=loop, daemon=True)
     t.start()
-    smart["state"]["answers"]["mvp_interpret"] = lambda u: ASK
+    smart["state"]["answers"]["mvp_interpret"] = interpret
+    # A rule's preview (page 7): the made-up compose model recommends the first watercolor find.
+    from mvp.tests.test_mvp import compose_picks
+    smart["state"]["answers"]["mvp_compose"] = compose_picks({"n": 1, "title": "Watercolor portrait lesson 1",
+                                                              "why": "It is the one you saved to try.", "verdict": "clear"})
     bot.brain_provider = P().FakeProvider(Forever(step))
     open(os.environ["HARNESS_PORT_FILE"], "w").write(str(ch.port))
     stopfile = os.environ["HARNESS_STOP_FILE"]

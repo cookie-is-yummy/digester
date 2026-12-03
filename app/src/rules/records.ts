@@ -96,6 +96,7 @@ export function toRuleRecord(v: unknown): RuleRecord | null {
   const lastRunAt = time(v.lastRunAt);
   const nextRunAt = time(v.nextRunAt);
   const model = str(v.model);
+  const preview = isObj(v.preview) && typeof v.preview.text === 'string' && v.preview.text.trim() ? { text: v.preview.text, seen: v.preview.seen === true } : undefined;
   return {
     id,
     kind,
@@ -104,6 +105,7 @@ export function toRuleRecord(v: unknown): RuleRecord | null {
     when,
     status,
     ...(statusNote ? { statusNote } : {}),
+    ...(preview && status === 'on_hold' ? { preview } : {}),
     source: oneOf(SOURCES, v.source) ?? (chatId ? 'chat' : 'self'),
     ...(chatId ? { chatId } : {}),
     projectId: str(v.projectId),

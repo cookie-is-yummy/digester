@@ -43,7 +43,7 @@ import { useRuleRuns, useRules } from './rules/useRules';
 import { toRuleCard, toRuleDetail, toRunRow, toTemplateCard } from './rules/view';
 import { describeTrigger } from './rules/describe';
 import { DEFAULT_RULES_QUERY, isFiltered, queryRules, queryTemplates, type RulesQuery } from './rules/query';
-import { DEFAULT_ACCESS, DEFAULT_NOTIFY, type RuleKind, type RulePermission, type RuleTemplate } from './rules/types';
+import { DEFAULT_ACCESS, DEFAULT_NOTIFY, type RuleKind, type RulePermission, type RuleRecord, type RuleTemplate } from './rules/types';
 import { INTEGRATIONS } from './mock/integrations';
 import { PluginCard } from './components/plugins/PluginCard';
 import { PluginList, moreLine } from './components/plugins/PluginList';
@@ -83,7 +83,7 @@ import { BoardCard } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -627,27 +627,35 @@ function Playground() {
     if (ids.length) CONTEXT_FILES.remove(ids).catch(() => setLog('Couldn’t forget the removed files; they’ll be cleared later.'));
   };
   // Making a rule or task ("New scheduled task"): its kind and what it starts from, kept while its dialog fades out.
-  const [newRule, setNewRule] = useState<{ kind: RuleKind; draft: RuleDraft; templateId?: string } | null>(null);
+  /** The rule being made; `replaces`: the one waiting for its YES that it takes the place of (A-013 F37). */
+  const [newRule, setNewRule] = useState<{ kind: RuleKind; draft: RuleDraft; templateId?: string; replaces?: string } | null>(null);
   const [newRuleOpen, setNewRuleOpen] = useState(false);
   /**
    * Opens "New scheduled task" (or "New rule"): empty, filed under a project
    * if it's made from one, or filled in from a template. A task starts daily
    * at this time, a rule on something saved; both ask before acting.
    */
-  const startRule = (kind: RuleKind, { projectId = null, template }: { projectId?: string | null; template?: RuleTemplate } = {}) => {
+  const startRule = (
+    asked: RuleKind,
+    { projectId = null, template, like }: { projectId?: string | null; template?: RuleTemplate; like?: RuleRecord } = {},
+  ) => {
+    // Every "new task" makes a rule while tasks can't be made (on the backend: A-013 F33).
+    const kind: RuleKind = RULES_TASKS ? asked : 'rule';
     const now = new Date();
+    const from = like ?? template;
     setNewRule({
       kind,
       ...(template ? { templateId: template.id } : {}),
+      ...(like ? { replaces: like.id } : {}),
       draft: {
-        title: template?.title ?? '',
-        text: template?.text ?? '',
-        when: template?.when ?? (kind === 'task' ? { type: 'schedule', cron: `${now.getMinutes()} ${now.getHours()} * * *` } : { type: 'input_event', event: 'item.saved' }),
+        title: from?.title ?? '',
+        text: from?.text ?? '',
+        when: from?.when ?? (kind === 'task' ? { type: 'schedule', cron: `${now.getMinutes()} ${now.getHours()} * * *` } : { type: 'input_event', event: 'item.saved' }),
         permission: 'manual',
         ...(kind === 'task' ? { model } : {}),
         access: DEFAULT_ACCESS,
         notify: DEFAULT_NOTIFY,
-        projectId,
+        projectId: like?.projectId ?? projectId,
       },
     });
     setNewRuleOpen(true);
@@ -1254,7 +1262,13 @@ function Playground() {
                 running={ruleRuns.running}
                 onRunNow={() => {
                   ruleRuns.runNow();
-                  setLog(`Ran “${ruleDetail.title}” now (here a stand-in run, which ends in a couple of seconds).`);
+                  setLog(RULES_STAND_IN ? `Ran “${ruleDetail.title}” now (here a stand-in run, which ends in a couple of seconds).` : `Running “${ruleDetail.title}” now.`);
+                }}
+                onChangeWaiting={RULES_STAND_IN ? undefined : () => startRule('rule', { like: openRule })}
+                onStart={() => {
+                  // Starting it says its preview was shown (A-036 on search-loop).
+                  void rules.updateRule(openRule.id, { status: 'active', previewSeen: true }).then((ok) => ok && toasts.show(`“${ruleDetail.title}” started`));
+                  setLog(`Started “${ruleDetail.title}” after its preview.`);
                 }}
                 onToggle={(on) => {
                   rules.updateRule(openRule.id, { status: on ? 'active' : 'paused' });
@@ -1306,6 +1320,7 @@ function Playground() {
                   models={openRule.kind === 'task' ? MODELS : undefined}
                   moreModels={MORE_MODELS}
                   autoNote={AUTO_NOTE}
+                  triggers={RULES_TRIGGERS}
                   connectors={ruleDetail.connectors}
                   projects={workspace.snapshot?.projects ?? []}
                   onOpenProject={(id) => {
@@ -1323,7 +1338,8 @@ function Playground() {
             </>
           ) : active === 'rules' ? (
             <RulesScreen
-              tabs={RULES_TABS}
+              // Templates only when there are some (none on the backend yet: A-013 F36).
+              tabs={rules.templates.length > 0 ? RULES_TABS : RULES_TABS.filter((t) => t.id !== 'templates')}
               value={rulesTab}
               onChange={setRulesTab}
               actions={
@@ -1359,11 +1375,16 @@ function Playground() {
                         ]
                       : []
                   }
+                  // Without tasks (on the backend, A-013 F33) the button makes a rule; templates are offered when there are some.
+                  newLabel={RULES_TASKS ? 'New task' : 'New rule'}
                   newChoices={[
-                    { id: 'task', label: 'Scheduled task', description: 'A prompt that runs on a schedule or when something happens', onSelect: () => startRule('task') },
+                    ...(RULES_TASKS
+                      ? [{ id: 'task', label: 'Scheduled task', description: 'A prompt that runs on a schedule or when something happens', onSelect: () => startRule('task') }]
+                      : []),
                     { id: 'rule', label: 'Rule', description: 'When something happens, send or file what matches', onSelect: () => startRule('rule') },
-                    { id: 'template', label: 'From a template', onSelect: () => setRulesTab('templates') },
+                    ...(rules.templates.length > 0 ? [{ id: 'template', label: 'From a template', onSelect: () => setRulesTab('templates') }] : []),
                   ]}
+                  onNew={!RULES_TASKS && rules.templates.length === 0 ? () => startRule('rule') : undefined}
                 />
               }
             >
@@ -2391,6 +2412,7 @@ function Playground() {
               models={newRule.kind === 'task' ? MODELS : undefined}
               moreModels={MORE_MODELS}
               autoNote={AUTO_NOTE}
+              triggers={RULES_TRIGGERS}
               connectors={[]}
               projects={(workspace.snapshot?.projects ?? []).filter((p) => p.archivedAt === null)}
               onOpenProject={(id) => {
@@ -2398,26 +2420,42 @@ function Playground() {
                 showProject(id);
               }}
               onSave={(draft) => {
-                rules.createRule({
-                  id: newRuleId(),
-                  kind: newRule.kind,
-                  title: draft.title,
-                  text: draft.text,
-                  when: draft.when,
-                  permission: draft.permission as RulePermission,
-                  ...(newRule.kind === 'task' && draft.model ? { model: draft.model } : {}),
-                  access: draft.access,
-                  notify: draft.notify,
-                  projectId: draft.projectId,
-                  ...(newRule.templateId ? { templateId: newRule.templateId } : {}),
-                });
+                const id = newRuleId();
+                const { kind, replaces } = newRule;
+                void rules
+                  .createRule({
+                    id,
+                    kind,
+                    title: draft.title,
+                    text: draft.text,
+                    when: draft.when,
+                    permission: draft.permission as RulePermission,
+                    ...(kind === 'task' && draft.model ? { model: draft.model } : {}),
+                    access: draft.access,
+                    notify: draft.notify,
+                    projectId: draft.projectId,
+                    ...(newRule.templateId ? { templateId: newRule.templateId } : {}),
+                  })
+                  .then((made) => {
+                    // Said once it's kept; a refusal says why, in the backend's words.
+                    if ('error' in made) {
+                      toasts.show(`Couldn’t make “${draft.title}”: ${made.error}`, 'info');
+                      setLog(`The rule wasn’t made: ${made.error}`);
+                      return;
+                    }
+                    const waits = made.rule.status === 'on_hold';
+                    // Made in place of a waiting one: its page shows the new one.
+                    if (replaces) setOpenRuleId(made.rule.id);
+                    toasts.show(`“${made.rule.title}” created`, 'done', waits ? { label: 'See its preview', onSelect: () => setOpenRuleId(made.rule.id) } : undefined);
+                    setLog(
+                      kind === 'task'
+                        ? `Made the task “${made.rule.title}”: it’s active (${describeTrigger(draft.when)}).`
+                        : waits
+                          ? `Made the rule “${made.rule.title}”: it starts once you’ve seen a preview of its first run.`
+                          : `Made the rule “${made.rule.title}”.`,
+                    );
+                  });
                 setNewRuleOpen(false);
-                toasts.show(`“${draft.title}” created`);
-                setLog(
-                  newRule.kind === 'task'
-                    ? `Made the task “${draft.title}”: it’s active (${describeTrigger(draft.when)}).`
-                    : `Made the rule “${draft.title}”: it’s on hold until you confirm a preview of its first run.`,
-                );
               }}
             />
           )}

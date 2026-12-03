@@ -96,6 +96,57 @@
   }
 }
 
+/* ---------- Before it starts: a rule waiting for its YES (A-036) ---------- */
+
+.sd-rule-preview {
+  margin-top: 22px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--sd-border);
+  border-radius: 12px;
+  background: var(--sd-chip);
+}
+
+.sd-rule-preview__title {
+  margin: 0;
+  color: var(--sd-strong);
+  font-size: 12.4px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.sd-rule-preview__lead {
+  margin: 2px 0 0;
+  color: var(--sd-ink-muted);
+  font-size: 12.2px;
+  line-height: 18px;
+}
+
+.sd-rule-preview__text {
+  margin: 12px 0 0;
+  color: var(--sd-ink);
+  font-size: 12.9px;
+  line-height: 19.5px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.sd-rule-preview__link {
+  color: inherit;
+  text-decoration-color: var(--sd-ink-muted);
+  text-underline-offset: 2px;
+  transition: text-decoration-color var(--sd-fade);
+}
+
+.sd-rule-preview__link:hover {
+  text-decoration-color: var(--sd-ink);
+}
+
+.sd-rule-preview__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
 /* ---------- History ---------- */
 
 .sd-rule-history__title,

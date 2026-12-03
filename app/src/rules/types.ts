@@ -114,6 +114,12 @@ export type RuleRecord = {
   status: RuleStatus;
   /** Why it's on hold, turned off or done: "Waiting for you to confirm its first email". */
   statusNote?: string;
+  /**
+   * A rule on hold for its YES: what its first run would send, shown before
+   * it starts (A-036 on search-loop). Starting it says it was shown
+   * (`previewSeen`). A rule waiting from a chat had its preview there.
+   */
+  preview?: { text: string; seen: boolean };
   source: RuleSource;
   /** The chat it was set up in. */
   chatId?: string;
@@ -142,7 +148,10 @@ export type RuleRecord = {
 /** What the person can change about a rule from its page. */
 export type RuleChange = Partial<
   Pick<RuleRecord, 'title' | 'text' | 'when' | 'status' | 'permission' | 'model' | 'allowed' | 'connectors' | 'access' | 'notify' | 'projectId'>
->;
+> & {
+  /** Sent with the start of a rule on hold: its preview was shown to the person. */
+  previewSeen?: boolean;
+};
 
 /**
  * What the person sets when they make a rule or task themselves ("New

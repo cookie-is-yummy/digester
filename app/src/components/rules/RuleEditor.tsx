@@ -9,7 +9,7 @@ import { Switch } from '../switch/Switch';
 import { ArrowOutGlyph, DialogCloseGlyph, InfoGlyph, IntegrationGlyph } from './glyphs';
 import type { RuleEditSection } from './RuleDetail';
 import { SelectField } from './SelectField';
-import { TriggerField } from './TriggerField';
+import { TriggerField, type TriggerOffer } from './TriggerField';
 import { HintButton } from '../tooltip/HintButton';
 import type { ConnectorRowData } from './types';
 import './buttons.css';
@@ -47,6 +47,8 @@ export type RuleEditorProps = {
   moreModels?: ModelChoice[];
   /** Said under the instructions while auto is chosen. */
   autoNote?: ReactNode;
+  /** The triggers on offer, when not all are (TriggerField). */
+  triggers?: TriggerOffer;
   connectors: readonly ConnectorRowData[];
   /** The projects it can be filed under. */
   projects: readonly { id: string; name: string }[];
@@ -109,7 +111,7 @@ const PLACEHOLDERS = {
  * it, it asks first whether to discard them.
  */
 export function RuleEditor({
-  open, onClose, mode = 'edit', kindLabel, initial, onSetUpInChat, focus, permissions, models, moreModels, autoNote, connectors, projects, onOpenProject, onSave,
+  open, onClose, mode = 'edit', kindLabel, initial, onSetUpInChat, focus, permissions, models, moreModels, autoNote, triggers, connectors, projects, onOpenProject, onSave,
 }: RuleEditorProps) {
   const [draft, setDraft] = useState(initial);
   const [advanced, setAdvanced] = useState(false);
@@ -220,7 +222,7 @@ export function RuleEditor({
 
         <span className="sd-rule-form__label" id={`${ids}-when`}>Runs</span>
         <div role="group" aria-labelledby={`${ids}-when`}>
-          <TriggerField value={draft.when} onChange={(when) => set({ when })} noun={noun} />
+          <TriggerField value={draft.when} onChange={(when) => set({ when })} noun={noun} offered={triggers} />
         </div>
 
         <button

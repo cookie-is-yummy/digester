@@ -93,8 +93,12 @@ export type RuleDetailData = {
   status: string;
   /** The switch beside it is on. */
   active: boolean;
-  /** The person can turn it on or off from here (not a one-off that's done). */
+  /** The person can turn it on or off from here (not a one-off that's done, nor one waiting for its YES). */
   canToggle: boolean;
+  /** "Run now" is offered: it has started and isn't done. */
+  canRun: boolean;
+  /** Waiting for its YES: what its first run would send, shown before it starts. */
+  preview?: string;
   /** Under the title: "Next run: today at 12:55 PM", "Paused", "Turned off: it reached this month’s credit cap". */
   next: string;
   /** When it runs, in words. */

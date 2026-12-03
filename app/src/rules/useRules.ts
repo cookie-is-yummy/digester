@@ -124,20 +124,30 @@ export function useRules(store: RulesStore) {
     [],
   );
 
-  /** Makes a rule or task: shown at once, then as kept, or taken away again if the store says no. */
+  /**
+   * Makes a rule or task: shown at once as being set up, then as kept, or
+   * taken away again if the store says no. Resolves to the kept record, or
+   * the store's words for a refusal. The list is read again after, since a
+   * new rule waiting for its YES replaces any other that waits (A-036).
+   */
   const createRule = useCallback(
-    (input: NewRule) => {
+    (input: NewRule): Promise<{ rule: RuleRecord } | { error: string }> => {
       setError(null);
-      setRules((list) => [...list.filter((r) => r.id !== input.id), newRuleRecord(input)]);
-      store.createRule(input).then(
-        (kept) => setRules((list) => list.map((r) => (r.id === input.id ? kept : r))),
+      const early = newRuleRecord(input);
+      setRules((list) => [...list.filter((r) => r.id !== input.id), { ...early, statusNote: 'Setting it up…' }]);
+      return store.createRule(input).then(
+        (kept) => {
+          setRules((list) => list.map((r) => (r.id === input.id ? kept : r)));
+          refresh();
+          return { rule: kept };
+        },
         (e: unknown) => {
           setRules((list) => list.filter((r) => r.id !== input.id));
-          setError(message(e));
+          return { error: message(e) };
         },
       );
     },
-    [store],
+    [store, refresh],
   );
 
   const updateRule = useCallback(
@@ -273,12 +283,21 @@ export function useRuleRuns(store: RulesStore, ruleId: string | null, { onSettle
     [store, ruleId],
   );
 
+  // "Run now" is out: the backend answers once the run is over (A-044), which can take seconds.
+  const [pressed, setPressed] = useState(false);
   const runNow = useCallback(() => {
     if (!ruleId) return;
     setError(null);
+    setPressed(true);
     store.runNow(ruleId).then(
-      (run) => setRuns((list) => merge(list, [run])),
-      (e: unknown) => setError(message(e)),
+      (run) => {
+        setPressed(false);
+        setRuns((list) => merge(list, [run]));
+      },
+      (e: unknown) => {
+        setPressed(false);
+        setError(message(e));
+      },
     );
   }, [store, ruleId]);
 
@@ -310,6 +329,6 @@ export function useRuleRuns(store: RulesStore, ruleId: string | null, { onSettle
     markSeen,
     runNow,
     answer,
-    running: going,
+    running: going || pressed,
   };
 }

@@ -107,7 +107,10 @@ export function toRuleDetail(rule: RuleRecord, { projectName, integrations, perm
     text: rule.text,
     status: STATUS_LABEL[rule.status],
     active: rule.status === 'active',
-    canToggle: rule.status !== 'completed',
+    // One waiting for its YES starts from its preview, once that's been shown.
+    canToggle: rule.status !== 'completed' && !(rule.status === 'on_hold' && rule.preview),
+    canRun: rule.status !== 'on_hold' && rule.status !== 'completed',
+    ...(rule.status === 'on_hold' && rule.preview ? { preview: rule.preview.text } : {}),
     next: nextLine(rule, now),
     repeats: describeTrigger(rule.when, now),
     ...(project && rule.projectId ? { project: { id: rule.projectId, name: project } } : {}),

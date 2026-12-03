@@ -25,6 +25,10 @@ export type RuleDetailProps = {
   /** A run is going: "Run now" waits. */
   running?: boolean;
   onRunNow: () => void;
+  /** Starts a rule waiting for its YES, once its preview was shown. */
+  onStart?: () => void;
+  /** "Change it" on the preview; else the editor opens at its instructions. */
+  onChangeWaiting?: () => void;
   /** The switch: on (active) or off (paused). */
   onToggle: (active: boolean) => void;
   onEdit: (section: RuleEditSection) => void;
@@ -34,6 +38,24 @@ export type RuleDetailProps = {
   /** Takes an action off "Always allowed": it asks first again. */
   onRemoveAllowed: (id: string) => void;
 };
+
+/** Text with its web links as links; the rest as written. */
+function Linked({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s<>"]+)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <a key={i} className="sd-rule-preview__link" href={part} target="_blank" rel="noreferrer noopener">
+            {part}
+          </a>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
 
 function RunRow({ run, onOpen }: { run: RunRowData; onOpen: (id: string) => void }) {
   return (
@@ -90,7 +112,7 @@ function Side({ title, extra, onEdit, children }: { title: ReactNode; extra?: Re
  * open the editor; the project goes to its page.
  */
 export function RuleDetail({
-  top, rule, runs, runsLoading = false, hasMore = false, loadingMore = false, onLoadMore, error, running = false, onRunNow, onToggle, onEdit, onOpenProject, onOpenRun, onRemoveAllowed,
+  top, rule, runs, runsLoading = false, hasMore = false, loadingMore = false, onLoadMore, error, running = false, onRunNow, onStart, onChangeWaiting, onToggle, onEdit, onOpenProject, onOpenRun, onRemoveAllowed,
 }: RuleDetailProps) {
   return (
     <div className="sd-rule-page">
@@ -103,7 +125,13 @@ export function RuleDetail({
               <p className="sd-rule-page__next">{rule.next}</p>
             </div>
             <div className="sd-rule-page__controls">
-              <button type="button" className="sd-rule-btn sd-rule-btn--strong" onClick={onRunNow} disabled={running}>
+              <button
+                type="button"
+                className="sd-rule-btn sd-rule-btn--strong"
+                onClick={onRunNow}
+                disabled={running || !rule.canRun}
+                title={rule.canRun ? undefined : rule.preview ? 'It runs once you’ve started it.' : undefined}
+              >
                 <PlayGlyph />
                 {running ? 'Running…' : 'Run now'}
               </button>
@@ -117,6 +145,19 @@ export function RuleDetail({
             </div>
           </header>
           {error && <p className="sd-rule-page__error" role="alert">{error}</p>}
+          {rule.preview && (
+            <section className="sd-rule-preview" aria-labelledby="sd-rule-preview">
+              <h2 id="sd-rule-preview" className="sd-rule-preview__title">Before it starts</h2>
+              <p className="sd-rule-preview__lead">This is what it would send you now. It starts once you’ve seen it.</p>
+              <p className="sd-rule-preview__text"><Linked text={rule.preview} /></p>
+              <div className="sd-rule-preview__actions">
+                <button type="button" className="sd-rule-btn sd-rule-btn--strong" onClick={onStart} disabled={!onStart}>Start it</button>
+                <button type="button" className="sd-rule-btn" onClick={onChangeWaiting ?? (() => onEdit('instructions'))}>
+                  Change it
+                </button>
+              </div>
+            </section>
+          )}
           <div className="sd-rule-page__body">
             <section className="sd-rule-history" aria-labelledby="sd-rule-history">
               <h2 id="sd-rule-history" className="sd-rule-history__title">History</h2>

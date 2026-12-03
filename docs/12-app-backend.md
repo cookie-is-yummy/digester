@@ -16,7 +16,7 @@ The backend lists what it has that the app can't use yet in search-loop A-037. T
 | 4 | Plugins and imports (the two sources, an export sent and brought in) | Checked live against the backend (a made-up import job) on 3 Dec | [Plugins](#4-plugins-and-imports) |
 | 5 | History (sessions, digests) | Checked live against the backend (made-up sessions and digest model) on 3 Dec | [History](#5-history) |
 | 6 | Tracker (app-branch A-012, accepted; search-loop A-046, plan B5) | Checked live against the backend (the made-up library) on 3 Dec | [Tracker](#6-tracker) |
-| 7 | Rules | To do | |
+| 7 | Rules (search-loop A-035, A-036, A-044) | Checked live against the backend (made-up interpreter and composer) on 3 Dec | [Rules](#7-rules) |
 | 8 | Search (⌘K), boards (search-loop A-040, proposed), and what spans the app (status, sign-in) | To do | |
 
 ## Running the two together
@@ -40,6 +40,7 @@ VITE_CONTEXT_URL=$B/app/context
 VITE_PLUGINS_URL=$B/app
 VITE_HISTORY_URL=$B/app/history
 VITE_TRACKER_URL=$B/app/tracker
+VITE_RULES_URL=$B/app
 ```
 
 **Checking the app against the real backend with no keys:** `app/e2e/backend/` holds a harness that runs the backend's app routes with its own test fixtures: a made-up library and a fake model that searches, then answers. It also holds browser checks that drive the built app against it. Its README gives the steps. Nothing in it reads real data.
@@ -53,7 +54,7 @@ VITE_TRACKER_URL=$B/app/tracker
 | **Who it answers for** | One person (`MVP_APP_HANDLE`) until sign-in (search-loop plan step 7). | Sends no identity. |
 | **One request at a time** | A person's second request waits behind the first, up to 120 s, then fails. | Each page must cancel an older request it no longer needs (a newer search, a stopped chat). Today only the browser side is aborted (see Chat). |
 | **Ids** | Ids are the app's own, `[A-Za-z0-9_-]{1,80}`. | Makes `chat_…`, `turn_…`, `change_…` ids with `crypto.randomUUID()`, which fit. |
-| **Live events** | Server-sent events at `{store}/events` for the workspace, history, rules, plugins and context (mvp75). At most 24 streams at once. | Each store listens only with its `VITE_*_LIVE=1`. |
+| **Live events** | Server-sent events at `{store}/events` for the workspace, history, rules, plugins and context (mvp75). At most 24 streams at once. | Each store listens only with its `VITE_*_LIVE=1`, on one stream however many parts of the page listen. A browser keeps six connections to a server, so five streams leave one for every other request (R-B3). |
 | **Headers** | CORS allows `Content-Type`, `Accept` and `Idempotency-Key`. | Sends only those. Sign-in will need `Authorization` added to the allowed list. |
 
 ## 1. Chat
@@ -545,3 +546,85 @@ Found while checking:
 | The entertainment notice on the backend | T-B2, A-013 F30 |
 | `basis: measured` or `mixed` | Nothing is measured yet (plan B4); the page already says "estimated" |
 | A long history's speed | T-B4 |
+
+## 7. Rules
+
+The Rules page: the person's rules, each one's page with its runs, and the editor. The backend serves A-035's routes at `/app/rules` in the app's own shapes (`appstore/rules_port.py`), with A-036 (a rule made on the page waits for its YES, shown its preview first) and A-044 ("Run now" answers once the run is over). Tasks are refused: there is no task runner yet (search-loop A-045, Proposed).
+
+### What the app calls
+
+| Call | App code | Setting | Backend | Checked |
+| --- | --- | --- | --- | --- |
+| `GET {rules}/rules` → `{rules}` | `rules/stores.ts` › `createHttpRulesStore`, from `useRules` | `VITE_RULES_URL` = `…/app` | `rules_port` | Live |
+| `GET {rules}/rule-templates` | as above | as above | Empty | Live (none) |
+| `POST {rules}/rules` (Idempotency-Key: its id) → `{rule}` | `createRule` | as above | Compiles the words, makes the preview, holds it as a draft (A-036) | Live |
+| `PATCH {rules}/rules/{id}` `{status: "active", previewSeen: true}` | `updateRule`, from "Start it" | as above | Starts a draft (409 without `previewSeen`) | Live |
+| `PATCH {rules}/rules/{id}` `{status: "paused"}`, `{title}` | `updateRule`, from the switch and the editor | as above | A started rule's words or time: 422; a draft's anything: 409 | Live (pause); title read |
+| `POST {rules}/rules/{id}/run` → `{run}` | `runNow`, from `useRuleRuns` | as above | Runs it and answers when it's over (A-044); 409 for a draft or an ended rule, 429 over a cap | Live |
+| `GET {rules}/rules/{id}/runs` | `listRuns` | as above | A run's record: when, a count ("Sent 1 pick") | Live |
+| `POST …/seen`, `…/runs/{runId}/seen` | `markSeen`, `markRunSeen` | as above | Served | Read |
+| `GET {rules}/rules/events`: `rule`, `rule.removed` | `subscribe`, one stream for the list and a rule's runs | `VITE_RULES_LIVE=1` | `_rules_events` (no `run` event) | Live |
+| `…/runs/{runId}/answer`, `DELETE …/allowed/{id}` | `answerRequest`, `removeAllowed` | as above | Nothing to answer: no grants or connectors on a rule | Not run |
+
+**A rule's record** is A-035's: `status: "draft"` (read as on hold) with a `statusNote`, and while it waits, `preview.text`: what its first run would send (several lines, with links) or, for a reminder, one line saying what it would do. **Create** keeps `id`, `title`, `text`, `when` and `projectId`, and answers the rule as kept: manual, its history only, no notifications. **One waiting rule a person**: a new one replaces it.
+
+### Is it right?
+
+Checked in a browser against the real routes (`app/e2e/backend/live-rules.cjs`, 24 checks). The harness makes rules with a made-up interpreter ("send me …" is a rule of picks, "remind me to …" a reminder) and composer (a run sends one fixed pick). These work:
+- the page offers a rule, not a task, and no Templates tab; the editor offers only the triggers the backend serves;
+- a rule made on the page is said to be made once the backend answers, and waits as a draft with its preview;
+- its page shows the preview ("Before it starts", its links as links); "Run now" and the switch wait until it's started;
+- "Start it" sends `previewSeen`, and the rule is active on both sides;
+- "Run now" shows "Running…" until the backend answers, then the run is listed ("Sent 1 pick");
+- the switch pauses it on both sides;
+- a reminder waits with its one-line preview; "Change it" makes a new rule with its words, which replaces it, and its page shows the new preview;
+- a refusal ("Say what it should send you, in up to 2,000 characters.") is shown in the backend's words, and the card is taken away.
+
+On the stand-in (no backend): tasks and templates as before, every trigger, a one-line stand-in preview, "Start it", and a stand-in run.
+
+Found while checking:
+- **the browser ran out of connections.** A browser keeps six connections to one server, and each event stream holds one while it's open. The rules store opened a stream for the list and another for a rule's runs; with the workspace's, the context's, the plugins' and the history's, that was six, and "Start it" waited for ever. Fixed in the app: one stream per store. Still five held open, leaving one for every other request (R-B3);
+- a rule made on the page takes the editor's time, not one in its words ("every morning" with "Everything you save" runs on each save);
+- a run's record says how many it sent, not what: the person sees "Sent 1 pick" and not the pick (R-B1, A-013 F34).
+
+### What the backend should change
+
+| # | Change | Why | Size |
+| --- | --- | --- | --- |
+| R-B1 | **What a run sent**, on its record or a run's page (the picks, the reminder's line), and its start line. | Today it goes to the bot's thread only; in the app a run is a count (A-013 F34). | Medium |
+| R-B2 | **A `run` event** on the rules stream: a run started, asked, ended. | A run a schedule fired shows only when the page is opened again. | Small |
+| R-B3 | **One event stream for the app** (`/app/events`, every kind, each event naming its store), or serve HTTP/2. | Five streams hold five of the browser's six connections to the server; two requests at once already queue. | Medium |
+| R-B4 | **Change a rule's words or time** by making a new draft with a new preview, which waits for the YES again (a started rule: 422 today; a draft: 409). | The editor's Instructions and Repeats can't be used on the backend (A-013 F35, F37). | Medium |
+| R-B5 | **A task runner** (search-loop A-045, Proposed). | The app offers no tasks on the backend (A-013 F33). | Large |
+| R-B6 | **Templates** (`GET /rule-templates`): a few rules to start from. | The Templates tab is hidden while there are none (A-013 F36). | Small |
+| R-B7 | **Keep what the editor chose** on create (`permission`, `access`, `notify`), or refuse it in words. | They're dropped without a word; the page then shows what was kept. | Small |
+| R-B8 | **Take a title change on its own** when the same save's words or time are refused. | A change is taken or refused whole, so a new title sent with new words is lost (plan F10). | Small |
+
+### What the app changed (3 Dec)
+
+| A-037 row | Now |
+| --- | --- |
+| A rule that waits for its YES (`status: draft`) | Read as on hold, with its `statusNote`; its switch and "Run now" wait until it's started |
+| A waiting rule's preview, `preview.text`; `previewSeen: true` on Start | "Before it starts" on its page: the preview, "Start it" (sends `previewSeen`) and "Change it" |
+| Create takes seconds and can be refused in words | "Setting it up…" while it's made; "created" once kept, with "See its preview"; a refusal takes it away and says why |
+| Create keeps only some fields | The page shows the rule as the backend kept it |
+| One waiting rule a person | The list is read again after each create |
+| Rule events at `/app/rules/events` | `VITE_RULES_LIVE=1`, one stream for the list and a rule's runs |
+| "Run now" answers when the run is over; 409, 429 | "Running…" until it answers; a refusal's words on the page |
+| No scheduled tasks | "New rule" on the backend; every "new task" makes a rule (`RULES_TASKS`, A-013 F33) |
+| No templates | The Templates tab and "From a template" only when there are some (A-013 F36) |
+| Four triggers refused | Not offered in the editor on the backend (`RULES_TRIGGERS`); a rule that has one still shows it |
+| The Rules page's own address | `VITE_RULES_URL=<server>/app` |
+| (Found here) a waiting rule can't be changed (409) | "Change it" makes a new rule with its words, which replaces it (A-013 F37) |
+
+### Still open on the app's side
+
+| A-037 row | Why it waits |
+| --- | --- |
+| No change of a started rule's words or time (422) | The refusal's words are shown; R-B4, A-013 F35 |
+| What a run sent; a rule's sends go to the bot's thread | R-B1, A-013 F34 |
+| No `run` event | R-B2; the runs are read when a rule's page opens, after "Run now", and when the window comes back |
+| A change is taken or refused whole | R-B8 |
+| Limits: a title of 120 characters, a text of 2,000 | The refusal's words are shown; A-013 F38 |
+| Schedules cron can't say; `on_request` rules | Shown as the backend sends them; left off the page |
+| A rule that adds to one of their apps is set up in a chat only | The chat's confirm card (page 1, C-B6) |

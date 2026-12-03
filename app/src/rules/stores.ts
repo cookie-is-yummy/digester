@@ -1,6 +1,7 @@
 import { serverReason } from '../http';
 import { browserStorage, type KeyValueStorage } from '../storage';
 import { toList, toRuleRecord, toRuleRun, toRuleTemplate, toRulesEvent, toRunsPage } from './records';
+import { describeTrigger } from './describe';
 import { nextRunOf } from './schedule';
 import type { NewRule, RuleChange, RuleRecord, RuleRun, RuleTemplate, RulesEvent, RulesStore, RunRequest } from './types';
 
@@ -20,7 +21,10 @@ const byNewest = (a: RuleRun, b: RuleRun) => b.firedAt.localeCompare(a.firedAt);
 
 /** A rule with a change made: when it next runs follows its trigger and whether it's on. */
 export function applyChange(rule: RuleRecord, change: RuleChange, now: Date = new Date()): RuleRecord {
-  const next = { ...rule, ...change, updatedAt: now.toISOString() };
+  const { previewSeen: _seen, ...fields } = change;
+  const next: RuleRecord = { ...rule, ...fields, updatedAt: now.toISOString() };
+  // Its preview is for the wait before it starts.
+  if (next.status !== 'on_hold') delete next.preview;
   if (change.when || change.status) {
     const at = next.status === 'active' ? nextRunOf(next.when, now) : undefined;
     if (at) next.nextRunAt = at;
@@ -57,6 +61,8 @@ export function newRuleRecord(input: NewRule, now: Date = new Date()): RuleRecor
     updatedAt: at,
   };
 }
+
+const sentenceCase = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** How many runs a page holds when the page doesn't ask. */
 export const RUNS_PAGE = 20;
@@ -220,19 +226,26 @@ export function createLocalRulesStore({
         // Sent again (the same id): the one already kept.
         const kept = read().rules.find((r) => r.id === input.id);
         if (kept) return kept;
-        const rule = newRuleRecord(input);
+        const made = newRuleRecord(input);
+        // A stand-in for the backend's preview: one line saying what it would do.
+        const rule: RuleRecord =
+          made.status === 'on_hold' ? { ...made, preview: { text: `Ready to set up: “${input.text}”, ${sentenceCase(describeTrigger(input.when))}.`, seen: false } } : made;
         save({ rules: [rule] });
         return rule;
       }),
     updateRule: (id, change) =>
       later(() => {
-        const rule = applyChange(find(id), change);
+        const was = find(id);
+        // As the backend: a rule waiting for its YES starts only once its preview was shown.
+        if (was.status === 'on_hold' && was.preview && change.status === 'active' && !change.previewSeen) throw new Error('Look at what it would send first, then start it.');
+        const rule = applyChange(was, change);
         save({ rules: [rule] });
         return rule;
       }),
     runNow: (id) =>
       later(() => {
         const rule = find(id);
+        if (rule.status === 'on_hold') throw new Error('It runs once you’ve started it.');
         if (read().runs.some((r) => r.ruleId === id && r.status === 'running')) throw new Error('It’s already running.');
         const now = new Date().toISOString();
         const run: RuleRun = { id: newId('run'), ruleId: id, firedAt: now, status: 'running', seen: false };
@@ -368,6 +381,8 @@ export function createHttpRulesStore({
   };
   const rule = (id: string) => `/rules/${encodeURIComponent(id)}`;
   const run = (ruleId: string, runId: string) => `${rule(ruleId)}/runs/${encodeURIComponent(runId)}`;
+  const listeners = new Set<(event: RulesEvent) => void>();
+  let source: EventSource | null = null;
 
   return {
     listRules: async () => readRules(await get('/rules')),
@@ -394,26 +409,39 @@ export function createHttpRulesStore({
       ),
     removeAllowed: async (ruleId, allowedId) =>
       one(await send(`${rule(ruleId)}/allowed/${encodeURIComponent(allowedId)}`, { method: 'DELETE' }), 'rule', toRuleRecord),
+    // One stream, shared by every listener (the list and a rule's runs): opened with the first, closed with the last.
+    // A browser keeps six connections to a server; each stream holds one for as long as it's open.
     subscribe: live
       ? (onEvent) => {
-          const source = new EventSource(`${base}/rules/events`, { withCredentials: credentials === 'include' });
-          let dropped = false;
-          source.onerror = () => {
-            dropped = true;
-          };
-          source.onopen = () => {
-            if (dropped) onEvent({ type: 'resync' });
-            dropped = false;
-          };
-          source.onmessage = (e: MessageEvent<string>) => {
-            try {
-              const event = toRulesEvent(JSON.parse(e.data));
-              if (event) onEvent(event);
-            } catch {
-              // Not an event: ignored.
+          listeners.add(onEvent);
+          if (!source) {
+            const opened = new EventSource(`${base}/rules/events`, { withCredentials: credentials === 'include' });
+            source = opened;
+            let dropped = false;
+            const tell = (event: RulesEvent) => listeners.forEach((l) => l(event));
+            opened.onerror = () => {
+              dropped = true;
+            };
+            opened.onopen = () => {
+              if (dropped) tell({ type: 'resync' });
+              dropped = false;
+            };
+            opened.onmessage = (e: MessageEvent<string>) => {
+              try {
+                const event = toRulesEvent(JSON.parse(e.data));
+                if (event) tell(event);
+              } catch {
+                // Not an event: ignored.
+              }
+            };
+          }
+          return () => {
+            listeners.delete(onEvent);
+            if (listeners.size === 0) {
+              source?.close();
+              source = null;
             }
           };
-          return () => source.close();
         }
       : undefined,
   };

@@ -68,9 +68,16 @@ export type TriggerFieldProps = {
   onChange: (when: RuleTrigger) => void;
   /** "task" or "rule", for the custom schedule's note. */
   noun: string;
+  /** The triggers on offer, when not all are (the backend serves only some). The one it has is always shown. */
+  offered?: TriggerOffer;
 };
 
-export function TriggerField({ value, onChange, noun }: TriggerFieldProps) {
+/** Which kinds of trigger, and which events, the editor offers. */
+export type TriggerOffer = { kinds?: readonly RuleTrigger['type'][]; events?: readonly RuleEvent[] };
+
+export function TriggerField({ value, onChange, noun, offered }: TriggerFieldProps) {
+  const kinds = offered?.kinds ? KINDS.filter((k) => k.id === value.type || offered.kinds!.includes(k.id)) : KINDS;
+  const events = (Object.keys(EVENT_NAMES) as RuleEvent[]).filter((e) => !offered?.events || offered.events.includes(e) || (value.type === 'input_event' && value.event === e));
   const custom = value.type === 'schedule' ? describeCron(value.cron) : null;
   const schedule = value.type === 'schedule' ? scheduleOf(value.cron) : null;
   // A custom schedule replaced by a frequency keeps its (first) time.
@@ -85,7 +92,7 @@ export function TriggerField({ value, onChange, noun }: TriggerFieldProps) {
           field="repeats"
           label="Runs"
           value={value.type}
-          options={KINDS}
+          options={kinds}
           width={240}
           onChange={(id) => id !== value.type && onChange(startTrigger(id as RuleTrigger['type']))}
         />
@@ -144,7 +151,7 @@ export function TriggerField({ value, onChange, noun }: TriggerFieldProps) {
           <SelectField
             label="Event"
             value={value.event}
-            options={(Object.keys(EVENT_NAMES) as RuleEvent[]).map((e) => ({ id: e, label: EVENT_NAMES[e] }))}
+            options={events.map((e) => ({ id: e, label: EVENT_NAMES[e] }))}
             width={220}
             onChange={(id) => onChange({ type: 'input_event', event: id as RuleEvent })}
           />
