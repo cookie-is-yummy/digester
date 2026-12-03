@@ -1,5 +1,17 @@
 # State
 
+## Founders' summary - fixes to paths the app has wired (3 Dec 2026; mvp73, `mvp/DESIGN.md` 37.3z11, A-039 Accepted)
+
+- **Asked for:** fix long chats and long messages; keep a stopped or failed turn's answer; every answer rateable; boards on the device.
+- **Long chats:** a chat request may now be 20 MB. The earlier turns are still not read.
+- **Long messages:** whole up to 8,000 characters. Above that, refused in words. Never cut.
+- **Stopped or failed turns:** the answer is kept and takes the unfinished turn's place when the chat is reopened.
+- **Ratings:** every answer has an id. A rating of a line of code's is kept beside it and read by nothing.
+- **Boards:** the server refuses a board in words. The app must keep a board's record itself (A-037).
+- **More:** links already shown are left out before the search's limit. An empty answer says no more good matches were found.
+- **Titles:** a card always has one. An item with no title never becomes a card at all. That is the thing to look at.
+- **Not checked live:** whether "more" always finds more on a real library.
+
 ## Founders' summary - the app reviewed against the backend (3 Dec 2026; no code changed)
 
 - **Asked for:** a full review of the app, a plan for what the backend lacks, and new A-037 rows.

@@ -52,6 +52,12 @@ from .web import WebChannel
 ORIGINS_DEFAULT = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"
 MAX_BODY = 200_000            # a ChatRequest carries the chat's earlier turns (not used here, but sent)
 PROMPT_MAX = 2000
+# mvp73 (A-039): a chat's own limits. The app sends the chat's earlier turns with each message (never read here),
+# so the body of a chat request is allowed to be large; a message over its limit is refused in words, never cut.
+CHAT_BODY = 20_000_000
+CHAT_PROMPT_MAX = 8000
+NO_MORE = "No more good matches were found."
+FEED_SEEN_MOST = 5000         # links of searches with no session, remembered to leave them out of "more"
 TURN_WAIT_S = 240.0           # the longest one request waits for its turn's answer
 QUEUE_WAIT_S = 120.0          # the longest it waits for an earlier turn of the same person
 PING_S = 10.0
@@ -517,12 +523,35 @@ class AppChannel(WebChannel):
                 self.app_now_kind.pop(h, None)
                 self.app_busy.discard(h)
 
+    def feed_saw(self, h, meta_row):
+        """mvp73: what a search with no session showed, by link, so a later "more" can leave it out early.
+        Kept in memory only (a restart forgets it; the links are then left out of the answer, as before)."""
+        if not meta_row:
+            return
+        with self.lock:
+            seen = self.__dict__.setdefault("feed_seen", {}).setdefault(h, {})
+            for s in meta_row["meta"].get("sources") or []:
+                key, url = card_key(s) if isinstance(s, dict) else None, (s or {}).get("url")
+                if key and isinstance(url, str):
+                    seen.pop(url.rstrip("/"), None)
+                    seen[url.rstrip("/")] = key
+            for old in list(seen)[:max(0, len(seen) - FEED_SEEN_MOST)]:
+                del seen[old]
+
+    def feed_skip(self, h, exclude):
+        with self.lock:
+            seen = self.__dict__.get("feed_seen", {}).get(h, {})
+            return sorted({seen[u] for u in (str(x).strip().rstrip("/") for x in exclude if isinstance(x, str))
+                           if u in seen})
+
     def app_rate_answer(self, person, response_id, rating):
         from .. import brainwire as BW
         kind = {"good": "up", "bad": "down", None: None}.get(rating, "?")
         got = self.kept.response_get(person["handle"], response_id)
         if kind == "?" or got is None:
             return False
+        if got.get("run") is None:
+            return self.kept.response_rate(person["handle"], response_id, kind)
         with self.bot.lock_for(person["handle"]):
             # `hidden`, `ask`: kept beside the run when the answer went out (its chat may no longer be the one in hand)
             return bool(BW.answer_feedback(self.bot, person, got["run"], kind, self.clock(),
@@ -671,7 +700,8 @@ class AppChannel(WebChannel):
             return 200, self._search_body(new, items)
 
     def _search_body(self, row, items):
-        return {"searchId": row["id"], "total": row["total"], "items": items, "more": bool(row["more"])}
+        return {"searchId": row["id"], "total": row["total"], "items": items, "more": bool(row["more"]),
+                **({} if items else {"message": NO_MORE})}
 
     def _seed(self, h, search, from_chat):
         """A scroll session started from a chat: the cards of the chat's answers, newest answer first, under the
@@ -1083,7 +1113,8 @@ class AppChannel(WebChannel):
                 self._app_json(200, {"ready": bool(ch.ready), "chat_core": bool(config.brain_on(person["handle"])),
                                      "serves": ["chat", "feedback", "feed-search", "suggestion-feedback",
                                                 "workspace", "context-files", "chat-turns", "scroll-sessions",
-                                                "personal-context"],
+                                                "personal-context", "rules", "search", "imports", "history",
+                                                "plugins"],
                                      # mvp64: where the request in hand stands, for a search sent with no session id
                                      "now": ch.app_in_hand(person["handle"])}, origin)
 
@@ -1097,7 +1128,7 @@ class AppChannel(WebChannel):
                 if got is None:
                     return
                 origin, person = got
-                body = self._app_body(origin)
+                body = self._app_body(origin, CHAT_BODY if path == "/app/chat" else MAX_BODY)
                 if body is None:
                     return
                 if not ch.ready:
@@ -1119,7 +1150,10 @@ class AppChannel(WebChannel):
                 prompt = body.get("prompt")
                 if not isinstance(prompt, str) or not prompt.strip():
                     return self._app_json(400, {"error": "There is no message."}, origin)
-                prompt = prompt.strip()[:PROMPT_MAX]
+                prompt = prompt.strip()
+                if len(prompt) > CHAT_PROMPT_MAX:
+                    return self._app_json(413, {"error": f"That message is too long. {CHAT_PROMPT_MAX:,} characters "
+                                                         "is the most one message can be."}, origin)
                 chat = chat_id_of(body.get("chatId"))
                 new = chat is None
                 if new:
@@ -1197,7 +1231,12 @@ class AppChannel(WebChannel):
                     cards = [card_src(x) for x in (_meta or {}).get("sources") or []
                              if isinstance(x, dict) and x.get("kind") in ("item", "web") and media_of(x)]
                     response = (rid, got["run_id"], bool((_meta or {}).get("unlocked")), prompt, cards)
-                    tail.append({"type": "response", "id": rid})
+                else:
+                    # mvp73 (A-039): a line of code's (setup, a command, a cap's line) has an id too, so it can be
+                    # rated: the rating is kept beside the id and reaches no record of the chat core
+                    rid = "n" + secrets.token_hex(8)
+                    response = (rid, None, False, prompt, [])
+                tail.append({"type": "response", "id": rid})
                 tail += events
                 tail.append({"type": "status", "id": "run", "label": "Finished", "done": True,
                              "seconds": round(time.monotonic() - t0)})
@@ -1206,9 +1245,8 @@ class AppChannel(WebChannel):
                 # Kept before it is sent: the app's own copy of the turn, when it comes, takes this one's place.
                 # Whether the app is still there is not read from the socket (a write to a closed one can succeed).
                 turn = {"id": "srv_" + secrets.token_hex(12), "prompt": prompt,
-                        "blocks": BL.settle(drawn[0], time.time() * 1000), "status": "done", "at": at}
-                if rid:
-                    turn["responseId"] = rid
+                        "blocks": BL.settle(drawn[0], time.time() * 1000), "status": "done", "at": at,
+                        "responseId": rid}
                 ch.kept.turn_close(h, key, turn, response)
                 for ev in tail:
                     send(ev)
@@ -1234,15 +1272,21 @@ class AppChannel(WebChannel):
                 if not isinstance(query, str) or not query.strip():
                     return self._app_json(400, {"error": "There is nothing to search for."}, origin)
                 opts = body.get("options") if isinstance(body.get("options"), dict) else {}
+                exclude = body.get("exclude") if isinstance(body.get("exclude"), list) else []
+                # mvp73: links the app says are on screen are left out before the search's limit, where an
+                # earlier search of this kind showed them; the rest are left out of the answer below
+                skip = ch.feed_skip(person["handle"], exclude)
                 try:
                     got = ch.app_search(person, query.strip()[:PROMPT_MAX],
-                                        outside=None if opts.get("includeOutside") is True else False)
+                                        outside=None if opts.get("includeOutside") is True else False,
+                                        page={"skip": skip} if skip else None)
                 except Exception as e:  # noqa: BLE001
                     return self._app_json(500, {"error": "The search failed (" + type(e).__name__ + ")."}, origin)
                 if got is None:
                     return self._app_json(503, {"error": "The search could not run just now. Try again."}, origin)
-                exclude = body.get("exclude") if isinstance(body.get("exclude"), list) else []
-                items, _row = feed_items(got["rows"], exclude)
-                self._app_json(200, {"total": len(items), "items": items}, origin)
+                items, row = feed_items(got["rows"], exclude)
+                ch.feed_saw(person["handle"], row)
+                self._app_json(200, {"total": len(items), "items": items,
+                                     **({} if items else {"message": NO_MORE})}, origin)
 
         return Handler

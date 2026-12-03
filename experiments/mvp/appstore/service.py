@@ -111,7 +111,8 @@ class Service:
         with self.lock(person):
             rows = self.store.rows(person, "chat_turn", chat)
             have = {t.get("id") for t in rows}
-            rows += [t for t in self.store.rows(person, "server_turn", chat) if t.get("id") not in have]
+            rows += [{k: v for k, v in t.items() if k != "replaces"}
+                     for t in self.store.rows(person, "server_turn", chat) if t.get("id") not in have]
         return sorted(rows, key=lambda t: str(t.get("at") or "")) if rows else None
 
     # ---------- a turn this server is answering (the app may leave before the answer comes) ----------
@@ -119,29 +120,34 @@ class Service:
         """A turn has begun. -> its key, for turn_close."""
         with self.lock(person):
             self._keys += 1
-            self._open.setdefault(person, {})[self._keys] = {"chat": chat, "prompt": prompt, "at": at, "taken": False}
+            self._open.setdefault(person, {})[self._keys] = {"chat": chat, "prompt": prompt, "at": at}
             return self._keys
 
     def turn_close(self, person, key, turn=None, response=None):
-        """The turn has ended. `turn`: the finished answer in the app's own shape, kept here unless the app has
-        answered for the turn itself (it kept a stopped or failed one). `response`: (id, run, hidden, ask) for
-        its rating. Nothing is kept when the chat was deleted meanwhile. -> True when the turn was kept."""
+        """The turn has ended. `turn`: the finished answer in the app's own shape, kept here until the app keeps
+        its own finished copy. mvp73 (A-039): a stopped or failed copy the app kept of this turn meanwhile goes,
+        so the answer is not lost and the turn is not shown twice. `response`: (id, run, hidden, ask) for its
+        rating. Nothing is kept when the chat was deleted meanwhile. -> True when the turn was kept."""
         with self.lock(person):
             entry = self._open.get(person, {}).pop(key, None)
             if entry is None:
                 return False     # the chat went while the turn ran: nothing of it is written after
             if response is not None:
                 self.response_put(person, entry["chat"], *response)
-            if turn is None or entry["taken"] or self._count(person, "server_turn", entry["chat"]) >= TURNS_A_CHAT:
+            if turn is None or self._count(person, "server_turn", entry["chat"]) >= TURNS_A_CHAT:
                 return False
-            self.store.write(person, [("put", "server_turn", entry["chat"], turn["id"], turn, time.time())])
+            ops, theirs = [], entry.get("app_turn")
+            if theirs:
+                ops.append(("del", "chat_turn", entry["chat"], theirs))
+                turn = dict(turn, replaces=theirs)
+            self.store.write(person, ops + [("put", "server_turn", entry["chat"], turn["id"], turn, time.time())])
             return True
 
     def running(self, person, chat):
         """-> the turns of this chat still being answered, oldest first: [{"prompt", "at"}]."""
         with self.lock(person):
             return [{"prompt": e["prompt"], "at": e["at"]} for _, e in sorted(self._open.get(person, {}).items())
-                    if e["chat"] == chat and not e["taken"] and "search" not in e]
+                    if e["chat"] == chat and not e.get("app_turn") and "search" not in e]
 
     def _open_drop(self, person, chat):
         for key in [k for k, e in self._open.get(person, {}).items() if e["chat"] == chat]:
@@ -157,14 +163,31 @@ class Service:
             return [("del", "server_turn", chat, t["id"]) for t in mine if t.get("responseId") == rid]
         if had:
             return []
-        # no answer id: the app's turn ended before the answer did (stopped, failed) or the answer had none
-        entries = [e for _, e in sorted(self._open.get(person, {}).items(), reverse=True)
-                   if e["chat"] == chat and e["prompt"] == turn["prompt"] and not e["taken"] and "search" not in e]
-        if entries:
-            entries[0]["taken"] = True     # the newest: a turn they stopped is the one in hand
-            return []
         same = [t for t in mine if t.get("prompt") == turn["prompt"] and not t.get("responseId")]
         return [("del", "server_turn", chat, same[0]["id"])] if same else []
+
+    def _unfinished(self, person, chat, turn_id, turn):
+        """mvp73 (A-039): the app keeps a turn that ended before its answer did (stopped, or the connection
+        failed). The answer is this server's to keep: -> True when the app's copy is not to be stored, because
+        this server's finished turn stands for it."""
+        mine = self.store.rows(person, "server_turn", chat)
+        if any(t.get("replaces") == turn_id for t in mine):
+            return True                              # sent again after the answer took its place
+        entries = [e for _, e in sorted(self._open.get(person, {}).items(), reverse=True)
+                   if e["chat"] == chat and e["prompt"] == turn["prompt"] and "search" not in e]
+        if any(e.get("app_turn") == turn_id for e in entries):
+            return False
+        waiting = [e for e in entries if not e.get("app_turn")]
+        if waiting:
+            waiting[0]["app_turn"] = turn_id         # the newest: kept until the answer comes, then it goes
+            return False
+        done = [t for t in sorted(mine, key=lambda t: str(t.get("at") or ""), reverse=True)
+                if t.get("prompt") == turn["prompt"] and not t.get("replaces")]
+        if done:                                     # the answer came before the app's failed copy did
+            self.store.write(person, [("put", "server_turn", chat, done[0]["id"],
+                                       dict(done[0], replaces=turn_id), time.time())])
+            return True
+        return False
 
     def turn_put(self, person, chat, turn_id, turn, size):
         if not (isinstance(chat, str) and ID.match(chat) and isinstance(turn_id, str) and ID.match(turn_id)):
@@ -177,6 +200,9 @@ class Service:
             raise Refused("That isn’t a finished turn.")
         with self.lock(person):
             had = self.store.get(person, "chat_turn", turn_id, chat) is not None
+            if turn["status"] != "done" and not isinstance(turn.get("responseId"), str) \
+                    and self._unfinished(person, chat, turn_id, turn):
+                return
             if not had:
                 if self._count(person, "chat_turn", chat) >= TURNS_A_CHAT:
                     raise Refused("That chat holds no more turns.", 413)
@@ -243,11 +269,24 @@ class Service:
         chat = chat if isinstance(chat, str) and ID.match(chat) else "none"
         with self.lock(person):
             self.store.write(person, [("put", "response", chat, response_id,
-                                       {"id": response_id, "run": run_id, "hidden": bool(hidden),
+                                       {"id": response_id, "run": run_id, "chat": chat, "hidden": bool(hidden),
                                         "ask": str(ask or "")[:2000],
                                         "cards": [c for c in cards or [] if isinstance(c, dict)][:CARDS_KEPT]},
                                        time.time())])
             self.store.trim(person, "response", RESPONSES_KEPT)
+
+    def response_rate(self, person, response_id, rating):
+        """mvp73 (A-039): the rating of an answer no run of the chat core made (a line of code's). It is kept
+        beside the answer's id and goes nowhere else. `rating`: "up", "down" or None. -> whether it was kept."""
+        with self.lock(person):
+            for r in self.store.rows(person, "response"):
+                if r.get("id") == response_id:
+                    if r.get("run") is not None or not isinstance(r.get("chat"), str):
+                        return False
+                    self.store.write(person, [("put", "response", r["chat"], response_id,
+                                               dict(r, rating=rating), time.time())])
+                    return True
+        return False
 
     def response_get(self, person, response_id):
         if not isinstance(response_id, str) or not ID.match(response_id):
@@ -296,7 +335,7 @@ class Service:
                 return None
             self._keys += 1
             self._open.setdefault(person, {})[self._keys] = {"chat": session, "prompt": query, "at": at,
-                                                             "taken": False, "search": search}
+                                                             "search": search}
             return self._keys
 
     def search_close(self, person, key, row=None):

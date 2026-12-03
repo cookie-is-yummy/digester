@@ -11593,3 +11593,30 @@ They bypass the job: no stage row is written and the Google yes is not checked.
 **Tests:** `tests/test_brain_r72_import.py` (30). Fakes only.
 
 **Not built.** Digests. Tracker numbers. Events for imports and plugins. A turn-off for a source. An import's upload from the app's own button.
+
+### 37.3z11 Fixes to paths the app has wired (mvp73, 3 Dec; A-039 Accepted)
+
+From the review of 3 Dec (`docs/research/2026-12-03-frontend-review-and-backend-plan.md`, Part 1).
+
+| Fix | Where | How |
+| --- | --- | --- |
+| A long chat | `channels/app.py` `CHAT_BODY` (20 MB) | `/app/chat` alone reads a large body. `history` is still not read. |
+| A long message | `CHAT_PROMPT_MAX` (8,000) | Whole up to the limit. Above it, 413 with the limit in words. Never cut. |
+| A stopped or failed turn | `appstore/service.py` `_unfinished`, `turn_close` | The app's unfinished copy is noted on the open turn (`app_turn`). When the answer comes, that copy is deleted and the server's turn carries `replaces`. |
+| A failed copy after the answer | `_unfinished` | The newest finished turn with the same words takes `replaces`; the app's copy is not stored. Sent again, it is still not stored. |
+| A rating for every answer | `_chat`, `app_rate_answer`, `Service.response_rate` | A line of code's gets an id `n…` and a response record with `run: None`. Its rating is written on that record only. |
+| A board | `appstore/workspace.py` | `chat.create` with `kind: "board"` raises `ChangeError`. |
+| "More" with no session | `AppChannel.feed_saw`, `feed_skip` | Links shown by such searches are remembered in memory (5,000 a person) with their item keys. Excluded links found there go into `page.skip`, before the limit. |
+| Nothing more | `NO_MORE` | A search with no items carries `message`. |
+| `/app/status` | `serves` | Rules, search, imports, history and plugins are listed. |
+
+**Left as it is, on the founder's word.** An outside find still says so in `siteName`.
+
+**Titles.** A card always has a title. A row with no title never becomes a card (`brain/sources._item`, `brain/answer`).
+The word "Untitled" in `channels/app.py` is a fallback no checked answer reaches.
+What can go missing is the card itself: an item with no title, such as a reel with no caption, is never shown as one.
+
+**Tests:** `tests/test_brain_r73_fixes.py` (5); `tests/test_brain_r63_background.py` (one rewritten). Fakes only.
+
+**Not checked live.** Whether "more" now always finds more on a real library needs a run by the founder.
+

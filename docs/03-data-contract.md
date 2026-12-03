@@ -291,6 +291,11 @@ The table of every kind and its place is in A-029. The founders may change a pla
 The app's part of a rule (`rule_app`) is accepted (A-035, A-036): title, project, chat, seen marks, `appId` and `page`.
 A rule waiting for its yes carries `page` and `preview` in its pending payload (A-036).
 
+Accepted with A-039 (3 Dec 2026):
+- A board's record stays on the device. The server refuses it.
+- An answer's id record may carry `rating` when no run of the chat core made the answer. Nothing reads it.
+- A turn the server finished may carry `replaces`: the id of the app's unfinished copy it stands for. It is never sent to the app.
+
 Accepted with A-038 (3 Dec 2026):
 
 | Record | Holds | Never holds | Kept |

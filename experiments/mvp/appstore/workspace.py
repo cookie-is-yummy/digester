@@ -199,6 +199,9 @@ def apply_change(snap, change):
         cid = _id(ch.get("id"), "chat")
         if any(c["id"] == cid for c in snap["chats"]):
             raise ChangeError("That chat already exists.")
+        if ch.get("kind") == "board":
+            # mvp73 (A-039): a board is kept on the person's device only; its record never comes to a server
+            raise ChangeError("A board is kept on this device only. The server keeps nothing of it.")
         scroll = ch.get("kind") == "scroll"
         rec = {"id": cid, "title": clean_name(ch.get("title"), "scroll session" if scroll else "chat"),
                "projectId": _parent(snap, ch.get("projectId")), "createdAt": at, "updatedAt": at}

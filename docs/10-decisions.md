@@ -4,6 +4,7 @@ Newest first. Don't reopen a decision without new evidence. To change one, propo
 
 | Date (2026) | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 3 Dec | A chat request may be long and a message up to 8,000 characters, never cut. A stopped or failed turn keeps its answer. Every answer can be rated. A board stays on the device (A-039). | A long chat failed on every send, answers were dropped, and some thumbs did nothing. | Accepted |
 | 3 Dec | An import is one job of stages with progress and cost; sessions are estimated from an export's times and always marked as estimates; YouTube and Instagram are the app's two plugins ([A-038](amendments.md)). Supersedes "time spent must not be estimated" | One upload ends with a library that has themes, readings and sessions; an export has times but no durations | Accepted (both founders). A paid stage's cap follows its estimate |
 | 3 Dec | A rule can be made on the app's Rules page and starts only after its preview was shown; a waiting rule keeps one id; an app turn is Manual unless it says auto ([A-036](amendments.md)) | The page needed a way to make a rule; Manual is the safer default | Accepted (both founders) |
 | 3 Dec | One standing list of what the backend has that the app has no structure for ([A-037](amendments.md)); a row is added in the same commit as the code | Each gap was being found again when a screen was built | Accepted (both founders) |

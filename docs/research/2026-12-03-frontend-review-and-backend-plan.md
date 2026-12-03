@@ -38,6 +38,10 @@ A few findings have two sides. They have a plan item and an A-037 row, each nami
 
 ## Part 1. Fixes to paths wired today
 
+**Update, 3 Dec, later the same day.** F1 to F5, F7 and the status list of F8 are built (A-039, Accepted by both founders).
+F2 was built as a refusal: the founders chose to keep boards on the device. F6 stays as it is, on the founder's word.
+On titles: a card always has one, and "Untitled" is a fallback nothing reaches. A row with no title never becomes a card.
+
 Each is one small commit with a test. None needs a new prompt, an eval or a live run.
 F1, F5, F7 and F8 change no shape. F2, F3, F4 and F6 touch something an accepted entry fixed, so each needs a yes first.
 

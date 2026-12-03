@@ -69,18 +69,36 @@ def test_a_turn_this_server_finished_is_among_the_chats_turns_until_the_app_keep
     assert kept["dev"].rows(P, "server_turn", "c1") == []
 
 
-def test_a_turn_the_person_stopped_or_that_failed_in_the_app_is_not_filled_in_behind_them(kept):
+def test_a_turn_the_person_stopped_or_that_failed_in_the_app_keeps_its_answer(kept):
+    """mvp73 (A-039): the app's unfinished copy goes when the answer comes, so the answer is not lost."""
     sv = kept["sv"]
     left = sv.turn_open(P, "c1", "same words", AT)                    # they left: the app keeps nothing of it
     stopped = sv.turn_open(P, "c1", "same words", "2026-12-02T10:02:00.000Z")
     put(sv, "c1", turn("turn_s", "same words", "stopped", at="2026-12-02T10:02:00.000Z"))
     assert sv.running(P, "c1") == [{"prompt": "same words", "at": AT}]            # the newest is the one stopped
-    assert sv.turn_close(P, stopped, turn("srv_s", "same words", at="2026-12-02T10:02:00.000Z")) is False
+    assert [t["id"] for t in sv.turns(P, "c1")] == ["turn_s"]                     # shown as stopped meanwhile
+    assert sv.turn_close(P, stopped, turn("srv_s", "same words", at="2026-12-02T10:02:00.000Z")) is True
     assert sv.turn_close(P, left, turn("srv_l", "same words")) is True
-    assert [(t["id"], t["status"]) for t in sv.turns(P, "c1")] == [("srv_l", "done"), ("turn_s", "stopped")]
-    # asked again with the very same words, answered and kept by the app: the turn they left is still shown
+    got = sv.turns(P, "c1")
+    assert [(t["id"], t["status"]) for t in got] == [("srv_l", "done"), ("srv_s", "done")]
+    assert all("replaces" not in t for t in got)                                  # this server's own note stays here
+    put(sv, "c1", turn("turn_s", "same words", "stopped", at="2026-12-02T10:02:00.000Z"))   # sent again: not kept
+    assert [t["id"] for t in sv.turns(P, "c1")] == ["srv_l", "srv_s"]
+    # asked again with the very same words, answered and kept by the app: the earlier turns are still shown
     put(sv, "c1", turn("turn_again", "same words", at="2026-12-02T10:03:00.000Z", responseId="r9"))
-    assert [t["id"] for t in sv.turns(P, "c1")] == ["srv_l", "turn_s", "turn_again"]
+    assert [t["id"] for t in sv.turns(P, "c1")] == ["srv_l", "srv_s", "turn_again"]
+    # the connection failed after the answer was kept here: the app's failed copy does not stand beside it
+    k = sv.turn_open(P, "c4", "late", AT)
+    assert sv.turn_close(P, k, turn("srv_late", "late", responseId="r4"), ("r4", 4, False, "late")) is True
+    put(sv, "c4", turn("turn_err", "late", "error"))
+    put(sv, "c4", turn("turn_err", "late", "error"))
+    assert [t["id"] for t in sv.turns(P, "c4")] == ["srv_late"]
+    put(sv, "c4", turn("turn_err2", "late", "error", at="2026-12-02T10:05:00.000Z"))   # a second failure of its own
+    assert [t["id"] for t in sv.turns(P, "c4")] == ["srv_late", "turn_err2"]
+    # a failed turn whose answer never came keeps the app's copy
+    k = sv.turn_open(P, "c5", "none", AT)
+    put(sv, "c5", turn("turn_n", "none", "error"))
+    assert sv.turn_close(P, k) is False and [t["id"] for t in sv.turns(P, "c5")] == ["turn_n"]
     # an answer with no id (a line of code's): the app's own copy takes this server's by its words
     k = sv.turn_open(P, "c2", "help", AT)
     sv.turn_close(P, k, turn("srv_h", "help"))

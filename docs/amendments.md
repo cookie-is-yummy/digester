@@ -56,6 +56,48 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-039 · A chat's long history and long messages, an answer that outlives a stop, a rating for every answer, boards on the device only
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026, after the review of that day: "Long chats or prompts should be fixed and the board should have a version kept locally, not on the server. A stopped or failed turn should not lose its answer and we should ensure that they can all be rated."
+- **Status:** **Accepted** (3 Dec 2026, by both founders: "we've both agreed to all the new changes"). Built on `experiments/search-loop` (mvp73, DESIGN 37.3z11). Served only with `MVP_APP_API=1`.
+- **Conflicts with:**
+  - A-029 › "An answer after the person left": the server's finished copy of a turn went once the app kept one, even an unfinished one. Now an unfinished copy does not replace it.
+  - A-029 › the kinds table: a chat or scroll session record may sync. A board's record may not.
+  - A-028 › Ratings: a rating reached the thumbs record of A-026 or was refused. A rating of a line of code's is now kept beside the answer's id.
+  - A-028 › the chat request: a prompt was cut at 2,000 characters and the body capped at 200 kB.
+
+**What is requested**
+
+| Change | Before | Now |
+| --- | --- | --- |
+| A long chat | The unread `history` counted against a 200 kB cap. A long chat answered 413 on every send. | `/app/chat` takes a body of up to 20 MB. `history` is still not read. Other addresses keep 200 kB. |
+| A long message | Cut at 2,000 characters without a word. | Up to 8,000 characters, whole. Above that it is refused in words (413). Never cut. |
+| A stopped or failed turn | The app's unfinished copy made the server throw its finished answer away. | The server keeps its answer. The app's unfinished copy of that turn goes when the answer comes. |
+| A dropped connection | The chat could reopen with a failed turn and its answer side by side. | The answer stands alone. The app's failed copy is not kept beside it. |
+| Rating | An answer no run of the chat core made had no id, so its thumb was refused. | Every answer has an id. Such a rating is kept beside the id and reaches no record of the chat core. |
+| A board | `chat.create` with `kind: "board"` came back as a plain chat. | Refused in words (400). A board is kept on the device only. |
+| "More" with no session | Links already shown were left out after the search's limit. | Left out before the limit, where this server showed them. An empty answer carries `message`. |
+
+**Why the requester wants it**
+Each of the first five loses a person's work or leaves a button that does nothing. A board's contents were never on the server; its record should not be either.
+
+**Why it is better than the current approach**
+The answer a person paid for is no longer dropped. A limit is said in words, not applied in silence. A board no longer changes kind on the way back.
+
+**Costs and risks**
+- A 20 MB body is parsed on each chat turn. It is one person's server today. The app should stop sending `history` (A-037).
+- 8,000 characters reach the chat core. That costs more than 2,000 did. The daily caps still apply.
+- The answer to a stopped turn now shows on reopen, though the person stopped it. That is what was asked.
+- A rating of a line of code's is kept and read by nothing. It is deleted with the chat.
+- With the workspace on the server, the app cannot make a board until it keeps a board's record itself (A-037).
+- The "already shown" memory for a search with no session is in memory only. After a restart the old behaviour applies.
+
+**Agent's assessment**
+Agree with all of it. The one to watch is the board: it is a refusal until the app changes.
+
+**Affected**
+Docs: `03-data-contract.md`, `10-decisions.md`, A-037's rows · Code: `experiments/mvp/channels/app.py`, `appstore/service.py`, `appstore/workspace.py`, `appstore/kinds.py` · Tests: `tests/test_brain_r73_fixes.py`, `tests/test_brain_r63_background.py` · Contract change: yes (a response's `rating`, a turn's note, the board's place) · Needs both founders: yes
+
 ### A-038 · An import is one job of stages; sessions are estimated from an export's times; the two sources are the app's plugins
 - **Date:** 2026-12-03
 - **Requested by:** the founder. Step 6 of the plan of 2 Dec: "Import pipeline as one staged job (upload, import, enrich, privacy read, themes, estimated sessions) with progress and cost per stage; Google/YouTube and Instagram plugins; estimated sessions from Takeout/Instagram export labelled with "~" and an "imported" chip." On sessions: "we can still make estimates based on watch time and video duration (accounting for attention span, i.e. incomplete videos) as well as reels that are not liked (based on say, average rate of interaction). they will be clearly labelled as estimated".
@@ -196,11 +238,11 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Web lookup only for a person who consented | A consent screen. | Outside results come only for a person who consented on the test page. | A-028 |
 | Settings only the test page has: the privacy level, the taste record, links-only answers | Screens for them. The endpoints are the test page's, not the app's. | Set on the test page. | A-025, A-026 |
 | A refusal in words before the stream starts (`{error}` with 400, 403, 413, 415, 503) | To show `error`. The same for a rating, a feed search and the board helpers. | Reads "The server answered 413." | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
-| The app's `history` is not read, yet counts against the body's cap | To stop sending it. | A long chat answers 413 on every send. Plan F1. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
-| A prompt limit of 2,000 characters | The same limit in the prompt box. | Cut without a word. Plan F5. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
-| Its own kept copy of each turn (`srv_` ids), paired by `responseId`, else by the prompt | Not to keep a stopped or failed turn over one still running. To read the turns again after. | The finished answer is thrown away. Plan F3. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| The app's `history` is not read, yet counts against the body's cap | To stop sending it. | Answered since A-039, up to 20 MB a request. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A message limit of 8,000 characters, refused in words above it (413) | The same limit in the prompt box, and the server's words shown. | Reads "The server answered 413." | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Its own kept copy of each turn (`srv_` ids), paired by `responseId`, else by the prompt | To read a chat's turns again after a stopped or failed turn. The answer takes that turn's place (A-039). | The answer shows when the chat is reopened. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | No way to cancel a turn | A Stop button only once a cancel route exists. | A turn the app left still runs and is paid for. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
-| An answer with no `response` id (setup, a command, a cap's line) | To hide the thumbs when no id came. | The thumb lights, then snaps back. Plan F4. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| Every finished answer has a `response` id (A-039). A turn that ended in an error has none. | To hide the thumbs when no id came. | A thumb on a failed turn snaps back. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A find from outside the history | A marker of its own on a media card. | The sentence rides in `siteName`: "Open on Not from your history". Plan F6. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A `personal` chip that names an item with no link | A label for it. | Every such chip reads "personal context". | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A rule that waits for a YES inside a chat | A confirm card. The stream has no event for one yet. | The YES is typed as a new prompt. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
@@ -224,6 +266,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | A feed's `total` is the links returned, not all matches | To not show it as a count of everything. | Reads low for a wide search. | A-028 |
 | `fromChatId`: a session started from a chat's answers | To send it. | Not used. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A search's step lines (`now.steps` at `GET /app/status`; `running` on a kept session) | To draw them while a search runs. | A plain spinner. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| `message` on a search that found nothing more ("No more good matches were found.") | To show it. | An empty list. |
 | A search ignores `model` and `effort` | Nothing, or hide the pickers there. | Sent and not read. Plan F9. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | The creator, sent as `source` on a card | To draw it on video cards, in the feed and in History. | Drawn for web articles only. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | One request at a time for a person | To abort an older search when a newer one starts. | The new search waits behind the old one. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
@@ -267,7 +310,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Its own amendment numbers | One list before the branches merge. | Both branches use A-001 to A-009 for different things. | A-028 |
 | No events for the workspace, history, rules or plugins | To keep the four `_LIVE` settings off and read again on focus. | With one on, the stream fails. Plan B1. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | A chat's `flags` are never set, though the server knows which chat made a rule | Nothing until the server sends them. | The rule icon on a sidebar row never shows. Plan F13. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
-| A board's `kind` is dropped on `chat.create` | To keep boards on the device until plan F2. | A board comes back as a plain chat. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
+| A board is refused on `chat.create` (400, in words): it stays on the device (A-039) | To keep a board's record in its own local store, and not send it. | With the workspace on the server, making a board fails with the server's words. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | `GET /app/status`: ready or not, and what is served | To call it before the first request. | Never called. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | No account name, plan or kept preferences | To take them from sign-in. Model, effort and permission reset on reload. | Fixed text in the app. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
 | `Idempotency-Key` is allowed and not read | Nothing. | A repeat is caught by the change's own id. | [review of 3 Dec](research/2026-12-03-frontend-review-and-backend-plan.md) |
