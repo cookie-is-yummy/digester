@@ -536,19 +536,38 @@ def replay_provider(calls):
     return P.FakeProvider([blocks[:6] or [{"type": "text", "text": ""}], [{"type": "text", "text": ""}]])
 
 
+# mvp83 (app-branch C-B1, S-B1): the app can stop the turn in hand. The ask is a mark in memory; the turn reads it
+# before each request to the model and ends there, with nothing sent and nothing handed to the older bot.
+CANCELLED = "cancelled"
+
+
+def cancel_arm(bot, h):
+    """A turn of the app begins: an ask left by an earlier turn is not this one's."""
+    bot.__dict__.setdefault("app_cancel", set()).discard(h)
+
+
+def cancel_ask(bot, h):
+    bot.__dict__.setdefault("app_cancel", set()).add(h)
+
+
+def cancel_asked(bot, h):
+    return h in bot.__dict__.get("app_cancel", ())
+
+
 class StopAtSearch:
     """A thin proxy over the provider, owned by the wiring: once a call to `search` or `learned` is in the messages
     (the turn will be declined), the next request is not sent and the turn ends as on a provider failure. Every other
     request passes through unchanged, so a turn that calls neither gives the same record. Attributes are the
     provider's own (the loop holds calls to the schema when the provider says it has a `strict`)."""
 
-    def __init__(self, inner, step=None):
+    def __init__(self, inner, step=None, cancel=None):
         self._inner = inner
         self._step = step
+        self._cancel = cancel
         self.stopped_at = None
 
     def __getattr__(self, k):
-        if k in ("_inner", "_step"):
+        if k in ("_inner", "_step", "_cancel"):
             raise AttributeError(k)
         return getattr(self._inner, k)
 
@@ -556,6 +575,8 @@ class StopAtSearch:
         if asked_stop_tool(messages):
             self.stopped_at = time.monotonic()
             raise P.ProviderError(STOPPED)
+        if self._cancel is not None and self._cancel():
+            raise P.ProviderError(CANCELLED)
         if self._step is not None:
             self._step(round_kind(messages))
         return self._inner.send(system, tools, messages, max_tokens=max_tokens, timeout=timeout)
@@ -1010,6 +1031,16 @@ def _setup_open(bot, h):
     return isinstance(st, dict) and st.get("step") not in (None, "done")
 
 
+def holds_turn(pending):
+    """Whether something open waits for the person's next message. A rule made on the Rules page waits for the
+    page's own Start, not for a message (app-branch X-B1): until its preview was shown in a chat, every chat and
+    search goes on as usual."""
+    if pending is None:
+        return False
+    pl = pending.get("payload") or {}
+    return not (pending.get("kind") == "confirm_rule" and pl.get("page") and not pl.get("seen"))
+
+
 def not_eligible(bot, person, now):
     """Why the chat core is not tried for this message (code's words), or None."""
     h = person["handle"]
@@ -1022,7 +1053,7 @@ def not_eligible(bot, person, now):
     tl = bot._tl
     if any(getattr(tl, k, None) for k in ("in_split", "merged_text", "setup_text", "code_only")):
         return "open"
-    if bot._live_pending(h, now) is not None or bot.open_draft(h, now) is not None or _setup_open(bot, h):
+    if holds_turn(bot._live_pending(h, now)) or bot.open_draft(h, now) is not None or _setup_open(bot, h):
         return "open"
     if bot._over_cap(person):
         return "cap"
@@ -1142,7 +1173,7 @@ def at_reader(bot, person, text, now):
     if not RD.first() or not no_hand_over() or not (SW.on("thread") and SW.on("context")):
         return None
     try:
-        if bot._live_pending(person["handle"], now):
+        if holds_turn(bot._live_pending(person["handle"], now)):
             return None       # a preview or a question of the older bot is open: the reader sees the message alone
         route, why = reader_route(text, SW.on("web"), start_reader(bot, person, text, now))
     except Exception as e:  # noqa: BLE001 - the interpreter reads it, as before
@@ -1385,6 +1416,12 @@ def try_turn(bot, person, text, now, site, intent=None):
     except Exception as e:  # noqa: BLE001 - any failure of the turn, the decision or the rendering: today's bot
         reason = "raised:" + type(e).__name__
     kept = line = None
+    if cancel_asked(bot, h):
+        # the person stopped it: no answer, no line of code's, and the message is not the older bot's either
+        bot._tl.brain_last = {"site": site, "intent": intent, "decision": "declined", "reason": CANCELLED,
+                              "at": time.monotonic(), "seconds": round(time.monotonic() - t0, 3), "rec": rec,
+                              "turn": turn}
+        return True
     if reason and no_hand_over():
         # mvp48: nothing goes to the older bot after the turn: the record's own answer, else code's plain line
         try:
@@ -1508,7 +1545,8 @@ def run(bot, person, text, now, st):
         turn.outside, turn.web, web = None, None, False   # mvp61: this request asked for their own history only
     lap("web search setup")
     replay = (turn_scope_of(bot, person["handle"]) or {}).get("replay") if getattr(turn, "links_only", False) else None
-    prov = StopAtSearch(replay_provider(replay) if replay else provider(bot, person["handle"]), step)
+    prov = StopAtSearch(replay_provider(replay) if replay else provider(bot, person["handle"]), step,
+                        cancel=lambda: cancel_asked(bot, person["handle"]))
     lap("the provider")
     dr = drafter(bot, person["handle"], step)
     was = P.set_draft(dr)
@@ -2235,7 +2273,7 @@ def links_render(bot, person, rec, turn, text, now, lead=None, most=None, grader
     picks, read = LK.pick(found, most=most or LK.LINKS_MAX)
     graded = grade_failed = None
     low = set()   # the items the grader turned down: a "more" does not grade them again
-    if grader is not None and found:
+    if grader is not None and found and not cancel_asked(bot, person["handle"]):   # mvp83: stopped: no grading
         # mvp49: one request grades every candidate (weak rows too); a failed or malformed reply leaves code's picks
         t_g = time.monotonic()
         cands = LK.candidates(found)

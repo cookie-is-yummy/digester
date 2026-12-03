@@ -102,6 +102,9 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("search", re.compile(r"^/app/search$")),
              # mvp82 (app-branch C-B10 to C-B12, H-B6): the app's settings, and what its use cost
              ("settings", re.compile(r"^/app/settings$")),
+             # mvp83 (app-branch C-B1, S-B1): stop the turn or the search in hand
+             ("cancel", re.compile(rf"^/app/chat/{_ID}/cancel$")),
+             ("cancel-search", re.compile(r"^/app/feed-search/cancel$")),
              ("usage", re.compile(r"^/app/usage$")),
              # mvp72 (step 6; A-038): an import as one job of stages (importjob.py), the sessions estimated from
              # the export (VITE_HISTORY_URL=<this server>/app/history) and the two sources as the app's plugins
@@ -683,6 +686,7 @@ class AppChannel(WebChannel):
                     else:
                         BW.chat_scope(self.bot, h, FEED_CHAT, fresh=True)
                     BW.turn_scope(self.bot, h, dict(page or {}, links=True, outside=outside))
+                    BW.cancel_arm(self.bot, h)
                     tl = self.bot._tl   # what the handler sets for a message it takes (handler.on_message)
                     tl.received, tl.sens_said, tl.norm_of = None, False, None
                     tl.msg_t0, tl.brain_tried, tl.brain_last = time.monotonic(), False, None
@@ -729,6 +733,7 @@ class AppChannel(WebChannel):
                     BW.turn_scope(self.bot, h, {"links": links, "outside": outside, "pick": BW.pick_of(options),
                                                 "permission": "auto" if perm == "auto" else "manual"})
                     before = BW.last_run(self.bot, h)
+                    BW.cancel_arm(self.bot, h)
                 with self.lock:
                     mark = len(self.threads.get(h, []))
                 self.post_message(h, text, _app=True)
@@ -756,6 +761,20 @@ class AppChannel(WebChannel):
                 self.app_now_kind.pop(h, None)
                 self.__dict__.get("app_project", {}).pop(h, None)
                 self.app_busy.discard(h)
+
+    def app_cancel(self, h, ident=None):
+        """mvp83 (app-branch C-B1, S-B1): the app stops the turn in hand. `ident`: the chat or scroll session it
+        means; None: a search with no session. Only the request in hand is stopped, and only when it is the one
+        named: an ask that comes late stops nothing. -> whether one was asked to stop. It ends before its next
+        request to the model; nothing is sent, and the next request no longer waits behind it."""
+        from .. import brainwire as BW
+        with self.lock:
+            busy = h in self.app_busy
+            now, kind = self.app_now.get(h), self.app_now_kind.get(h)
+        if not busy or (ident is not None and now != ident) or (ident is None and (kind != "session" or now)):
+            return False
+        BW.cancel_ask(self.bot, h)
+        return True
 
     # ---- mvp77 (A-042, Proposed): a digest of one session, written when the person asks for it
     def digest_view(self, person):
@@ -1257,6 +1276,10 @@ class AppChannel(WebChannel):
                         return self._app_json(200, TR.answer(ch.bot, person, ids[0], body), origin)
                     if name.startswith(("imports", "history", "plugin")):
                         return self._step6(name, method, ids, origin, person)
+                    if (name, method) in (("cancel", "POST"), ("cancel-search", "POST")):
+                        if self._app_body(origin, 2000) is None:   # a body is allowed and not read
+                            return
+                        return self._app_json(200, {"cancelled": ch.app_cancel(h, ids[0] if ids else None)}, origin)
                     if name in ("settings", "usage"):
                         from .. import appsettings as AS
                         try:
@@ -1685,7 +1708,9 @@ class AppChannel(WebChannel):
                     emit({"type": "status", "id": f"s{len(shown)}", "label": shown[-1], "done": True})
                 if got is None or not got["rows"]:
                     ch.kept.turn_close(h, key)
-                    emit({"type": "error", "message": "No answer came back in time. Try again."})
+                    stopped = got is not None and __import__("mvp.brainwire", fromlist=["x"]).cancel_asked(ch.bot, h)
+                    emit({"type": "error", "message": "Stopped." if stopped else
+                          "No answer came back in time. Try again."})
                     return
                 events, _meta = answer_events(got["rows"])
                 tail, rid, response = [], None, None
