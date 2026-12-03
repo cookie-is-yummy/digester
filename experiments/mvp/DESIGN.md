@@ -11796,5 +11796,5 @@ a day, with a friend's post and a private item as counts; trends add up; the per
 | Served | `POST /app/board-agents/route`, `/propose` | No lock is held while a model is asked. `/app/status` lists `board-agents` when on. |
 | Evals | `mvp/eval_boards.py`, `evalset/board_route.jsonl`, `evalset/board_change.jsonl` | 112 router prompts; 24 requests with refusals and planted instructions. All made up. |
 
-Tests: `test_brain_r81_boards.py` (10), `test_brain_r81_board_routes.py` (11).
+Tests: `test_brain_r81_boards.py` (9), `test_brain_r81_board_routes.py` (11).
 
