@@ -11521,5 +11521,5 @@ A rule made before mvp70, or started at once, is still `r<number>`.
 **Manual by default.** `channels/app.py` sets the turn's permission to `auto` only for the word `auto`.
 The app sends `auto` today, so its turns are unchanged until the app's own default changes.
 
-**Not built.** Scheduled tasks (no runner; A-021 is Proposed). A place in the app for `preview.text`.
+**Not built.** Scheduled tasks (no runner; A-021, accepted 3 Dec, allows a scheduled history answer, which is not built either). A place in the app for `preview.text`.
 Editors for the schedules cron cannot say. What the app lacks is kept in one list: A-037.

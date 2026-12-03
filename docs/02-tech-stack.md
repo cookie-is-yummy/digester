@@ -20,7 +20,7 @@
 | Auth | Supabase Auth (Google sign-in) | Row-level security on every user table |
 | Embeddings | `fastembed` with `BAAI/bge-small-en-v1.5` (384-d, ONNX, CPU) | Pinned; ~7.5 items/s on 2 CPU cores in the prototype. Multilingual model is a later experiment |
 | Classic ML | `scikit-learn`, `scipy`, `numpy` | Filter (logistic regression), PCA, Ward clustering |
-| LLM calls | One wrapper `scrolldigest/ai/` around the provider SDK(s) | Logs every call to `ai_runs`; prompts versioned in `ai/prompts/` |
+| LLM calls | One wrapper `scrolldigest/ai/` around the provider SDK(s) | Logs every call to `ai_runs`; prompts versioned in `ai/prompts/`. The chat's provider and model are settings; Anthropic's SDK is in use (A-021, A-023) |
 | HTTP clients | `httpx` | Timeouts and retries on every external call |
 | Scheduling | APScheduler (single scheduler process) | Only enqueues; workers do the work |
 | Email | A transactional provider (e.g. Resend or Postmark) | SPF/DKIM/DMARC set up on our domain |

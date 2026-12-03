@@ -59,7 +59,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-037 · One list of what the backend has that the app has no structure for yet
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "keep track of what changes or implementation the backend has that the frontend will need to accommodate for and does not have the structure for currently. all of those should go into amendments."
-- **Status:** **Proposed.** It is a record. It changes no code and no contract on this branch.
+- **Status:** **Proposed.** The requesting founder wrote "A-036 and A-037 sound good" on 3 Dec. The co-founder's yes is still needed. It is a record. It changes no code and no contract on this branch.
 - **Conflicts with:**
   - The app's drafts on the branch `claude/adoring-mendel-0juis3` (`app/src/rules/`, `app/src/chat/`, `app/src/selffeed/`, `app/src/search/`). Each row below is a place where the backend does something those drafts have no shape for.
   - `AGENTS.md` › What we are building: the frontend is deferred. This list asks for nothing to be built now.
@@ -147,7 +147,7 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 ### A-036 · A rule can be made on the app's Rules page; a waiting rule keeps one id; an app turn is Manual unless it says auto
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "ensure that the backend mechanisms are in place for that" (rules made on the page) and "the app's default should be manual".
-- **Status:** **Proposed.** Built on `experiments/search-loop` (mvp70, DESIGN 37.3z9). Served only with `MVP_APP_API=1`.
+- **Status:** **Proposed.** The requesting founder wrote "A-036 and A-037 sound good" on 3 Dec. The co-founder's yes is still needed. Built on `experiments/search-loop` (mvp70, DESIGN 37.3z9). Served only with `MVP_APP_API=1`.
 - **Conflicts with:**
   - A-035 › What is refused: "`POST /rules` with `kind: rule`: 422". Here it is answered.
   - A-035 › The app's field `id`: "`r<number>` for a rule; `draft` for the one waiting". Here a waiting rule has its own id and keeps it.
@@ -194,7 +194,7 @@ Manual as the default means nothing starts on a turn that forgot to say which mo
 - **The app has no place for the preview yet.** Until it shows `preview.text` and sends `previewSeen`, a page rule cannot be started from the page. A YES in a chat still works.
 - The server cannot see the screen. `previewSeen` is the app's word that it showed the text.
 - The offer to add new videos from outside is not made for a page rule. The heads-up about a thin supply is not shown either.
-- **Scheduled tasks are still refused.** No part of this server runs a stored prompt on a schedule. That needs its own decision; A-021 is still Proposed.
+- **Scheduled tasks are still refused.** No part of this server runs a stored prompt on a schedule. A-021 (accepted 3 Dec) allows a history answer on a schedule, after a card and a yes. That runner is not built, and a task is wider than a history answer.
 - A page rule replaces a rule waiting in a chat, and a chat rule replaces one waiting from the page. One waits at a time.
 - A waiting rule is the person's, not a chat's. A plain "yes" in any chat within 24 hours reaches it.
 - Create costs one interpreter call and, for a library rule, one preview. A refused create still cost the first.
@@ -216,7 +216,7 @@ Docs: `03-data-contract.md`, `06-rules-and-actions.md`, `10-decisions.md`, once 
 ### A-035 · The app's Rules page and search answered by the one rules engine; a rule waits for a YES in Manual mode; the reader may read ahead of the interpreter
 - **Date:** 2026-12-03
 - **Requested by:** the founder (step 5 of the plan agreed on 2 Dec; "let's move on to step 5", 3 Dec)
-- **Status:** **Proposed**. Built on `experiments/search-loop` (mvp69). The requesting founder wrote "it looks good to me" on 3 Dec and is waiting on the co-founder. Both runs are in (below); reader-first stays off until this entry is accepted. Three rows are changed by A-036: the id, a rule made on the page, and the default mode.
+- **Status:** **Accepted** on 3 Dec 2026 by both founders: the requesting founder ("it looks good to me") and the co-founder, whose yes the founder reported ("A-035 has been confirmed by the other cofounder"). Built on `experiments/search-loop` (mvp69). Reader-first is on by default from mvp71. Three rows are changed by A-036: the id, a rule made on the page, and the default mode.
 - **Conflicts with:**
   - `docs/03-data-contract.md` › `rules`, `rule_runs`: the app's rule record has fields the contract lacks (title, project, chat, permission, access, notify, seen marks). Its trigger is cron; ours is the `When` model.
   - `docs/06-rules-and-actions.md` › Interpreter: one model call reads every request. Here a smaller model may read first and send plain questions past it.
@@ -1019,7 +1019,7 @@ Docs: 03-data-contract (a feedback record), 07-privacy-and-safety (inferred reco
 ### A-025 · Let each person choose how strict the filter on sensitive topics is
 - **Date:** 2026-12-01
 - **Requested by:** the founder, on 1 Dec 2026. Written by the coding agent.
-- **Status:** **Proposed.** The requesting founder confirmed the request on 1 Dec ("write that amendment up and confirm it") and then wrote "lets try to resolve these issues", which the agent read as a request to build it. The co-founder's yes is still needed: it changes a privacy default and adds a stored setting. A first part is built as a prototype on `experiments/search-loop` (DESIGN 37.3v): see "What is built". With nothing ticked the filter is unchanged.
+- **Status:** **Accepted** on 3 Dec 2026. The requesting founder wrote "A-021, A-023, A-024 (Step 2) and A-025 are confirmed", which the agent reads as both founders' yes. A first part is built as a prototype on `experiments/search-loop` (DESIGN 37.3v): see "What is built". With nothing ticked the filter is unchanged.
 - **Conflicts with:**
   - `docs/07-privacy-and-safety.md` › Personal data: "Sensitive categories (health, relationships, money) are tagged on item cards and hidden from agents and digests unless the user opts in."
   - `docs/03-data-contract.md` › ItemCard: `sensitive_category`: "health, relationships, money; hidden from agents unless opted in". There is no field for a level.
@@ -1076,7 +1076,7 @@ Docs: 07-privacy-and-safety (Sensitive categories), 03-data-contract (a per-pers
 ### A-024 · Know what each YouTube video contains: its description and tags from the official API, then one AI text pass
 - **Date:** 2026-11-30
 - **Requested by:** the founder, on 30 Nov 2026, after an ask for "others like this channel" returned only title matches. Written by the coding agent.
-- **Status:** Step 1 **Accepted** on 30 Nov 2026 by the requesting founder, who reported the co-founder's yes ("cofounder verified"); built as a prototype on `experiments/search-loop` (`experiments/mvp/videoinfo.py`, DESIGN 37.3c). Step 2 stays **Proposed**: the founder asked for it on 30 Nov ("lets move onto step 2"), and it is built as a prototype on the same branch (`experiments/mvp/videotext.py`, DESIGN 37.3e) but has not run on any real library. It is also to become a step of the first import. Both steps need **both founders** (third-party text stored, a recipient of video ids, a derived data set).
+- **Status:** Step 1 **Accepted** on 30 Nov 2026 by the requesting founder, who reported the co-founder's yes ("cofounder verified"); built as a prototype on `experiments/search-loop` (`experiments/mvp/videoinfo.py`, DESIGN 37.3c). Step 2 **Accepted** on 3 Dec 2026: the requesting founder wrote "A-021, A-023, A-024 (Step 2) and A-025 are confirmed", which the agent reads as both founders' yes. It is built on the same branch (`experiments/mvp/videotext.py`, DESIGN 37.3e) and becomes a stage of the import (step 6). A reading is still kept 30 days at most, with the API data it was read from.
 - **Conflicts with:**
   - `AGENTS.md` rule 8: "Transcripts and audio/video are never stored." The request names transcripts.
   - `AGENTS.md` rule 7 and the standing rule against reading YouTube pages or transcript endpoints. To the agent's knowledge the official captions download needs the video owner's permission, so it cannot serve other people's videos. Not checked against the current API reference.
@@ -1137,7 +1137,7 @@ Docs: `docs/03-data-contract.md`, `docs/04-intake.md`, `docs/05-processor.md`, `
 ### A-023 · A larger model as a version, a personal context document the assistant also writes, and an outside search tool for the model
 - **Date:** 2026-11-30
 - **Requested by:** the founder, on 30 Nov 2026, after reading answers of the chat core's second slice. Written by the coding agent.
-- **Status:** Proposed. Accepted by the requesting founder (it is their request); the other founder's decision is pending. It needs **both founders** (stored personal data, a new recipient of data, the model). Prototyped on `experiments/search-loop`, behind switches that are off by default. Not measured with a live model.
+- **Status:** **Accepted** on 3 Dec 2026. The requesting founder wrote "A-021, A-023, A-024 (Step 2) and A-025 are confirmed", which the agent reads as both founders' yes. It covers the follow-ups of 30 Nov, the general web search among them. The acceptance flips no switch: each default is where the later entries left it (A-031, A-034).
 - **Conflicts with:**
   - A-021 › What is requested: "**Claude Haiku 5.5** reads every message … Sonnet 5.5 is tried later only if Haiku is not good enough." Here Sonnet 5.5 is a selectable version now (`MVP_BRAIN_MODEL=claude-sonnet-5-5`). Haiku stays the default.
   - A-021 › Memory and the personal context document, rule 1: "A note is saved only with a verbatim quote from the person's own message of that turn." And rule 2: "No free model prose is stored." Here the assistant may store short lines of its own, and the person may type free text into the document.
@@ -1283,7 +1283,7 @@ Docs: `00-vision.md` (out of scope: outside recommendations; the core loop: proa
 ### A-021 · The chat becomes a model working through the processor's tools: numbers free and verified, history rules as plans, routines decided after step 2
 - **Date:** 2026-11-25
 - **Requested by:** the founder, on 25 Nov 2026 after running the bot on their own laptop (build ed32261). Their decisions on the draft spec came the same day (`experiments/mvp/design/brain_v1/DECISIONS.md`). Written by the coding agent from `experiments/mvp/design/brain_v1/SPEC.md`; where the two differ, DECISIONS.md wins.
-- **Status:** Proposed. Accepted by the requesting founder on 2026-11-25; the other founder's decision is pending. It needs both founders (it changes the architecture boundaries, the data contract, the stack and possibly ownership).
+- **Status:** **Accepted** on 3 Dec 2026. The requesting founder wrote "A-021, A-023, A-024 (Step 2) and A-025 are confirmed", which the agent reads as both founders' yes. Steps 1 and 2 are built and are the chat core in use. A scheduled history answer and routines (step 3) are not built.
 - **Conflicts with:**
   - `AGENTS.md` rule 6: "**The LLM fills forms; code acts.** Natural language is compiled by an LLM into a JSON request that is validated against schemas and the action registry before anything runs. An LLM never calls an output integration directly." Here a model is not one compile call. It calls read-only tools in rounds and writes the words of the answer, with numbers it typed. The second sentence still holds: tools that write only propose a card.
   - `AGENTS.md` rule 5: "The processor reads; the executor writes." Holds. Named because the brain's two propose tools write one pending card row each (today's `pending` table), as the interpreter's previews do today.

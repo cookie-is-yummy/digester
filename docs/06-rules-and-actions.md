@@ -71,6 +71,18 @@ Later: Google Tasks (same Google sign-in), Notion, Apple Reminders (native app o
 
 ## Interpreter
 
+**Who reads a message (A-021, A-035; accepted 3 Dec 2026).**
+
+| Step | Detail |
+| --- | --- |
+| Code | A message code can call a plain question goes to the chat core. |
+| The reader | For the rest, a small model reads first (`message_reader_v2`). No rule request and nothing to do: the chat core. |
+| The interpreter | Anything else, or no reader answer in 3 seconds. It compiles a rule as described below. |
+| A scheduled history answer | Allowed by A-021 after a card and a yes. Not built. |
+
+**Manual mode (A-035).** In the app's Manual mode a one-off rule or a reminder also waits for a YES.
+A repeating rule always needs its confirmed preview, in every mode.
+
 1. Input: the user's text, their timezone, goals, theme names, connected integrations.
 2. The LLM gets the RuleSpec JSON Schema, the action registry (names, params schemas, descriptions) and the query API vocabulary, and must return a RuleSpec. Prompt versioned in `ai/prompts/interpreter_v*.md`; call logged to `ai_runs`.
 3. Validate with Pydantic. Check every action exists, the user has the integration connected and the tier allows it. Resolve relative dates ("next week") in the user's timezone in code, not in the LLM.

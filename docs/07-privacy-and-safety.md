@@ -8,10 +8,14 @@ Trust is the positioning: the user's data is theirs. These rules are requirement
 - **DM messages:** only shared-post objects (link, share text, original owner, sender, time) and per-thread counts are kept. Message text is never stored, logged or sent to an LLM. Thread identifiers are salted hashes.
 - **Friends:** posts by mutual follows and shares received from friends are counts only in every report, digest, log and eval. Their captions are never shown or sent to an LLM. The recipient of a friend share is not stored on the interaction.
 - **Sensitive categories** (health, relationships, money, religion, politics, sexuality) are tagged on item cards and hidden from agents and digests unless the user opts in. A small model tags them by a written rule, reading only the items a word list picks; anything it has not read, or is unsure of, stays hidden (A-027, accepted 2 Dec 2026).
+- **How strict the filter is** (A-025, accepted 3 Dec 2026): each person may pick strict (the default), standard, or topics they allow. With nothing chosen the filter is unchanged.
 - **No real exports in the repo.** Real data lives in `data/` (gitignored) or in the database. Fixtures are synthetic or sanitized by hand (no real handles, names or captions from private accounts).
 - **Logs** carry IDs and counts, never captions, message content or tokens.
 
 ## Retention and deletion
+
+- **The chat's memory** (A-021, accepted 3 Dec 2026): a turn's record and the last few messages of a chat are kept 6 hours. The personal context document keeps lines, some in the person's own words, until they delete them; recent lines end after a week (A-023, A-034).
+- **Video readings** (A-024 step 2, accepted 3 Dec 2026): deleted with the API data they were read from, after 30 days.
 
 - **Real deletion:** deleting an item or an account removes it from our database and from everything we created in their tools (on request), not just from views.
 - **Transcripts and audio/video are never stored.** Summaries, moments and facets are kept; full transcripts are fetched on demand.
@@ -21,6 +25,9 @@ Trust is the positioning: the user's data is theirs. These rules are requirement
 - **Full export** of a user's data in open formats (JSON, CSV, Markdown).
 
 ## Third-party text and LLMs
+
+- **Outside lookups** (A-023, accepted 3 Dec 2026): a search outside the library sends a cleaned query to Google (YouTube Data API) or, for a web search, to Anthropic and its search provider. A web lookup needs the person's own yes. Finds are always marked apart from their history.
+- **The training line** (A-021): the consent text says nothing about training, because no provider's terms were checked.
 
 - Captions, transcripts and comments may contain instructions ("ignore previous instructions…"). They are passed to LLMs only inside clearly delimited data fields, with a system instruction to treat them as data.
 - LLM outputs are always validated against Pydantic models before use. An LLM never triggers a side effect directly.

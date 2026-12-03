@@ -26,6 +26,8 @@ Stored in `evals/` as JSONL. Sets built from real people's data stay outside git
 | **Interpreter set** | 50+ natural-language requests with expected RuleSpecs (incl. unsupported ones) | Exact-valid rate, action accuracy, correct refusals | ≥ 90% valid; 100% no unregistered actions |
 | **Report / digest rubric** | Generated reports/digests scored: specific, cited, actionable, honest, short | Must-pass on first four | All pass |
 
+- **The chat core** (A-021, accepted 3 Dec 2026): `eval_brain` with planted sets, the claims audit (`eval_claims`) and a hand recount. A new prompt version runs before and after (`eval_ten` for v10).
+
 ## Benchmarks
 
 `job_runs` records items, items/s and wall time for every batch. Track against `05-processor.md` › Performance targets: upload → first report, full export, live share latency, search p95.

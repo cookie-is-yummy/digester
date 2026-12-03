@@ -183,6 +183,24 @@ The processor's only public interface. Every request and response is a Pydantic 
 
 The interpreter and the executor build these requests; later the hub and MCP call the same API.
 
+## The chat's tools and the answer check (A-021, A-023; accepted 3 Dec 2026)
+
+The chat model calls read-only tools over the query API, in rounds. Prototype: `experiments/mvp/brain/tools.py`.
+
+| Tool | Reads |
+| --- | --- |
+| `find`, `items`, `search` | Items by words, by filters, by meaning |
+| `breakdown`, `timeline`, `changes`, `compare`, `first_last` | Counts over the person's history |
+| `learned`, `notes` | What the processor learned; the personal context document |
+| Outside search, web search | Public finds from outside the library (A-023), marked apart; web lookups only with consent |
+
+**Answer verification.** Each number the model writes carries a marker naming its cell.
+Code checks every number, name, date, rank and direction word against the turn's results.
+It re-does computed numbers and sends nothing it cannot verify.
+
+**Video readings (A-024 step 2).** One AI text pass per YouTube video over its title, channel and API row.
+It runs as a stage of the import. A reading and its vector are deleted with the API data after 30 days.
+
 ## Small models beside the chat (A-032, Accepted 3 Dec)
 
 Prototype code on `experiments/search-loop`; see `experiments/mvp/DESIGN.md` 37.3z4.

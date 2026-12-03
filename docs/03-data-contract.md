@@ -289,6 +289,21 @@ The shapes are the app's drafts. Each entry in [amendments.md](amendments.md) ho
 The table of every kind and its place is in A-029. The founders may change a place there.
 The app's part of a rule (`rule_app`) is proposed in A-035 and A-036 and is not accepted yet.
 
+## The chat core's records (accepted 3 Dec 2026)
+
+Prototype shapes on `experiments/search-loop`. Each entry in [amendments.md](amendments.md) holds its shape.
+
+| Record | What it is | Kept | Shape in |
+| --- | --- | --- | --- |
+| Turn record | What a turn counted, for follow-ups and the verifier | 6 hours | A-021 |
+| Replayed turns | The last few messages of a chat | 6 hours | A-021 |
+| Context card | A saved result a later turn may cite | With its chat | A-021 |
+| Plan | A list of tool calls with slots; a rule's `content` source `plan` | With its rule (not built for schedules yet) | A-021 |
+| Personal context | The document the person and the assistant both write | Until deleted; recent lines end after a week | A-023, A-031, A-034 |
+| Privacy level | Strict, standard, or topics the person allows | Until changed | A-025 |
+| Video reading | A summary, form, depth, style and topics of a YouTube video, and one vector | 30 days, with the API data | A-024 step 2 |
+| The app's part of a rule (`rule_app`) | Title, project, chat, seen marks | With the rule | A-035 |
+
 ## Example: one item, end to end
 
 ```json
