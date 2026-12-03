@@ -27,7 +27,7 @@ Trust is the positioning: the user's data is theirs. These rules are requirement
 ## Third-party text and LLMs
 
 - **Outside lookups** (A-023, accepted 3 Dec 2026): a search outside the library sends a cleaned query to Google (YouTube Data API) or, for a web search, to Anthropic and its search provider. A web lookup needs the person's own yes. Finds are always marked apart from their history.
-- **A project's text** (A-041, proposed 3 Dec 2026, off by default): a project's instructions and the plain texts the person added to it are sent to Anthropic in that project's chats only. Texts are data, never instructions. The consent text must say so before this is on for testers.
+- **A project's text** (A-041, accepted 3 Dec 2026): a project's instructions and the plain texts the person added to it are sent to Anthropic in that project's chats only. Texts are data, never instructions. The consent text must say so before testers use projects.
 - **The training line** (A-021): the consent text says nothing about training, because no provider's terms were checked.
 
 - Captions, transcripts and comments may contain instructions ("ignore previous instructions…"). They are passed to LLMs only inside clearly delimited data fields, with a system instruction to treat them as data.

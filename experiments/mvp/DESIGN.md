@@ -11662,9 +11662,9 @@ A change made anywhere is told: a chat, a rule's run, an import's stage, the tes
 
 **Tests:** `tests/test_brain_r75_events.py` (5). Fakes only.
 
-### 37.3z14 A chat reads its project (mvp76, 3 Dec; plan B6, A-041 Proposed)
+### 37.3z14 A chat reads its project (mvp76, 3 Dec; plan B6, A-041 Accepted)
 
-Off unless `MVP_APP_PROJECTS=1`. No live eval has been run.
+On; `MVP_APP_PROJECTS=0` switches it off. The founder's eval of 3 Dec is in A-041.
 
 **How.** The scope lives in `NotesPort`, the one door every reader of the context document goes through.
 The channel tells the port which project a turn is in; the port filters lines and tags writes.
@@ -11692,3 +11692,7 @@ another chat is sent nothing of the project; memory off reads and tags; the 30-l
 
 **Eval.** `evalset/project_convs.jsonl`, eight made-up conversations. `python3 -m mvp.eval_ten --set project` runs them on v10
 with no project (arm `plain`) and with each one's project (arm `project`). The dry run passes; the live run is the founder's.
+
+**After the eval.** The check reads figures from code's own strings only, so "six" from a pasted brief failed and the answer went out as links.
+`verify._v_project_holds`: a figure or number word passes when the project's own text holds it whole and the sentence has a marker into r0.
+`Turn.project_words` carries the instructions and texts; it is empty outside a project. The note tells the model to cite the text.

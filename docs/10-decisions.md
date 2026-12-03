@@ -4,6 +4,8 @@ Newest first. Don't reopen a decision without new evidence. To change one, propo
 
 | Date (2026) | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 3 Dec | A chat reads its project: instructions, plain texts, the project's lines, and the memory switch. The switch covers the context document only (A-041). | The app promised that a project's instructions start every chat in it. | Accepted |
+| 3 Dec | A board is kept on the server: its record, and what is on it saved whole at regular points (A-040). | A board should survive a lost device without every stroke being sent. | Accepted |
 | 3 Dec | A chat request may be long and a message up to 8,000 characters, never cut. A stopped or failed turn keeps its answer. Every answer can be rated. A board stays on the device (A-039). | A long chat failed on every send, answers were dropped, and some thumbs did nothing. | Accepted |
 | 3 Dec | An import is one job of stages with progress and cost; sessions are estimated from an export's times and always marked as estimates; YouTube and Instagram are the app's two plugins ([A-038](amendments.md)). Supersedes "time spent must not be estimated" | One upload ends with a library that has themes, readings and sessions; an export has times but no durations | Accepted (both founders). A paid stage's cap follows its estimate |
 | 3 Dec | A rule can be made on the app's Rules page and starts only after its preview was shown; a waiting rule keeps one id; an app turn is Manual unless it says auto ([A-036](amendments.md)) | The page needed a way to make a rule; Manual is the safer default | Accepted (both founders) |

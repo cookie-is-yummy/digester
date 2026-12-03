@@ -186,7 +186,8 @@ def test_a_chat_in_a_project_is_sent_its_instructions_and_texts_and_another_chat
     ch.kept.file_put(H, "ci_3", b"%PDF-BINARY", "application/pdf")
     ws(app, type="chat.create", chat={"id": "c_in", "title": "In", "projectId": "pr_art"})
     ws(app, type="chat.create", chat={"id": "c_out", "title": "Out"})
-    # off (the default): nothing of the project is sent
+    # switched off: nothing of the project is sent
+    monkeypatch.setenv("MVP_APP_PROJECTS", "0")
     sent = ask(app, "c_in")
     assert sent and all("KEEP-IT-TO-TWO-SENTENCES" not in s and "PASTED-BRIEF-TEXT" not in s for s in sent)
     monkeypatch.setenv("MVP_APP_PROJECTS", "1")
@@ -199,7 +200,7 @@ def test_a_chat_in_a_project_is_sent_its_instructions_and_texts_and_another_chat
     sent = ask(app, "c_out")
     assert all("KEEP-IT-TO-TWO-SENTENCES" not in s and "standing instructions" not in s for s in sent)
     # a chat outside any project: the personal context it is sent is the same with the switch on as with it off
-    monkeypatch.delenv("MVP_APP_PROJECTS")
+    monkeypatch.setenv("MVP_APP_PROJECTS", "0")
     assert r0_of(ask(app, "c_out")[0]) == r0_of(sent[0])
     monkeypatch.setenv("MVP_APP_PROJECTS", "1")
     # a chat this server has no record of yet may name a project it holds, and no other
@@ -207,3 +208,42 @@ def test_a_chat_in_a_project_is_sent_its_instructions_and_texts_and_another_chat
     assert all("KEEP-IT-TO-TWO-SENTENCES" not in s for s in ask(app, "c_new2", projectId="pr_nope"))
     # the chat's own record wins over what the request says
     assert all("KEEP-IT-TO-TWO-SENTENCES" not in s for s in ask(app, "c_out", projectId="pr_art"))
+
+
+BRIEF = "Dinner for six this Saturday. One guest is vegetarian. The oven is broken, so stovetop only."
+ITEM = "Watercolor portrait lesson 1[r1.items[0]]"
+
+
+def said(app, chat_id, lead):
+    """One turn whose answer is `lead`; -> (the answer sent, what the check said back or None)."""
+    back = []
+
+    def again(messages):
+        back.append(json.dumps(messages[-1], ensure_ascii=False))
+        return [ga(LEAD)]
+    script(app, [[tu("search", {"query": "watercolor ideas"})], [ga(lead)], again])
+    code, _h, text = call(app, "/app/chat", {"chatId": chat_id, "prompt": "what could i cook for it?"})
+    assert code == 200
+    return " ".join(e["text"] for e in events(text) if e["type"] == "text"), (back[0] if back else None)
+
+
+def test_a_figure_of_the_projects_own_text_passes_the_check_only_where_the_sentence_cites_it(app, monkeypatch):
+    """The live eval of 3 Dec: an answer that said "six" from the project's brief failed the check and went out as
+    bare links."""
+    monkeypatch.setenv("MVP_BRAIN_PROMPT", "brain_v10")
+    monkeypatch.setenv("MVP_BRAIN_CONTEXT", "1")
+    ws(app, type="project.create", project={"id": "pr_d", "name": "Saturday dinner"})
+    ws(app, type="context.add", projectId="pr_d",
+       items=[{"id": "ci_1", "kind": "text", "name": "brief", "size": 12, "text": BRIEF}])
+    ws(app, type="chat.create", chat={"id": "c_in", "title": "In", "projectId": "pr_d"})
+    ws(app, type="chat.create", chat={"id": "c_out", "title": "Out"})
+    out, back = said(app, "c_in", f"Your brief says dinner for six this Saturday[r0.project.texts[0]], and {ITEM} fits.")
+    assert back is None and "dinner for six" in out
+    # a figure the text does not hold, and the same figure with no citation of the text: both still fail
+    _out, back = said(app, "c_in", f"Your brief says dinner for nine[r0.project.texts[0]], and {ITEM} fits.")
+    assert back and "'nine' has no marker" in back
+    _out, back = said(app, "c_in", f"A dinner for six could start with {ITEM}.")
+    assert back and "'six' has no marker" in back
+    # and outside the project nothing of it counts
+    _out, back = said(app, "c_out", f"A dinner for six could start with {ITEM}.")
+    assert back and "'six' has no marker" in back

@@ -177,6 +177,15 @@ def run_arm(arm, out_dir, dry, only, max_usd, which="ten"):
         doc = doc_words(bot, h)
         md.append(f"\n## {conv['id']}: {conv['title']}\n")
         md += ["\nTheir document before the first message:\n"] + [f"\n- {d}" for d in doc] + ["\n"]
+        pr = conv.get("project") if arm == "project" else None
+        if pr:
+            md += [f"\nThe project this chat is in: **{pr['name']}**"
+                   + ("" if pr.get("memory", True) else " (account memory off)") + "\n"]
+            md += [f"\n- instructions: {pr['instructions']}"] if pr.get("instructions") else []
+            md += [f"\n- text \"{t['name']}\": {t['text']}" for t in pr.get("texts") or []]
+            md += [f"\n- file not read: {n}" for n in pr.get("not_read") or []] + ["\n"]
+        elif conv.get("project"):
+            md += ["\n(This arm runs with no project: the chat is sent nothing of it.)\n"]
         for i, step in enumerate(conv["steps"]):
             if max_usd is not None and spent >= max_usd:
                 md.append("\n_stopped: the run reached its spending limit_\n")

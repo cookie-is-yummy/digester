@@ -169,7 +169,9 @@ The app tells the person that a project's instructions start every chat in it. T
 
 This changes the chat's prompt, so it needs an eval before and after.
 
-**Update, 3 Dec:** built behind `MVP_APP_PROJECTS=1` (mvp76, A-041 Proposed). Plain texts are read; other files are named as not read. The eval is ready and not yet run: `python3 -m mvp.eval_ten --set project`.
+**Update, 3 Dec:** built and on (mvp76, A-041 Accepted by both founders; A-040 too). The founder decided: the memory switch covers the context document only; history, search and the taste record get their own settings (B10). Step 7 moves to last; session digests (B3) are next.
+
+Earlier note: built behind `MVP_APP_PROJECTS=1`. Plain texts are read; other files are named as not read. The eval is ready and not yet run: `python3 -m mvp.eval_ten --set project`.
 It widens what reaches a model, so `07-privacy-and-safety.md` needs a line.
 App-branch A-009 has budget caps for it (15 lines a section, 30 a project).
 

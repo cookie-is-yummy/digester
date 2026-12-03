@@ -138,9 +138,9 @@ def on():
 
 
 def projects_on():
-    """mvp76 (A-041): a chat reads its project (instructions, texts, its own lines, the memory switch). Off until
-    the founder has run its eval: MVP_APP_PROJECTS=1."""
-    return os.environ.get("MVP_APP_PROJECTS", "").strip() == "1"
+    """mvp76 (A-041, accepted 3 Dec): a chat reads its project (instructions, texts, its own lines, the memory
+    switch). On; MVP_APP_PROJECTS=0 switches it off."""
+    return os.environ.get("MVP_APP_PROJECTS", "").strip() != "0"
 
 
 PROJECT_INSTRUCTIONS = 3000      # characters of a project's instructions a chat reads

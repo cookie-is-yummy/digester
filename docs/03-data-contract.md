@@ -291,9 +291,9 @@ The table of every kind and its place is in A-029. The founders may change a pla
 The app's part of a rule (`rule_app`) is accepted (A-035, A-036): title, project, chat, seen marks, `appId` and `page`.
 A rule waiting for its yes carries `page` and `preview` in its pending payload (A-036).
 
-Proposed with A-041 (3 Dec 2026), off by default: a project's `instructions`, its text items and plain-text files, its context lines and `useAccountMemory` are read for a chat of that project. No field is new.
+Accepted with A-041 (3 Dec 2026): a project's `instructions`, its text items and plain-text files, its context lines and `useAccountMemory` are read for a chat of that project. No field is new.
 
-Proposed with A-040 (3 Dec 2026), built as a prototype:
+Accepted with A-040 (3 Dec 2026):
 - A board's record is kept as a board. What is on it is one more kept kind (`board_doc`), saved whole by the app. Nothing reads it.
 
 Accepted with A-039 (3 Dec 2026):

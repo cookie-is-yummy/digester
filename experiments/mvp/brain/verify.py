@@ -487,6 +487,9 @@ class Turn:
     # mvp38: lines the person said before this message (their context document, kept word for word): a quoted span
     # may be found in one of them as it may be found in the message. Empty unless the wiring's notes part is on.
     own_words: list[str] = field(default_factory=list)
+    # mvp76 (A-041): the person's own text of the project this chat is in (its instructions and the texts they added).
+    # A figure it holds may be said in a sentence that cites the personal context. Empty outside a project.
+    project_words: list[str] = field(default_factory=list)
 
     @classmethod
     def of(cls, tturn):
@@ -513,7 +516,19 @@ class Turn:
                                            if isinstance(n, str)),
                    sensitive_judge=getattr(tturn, "sensitive_judge", None),
                    own_words=[" ".join(w.lower().split()) for w in getattr(tturn, "own_words", None) or []
-                              if isinstance(w, str) and w.strip()])
+                              if isinstance(w, str) and w.strip()],
+                   project_words=[" ".join(w.lower().split()) for w in getattr(tturn, "project_words", None) or []
+                                  if isinstance(w, str) and w.strip()])
+
+
+def _v_project_holds(turn, markers, said):
+    """mvp76: `said` (a figure or a number word) stands whole in the project's own text, and the sentence cites the
+    personal context (r0). Never true outside a project."""
+    words = getattr(turn, "project_words", None) or ()
+    if not words or not any(getattr(mk, "rid", "") == "r0" for mk in markers):
+        return False
+    rx = re.compile(r"(?<![\w.])" + re.escape(str(said).lower()) + r"(?![\w]|\.\d)")
+    return any(rx.search(w) for w in words)
 
 
 @dataclass
@@ -6058,6 +6073,8 @@ def _values_unmarked(raw, markers, ledger, turn, pool, nw_refuse, cm_rules=None)
         out += extra
         if not found and quoted(m.start("num"), m.end("num")):
             found = True
+        if not found and _v_project_holds(turn, markers, m.group("num")):
+            found = True
         if not found and "length_unit" in rules and not (m.group("pct") or m.group("sign")) and \
                 re.match(r"\s*(?:-\s*)?(?:minutes?|mins?)\b", t[m.end():], re.I) and _v_length_paths(ledger, n):
             # rule "length_unit": a figure written as minutes that only a length cell holds (length_cells: a length
@@ -6092,6 +6109,8 @@ def _values_unmarked(raw, markers, ledger, turn, pool, nw_refuse, cm_rules=None)
                 ok, extra = _v_shown_count(pool, float(_V_NUM_WORDS[w]), ok, plain_count, cm_rules, rids, raw,
                                            (m.start(), m.end()), first_at, markers)
                 out += extra
+            if not ok and w in _V_NUM_WORDS and _v_project_holds(turn, markers, w):
+                ok = True
             if not ok:
                 out.append(("unfound_number", f"'{w}' has no marker and no result of this turn holds it"))
             t = _blank(t, m.start(), m.end())

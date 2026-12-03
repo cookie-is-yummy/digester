@@ -1,13 +1,14 @@
 # State
 
-## Founders' summary - a chat reads its project (3 Dec 2026; mvp76, `mvp/DESIGN.md` 37.3z14, A-041 Proposed)
+## Founders' summary - a chat reads its project (3 Dec 2026; mvp76, `mvp/DESIGN.md` 37.3z14, A-041 Accepted)
 
 - **Asked for:** a project's instructions, files and memory switch to reach the model.
-- **Built, off by default:** with `MVP_APP_PROJECTS=1` a chat in a project is sent its instructions, pasted texts, plain-text files and the project's own lines.
+- **Built and on:** a chat in a project is sent its instructions, pasted texts, plain-text files and the project's own lines.
 - **Memory switch off:** the chat reads only the project's lines, and what it keeps is filed under the project.
-- **Outside a project:** nothing changes. A test checks the model is sent what it was sent before.
-- **Not built:** reading PDFs and other files. They are named to the model as not read.
-- **Needs:** both founders' yes on A-041, and the eval run: `python3 -m mvp.eval_ten --set project --out data/mvp/eval_project`.
+- **Outside a project:** nothing changes.
+- **The founder's eval, 3 Dec:** six of eight cases held. One failed: a figure from a pasted brief was refused by the check. That is fixed and tested with a fake model.
+- **Still open:** a second live run to confirm the fix; the consent text; reading PDFs.
+- **Decided:** A-040 and A-041 accepted by both founders. History, search and the taste record get their own settings, not the memory switch.
 
 ## Founders' summary - live events (3 Dec 2026; mvp75, `mvp/DESIGN.md` 37.3z13)
 

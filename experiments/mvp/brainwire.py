@@ -1467,6 +1467,7 @@ def run(bot, person, text, now, st):
         env = NT.context_result(bot, person, now)
         turn.results[NT.CONTEXT_RID] = env
         turn.own_words = NT.own_words(bot, person)
+        turn.project_words = NT.project_words(env.get("sheet"))   # mvp76: a figure of the project's own text
         screen = dict(screen, personal_context=dict(
             env["sheet"], rid=NT.CONTEXT_RID,
             note=NT.context_note(env["sheet"]) if SW.next10() else NT.CONTEXT_NOTE))
