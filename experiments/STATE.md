@@ -1,5 +1,12 @@
 # State
 
+## Founders' summary - "Run now" (3 Dec 2026; mvp79, `mvp/DESIGN.md` 37.3z17, A-044)
+
+- **Built, on:** the Rules page's "Run now" runs the rule, exactly as "run 1" does in a chat.
+- **Its times stay:** the next timed send and the pause are not touched. The same press sent twice runs once.
+- **Where the answer goes:** to the thread, as a timed send does. The page shows the run as a count.
+- **Triggers:** every trigger still refused needs something else first (A-044 lists what).
+
 ## Founders' summary - sessions that run and end (3 Dec 2026; mvp78, `mvp/DESIGN.md` 37.3z16, A-043 Proposed)
 
 - **Asked for:** show a running session on the History page; end it after about 30 minutes with nothing new.

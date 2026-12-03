@@ -129,7 +129,6 @@ def test_a_task_made_on_the_page_is_refused_in_plain_words_and_nothing_is_made(a
     assert code == 422 and "not built" in json.loads(body)["error"]
     assert rules(app) == [] and app["bot"].store.rules(H) == []
     say(app, "every monday at 9 remind me to water the cactus", REMIND)
-    assert req(app, "POST", "/app/rules/r1/run")[0] == 422
     assert req(app, "POST", "/app/rules/r1/runs/n1/answer", {"requestId": "q", "answer": "deny"})[0] == 404
     assert req(app, "DELETE", "/app/rules/r1/allowed/a1")[0] == 404
 

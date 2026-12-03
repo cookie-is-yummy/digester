@@ -11748,3 +11748,18 @@ the server's titles; the stream; deleting; a chat deleted during a turn, and a `
 
 **Not built.** A digest of a measured session, a server-made duration, any trigger on the end.
 
+### 37.3z17 "Run now" on the Rules page (mvp79, 3 Dec; plan B8, A-044)
+
+`rules_port.run_now` mirrors the chat's `run_rule` branch (`handler.py`): `bot.run(..., "manual")`, then `bot.deliver`.
+
+| Part | What |
+| --- | --- |
+| Locks | `ch.app_lock`, then `bot.lock_for`, as the rule `PATCH` takes them. |
+| The key | Kept in the rule's `rule_app` row (`runKey`, `runId`) after the run and before the send. |
+| Caps | `bot._over_cap` for a rule that searches; 429 on the page, no thread notice. |
+| Failure | A failed run is not delivered. A failed send is marked `send_failed` and its deliveries are taken back. |
+| Not touched | `next_run_at`, the count of sends, skips, the pause. |
+| `lastRunAt` | The later of `last_run_at` and the newest manual run that did not fail. |
+
+**Tests.** `tests/test_brain_r79_runnow.py` (6): one send and the same key; paused, ended, unknown; a waiting rule; over the cap; a failed run and a failed send; the stream.
+

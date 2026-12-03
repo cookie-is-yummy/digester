@@ -29,9 +29,10 @@ NOT_RUNS = ("paused", "paused_quiet")   # a slot that passed while it was paused
 FAILED = {"error": "This run did not finish.", "send_failed": "Its message could not be sent.",
           "missed": "This run was missed."}
 DRAFT_NOTE = "Waiting for you to confirm its preview"
+OVER_DAY = "Today's budget for answers is used up. It can run again tomorrow."
+OVER_TOTAL = "The budget for answers is used up, so it cannot run now."
 NOT_BUILT = {
     "task": "Scheduled tasks are not built on this server yet.",
-    "run": "Running a rule from this page is not built yet. Ask for it in a chat.",
     "text": "A rule's request cannot be rewritten here yet. Ask for the change in a chat.",
     "when": "A rule's time cannot be changed here yet. Ask for the change in a chat.",
     "permission": "Rules on this server ask before every action that is not already allowed.",
@@ -365,8 +366,12 @@ class Rules:
             out["chatId"] = app["chatId"]
         if row["status"] == "done":
             out["statusNote"] = "It has run"
-        if _iso(row.get("last_run_at")):
-            out["lastRunAt"] = _iso(row["last_run_at"])
+        # its last timed send, or a run the person started themselves since (A-044), whichever is later
+        asked = self.bot.store.rule_runs(row["handle"], row["id"], ("manual",), limit=1, skip=NOT_RUNS + tuple(FAILED))
+        last = max([t for t in (_iso(row.get("last_run_at")), _iso(asked[0].get("at")) if asked else None) if t],
+                   default=None)
+        if last:
+            out["lastRunAt"] = last
         if row["status"] == "active" and _iso(row.get("next_run_at")):
             out["nextRunAt"] = _iso(row["next_run_at"])
         return out
@@ -462,6 +467,50 @@ class Rules:
         opened = [n for n in (app.get("seenRuns") or []) if n != got["id"]] + [got["id"]]
         app["seenRuns"] = opened[-SEEN_MOST:]
         self._app_put(h, ident, app)
+
+    def run_now(self, person, ident, key=None):
+        """POST /rules/{id}/run (A-044): the rule runs now because the person asked, as "run 1" does in a chat. Its
+        times and its count of sends are not touched. The answer goes where its timed sends go; what comes back is
+        the run's record, once it is over. The same `key` again answers the run it made, and runs nothing."""
+        from ..channels.base import SendUncertain
+        from ..schema import RuleSpec
+        h, bot = person["handle"], self.bot
+        if self._key(h, ident) == DRAFT:
+            raise Refused("It is waiting for its YES. Start it first.", 409)
+        name = rid(self._row(h, ident)["id"])
+        key = key if isinstance(key, str) and ID.match(key) else None
+        with bot.lock_for(h):                       # not while a message of theirs is handled, nor beside its tick
+            row = self._row(h, ident)
+            if row["status"] not in ("active", "paused"):
+                raise Refused("It has run. Ask for a new one in a chat.", 409)
+            app = dict(self._app(h, name))
+            if key and app.get("runKey") == key:
+                got = bot.store.run_of_rule(h, row["id"], int(app.get("runId") or 0))
+                if got:
+                    return {"run": run_record(got, ident, False)}
+            person = bot.store.person(h)
+            spec = RuleSpec.model_validate(row["spec"])
+            if spec.content.source in ("library", "recent"):
+                over = bot._over_cap(person)        # checked before any paid call; said here, never in the thread
+                if over:
+                    raise Refused(OVER_TOTAL if over == "total" else OVER_DAY, 429)
+            bot._tl.lang = None                     # written in English, as its timed sends are
+            before = (bot.store.last_answer(h), bot.store.get_state(f"lines:{h}"),
+                      bot.store.get_state(f"linekinds:{h}"), bot.store.get_state(f"facts:{h}"))
+            msg, run_id, _n = bot.run(person, spec, "manual", rule_id=row["id"])
+            if key:                                 # kept before anything is sent: a retry never sends twice
+                self._app_put(h, name, dict(self._app(h, name), runKey=key, runId=run_id))
+            if not bot._run_failed(run_id):         # a failed run sends nothing: an error text would be unprompted
+                try:
+                    bot.deliver(person, spec, msg, run_id, kind="manual", rule_id=row["id"],
+                                request_text=row.get("text"))
+                except SendUncertain:               # it may have gone out: its deliveries are kept
+                    bot.store.x("UPDATE runs SET status='unknown', error='SendUncertain' WHERE id=?", (run_id,))
+                except Exception as e:  # noqa: BLE001 - a clear failure: nothing went out
+                    bot.store.x("UPDATE runs SET status='send_failed', error=? WHERE id=?",
+                                (type(e).__name__, run_id))
+                    bot._unrecord(h, run_id, before)
+            return {"run": run_record(bot.store.run_of_rule(h, row["id"], run_id), ident, False)}
 
     def create(self, person, body):
         """POST /rules (A-036): a rule made on the page. It is compiled, held with its preview, and answered as a

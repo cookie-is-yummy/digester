@@ -56,6 +56,51 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-044 · "Run now" on the Rules page runs the rule, as "run 1" does in a chat
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026: "I agree with doing the rule triggers and run now triggers first before moving onto the ones that require dependencies."
+- **Status:** **Accepted** by the requester on 3 Dec 2026. Built (mvp79, DESIGN 37.3z17). It adds no table, shape, prompt or boundary. If the co-founder objects, it goes back to 422.
+- **Conflicts with:** A-035: "`POST /rules/{id}/run` | 422. Its output would have nowhere to go in the app."
+
+**What is requested**
+
+| Part | What |
+| --- | --- |
+| The call | `POST /app/rules/{id}/run` with `{key}`. It answers `{run}` once the run is over. |
+| What runs | The rule as it stands, exactly as "run 1" in a chat: the same search, the same check, the same `do`. |
+| Its times | Untouched. The next timed send, the count of sends and the pause all stay. A paused rule can be run. |
+| Where the answer goes | Where the rule's timed sends go: the person's thread with the bot. The page gets the run's record. |
+| Asked twice | The same `key` answers the run it made. Nothing runs or is sent again. |
+| Over a cap | 429 in words on the page. No run, and no notice in the thread. |
+| A run that fails | Nothing is sent. The record says `failed` with why. |
+| Not run | A rule waiting for its YES, or one that has ended: 409 in words. |
+| `lastRunAt` | The later of the last timed send and the last run the person started. |
+
+**Why the requester wants it**
+The page has a "Run now" button, and it answered 422.
+
+**Why it is better than the current approach**
+The person can already do this by typing "run 1" in a chat. The page now reaches the same code, so there is one behaviour.
+
+**Costs and risks**
+
+| Risk | How it is held |
+| --- | --- |
+| A-035's reason still stands: the app has no place for a run's output | The answer goes to the thread, as a timed send does. A-037 keeps the row for showing a run's output. |
+| The rule's `do` runs again (an email, a calendar entry) | As in the chat. It is the person's own press, and each action keeps its daily limit. |
+| An action that asks first asks in the thread, not on the page | The run's record still reads `succeeded`. A `waiting` state needs the run-output work. |
+| The call is held until the run is over | A rule that searches can take many seconds. The app must show it as running meanwhile. |
+| A "new item" rule run by hand looks at the whole library | As "run 1" does. |
+
+**On triggers.** None of the triggers still refused is free of something else.
+`session.ended` needs A-043 accepted and the app measuring sessions.
+`deadline` is the nearest. An item can already carry a date phrase (`when`), and code can tell a deadline from it (`dates.deadline_in`).
+It still needs a new kind of `when` in `RuleSpec`, which is a schema change for both founders, and a rule for which items it watches.
+`email.received` and `calendar.changed` need a connector that can watch (plan B9).
+
+**Honest assessment**
+Small and low-risk: it is a second door to code that is already used. The weak point is that the page shows a count, not the answer.
+
 ### A-043 · A session the app measures runs, ends once, and can hold chats; so can an estimated one
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "We can always show running sessions in the history page and only end them once say 30 minutes has passed or something."
@@ -493,7 +538,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | Schedules cron cannot say (every N days or weeks, a window, two minutes, the last day of a month) | A way to show a schedule in words, read-only. Later, an editor for them. | Shown as a one-off at the next send. The title says the schedule. | A-035 |
 | Rules that run when asked (`on_request`) | A trigger of that kind. | Left off the page. | A-035 |
 | No change of a running rule's words or time | To turn the editor off for these, or show the refusal. | A save answers 422 with the reason. | A-035 |
-| No "run now"; a run's record is a count, with no output | To hide Run now. Later, a place for what a run sent. | Run now answers 422. A run reads "Sent 3 picks". | A-035 |
+| "Run now" runs the rule and answers when the run is over (A-044); a run's record is a count, with no output | To show the rule as running until the call answers, and the refusal's words (409, 429). Later, a place for what a run sent. | The button waits with no sign. A run reads "Sent 3 picks"; its answer is in the thread. | A-035, A-044 |
 | No scheduled tasks | To hide the task kind until a runner is decided. | Create answers 422. | A-035, A-036 |
 | No templates, grants or connectors on a rule | Nothing. The lists are empty. | Empty. | A-035 |
 | A rule's sends and its start line go to the bot's thread | A place in the app for what a rule says: a chat, or the run's page. | The page shows that a rule ran, not what it sent. | A-035 |
@@ -750,7 +795,7 @@ The app's own part of a rule is one `rule_app` row behind the appstore interface
 | `POST /rules` with `kind: task` | 422. Scheduled tasks are not built. |
 | `POST /rules` with `kind: rule` | 422. A rule needs its preview, which is shown in a chat. |
 | `PATCH` of `text`, `when`, `access`, `notify`, `model`, `allowed`, `connectors`, or `permission: auto` | 422, naming why. |
-| `POST /rules/{id}/run` | 422. Its output would have nowhere to go in the app. |
+| `POST /rules/{id}/run` | 422. Its output would have nowhere to go in the app. (Superseded by A-044: it runs.) |
 | Answer a waiting run, remove an allowed action | 404. Neither exists on this server. |
 | `/rules/events` | Not offered. The app's live mode is opt-in. |
 | Rule templates | An empty list. |

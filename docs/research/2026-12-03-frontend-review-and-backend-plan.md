@@ -204,6 +204,8 @@ App-branch A-009 has budget caps for it (15 lines a section, 30 a project).
 
 `session.ended` needs B4. The mail and calendar events need a connector that can watch, which is B9.
 
+**Update, 3 Dec:** "Run now" is built (mvp79, A-044). No trigger is free of something else. `deadline` is nearest: an item can carry a date phrase, but the trigger needs a new `when` in `RuleSpec` (both founders).
+
 ### B9. Plugins for what the actions already do
 
 - The registry's action ids and the app's mock ids differ. Only `email.send` matches.

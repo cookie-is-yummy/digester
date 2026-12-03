@@ -1323,7 +1323,11 @@ class AppChannel(WebChannel):
                     rules.run_seen(person, ids[0], ids[1])
                     return self._app_json(200, {"ok": True}, origin)
                 if (name, method) == ("rule-run", "POST"):
-                    return self._app_json(422, {"error": RP_NOT_BUILT()["run"]}, origin)
+                    body = self._app_body(origin, 2000)      # A-044: it runs now; answered once the run is over
+                    if body is None:
+                        return
+                    with ch.app_lock(person["handle"]):     # never under a turn of theirs still being answered
+                        return self._app_json(200, rules.run_now(person, ids[0], body.get("key")), origin)
                 if (name, method) in (("rule-run-answer", "POST"), ("rule-allowed", "DELETE")):
                     # no run of this server waits for an answer, and no action is "always allowed" from the page
                     return self._app_json(404, {"error": "There is nothing like that to answer."}, origin)

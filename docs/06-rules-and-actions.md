@@ -82,6 +82,7 @@ Later: Google Tasks (same Google sign-in), Notion, Apple Reminders (native app o
 
 **Manual mode (A-035, A-036).** Manual is the server's default: an app turn is Manual unless it says `auto`.
 A rule can be made on the app's Rules page; it starts only after its preview was shown (A-036).
+The page's "Run now" runs a rule as "run 1" does in a chat, without moving its times (A-044).
 In Manual mode a one-off rule or a reminder also waits for a YES.
 A repeating rule always needs its confirmed preview, in every mode.
 
