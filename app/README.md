@@ -15,7 +15,7 @@ npm run build      # type-check + production build into dist/
 
 ```
 src/
-├─ styles/tokens.css            colours, sizes, font, and the interface's scale (one place to change the look)
+├─ styles/tokens.css            colours, sizes, font, and the interface's scale (one place to change the look); the dark theme's colours under `:root[data-theme='dark']`
 ├─ styles/scale.ts              rem() and scaled(): design px set from code, at the same scale
 ├─ components/ask/              the ask (home) screen
 │  ├─ AskHero.tsx               logo and heading (Figtree Medium) above the prompt box
@@ -87,14 +87,15 @@ src/
 │  ├─ sections.ts               its sections, groups and rows (switches, words, choices, buttons, values, lists); `soon` for what can't be used yet, with what it `waits` for; the search over them (`findSettings`); the account's stand-in name, plan and email (`ACCOUNT`)
 │  ├─ shortcuts.ts              every keyboard shortcut, for Settings › Keyboard shortcuts; a board's tool keys come from its toolbar's list
 │  ├─ useStoredSetting.ts       the person's on/off settings (autoplay, costs), each with its key and default in one list; kept in this browser, in step across tabs and the page
-│  └─ useStoredText.ts          the person's words and choices (their name, what answers call them, their work, theme, language), kept the same way
+│  ├─ useStoredText.ts          the person's words and choices (their name, what answers call them, their work, theme, language), kept the same way
+│  └─ useTheme.ts               the theme (light, dark, or the system's) on <html> as data-theme, set before the first paint and kept in step with the setting and the system
 ├─ search/                      what the search (⌘K) finds, with no UI: entries made from chats, scroll sessions, projects, rules and the personal context's lines (entries.ts, with the suggestions shown before anything's typed), matching and ranking (match.ts), and chats' kept turns loaded as text to look in (useChatTexts.ts); see "Search" below
 ├─ boards/                      boards (A-010), and where they're kept (no UI); see "Boards" below
 │  ├─ types.ts                  elements (media, files, text, shapes, paths, strokes, frames, collections, groups, comments), ties, a board's contents, the changes made to it, and the store
 │  ├─ changes.ts                what each change does (put, patch, remove, settings), its inverse (for undo), and reading a board from outside
 │  ├─ geometry.ts               boxes, turning, hit tests, where a tie leaves an element and the S-curve it takes, and snapping to other elements
 │  ├─ edit.ts                   the edits as changes: make, move (in and out of frames), group, ungroup, layer order, copy and paste
-│  ├─ palette.ts                the colours to choose from (soft, strong), the defaults, line widths, the person's own colours (kept in this browser) and whether light text reads better on a fill
+│  ├─ palette.ts                the colours to choose from (soft, strong), the defaults, line widths, the person's own colours (kept in this browser) and whether light text reads better on a fill, and `paint`: the board's own colours (background, page, default text, Ink) drawn in the theme's colours, every other colour as kept (A-013 F43)
 │  ├─ vector.ts                 pen paths (Bézier segments, splitting a curve, a point made smooth, fitting the box again, turned or not) and scribbles' outlines (perfect-freehand 1.2.3)
 │  ├─ collections.ts            collections: what a closed one hides, ties to its contents bundled onto the stack (with a count), and making, opening, closing, taking out and uncollecting as changes
 │  ├─ ties.ts                   what's tied to what at the level of what the selection is in (a frame or group as one): everything tied to a selection, and tidying it up as one change (frames tidied inside, mirrored if that uncrosses ties, and the whole slid clear of everything else)
@@ -724,6 +725,6 @@ This format is a draft: the backend's chat endpoint isn't in `docs/03-data-contr
 - **Column width:** the prompt box and the conversation are as wide as the window allows, less `--sd-home-gutter` at each side, up to `--sd-prompt-width`.
 - **Scrollbars and selection:** anything that scrolls takes the `sd-scroll` class (thin, light-brown thumb, from `tokens.css`); text selection is the same light brown everywhere (`--sd-selection`).
 - **Fonts:** the design sets responses in FS Brabo, a paid font. Petrona stands in: at 14.49px its letters are the same widths as FS Brabo's at 14.41px (checked against the glyph positions in chat1.svg), so lines break in the same places. Citations are PT Mono. To use FS Brabo later, change `--sd-font-response` and `--sd-response-size`.
-- Colours and sizes come from `tokens.css` (taken from the design files, at the scales above); components don't hard-code them.
+- Colours and sizes come from `tokens.css` (taken from the design files, at the scales above); components don't hard-code them. Each colour has a dark value under `:root[data-theme='dark']`, so a new one needs both. Shadows take their colour as `rgb(var(--sd-shadow-…) / alpha)`, which the dark theme turns black. A colour set from code (an SVG fill, a chart's series) goes in `style`, not an attribute, so a `var()` is read.
 - Animations respect the system's reduced-motion setting (`MotionConfig reducedMotion="user"`).
 - Versions are pinned exactly in `package.json`.

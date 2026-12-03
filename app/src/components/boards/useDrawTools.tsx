@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { removeOps } from '../../boards/changes';
 import { makeElement } from '../../boards/edit';
 import type { Point } from '../../boards/geometry';
-import { DEFAULT_LINE, SCRIBBLE_WIDTHS, STROKE_WIDTHS } from '../../boards/palette';
+import { DEFAULT_LINE, paint, SCRIBBLE_WIDTHS, STROKE_WIDTHS } from '../../boards/palette';
 import type { BoardDoc, BoardElement, BoardOp, PathElement, PathPoint } from '../../boards/types';
 import type { BoardController, BoardGesture } from '../../boards/useBoard';
 import { localToWorld, nearestOnPath, pathD, pathFromWorld, reframe, smoothPoint, splitAt, strokeFromWorld, toLocal, worldToLocal, type StrokePoint } from '../../boards/vector';
@@ -347,7 +347,7 @@ export function useDrawTools({ board, doc, tool, K, toScreen, selection, select,
     const next = at ? pathD([last, closing ? screen[0] : at], false) : '';
     layer = (
       <svg className="sd-board-pen" aria-hidden="true">
-        <path d={pathD(screen, false)} className="sd-board-pen__path" style={{ stroke: inks.pen.colour, strokeWidth: inks.pen.width * K }} />
+        <path d={pathD(screen, false)} className="sd-board-pen__path" style={{ stroke: paint(inks.pen.colour), strokeWidth: inks.pen.width * K }} />
         {next && <path d={next} className="sd-board-pen__next" />}
         {(last.in || last.out) && (
           <g className="sd-board-nodes__handles">
@@ -421,13 +421,13 @@ function InkBar({ which, ink, onInk, root }: { which: 'pen' | 'scribble'; ink: I
   return (
     <div className="sd-ink" role="toolbar" aria-label={which === 'pen' ? 'Pen' : 'Scribble'} style={{ left: at.x, top: at.y }} data-board-control>
       <button ref={colourRef} type="button" className="sd-ink__button" aria-label="Colour" title="Colour" aria-haspopup="dialog" aria-expanded={open} data-open={open || undefined} onClick={() => setOpen((o) => !o)}>
-        <span className="sd-ink__dot" style={{ background: ink.colour }} />
+        <span className="sd-ink__dot" style={{ background: paint(ink.colour) }} />
       </button>
       <span className="sd-ink__rule" aria-hidden="true" />
       <span className="sd-ink__widths" role="radiogroup" aria-label="Thickness">
         {widths.map((w) => (
           <button key={w} type="button" role="radio" aria-checked={ink.width === w} aria-label={`${w}`} title={`${w}`} className="sd-ink__width" data-on={ink.width === w || undefined} onClick={() => onInk({ width: w })}>
-            <span style={{ width: Math.max(2, Math.min(w, 12)), height: Math.max(2, Math.min(w, 12)), background: ink.colour }} />
+            <span style={{ width: Math.max(2, Math.min(w, 12)), height: Math.max(2, Math.min(w, 12)), background: paint(ink.colour) }} />
           </button>
         ))}
       </span>

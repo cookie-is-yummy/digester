@@ -29,7 +29,7 @@
   border: 1px solid var(--sd-prompt-border);
   border-radius: 11px;
   background: var(--sd-surface);
-  box-shadow: 0 10px 30px rgb(90 55 35 / 0.12), 0 1px 4px rgb(90 55 35 / 0.06);
+  box-shadow: 0 10px 30px rgb(var(--sd-shadow-deep) / 0.12), 0 1px 4px rgb(var(--sd-shadow-deep) / 0.06);
   color: var(--sd-strong);
   font-family: var(--sd-font);
   font-size: 12.2px;

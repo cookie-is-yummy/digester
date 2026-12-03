@@ -64,7 +64,7 @@
   border: var(--sd-prompt-border-width) solid var(--sd-prompt-border);
   border-radius: 50%;
   background: var(--sd-surface);
-  box-shadow: 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha));
+  box-shadow: 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha));
   color: var(--sd-heading);
   cursor: pointer;
   transition: background-color var(--sd-fade);

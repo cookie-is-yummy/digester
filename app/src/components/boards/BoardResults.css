@@ -9,7 +9,7 @@
   border: 1px solid var(--sd-card-border);
   background: color-mix(in srgb, var(--sd-surface) 94%, transparent);
   backdrop-filter: blur(10px);
-  box-shadow: 0 10px 30px rgb(106 79 63 / 0.14);
+  box-shadow: 0 10px 30px rgb(var(--sd-shadow-ink) / 0.14);
   cursor: default;
 }
 
@@ -37,7 +37,7 @@
   border: 1px solid var(--sd-card-border);
   border-radius: 12px;
   background: var(--sd-surface);
-  box-shadow: 0 4px 14px rgb(106 79 63 / 0.1);
+  box-shadow: 0 4px 14px rgb(var(--sd-shadow-ink) / 0.1);
   gap: 6px;
 }
 
@@ -317,7 +317,7 @@
   border-radius: 18px;
   background: color-mix(in srgb, var(--sd-surface) 96%, transparent);
   backdrop-filter: blur(12px);
-  box-shadow: 0 18px 50px rgb(106 79 63 / 0.18);
+  box-shadow: 0 18px 50px rgb(var(--sd-shadow-ink) / 0.18);
   transition: opacity var(--sd-fade);
 }
 
@@ -428,7 +428,7 @@
   border: 2px solid var(--sd-surface);
   border-radius: 999px;
   background: var(--sd-strong);
-  box-shadow: 0 1px 4px rgb(60 40 30 / 0.3);
+  box-shadow: 0 1px 4px rgb(var(--sd-shadow-dark) / 0.3);
   appearance: none;
   transition: background-color var(--sd-fade);
 }
@@ -439,7 +439,7 @@
   border: 2px solid var(--sd-surface);
   border-radius: 999px;
   background: var(--sd-strong);
-  box-shadow: 0 1px 4px rgb(60 40 30 / 0.3);
+  box-shadow: 0 1px 4px rgb(var(--sd-shadow-dark) / 0.3);
 }
 
 .sd-board-sheet__size input:focus-visible {

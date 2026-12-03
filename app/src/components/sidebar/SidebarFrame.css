@@ -43,7 +43,7 @@
   width: var(--sd-sidebar-width);
   border-right: 1px solid var(--sd-guide);
   background: var(--sd-sidebar-bg);
-  box-shadow: 0 0 0 rgb(174 102 73 / 0);
+  box-shadow: 0 0 0 rgb(var(--sd-shadow-prompt) / 0);
   transition: transform var(--sd-nav-move), box-shadow var(--sd-nav-move);
 }
 /* The sidebar fills the panel inside its border (it would cover the border at its own full width). */
@@ -56,7 +56,7 @@
 /* Floating over the page: the prompt box's shadow, turned to fall to the right. */
 .sd-frame[data-peek] .sd-frame__panel {
   transform: none;
-  box-shadow: var(--sd-prompt-shadow-y) 0 var(--sd-prompt-shadow-blur) rgb(174 102 73 / var(--sd-prompt-shadow-alpha));
+  box-shadow: var(--sd-prompt-shadow-y) 0 var(--sd-prompt-shadow-blur) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha));
 }
 
 /* Pointing at the window's left edge brings the hidden sidebar out. */

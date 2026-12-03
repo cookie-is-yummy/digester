@@ -18,7 +18,7 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
-  box-shadow: 0 2px 8px rgb(50 36 28 / 0.22);
+  box-shadow: 0 2px 8px rgb(var(--sd-shadow-strong) / 0.22);
   transform: translateY(-100%);
   cursor: pointer;
   transition:
@@ -38,7 +38,7 @@
 .sd-board-pin[data-open] {
   box-shadow:
     0 0 0 2px var(--sd-board-select),
-    0 2px 8px rgb(50 36 28 / 0.22);
+    0 2px 8px rgb(var(--sd-shadow-strong) / 0.22);
 }
 
 /* A comment being started: an empty pin. */
@@ -63,7 +63,7 @@
   border: 1px solid var(--sd-card-border);
   border-radius: 14px;
   background: var(--sd-surface);
-  box-shadow: 0 6px 24px rgb(106 79 63 / 0.16);
+  box-shadow: 0 6px 24px rgb(var(--sd-shadow-ink) / 0.16);
   cursor: default;
   animation: sd-board-fade 140ms ease;
 }

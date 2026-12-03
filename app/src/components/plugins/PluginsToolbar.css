@@ -129,7 +129,7 @@
 
 .sd-plugins-toggles__option[aria-checked='true'] {
   background: var(--sd-surface);
-  box-shadow: 0 0 0 0.65px var(--sd-guide), 0 1px 2px rgb(50 36 28 / 0.04);
+  box-shadow: 0 0 0 0.65px var(--sd-guide), 0 1px 2px rgb(var(--sd-shadow-strong) / 0.04);
   color: var(--sd-strong);
 }
 

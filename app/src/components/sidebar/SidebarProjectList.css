@@ -6,13 +6,13 @@
 .sd-project-list__item {
   position: relative;
   border-radius: 8px;
-  box-shadow: 0 3px 10px rgb(174 102 73 / 0);
+  box-shadow: 0 3px 10px rgb(var(--sd-shadow-prompt) / 0);
   transition: box-shadow var(--sd-fade), background-color var(--sd-fade);
 }
 .sd-project-list__item[data-dragging] {
   z-index: 2;
   background-color: var(--sd-sidebar-bg);
-  box-shadow: 0 3px 10px rgb(174 102 73 / 0.14);
+  box-shadow: 0 3px 10px rgb(var(--sd-shadow-prompt) / 0.14);
   cursor: grabbing;
 }
 .sd-project-list__item[data-dragging] * {

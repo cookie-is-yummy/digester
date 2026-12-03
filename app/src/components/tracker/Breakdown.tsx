@@ -140,7 +140,7 @@ function Pie({
             key={p.id}
             className="sd-breakdown__slice"
             d={d}
-            fill={colour(p.id)}
+            style={{ fill: colour(p.id) }}
             data-faded={faded(p) || undefined}
             data-rest={p.id === '__rest' || undefined}
             onClick={() => onPick(p.id)}

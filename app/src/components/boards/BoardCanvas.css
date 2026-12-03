@@ -220,7 +220,7 @@
 
 .sd-board-overlay__handle,
 .sd-board-overlay__knob {
-  fill: #fff;
+  fill: var(--sd-surface);
   stroke: var(--sd-board-select);
   stroke-width: 1.25Px;
   pointer-events: all;
@@ -249,7 +249,7 @@
 }
 
 .sd-board-overlay__node {
-  fill: #fff;
+  fill: var(--sd-surface);
   stroke: var(--sd-board-select);
   stroke-width: 1.5Px;
 }
@@ -316,7 +316,7 @@
   border: 1px solid var(--sd-card-border);
   border-radius: 10px;
   background: var(--sd-surface);
-  box-shadow: 0 2px 10px rgb(106 79 63 / 0.1);
+  box-shadow: 0 2px 10px rgb(var(--sd-shadow-ink) / 0.1);
   transform: translate(-50%, -100%);
 }
 
@@ -356,7 +356,7 @@
   font: inherit;
   font-size: 13px;
   outline: none;
-  box-shadow: 0 2px 10px rgb(106 79 63 / 0.1);
+  box-shadow: 0 2px 10px rgb(var(--sd-shadow-ink) / 0.1);
 }
 
 /* ——— Chrome ——— */
@@ -495,7 +495,7 @@
   border-radius: 10px;
   background: var(--sd-surface);
   color: var(--sd-icon);
-  box-shadow: 0 2px 10px rgb(106 79 63 / 0.07);
+  box-shadow: 0 2px 10px rgb(var(--sd-shadow-ink) / 0.07);
   cursor: pointer;
   transition: background-color var(--sd-fade), color var(--sd-fade), border-color var(--sd-fade);
 }
@@ -528,7 +528,7 @@
   font: inherit;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 2px 10px rgb(106 79 63 / 0.07);
+  box-shadow: 0 2px 10px rgb(var(--sd-shadow-ink) / 0.07);
   cursor: pointer;
   transition: background-color var(--sd-fade);
 }
@@ -556,7 +556,7 @@
   border: 1px solid var(--sd-card-border);
   border-radius: 10px;
   background: var(--sd-surface);
-  box-shadow: 0 2px 10px rgb(106 79 63 / 0.07);
+  box-shadow: 0 2px 10px rgb(var(--sd-shadow-ink) / 0.07);
   cursor: pointer;
 }
 
@@ -629,7 +629,7 @@
   padding: 0 12px;
   border: 0;
   border-radius: 8px;
-  background: rgb(255 255 255 / 0.9);
+  background: color-mix(in srgb, var(--sd-surface) 90%, transparent);
   color: var(--sd-strong);
   font: inherit;
   font-size: 12px;
@@ -638,5 +638,5 @@
 }
 
 .sd-board-focus__close:hover {
-  background: #fff;
+  background: var(--sd-surface);
 }

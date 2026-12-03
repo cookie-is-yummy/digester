@@ -202,19 +202,6 @@ export function NotificationsGlyph(p: GlyphProps = {}) {
   );
 }
 
-/** Plugins: a plug that pushes in. */
-export function PluginGlyph(p: GlyphProps = {}) {
-  return (
-    <Glyph {...p}>
-      <motion.g variants={move({ x: 0.7, y: -0.7 })}>
-        <path d="M9 9.5l5.5 5.5M10.5 6.25L8 3.75M17.75 13.5l2.5 2.5" />
-        <path d="M7.25 11.25l5.5 5.5-1.6 1.6a3.9 3.9 0 0 1-5.5-5.5z" />
-      </motion.g>
-      <path d="M5.25 18.75L3.5 20.5" />
-    </Glyph>
-  );
-}
-
 /** Desktop app: a screen whose stand settles. */
 export function DesktopGlyph(p: GlyphProps = {}) {
   return (

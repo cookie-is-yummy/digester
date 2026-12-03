@@ -16,13 +16,13 @@ import {
   KeyboardGlyph,
   NotificationsGlyph,
   PlaybackGlyph,
-  PluginGlyph,
   UsageGlyph,
 } from '../account/glyphs';
 import { ACCOUNT, ALL_SECTIONS, SETTINGS_SECTIONS, findSettings, type SettingsAction, type SettingsRow, type SettingsSectionId } from '../../settings/sections';
 import { SHORTCUTS } from '../../settings/shortcuts';
 import { useStoredSetting } from '../../settings/useStoredSetting';
 import { useStoredText } from '../../settings/useStoredText';
+import { PluginsIcon } from '../icons/PluginsIcon';
 import './SettingsDialog.css';
 
 const ICONS: Record<SettingsSectionId, () => ReactNode> = {
@@ -34,7 +34,7 @@ const ICONS: Record<SettingsSectionId, () => ReactNode> = {
   notifications: NotificationsGlyph,
   privacy: DataGlyph,
   agent: AgentGlyph,
-  plugins: PluginGlyph,
+  plugins: () => <PluginsIcon />, // the sidebar's own
   shortcuts: KeyboardGlyph,
   apps: AppsGlyph,
   developer: DeveloperGlyph,

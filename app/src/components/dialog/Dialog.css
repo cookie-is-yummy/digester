@@ -37,7 +37,7 @@
   border: 1px solid var(--sd-prompt-border);
   border-radius: 14px;
   background: var(--sd-surface);
-  box-shadow: 0 18px 50px rgb(90 55 35 / 0.16), 0 2px 6px rgb(174 102 73 / 0.08);
+  box-shadow: 0 18px 50px rgb(var(--sd-shadow-deep) / 0.16), 0 2px 6px rgb(var(--sd-shadow-prompt) / 0.08);
   color: var(--sd-ink);
   font-family: var(--sd-font);
   transform-origin: 50% 50%;

@@ -1,6 +1,6 @@
 // The account menu and Settings on the stand-in (a mock build, `npx vite build`, served on 4174): the menu's items,
 // Settings opened from it and by its shortcuts, a name that reaches the sidebar, the search, a switch kept, a button
-// that leaves for a page, and the New page's recent boards.
+// that leaves for a page, the theme (dark, and the system's), and the New page's recent boards.
 // Usage: node e2e/mock-settings.cjs <folder for screenshots>
 const { chromium } = require('playwright');
 const S = process.argv[2] ?? '.';
@@ -57,6 +57,35 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('zzzz');
   ok(/No setting matches/.test(await dialog.innerText()), 'a search that finds nothing says so');
   await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('');
+
+  // The Plugins section wears the sidebar's own Plugins icon
+  const navIcon = await dialog.locator('.sd-settings__nav-item', { hasText: 'Plugins' }).locator('svg').evaluate((e) => e.innerHTML);
+  const sideIcon = await p.locator('nav, aside').getByText('Plugins', { exact: true }).first().locator('xpath=ancestor::button[1]').locator('svg').first().evaluate((e) => e.innerHTML);
+  ok(navIcon === sideIcon, 'the Plugins section has the sidebar’s Plugins icon');
+
+  // The theme: dark, then the system's
+  await dialog.locator('.sd-settings__nav-item', { hasText: 'Appearance' }).click();
+  await dialog.getByRole('radio', { name: 'Dark' }).click();
+  const theme = () => p.evaluate(() => document.documentElement.dataset.theme);
+  const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  ok((await theme()) === 'dark' && (await bg()) === 'rgb(27, 23, 21)', 'Dark turns the page dark');
+  ok((await p.evaluate(() => localStorage.getItem('sd.settings.theme'))) === 'dark', 'and is kept');
+  await p.screenshot({ path: `${S}/mock-settings-dark.png` });
+  await p.emulateMedia({ colorScheme: 'light' });
+  await dialog.getByRole('radio', { name: 'Match system' }).click();
+  ok((await theme()) === 'light', 'Match system, with the system light, is light');
+  await p.emulateMedia({ colorScheme: 'dark' });
+  await p.waitForTimeout(100);
+  ok((await theme()) === 'dark', 'and turns dark when the system does');
+  await p.reload();
+  await p.waitForTimeout(600);
+  ok((await theme()) === 'dark', 'and opens dark after a reload');
+  await p.emulateMedia({ colorScheme: 'light' });
+  await p.keyboard.press(process.platform === 'darwin' ? 'Meta+,' : 'Control+,');
+  await dialog.waitFor();
+  await dialog.locator('.sd-settings__nav-item', { hasText: 'Appearance' }).click();
+  await dialog.getByRole('radio', { name: 'Light' }).click();
+  ok((await theme()) === 'light' && (await bg()) === 'rgb(252, 251, 249)', 'Light turns it back');
 
   // A setting that isn't built yet is shown, and can't be used
   await dialog.locator('.sd-settings__nav-item', { hasText: 'Notifications' }).click();

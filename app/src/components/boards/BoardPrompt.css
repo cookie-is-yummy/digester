@@ -38,7 +38,7 @@
   border: 1px solid var(--sd-card-border);
   border-radius: 12px;
   background: var(--sd-surface);
-  box-shadow: 0 4px 14px rgb(106 79 63 / 0.1);
+  box-shadow: 0 4px 14px rgb(var(--sd-shadow-ink) / 0.1);
   font-family: var(--sd-font);
   /* The prompt box's own text size. */
   font-size: calc(var(--sd-prompt-text-size) * var(--sd-chrome-scale));

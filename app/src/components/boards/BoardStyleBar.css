@@ -10,7 +10,7 @@
   border: 1px solid var(--sd-card-border);
   border-radius: 11px;
   background: var(--sd-surface);
-  box-shadow: 0 2px 10px rgb(106 79 63 / 0.1);
+  box-shadow: 0 2px 10px rgb(var(--sd-shadow-ink) / 0.1);
   transform: translate(-50%, calc(-100% - 36px)); /* clear of the rotate handle */
   animation: sd-board-fade 140ms ease;
 }
@@ -102,7 +102,7 @@
 .sd-style__font[data-on] {
   background: var(--sd-surface);
   color: var(--sd-strong);
-  box-shadow: 0 1px 2px rgb(106 79 63 / 0.12);
+  box-shadow: 0 1px 2px rgb(var(--sd-shadow-ink) / 0.12);
 }
 
 .sd-style__letter {

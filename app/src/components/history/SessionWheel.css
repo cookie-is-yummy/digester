@@ -30,9 +30,7 @@
   --sd-wheel-blur: 0.5; /* design px of blur per step (the line's own layers blur more: ARC_BLUR) */
   --sd-wheel-shrink: 0.035;
   --sd-wheel-wash: 0.1;
-  --sd-wheel-line: rgb(190 166 156);
-  --sd-wheel-dot: rgb(224 210 204);
-  --sd-wheel-dot-focus: rgb(192 169 159);
+  /* --sd-wheel-line, --sd-wheel-dot, --sd-wheel-dot-focus: in tokens.css, for the dark theme */
   position: relative;
   width: 340px;
   height: 100%;

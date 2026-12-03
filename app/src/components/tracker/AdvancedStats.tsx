@@ -33,10 +33,10 @@ type Line = 'days' | 'avg7' | 'avg30' | 'record';
 
 /** The over-time chart's series: their names and how they're drawn, light to dark. */
 const LINES: { id: Line; label: string; colour: string }[] = [
-  { id: 'days', label: 'Each day', colour: '#c9b2a8' },
-  { id: 'avg7', label: '7-day average', colour: '#b48c7e' },
-  { id: 'avg30', label: '30-day average', colour: '#6a4f3f' },
-  { id: 'record', label: 'Most in a day so far', colour: '#a8998f' },
+  { id: 'days', label: 'Each day', colour: 'var(--sd-chart-days)' },
+  { id: 'avg7', label: '7-day average', colour: 'var(--sd-chart-avg7)' },
+  { id: 'avg30', label: '30-day average', colour: 'var(--sd-chart-avg30)' },
+  { id: 'record', label: 'Most in a day so far', colour: 'var(--sd-chart-other)' },
 ];
 
 const DAY = 86_400_000;
@@ -344,14 +344,14 @@ function OverTime({ from, values, metric }: { from: string; values: readonly num
                 {l.text}
               </text>
             ))}
-            {shown.record && <path className="sd-overtime__line" d={path(series.record, true)} stroke={LINES[3].colour} strokeWidth={1.5} strokeDasharray="4 3" />}
-            {shown.days && <g fill={LINES[0].colour}>{values.map((v, i) => (v ? <circle key={i} cx={x(i)} cy={y(v)} r={n > 200 ? 1.7 : 2.4} /> : null))}</g>}
-            {shown.avg7 && <path className="sd-overtime__line" d={path(series.avg7)} stroke={LINES[1].colour} strokeWidth={1.5} />}
-            {shown.avg30 && <path className="sd-overtime__line" d={path(series.avg30)} stroke={LINES[2].colour} strokeWidth={2.2} />}
+            {shown.record && <path className="sd-overtime__line" d={path(series.record, true)} style={{ stroke: LINES[3].colour }} strokeWidth={1.5} strokeDasharray="4 3" />}
+            {shown.days && <g style={{ fill: LINES[0].colour }}>{values.map((v, i) => (v ? <circle key={i} cx={x(i)} cy={y(v)} r={n > 200 ? 1.7 : 2.4} /> : null))}</g>}
+            {shown.avg7 && <path className="sd-overtime__line" d={path(series.avg7)} style={{ stroke: LINES[1].colour }} strokeWidth={1.5} />}
+            {shown.avg30 && <path className="sd-overtime__line" d={path(series.avg30)} style={{ stroke: LINES[2].colour }} strokeWidth={2.2} />}
             {hover !== null && (
               <g>
                 <line className="sd-overtime__cross" x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + plotH} />
-                {shown.avg30 && <circle cx={x(hover)} cy={y(series.avg30[hover])} r={3.5} fill={LINES[2].colour} stroke="var(--sd-bg)" strokeWidth={2} />}
+                {shown.avg30 && <circle cx={x(hover)} cy={y(series.avg30[hover])} r={3.5} style={{ fill: LINES[2].colour }} stroke="var(--sd-bg)" strokeWidth={2} />}
               </g>
             )}
           </svg>

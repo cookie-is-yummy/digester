@@ -14,7 +14,7 @@
   border: 1px solid var(--sd-card-border);
   border-radius: 14px;
   background: var(--sd-surface);
-  box-shadow: 0 8px 26px rgb(106 79 63 / 0.14);
+  box-shadow: 0 8px 26px rgb(var(--sd-shadow-ink) / 0.14);
   transition: top 220ms ease;
 }
 

@@ -5,13 +5,14 @@
  * a platform keeps its colour whatever is filtered, so the order below is
  * by id, not by size. Past six, the rest share "Other".
  *
- * The heatmap is one hue, light to dark: the design's browns.
+ * The heatmap is one hue, light to dark: the design's browns, stepped
+ * again for the dark theme (tokens.css).
  */
 
 /** Terracotta, blue, amber, green, plum, raspberry: the order every breakdown takes. */
 export const SERIES = ['#c8734f', '#3e7cc2', '#e0a63a', '#4f9a6c', '#7a5c9e', '#c2566a'] as const;
 /** What's past the sixth, and anything with no colour of its own. */
-export const OTHER = '#a8998f';
+export const OTHER = 'var(--sd-chart-other)';
 
 /** Which slot each known thing takes. Unknown ids take the free slots in the order they're met. */
 export const SLOTS: Record<string, Record<string, number>> = {
@@ -32,8 +33,8 @@ export function coloursFor(kind: string, ids: readonly string[]): Map<string, st
   return out;
 }
 
-/** The heatmap's five steps: nothing, then four steps of more. */
-export const HEAT = ['#f3eeeb', '#e6dad5', '#d3bfb7', '#b9998d', '#9a7062'] as const;
+/** The heatmap's five steps: nothing, then four steps of more (tokens.css; each theme has its own). */
+export const HEAT = ['var(--sd-heat-0)', 'var(--sd-heat-1)', 'var(--sd-heat-2)', 'var(--sd-heat-3)', 'var(--sd-heat-4)'] as const;
 
 /** Which step a day takes: its count against the quartiles of the days that have anything. */
 export function heatLevels(counts: readonly number[]): (n: number) => number {

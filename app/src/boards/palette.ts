@@ -34,6 +34,27 @@ export const PAGE: Swatch = { name: 'Page', value: '#fcfbf9' };
 /** Text with no colour of its own (as --sd-strong). */
 export const TEXT_COLOUR: Swatch = { name: 'Default', value: '#32241c' };
 
+/**
+ * How a kept colour is drawn. The board's own colours (the background, the
+ * page, the default text and the Ink line) follow the theme, so a board
+ * reads the same in dark; every other colour is drawn as kept (A-013 F43).
+ */
+const THEMED: Record<string, string> = {
+  [BACKGROUND.value]: 'var(--sd-board-bg)',
+  [PAGE.value]: 'var(--sd-bg)',
+  [TEXT_COLOUR.value]: 'var(--sd-strong)',
+  [STRONG[6].value]: 'var(--sd-board-ink)',
+};
+
+export function paint(value: string): string;
+export function paint(value: string | undefined): string | undefined;
+export function paint(value: string | undefined): string | undefined {
+  return value === undefined ? undefined : (THEMED[value.toLowerCase()] ?? value);
+}
+
+/** Whether a colour follows the theme (see `paint`). */
+export const isThemed = (value: string) => value.toLowerCase() in THEMED;
+
 /** What a new shape starts with: the background's colour, a thin dark border. Lines start dark. */
 export const DEFAULT_FILL = BACKGROUND.value;
 export const DEFAULT_LINE = STRONG[6].value;

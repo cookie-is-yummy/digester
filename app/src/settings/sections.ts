@@ -185,8 +185,8 @@ export const SETTINGS_SECTIONS: readonly (readonly SettingsSection[])[] = [
               keywords: 'colour color dark light mode',
               options: [
                 { value: 'light', label: 'Light' },
-                { value: 'dark', label: 'Dark', soon: true },
-                { value: 'system', label: 'Match system', soon: true },
+                { value: 'dark', label: 'Dark' },
+                { value: 'system', label: 'Match system' },
               ],
             },
             {

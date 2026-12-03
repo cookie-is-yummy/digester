@@ -53,7 +53,7 @@
 .sd-stack__picture {
   --sd-stack-under-blur: 0.4; /* design px of blur per picture on top */
   --sd-stack-under-max: 1.8;
-  box-shadow: 0 3px 9px rgb(106 79 63 / 0.22);
+  box-shadow: 0 3px 9px rgb(var(--sd-shadow-ink) / 0.22);
   filter: blur(calc(min(var(--under, 0) * var(--sd-stack-under-blur), var(--sd-stack-under-max)) * var(--sd-stack-px)));
 }
 .sd-stack__thumb {

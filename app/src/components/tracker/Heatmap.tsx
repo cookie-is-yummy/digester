@@ -136,7 +136,7 @@ export function Heatmap({ from, to, counts, selected, onOpenDay, unit, noteFor }
               width={CELL}
               height={CELL}
               rx={3}
-              fill={HEAT[level(counts[i] ?? 0)]}
+              style={{ fill: HEAT[level(counts[i] ?? 0)] }}
               onPointerEnter={() => showTip(i)}
               onClick={() => {
                 setFocus(i);

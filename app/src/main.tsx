@@ -72,6 +72,7 @@ import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
 import { useStoredSetting } from './settings/useStoredSetting';
 import { useStoredText } from './settings/useStoredText';
+import { applyStoredTheme, useTheme } from './settings/useTheme';
 import { ACCOUNT, type SettingsSectionId } from './settings/sections';
 import { AccountMenu, type AccountChoice } from './components/account/AccountMenu';
 import { SettingsDialog } from './components/settings/SettingsDialog';
@@ -814,6 +815,7 @@ function Playground() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<SettingsSectionId>('account');
   const [fullName] = useStoredText('fullName');
+  useTheme();
   const openSettings = (section: SettingsSectionId) => {
     setMenuFor(null);
     setSettingsSection(section);
@@ -2537,6 +2539,7 @@ function Playground() {
   );
 }
 
+applyStoredTheme();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <MotionConfig reducedMotion="user">

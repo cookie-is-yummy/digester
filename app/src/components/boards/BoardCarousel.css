@@ -78,7 +78,7 @@
   width: 920px;
   height: 420px;
   translate: -50% 0;
-  background: radial-gradient(closest-side, rgb(219 204 188 / 0.75), rgb(219 204 188 / 0.35) 45%, rgb(219 204 188 / 0));
+  background: radial-gradient(closest-side, rgb(var(--sd-halo) / 0.75), rgb(var(--sd-halo) / 0.35) 45%, rgb(var(--sd-halo) / 0));
   pointer-events: none;
 }
 

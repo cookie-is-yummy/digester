@@ -19,13 +19,13 @@
   border: var(--sd-prompt-border-width) solid var(--sd-prompt-border);
   border-radius: calc(var(--sd-prompt-radius) * var(--sd-chrome-scale));
   background: var(--sd-surface);
-  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(174 102 73 / var(--sd-prompt-shadow-alpha));
+  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha));
   cursor: text;
   transition: background-color var(--sd-fade), border-color var(--sd-fade), box-shadow var(--sd-fade);
 }
 .sd-feed-query:focus-within {
   border-color: var(--sd-prompt-border-focus);
-  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(174 102 73 / var(--sd-prompt-shadow-alpha-focus));
+  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha-focus));
 }
 
 .sd-feed-query__input {
@@ -71,7 +71,7 @@
   width: var(--sd-feed-query-button);
   height: var(--sd-feed-query-button);
   background-color: var(--sd-voice);
-  color: #fff;
+  color: var(--sd-on-strong);
 }
 .sd-feed-query__edit[data-engaged] {
   background-color: var(--sd-voice-hover);
@@ -86,7 +86,7 @@
 .sd-feed-query[data-busy]:not([data-arriving]) {
   border-color: var(--sd-guide);
   background: var(--sd-hover);
-  box-shadow: 0 0 0 rgb(174 102 73 / 0);
+  box-shadow: 0 0 0 rgb(var(--sd-shadow-prompt) / 0);
   cursor: default;
 }
 .sd-feed-query[data-busy]:not([data-arriving]) .sd-feed-query__input {

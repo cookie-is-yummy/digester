@@ -46,7 +46,7 @@
   height: var(--sd-switch-height);
   border-radius: 999px;
   background: var(--sd-guide);
-  box-shadow: 0 1.2px 2px rgb(174 102 73 / 0.08);
+  box-shadow: 0 1.2px 2px rgb(var(--sd-shadow-prompt) / 0.08);
   transition: background-color var(--sd-fade);
 }
 .sd-switch:hover .sd-switch__track {
@@ -60,7 +60,7 @@
   width: var(--sd-switch-knob);
   border-radius: 999px;
   background: var(--sd-surface);
-  box-shadow: 0 1px 2.4px rgb(174 102 73 / 0.22);
+  box-shadow: 0 1px 2.4px rgb(var(--sd-shadow-prompt) / 0.22);
   transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .sd-switch[aria-checked='true'] .sd-switch__track {

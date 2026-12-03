@@ -13,14 +13,14 @@
   border: var(--sd-prompt-border-width) solid var(--sd-prompt-border);
   border-radius: calc(var(--sd-prompt-radius) * var(--sd-chrome-scale));
   background: var(--sd-surface);
-  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(174 102 73 / var(--sd-prompt-shadow-alpha));
+  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha));
   cursor: text;
   transition: border-color var(--sd-fade), box-shadow var(--sd-fade);
 }
 /* While typing: border a little darker, shadow a little stronger. */
 .sd-prompt:focus-within {
   border-color: var(--sd-prompt-border-focus);
-  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(174 102 73 / var(--sd-prompt-shadow-alpha-focus));
+  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha-focus));
 }
 
 /* Text starts 18.33px in, its first baseline 28.55px down, as drawn
@@ -136,7 +136,7 @@
   height: 27.45px;
   margin-left: 4.86px;
   background-color: var(--sd-voice);
-  color: #fff;
+  color: var(--sd-on-strong);
 }
 .sd-prompt__voice[data-engaged] {
   background-color: var(--sd-voice-hover);

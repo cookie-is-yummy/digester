@@ -13,6 +13,7 @@ export const TEXT_SETTINGS = {
   callName: { key: 'sd.settings.callName', fallback: '' },
   /** What best describes their work. */
   work: { key: 'sd.settings.work', fallback: '' },
+  /** 'light', 'dark' or 'system' (settings/useTheme.ts). */
   theme: { key: 'sd.settings.theme', fallback: 'light' },
   language: { key: 'sd.settings.language', fallback: 'en-US' },
 } as const satisfies Record<string, { key: string; fallback: string }>;

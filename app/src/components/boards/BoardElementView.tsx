@@ -4,7 +4,7 @@ import { pathD, strokeD, toLocal } from '../../boards/vector';
 import { embedTarget, posterFor, PLATFORM_NAMES } from '../embed/platforms';
 import { PlatformMark } from '../embed/platformMarks';
 import { OpenOutGlyph } from '../embed/glyphs';
-import { DEFAULT_FILL, DEFAULT_LINE, isDark } from '../../boards/palette';
+import { DEFAULT_FILL, DEFAULT_LINE, isDark, isThemed, paint } from '../../boards/palette';
 import { CollectionGlyph, ExpandGlyph, PlayGlyph } from './glyphs';
 import { DialogCloseGlyph } from '../rules/glyphs';
 import './BoardElements.css';
@@ -141,11 +141,21 @@ export function measureText(text: string, width: number, style: { font?: 'serif'
   return probe.getBoundingClientRect().height;
 }
 
+/**
+ * Text's colour: its own, or with none, the theme's on the page's colours
+ * and on no fill, and on any other fill whichever of dark and light reads on
+ * it (a kept colour stays the same in dark, so its text does too).
+ */
+function textColour(color: string | undefined, fill: string | undefined): string {
+  if (color) return paint(color);
+  if (!fill || fill === 'none' || isThemed(fill)) return 'var(--sd-strong)';
+  return isDark(fill) ? '#fcfbf9' : '#32241c';
+}
+
 function textStyle(e: TextElement | ShapeElement): CSSProperties {
   const s = e.style ?? {};
   return {
-    // With no colour of its own, text on a dark fill turns light.
-    color: s.color ?? (e.kind === 'shape' && s.fill && isDark(s.fill) ? '#fcfbf9' : 'var(--sd-strong)'),
+    color: textColour(s.color, e.kind === 'shape' ? (s.fill ?? DEFAULT_FILL) : s.fill),
     fontFamily: fontFamily(s.font),
     fontSize: s.fontSize ?? 15,
     textAlign: s.align ?? (e.kind === 'shape' ? 'center' : 'left'),
@@ -154,7 +164,7 @@ function textStyle(e: TextElement | ShapeElement): CSSProperties {
 
 function TextView({ element: e, editing, onText, onEndEdit }: ElementViewProps & { element: TextElement }) {
   const s = e.style ?? {};
-  const box: CSSProperties = { ...textStyle(e), borderColor: s.stroke ?? 'transparent', background: s.fill ?? 'transparent' };
+  const box: CSSProperties = { ...textStyle(e), borderColor: paint(s.stroke) ?? 'transparent', background: paint(s.fill) ?? 'transparent' };
   return (
     <div className="sd-board-text" data-boxed={s.stroke ? '' : undefined} style={box}>
       {editing ? <EditText value={e.text} style={textStyle(e)} onText={onText} onEndEdit={onEndEdit} /> : <div className="sd-board-text__body">{e.text || '​'}</div>}
@@ -197,7 +207,7 @@ function ShapeView({ element: e, editing, onText, onEndEdit }: ElementViewProps 
   return (
     <>
       <svg className="sd-board-shape" width={e.w} height={e.h} viewBox={`0 0 ${e.w} ${e.h}`} overflow="visible" aria-hidden="true">
-        <g fill={line ? 'none' : (s.fill ?? DEFAULT_FILL)} stroke={s.stroke ?? (line ? DEFAULT_LINE : 'none')} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
+        <g style={{ fill: line ? 'none' : paint(s.fill ?? DEFAULT_FILL), stroke: paint(s.stroke ?? (line ? DEFAULT_LINE : 'none')) }} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
           {shapeOutline(e, sw)}
         </g>
       </svg>
@@ -221,7 +231,7 @@ function PathView({ element: e }: { element: PathElement }) {
   return (
     <svg className="sd-board-draw" width={e.w} height={e.h} viewBox={`0 0 ${e.w} ${e.h}`} overflow="visible" aria-hidden="true">
       <path className="sd-board-draw__hit" d={d} strokeWidth={sw + HIT} data-filled={fill !== 'none' || undefined} />
-      <path d={d} fill={fill} stroke={s.stroke && s.stroke !== 'none' ? s.stroke : fill === 'none' ? DEFAULT_LINE : 'none'} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={d} style={{ fill: paint(fill), stroke: paint(s.stroke && s.stroke !== 'none' ? s.stroke : fill === 'none' ? DEFAULT_LINE : 'none') }} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -234,14 +244,14 @@ function StrokeView({ element: e }: { element: StrokeElement }) {
   return (
     <svg className="sd-board-draw" width={e.w} height={e.h} viewBox={`0 0 ${e.w} ${e.h}`} overflow="visible" aria-hidden="true">
       <path className="sd-board-draw__hit" d={centre} strokeWidth={sw + HIT} />
-      <path d={strokeD(local, sw, e.smoothing)} fill={s.stroke ?? DEFAULT_LINE} />
+      <path d={strokeD(local, sw, e.smoothing)} style={{ fill: paint(s.stroke ?? DEFAULT_LINE) }} />
     </svg>
   );
 }
 
 function FrameFill({ element: e }: { element: FrameElement }) {
   const fill = e.style?.fill;
-  return <div className="sd-board-frame" data-unfilled={fill === 'none' || undefined} style={fill && fill !== 'none' ? { background: fill } : undefined} />;
+  return <div className="sd-board-frame" data-unfilled={fill === 'none' || undefined} style={fill && fill !== 'none' ? { background: paint(fill) } : undefined} />;
 }
 
 /*

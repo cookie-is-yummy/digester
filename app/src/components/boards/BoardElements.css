@@ -19,7 +19,7 @@
   border: 1Px solid var(--sd-card-border);
   border-radius: 14Px;
   background: var(--sd-surface);
-  box-shadow: 0 2Px 8Px rgb(106 79 63 / 0.07);
+  box-shadow: 0 2Px 8Px rgb(var(--sd-shadow-ink) / 0.07);
 }
 
 .sd-board-card__media {
@@ -85,14 +85,14 @@
   padding: 0;
   border: 0;
   border-radius: 7Px;
-  background: rgb(255 255 255 / 0.86);
+  background: color-mix(in srgb, var(--sd-surface) 86%, transparent);
   color: var(--sd-strong);
   cursor: pointer;
   transition: background-color var(--sd-fade);
 }
 
 .sd-board-card__button:hover {
-  background: #fff;
+  background: var(--sd-surface);
 }
 
 .sd-board-card__caption {
@@ -275,7 +275,7 @@
   background: var(--sd-chip);
   box-shadow:
     0 0 0 1Px var(--sd-card-border),
-    0 3Px 10Px rgb(106 79 63 / 0.1);
+    0 3Px 10Px rgb(var(--sd-shadow-ink) / 0.1);
 }
 
 .sd-board-coll__card img {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { HexColorPicker } from 'react-colorful';
-import { BACKGROUND, hexToRgb, isHex, NONE, recentColours, rememberColour, rgbToHex, SOFT, STRONG, type Swatch } from '../../boards/palette';
+import { BACKGROUND, hexToRgb, isHex, NONE, paint, recentColours, rememberColour, rgbToHex, SOFT, STRONG, type Swatch } from '../../boards/palette';
 import { Popover } from '../menu/Popover';
 import { EyedropperGlyph, PlusGlyph } from './glyphs';
 import './BoardColour.css';
@@ -71,7 +71,7 @@ export function ColourPopover({ open, anchorRef, onClose, label, value, allowNon
       className="sd-colour__swatch"
       data-on={value?.toLowerCase() === s.value || undefined}
       data-none={s.value === NONE || undefined}
-      style={s.value === NONE ? undefined : { background: s.value }}
+      style={s.value === NONE ? undefined : { background: paint(s.value) }}
       aria-label={s.name}
       aria-pressed={value?.toLowerCase() === s.value}
       title={s.name}

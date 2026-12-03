@@ -19,8 +19,8 @@
   filter: blur(calc(var(--sd-thumb-blur, 0) * var(--sd-carousel-px, 1px))) brightness(var(--sd-thumb-lift));
   transition: --sd-thumb-lift 0.2s ease;
   box-shadow:
-    0 6px 18px rgb(60 40 30 / calc(0.14 * (1 - var(--sd-thumb-wash, 0)))),
-    0 1px 3px rgb(60 40 30 / calc(0.1 * (1 - var(--sd-thumb-wash, 0))));
+    0 6px 18px rgb(var(--sd-shadow-dark) / calc(0.14 * (1 - var(--sd-thumb-wash, 0)))),
+    0 1px 3px rgb(var(--sd-shadow-dark) / calc(0.1 * (1 - var(--sd-thumb-wash, 0))));
   user-select: none;
 }
 

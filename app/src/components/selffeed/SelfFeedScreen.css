@@ -133,7 +133,7 @@
   position: absolute;
   inset: -56px -96px 0;
   z-index: -1;
-  background: linear-gradient(to bottom, rgb(252 251 249 / 0), var(--sd-bg) 64px);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--sd-bg) 0%, transparent), var(--sd-bg) 64px);
   mask-image: linear-gradient(to right, transparent, #000 96px, #000 calc(100% - 96px), transparent);
   pointer-events: none;
 }

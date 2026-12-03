@@ -9,7 +9,7 @@
   border: 1px solid var(--sd-card-border);
   border-radius: 17px;
   background: var(--sd-surface);
-  box-shadow: 0 2px 10px rgb(106 79 63 / 0.07);
+  box-shadow: 0 2px 10px rgb(var(--sd-shadow-ink) / 0.07);
 }
 
 .sd-board-tool {

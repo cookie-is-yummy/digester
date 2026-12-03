@@ -334,8 +334,8 @@
 }
 
 .sd-settings__segment[aria-checked='true'] {
-  background: var(--sd-surface);
-  box-shadow: 0 1px 3px rgb(90 55 35 / 0.12);
+  background: var(--sd-raised);
+  box-shadow: 0 1px 3px rgb(var(--sd-shadow-deep) / 0.12);
   color: var(--sd-strong);
 }
 
@@ -380,8 +380,8 @@
   margin-left: 6px;
   padding: 2px 8px;
   border-radius: 99px;
-  background: color-mix(in srgb, #2f6fd6 12%, var(--sd-surface));
-  color: #2f6fd6;
+  background: color-mix(in srgb, var(--sd-info) 12%, var(--sd-surface));
+  color: var(--sd-info);
   font-size: 10.5px;
   font-weight: 500;
 }

@@ -182,6 +182,116 @@
   --sd-board-on: rgb(58 158 96);         /* the check on a search result already on the board */
   --sd-board-propose: rgb(138 92 206);   /* what an agent proposes, shown on the board until accepted */
   --sd-board-guide: rgb(236 92 120);      /* snapping guides */
+  --sd-board-ink: #58463c;                /* the Ink swatch: new lines and borders */
+
+  /* Shadows: each a colour as r g b, used as rgb(var(--sd-shadow-…) / alpha). */
+  --sd-shadow-prompt: 174 102 73;   /* #ae6649, the prompt box's */
+  --sd-shadow-ink: 106 79 63;
+  --sd-shadow-deep: 90 55 35;
+  --sd-shadow-dark: 60 40 30;
+  --sd-shadow-strong: 50 36 28;
+  --sd-halo: 219 204 188;           /* the glow behind a carousel's middle card */
+
+  /* Charts (the tracker): one hue, light to dark, and the over-time lines. */
+  --sd-heat-0: #f3eeeb;
+  --sd-heat-1: #e6dad5;
+  --sd-heat-2: #d3bfb7;
+  --sd-heat-3: #b9998d;
+  --sd-heat-4: #9a7062;
+  --sd-bar-dim: #ebe2de;            /* the bars not picked, while some are */
+  --sd-chart-other: #a8998f;        /* "Other", and the record line */
+  --sd-chart-days: #c9b2a8;
+  --sd-chart-avg7: #b48c7e;
+  --sd-chart-avg30: #6a4f3f;
+  /* The history wheel */
+  --sd-wheel-line: rgb(190 166 156);
+  --sd-wheel-dot: rgb(224 210 204);
+  --sd-wheel-dot-focus: rgb(192 169 159);
+
+  --sd-info: #2f6fd6;               /* "Current": this device */
+  --sd-mark-black: #000000;        /* a brand's black mark (X, TikTok, Notion) */
+  --sd-raised: var(--sd-surface);   /* the chosen one of a set of segments, over the chip colour */
+
+  color-scheme: light;
+}
+
+/*
+ * Dark (Settings › Appearance; "Match system" follows the system's). The same
+ * warm browns, turned down: the page a warm near-black, cards a step lighter,
+ * text a warm off-white. Shadows go black and soft, and lines do more of the
+ * work. Set on <html> as data-theme="dark" (settings/useTheme.ts).
+ */
+:root[data-theme='dark'] {
+  --sd-bg: #1b1715;
+  --sd-sidebar-bg: #1b1715;
+  --sd-ink: #e0d1c7;
+  --sd-icon: #b39587;
+  --sd-ink-muted: #8c7569;
+  --sd-ink-faint: #3b322d;
+  --sd-guide: #362e29;
+  --sd-focus: rgb(224 209 199 / 0.4);
+  --sd-surface: #25201d;
+  --sd-border: rgb(224 209 199 / 0.12);
+
+  --sd-prompt-border: #3b322d;
+  --sd-prompt-border-focus: color-mix(in srgb, #3b322d 82%, var(--sd-ink));
+  --sd-prompt-shadow-alpha: 0.3;
+  --sd-prompt-shadow-alpha-focus: 0.4;
+  --sd-voice: #f1e6de;
+  --sd-voice-hover: #d8c9bf;
+  --sd-heading: #f1e6de;
+
+  --sd-card-border: #362e29;
+  --sd-card-border-low: #463a32;
+  --sd-card-rule: #362e29;
+  --sd-menu-hover: color-mix(in srgb, var(--sd-ink) 8%, transparent);
+  --sd-scrollbar: #40362f;
+  --sd-selection: color-mix(in srgb, var(--sd-icon) 38%, var(--sd-bg));
+
+  --sd-chip: #2c2622;
+  --sd-chip-hover: color-mix(in srgb, var(--sd-ink) 8%, var(--sd-chip));
+  --sd-strong: #f1e6de;
+  --sd-on-strong: #1b1715;
+  --sd-strong-hover: #d8c9bf;
+  --sd-flag-new: rgb(92 178 245);
+  --sd-flag-ok: rgb(98 184 126);
+  --sd-danger: rgb(232 104 86);
+  --sd-danger-hover: color-mix(in srgb, var(--sd-danger) 86%, white);
+
+  --sd-board-bg: #1f1b18;
+  --sd-board-dot: #3a322d;
+  --sd-board-tie: #6f5f55;
+  --sd-board-select: rgb(92 158 240);
+  --sd-board-on: rgb(88 184 124);
+  --sd-board-propose: rgb(166 124 230);
+  --sd-board-ink: #d2c0b4;
+
+  --sd-shadow-prompt: 0 0 0;
+  --sd-shadow-ink: 0 0 0;
+  --sd-shadow-deep: 0 0 0;
+  --sd-shadow-dark: 0 0 0;
+  --sd-shadow-strong: 0 0 0;
+  --sd-halo: 74 60 52;
+
+  --sd-heat-0: #2a2420;
+  --sd-heat-1: #4a3a32;
+  --sd-heat-2: #6c5246;
+  --sd-heat-3: #957062;
+  --sd-heat-4: #c79c8b;
+  --sd-bar-dim: #3a302b;
+  --sd-chart-other: #8a7c75;
+  --sd-chart-days: #5e4d45;
+  --sd-chart-avg7: #9c7a6c;
+  --sd-chart-avg30: #e0d1c7;
+  --sd-wheel-line: rgb(120 100 90);
+  --sd-wheel-dot: rgb(70 58 52);
+  --sd-wheel-dot-focus: rgb(130 110 100);
+
+  --sd-info: #6ea4f0;
+  --sd-mark-black: #f1e6de;
+  --sd-raised: #3d3530;
+
+  color-scheme: dark;
 }
 
 *,

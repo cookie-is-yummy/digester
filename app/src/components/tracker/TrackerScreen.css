@@ -670,7 +670,7 @@ button.sd-tile:hover {
   max-width: 88px;
   margin-inline: auto;
   border-radius: 4px 4px 0 0;
-  background: #d3bfb7;
+  background: var(--sd-heat-2);
   transition:
     background-color var(--sd-fade),
     opacity var(--sd-fade);
@@ -729,20 +729,20 @@ button.sd-tile:hover {
 }
 
 .sd-bars__button:hover .sd-bars__bar {
-  background: #b9998d;
+  background: var(--sd-heat-3);
 }
 
 .sd-bars__columns[data-selecting] .sd-bars__bar {
-  background: #ebe2de;
+  background: var(--sd-bar-dim);
 }
 
 .sd-bars__columns[data-selecting] .sd-bars__button:hover .sd-bars__bar {
-  background: #d3bfb7;
+  background: var(--sd-heat-2);
 }
 
 .sd-bars__button[data-selected] .sd-bars__bar,
 .sd-bars__columns[data-selecting] .sd-bars__button[data-selected]:hover .sd-bars__bar {
-  background: #9a7062;
+  background: var(--sd-heat-4);
 }
 
 .sd-bars__trend {
@@ -1266,7 +1266,7 @@ button.sd-source-in:hover {
 
 .sd-toggle i[data-dashed] {
   background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 6px) !important;
-  color: #a8998f;
+  color: var(--sd-chart-other);
 }
 
 .sd-toggle:hover {
@@ -1398,7 +1398,7 @@ button.sd-source-in:hover {
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: #b9998d;
+  background: var(--sd-heat-3);
 }
 
 .sd-year__value {

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE, FONT_SIZES, NONE, PAGE, SCRIBBLE_WIDTHS, STROKE_WIDTHS, TEXT_COLOUR } from '../../boards/palette';
+import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE, FONT_SIZES, NONE, PAGE, paint, SCRIBBLE_WIDTHS, STROKE_WIDTHS, TEXT_COLOUR } from '../../boards/palette';
 import { Menu, MenuOption } from '../menu/Menu';
 import type { Point } from '../../boards/geometry';
 import type { BoardElement, BoardOp, BoardStyle } from '../../boards/types';
@@ -147,7 +147,7 @@ export function BoardStyleBar({ at, elements, onPreview, onCommit, onSelectTied,
         </Menu>
       </span>,
       <button key="color" ref={colorRef} type="button" className="sd-style__button" aria-label="Text colour" title="Text colour" aria-haspopup="dialog" aria-expanded={open === 'color'} data-open={open === 'color' || undefined} onClick={() => setOpen(open === 'color' ? null : 'color')}>
-        <span className="sd-style__letter" style={{ borderColor: color ?? 'var(--sd-guide)' }}>
+        <span className="sd-style__letter" style={{ borderColor: (color && paint(color)) ?? 'var(--sd-guide)' }}>
           A
         </span>
       </button>,
@@ -200,5 +200,5 @@ export function BoardStyleBar({ at, elements, onPreview, onCommit, onSelectTied,
 function Dot({ value, ring }: { value: string | null; ring?: boolean }) {
   if (value === null) return <span className="sd-style__dot" data-mixed aria-hidden="true" />;
   if (value === NONE) return <span className="sd-style__dot" data-none aria-hidden="true" />;
-  return <span className="sd-style__dot" data-ring={ring || undefined} style={ring ? { borderColor: value } : { background: value }} aria-hidden="true" />;
+  return <span className="sd-style__dot" data-ring={ring || undefined} style={ring ? { borderColor: paint(value) } : { background: paint(value) }} aria-hidden="true" />;
 }

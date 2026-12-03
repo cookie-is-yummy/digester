@@ -8,7 +8,7 @@
   border: 1px solid var(--sd-prompt-border);
   border-radius: var(--sd-menu-radius);
   background: var(--sd-surface);
-  box-shadow: 0 6.76px 20.27px rgb(174 102 73 / 0.1), 0 0.84px 3.38px rgb(174 102 73 / 0.08);
+  box-shadow: 0 6.76px 20.27px rgb(var(--sd-shadow-prompt) / 0.1), 0 0.84px 3.38px rgb(var(--sd-shadow-prompt) / 0.08);
   color: var(--sd-ink);
   font-family: var(--sd-font);
   font-size: var(--sd-menu-text-size);

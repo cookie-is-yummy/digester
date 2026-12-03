@@ -73,7 +73,7 @@
   border: 0.65px solid var(--sd-guide);
   border-radius: 10px;
   background: var(--sd-bg);
-  box-shadow: 0 1px 2px rgb(90 55 35 / 0.03);
+  box-shadow: 0 1px 2px rgb(var(--sd-shadow-deep) / 0.03);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -83,7 +83,7 @@
 
 .sd-project-template:hover {
   border-color: color-mix(in srgb, var(--sd-guide) 80%, var(--sd-ink-muted));
-  box-shadow: 0 6px 18px rgb(90 55 35 / 0.08), 0 1px 4px rgb(90 55 35 / 0.06);
+  box-shadow: 0 6px 18px rgb(var(--sd-shadow-deep) / 0.08), 0 1px 4px rgb(var(--sd-shadow-deep) / 0.06);
 }
 
 .sd-project-template:focus-visible {
