@@ -12022,3 +12022,27 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 **Not done.** `docs/06-rules-and-actions.md` keeps its old table until the co-founder's yes on A-047 is recorded. YouTube's own actions wait for the write sign-in (P-B9). The mailbox waits for step 7.
 
 **Tests.** `test_brain_r91_integrations.py` (4).
+
+### 37.3z28 A digest of a session the app measured (mvp92; app-branch H-B4, A-042)
+
+**What it is.** A scroll the app measured can have a digest once it has ended. Off unless `MVP_DIGESTS=1` and `MVP_DIGESTS_MEASURED=1`.
+
+| Step | How |
+| --- | --- |
+| Rows | Each link of the session that is an item of the person's library is one row (`sessiondigest.measured_row`). Links are matched as in 37.3z24. |
+| What is left out | A link from outside the library is only counted (`not_shown.outside_the_library`). The app's own titles are never read. |
+| Cells | The same as an estimated session's, without `when`: a measured row has no time of its own. |
+| Minutes | The app's flat figure (A-046). The digest still does not say them (prompt v2). |
+| Model and check | The same form, prompt and check. A second note tells the model what a scroll is. |
+| Kept | Beside the other digests, marked `measured`. It goes when the session is removed. |
+
+| Decision | Why |
+| --- | --- |
+| Only an ended session | Its items can still change while it runs. |
+| Only library items as rows | The check holds a sentence to cells code built. An outside find has no such cells here. |
+| Its own switch | The model is shown a slightly different sheet. The eval is the founders' to run first. |
+| A session of outside links only is refused before any request | There is nothing to write from. No place of the quota is used. |
+
+**Eval.** `python3 -m mvp.eval_digest --measured --out data/mvp/eval_digest_measured`: the same 15 made-up sittings, each as a measured scroll. Compare with the plain run.
+
+**Tests.** `test_brain_r92_measured_digest.py` (4).

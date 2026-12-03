@@ -599,6 +599,14 @@ def delete(store, handle, sid):
         raise Refused("That session was estimated from an export; it goes when the import does.", 409)
     if not ID_OK.match(sid) or not store.app_session_delete(handle, sid):
         raise Refused("That session is not in your history.", 404)
+    # mvp92 (app-branch H-B4): a measured session's digest goes with it
+    who = store.person(handle)
+    if who and who.get("library"):
+        from . import sessiondigest as SD
+        try:
+            os.remove(SD._path(who["library"], sid))
+        except (OSError, SD.NoSession):
+            pass
 
 
 # ---------------------------------------------------------------- mvp88 (app-branch H-B7): one scroll, listed once

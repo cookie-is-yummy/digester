@@ -203,12 +203,12 @@ def test_the_quota_counts_attempts_by_the_persons_day_and_is_said_in_words(diges
     assert view(d)["quota"] == dict(view(d)["quota"], limit=1, used=1, left=0)
 
 
-def test_only_an_imported_session_that_exists_can_have_one(digests):
+def test_only_a_session_that_exists_can_have_one(digests):
     d = digests
     prov = model(d, GOOD)
     assert post(d, "imp_000000000000")[0] == 404
     code, body = post(d, "s_app1")
-    assert code == 409 and "from your import" in body["error"]
+    assert code == 409 and "from your import" in body["error"]     # measured ones: off unless their switch is on
     assert prov.sent == [] and view(d)["quota"]["used"] == 0
 
 

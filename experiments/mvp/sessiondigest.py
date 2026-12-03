@@ -38,6 +38,44 @@ class NoSession(Exception):
     pass
 
 
+MEASURED_NOTE = ("This sitting was a scroll inside the app. `items` are the things of their library it showed, in the "
+                 "order shown; a row has no time of its own. `not_shown.outside_the_library` counts what it showed "
+                 "from outside their library.")
+
+
+def measured_on():
+    """mvp92: digests of measured sessions, off unless MVP_DIGESTS_MEASURED=1 (their eval is the founders' to run)."""
+    return os.environ.get("MVP_DIGESTS_MEASURED", "").strip() == "1"
+
+
+def measured_row(bot, person, sid):
+    """mvp92 (app-branch H-B4): a session the app measured, once it has ended, as a stored session's row. Each of
+    its links that is an item of the person's library is one event; a link from outside it is only counted.
+    Raises NoSession, or Refused while it is still running."""
+    h = person["handle"]
+    old = bot.store.app_session(h, sid) if SES.ID_OK.match(sid or "") else None
+    if old is None:
+        raise NoSession(sid)
+    st = bot.store.app_session_state(h, sid)
+    if st is None or st["ended_at"] is None:
+        raise Refused("That session is still going. A digest can be written once it has ended.", 409, "running")
+    rec = json.loads(old["record"])
+    view = bot.view(person["library"])
+    by_link = view.__dict__.get("_by_link")
+    if by_link is None:
+        by_link = view.__dict__["_by_link"] = {SES._link_key(it.url): iid for iid, it in view.items.items() if it.url}
+    events, outside = [], 0
+    for it in rec.get("items") or []:
+        iid = by_link.get(SES._link_key(it.get("url")))
+        if iid is None:
+            outside += 1
+            continue
+        item = view.items[iid]
+        events.append([iid, 0, "view", item.platform, item.media])
+    return {"id": sid, "startedAt": rec["startedAt"], "events": events, "measured": True, "outside": outside,
+            "minutes": SES.flat_duration(rec.get("items") or [])["minutes"]}
+
+
 def find(person, sid):
     """The stored session `sid` of the person's library, and the seconds until the next one began (or None)."""
     rows, meta = SES.load(person["library"]) if person.get("library") else ([], None)
@@ -66,7 +104,11 @@ def session_result(turn, row, meta, after=None):
         it = lib.view.items.get(item_id)
         return L.length_of(it, lengths)[0] if it is not None else None
 
-    est = SES.estimate(row, length_of, meta["act_rate"], after)
+    measured = bool(row.get("measured"))
+    if measured:      # the app's flat figure (A-046); a row keeps its video's own length
+        est = {"minutes": row["minutes"], "per": [(None, length_of(e[0]), None) for e in row["events"]]}
+    else:
+        est = SES.estimate(row, length_of, meta["act_rate"], after)
     start = datetime.fromisoformat(row["startedAt"].replace("Z", "+00:00")).astimezone(tz)
     items, by_channel, by_platform, seen, side, size = [], {}, {}, {}, {}, 0
     private = friends = beyond = 0
@@ -98,6 +140,8 @@ def session_result(turn, row, meta, after=None):
         mins = TL.minutes_of(length)
         if mins is not None:
             one["minutes"] = mins
+        if measured:
+            one.pop("when")                # a measured row has no time of its own
         TL._clipped(one, it)
         if TL.series_of(turn, it)[0] is not None:
             one["series"] = TL.SERIES_CELL
@@ -124,9 +168,13 @@ def session_result(turn, row, meta, after=None):
              "channels": [{"name": n, "items": c} for n, c in sorted(by_channel.items(), key=lambda x: (-x[1], x[0]))
                           if c >= 2][:8],
              "platforms": [{"name": n, "items": c} for n, c in sorted(by_platform.items(), key=lambda x: -x[1])]}
-    if private or friends or beyond:
+    outside = int(row.get("outside") or 0) if measured else 0
+    if private or friends or beyond or outside:
         sheet["not_shown"] = {"private": private, "friends_posts": friends, "beyond_the_cap": beyond}
-    env = R.envelope(RID, "session", {"notes": [NOTE], "session_id": row["id"]}, sheet, chars=SHEET_CHARS * 4)
+        if measured:
+            sheet["not_shown"]["outside_the_library"] = outside
+    env = R.envelope(RID, "session", {"notes": [NOTE, MEASURED_NOTE] if measured else [NOTE],
+                                      "session_id": row["id"]}, sheet, chars=SHEET_CHARS * 4)
     assert not env["meta"].get("truncated")              # the counts above are of exactly the rows sent
     env["_rows"] = side                                  # code's own: item id -> the app's id of its row (never sent)
     return env
@@ -325,9 +373,13 @@ def kept(person, sid, never=()):
     another version, or the session's events changed since (a rebuild). `never`: what they bar today; a paragraph
     that holds such a word is left out, and a digest with nothing left is not served."""
     try:
-        row, _meta, _after = find(person, sid)
         with open(_path(person["library"], sid), encoding="utf-8") as f:
             rec = json.load(f)
+        if rec.get("measured"):
+            # mvp92: a measured session does not change once it has ended, and its digest goes when it does
+            # (sessions.delete), so the kept one stands for it while the version is the same
+            return public(rec, never) if rec.get("processorVersion") == version() else None
+        row, _meta, _after = find(person, sid)
     except (NoSession, OSError, ValueError, KeyError, TypeError):
         return None
     if rec.get("fingerprint") != fingerprint(row) or rec.get("processorVersion") != version():
@@ -355,8 +407,7 @@ def flag(person, sid, writing=()):
     """What a session's record says of its digest (app-branch H-B1): "kept", "writing" or "none"."""
     if sid in writing:
         return "writing"
-    return "kept" if sid.startswith("imp_") and os.path.exists(_path_or_none(person, sid) or "") \
-        and kept(person, sid) is not None else "none"
+    return "kept" if os.path.exists(_path_or_none(person, sid) or "") and kept(person, sid) is not None else "none"
 
 
 def _path_or_none(person, sid):
@@ -514,7 +565,10 @@ def user_text(env):
 def build(bot, person, sid, now):
     """The session as the model is shown it -> the envelope, with code's own side list `_rows` (never sent)."""
     from .brain import tools as TL
-    row, meta, after = find(person, sid)
+    if sid.startswith("imp_"):
+        row, meta, after = find(person, sid)
+    else:
+        row, meta, after = measured_row(bot, person, sid), None, None
     turn = TL.Turn(bot, person, now, message="")
     env = session_result(turn, row, meta, after)
     return row, turn, env
@@ -530,9 +584,9 @@ def never_of(bot, h):
 
 def precheck(bot, person, sid, now):
     """Whether a digest may be asked for this session now -> (row, turn, env). Raises NoSession or Refused."""
-    if not sid.startswith("imp_"):
+    if not sid.startswith("imp_") and not measured_on():
         raise Refused("A digest can only be written for a session from your import for now.", 409, "not_imported")
-    row, turn, env = build(bot, person, sid, now)
+    row, turn, env = build(bot, person, sid, now)      # an estimated session, or a measured one that has ended
     if not env["sheet"]["items"]:
         raise Refused("There is nothing in that session a digest could be written from.", 409, "empty")
     if quota(bot.store, person, now)["left"] <= 0:
@@ -583,6 +637,7 @@ def write(bot, person, sid, now, provider, taken=None):
            "sections": sections,
            "processorVersion": version(), "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "fingerprint": fingerprint(row), "model": DIGEST.model(), "prompt": PROMPT,
+           **({"measured": True} if row.get("measured") else {}),
            "dropped": len(dropped), "cost_usd": cost}
     os.makedirs(folder(person["library"]), exist_ok=True)
     path = _path(person["library"], sid)

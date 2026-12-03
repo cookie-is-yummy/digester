@@ -309,7 +309,7 @@ The app branch listed what it needs from the server. Each row is here once, with
 | P-B9 | The right to act on a YouTube account | Deferred | Google's verification of the write scope is not worked out. |
 | P-B10 | A guide from the backend | Optional | The app keeps its own. |
 | H-B1 to H-B3 | Digest flag, failures not counted, `failed` kept | Built, mvp82 | |
-| H-B4 | A digest of a measured session | Not built | After H-B7. |
+| H-B4 | A digest of a measured session | Built, mvp92, off unless `MVP_DIGESTS_MEASURED=1` | Its library items are the rows; outside finds are counted. The founder runs `eval_digest --measured` first. |
 | H-B5, H-B9 | The person's own accounts | Not built | Counts only until confirmed. Needs the DM adapter's suggestion first. |
 | H-B6 | List a session's private items | Built, mvp82 | Friends' posts listed (app-branch A-014) changes rule 8: entry A-049 (Proposed here). |
 | H-B7 | Don't import a session the app measured | Built, mvp88 | Left out of the list when it is read; raw and the built sessions stay. The Tracker still counts estimated sessions only, so a scroll is counted once there too. |

@@ -17,6 +17,8 @@ compared with this run's file.
     python3 -m mvp.eval_digest --dry                       no model, no money: the plumbing only
     python3 -m mvp.eval_digest --out data/mvp/eval_digest  live: needs a Claude key (DIGESTER_ANTHROPIC_API_KEY or
                                                            ANTHROPIC_API_KEY); about 20 requests
+    python3 -m mvp.eval_digest --measured --out data/mvp/eval_digest_measured
+                                                           the same sittings as scrolls the app measured (H-B4)
 
 What a live run sends out: only rows of the made-up library. Nobody's real history is read."""
 from __future__ import annotations
@@ -91,7 +93,24 @@ def dry_provider():
     return Scripted()
 
 
-def run(out_dir, dry, only, max_usd):
+def as_measured(bot, h, lib, pid, row):
+    """The sitting as a scroll the app measured and ended (mvp92, H-B4): its own items by their links, and one
+    made-up link from outside the library. -> the measured session's id."""
+    import time
+    view = bot.view(lib)
+    items = [{"id": f"e{k}", "url": view.items[e[0]].url, "title": "x"} for k, e in enumerate(row["events"])
+             if e[0] is not None and e[0] in view.items and view.items[e[0]].url]
+    items.append({"id": "out", "url": "https://example.invalid/not-in-the-library", "title": "x"})
+    sid = "m_" + pid.replace(".", "_")
+    bot.store.app_session_put(h, sid, row["startedAt"], json.dumps({"id": sid, "startedAt": row["startedAt"],
+                                                                     "items": items}))
+    bot.store.app_session_end_one(h, sid, time.time())
+    return sid
+
+
+def run(out_dir, dry, only, max_usd, measured=False):
+    if measured:
+        os.environ["MVP_DIGESTS_MEASURED"] = "1"
     base = tempfile.mkdtemp(prefix="eval_digest_")
     for k, sub in (("MVP_HOME", "home"), ("MVP_INBOX", "inbox"), ("MVP_DERIVED_HOME", "derived")):
         os.environ[k] = os.path.join(base, sub)
@@ -134,7 +153,8 @@ def run(out_dir, dry, only, max_usd):
         if max_usd is not None and spent >= max_usd:
             md.append("\n_stopped: the run reached its spending limit_\n")
             break
-        _row, turn, env = SD.build(bot, person, row["id"], NL.NOW)
+        sid = as_measured(bot, h, lib, pid, row) if measured else row["id"]
+        _row, turn, env = SD.build(bot, person, sid, NL.NOW)
         if not env["sheet"]["items"]:
             continue          # nothing the person may see in it: no digest is asked for, so it is not in the count
         seen = {"form": None, "dropped": []}
@@ -147,7 +167,7 @@ def run(out_dir, dry, only, max_usd):
         SD.check = check
         rec = err = None
         try:
-            rec = SD.write(bot, person, row["id"], NL.NOW, prov)
+            rec = SD.write(bot, person, sid, NL.NOW, prov)
         except SD.Refused as e:
             err = e.reason
             spent += float(getattr(e, "cost_usd", 0.0) or 0.0)     # a failed attempt spent too
@@ -155,13 +175,13 @@ def run(out_dir, dry, only, max_usd):
             SD.check = real_check
         cost = 0.0
         try:
-            with open(SD._path(lib, row["id"]), encoding="utf-8") as f:
+            with open(SD._path(lib, sid), encoding="utf-8") as f:
                 cost = float(json.load(f).get("cost_usd") or 0.0) if rec else 0.0
         except (OSError, ValueError):
             pass
         spent += cost
         m = marks(seen["form"], rec, seen["dropped"], env)
-        out.append({"pick": pid, "session": row["id"], "events": len(row["events"]),
+        out.append({"pick": pid, "session": sid, "events": len(row["events"]),
                     "items": len(env["sheet"]["items"]), "error": err, "form": seen["form"], "digest": rec,
                     "dropped": seen["dropped"], "cost_usd": cost, "marks": m})
         s = env["sheet"]["session"]
@@ -209,13 +229,15 @@ def main(argv=None):
     ap.add_argument("--dry", action="store_true", help="no model and no money: the plumbing only")
     ap.add_argument("--out", default=None, help="a folder outside git (default: a temporary folder)")
     ap.add_argument("--only", default="", help="pick ids of the set, comma separated")
+    ap.add_argument("--measured", action="store_true",
+                    help="each sitting as a scroll the app measured (H-B4): the same model form, rows without times")
     ap.add_argument("--max-usd", type=float, default=1.00, help="no new sitting once the run spent this")
     a = ap.parse_args(argv)
     if not a.dry and not (os.environ.get("DIGESTER_ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API_KEY")):
         print("A live run needs a Claude key in DIGESTER_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY.", file=sys.stderr)
         return 2
     out = os.path.abspath(a.out or tempfile.mkdtemp(prefix="eval_digest_out_"))
-    rows = run(out, a.dry, [x for x in a.only.split(",") if x], a.max_usd)
+    rows = run(out, a.dry, [x for x in a.only.split(",") if x], a.max_usd, a.measured)
     if rows is None:
         return 1
     for k, v in summary(rows):
