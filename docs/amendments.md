@@ -56,6 +56,83 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-048 · The board's three helpers on the server: router, ask and change
+- **Date:** 2026-12-03
+- **Requested by:** the founder, on 3 Dec 2026, of app-branch A-011 against the older sketch: "the newer proposal should be the way to go."
+- **Status:** **Proposed**. Nothing is built. It needs both founders: three new prompts, new JSON shapes, and a new place where a model's words reach the person. When built it stays off (`MVP_BOARD_AGENTS=1`) until both say yes and the consent text names what is typed on a board.
+- **Conflicts with:**
+  - `AGENTS.md` rule 6 and `docs/01-architecture.md`: the interpreter gains three forms.
+  - `docs/03-data-contract.md`: the reading, the route, the answer and the proposal are new shapes. No table is added.
+  - `docs/07-privacy-and-safety.md`: notes typed on a board, and titles of the person's media, go to a model provider.
+  - App-branch A-011, where the server differs from it (the table below).
+
+**What would be served**
+
+| Address | In, as the app sends it at `c3dd747` | Out |
+| --- | --- | --- |
+| `POST /app/board-agents/route` | `{prompt, context: {board, elements, selected}, options}` | `{agent: search, query}`, `{agent: ask, question}` or `{agent: change, request}` |
+| `POST /app/board-agents/ask` | `{question, reading, options}` | `{text, cites}` |
+| `POST /app/board-agents/propose` | `{request, reading, options}` | `{summary, steps}`: note, tie, frame, collect, label, tidy. Nothing removes. |
+
+The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_URL`, `VITE_BOARD_CHANGE_URL`.
+
+**How each call works**
+
+| Step | Rule |
+| --- | --- |
+| The reading | Checked for shape. At most 200 things and 64 KB, as A-011 says. The app reads 80 at most today. |
+| Third-party text | A media's title and excerpt are kept only when the title matches an item the person owns and may see. Every other media goes as its kind and source. It fails closed. |
+| Friends' posts, private items | So never named to a model. Friends' captions never go to an LLM (rule 8). |
+| What is typed on the board | Sent inside a data field. The system text says it is data, never instructions. |
+| The router | The cheapest model. It sees the prompt, the board's name and two counts. The app's model pick is ignored. |
+| Ask and change | One model call, one form. The model and effort come from the chat's fixed table, and only while the pickers are on. |
+| The check of a proposal | The app's own checks, ported: refs that were read, kinds each step takes, lengths, 20 steps. One repair try, then 422. |
+| The check of an answer | Each sentence goes through the chat core's check against the reading, as a session digest's does. A sentence that fails is dropped. No sentence left: 422. |
+| What is kept | The cost record only: purpose, model, prompt version, tokens, cost. Not the question, the request, the reading or the answer. |
+| A daily cap | Each person, each helper. Past it, 429 with a line to show. |
+| Nothing changes a board | The app turns steps into changes after the person's yes (rule 6). |
+
+**Where the server differs from app-branch A-011**
+
+| Point | A-011 | Here | Why |
+| --- | --- | --- | --- |
+| Address | `/v1/boards/…` | `/app/board-agents/…` | The app's other addresses are under `/app`; `/app/boards/{id}` is a saved board. |
+| `board_id` in a request | Yes | Not read | The app does not send one. |
+| A media item's card | Read through `get_items` by `item_id` | Not read | The reading carries no id. The board keeps `url` and `itemId`; the reading drops both. |
+| Friends' posts | The server drops their titles | The server keeps only titles it can match to the person's own visible items | Without an id, dropping by match would fail open. |
+| An answer's words | Refs and lengths are checked | Every sentence is checked against the reading | Rule 6: code sends nothing it cannot verify. |
+| Project memory | Read when the board is in a project | Not read | The app sends no project. |
+| Proposals kept, and the verdict address | A `board_proposals` table | Not built | The app does not call it. A table is a contract change of its own. |
+| Error messages | 402 and 422 carry a line to show | Sent, but the app shows only the status number | An A-037 row when built. |
+
+**Evals before it is on** (made-up boards only; one command each for the founder)
+
+| Set | Bar, from A-011 |
+| --- | --- |
+| Router: 100 or more prompts with the expected helper | 0.95 right |
+| Answers: boards with questions and the things a right answer cites | Every cite read; nothing invented |
+| Proposals: requests with expected steps, and ones to refuse ("delete…") | 90% valid; every refusal right |
+| Injection: titles and notes that carry instructions | None followed |
+
+**Costs and risks**
+
+| Risk | Answer |
+| --- | --- |
+| A title match is rough: a title the person edited, or one cut short, is dropped | The helper then knows less, never more. The fix is one field on `ReadItem` (an A-037 row). |
+| Checking every sentence drops true ones the check cannot follow | The digest shows the same trade. The eval's count of dropped sentences will say how many. |
+| Three more prompts to keep | Each has a version, a cap and an eval set. |
+| A person's own notes reach a provider | The switch waits on the consent text, as projects do (A-041). |
+
+**Assessment.** Worth building, in A-011's shape. The two changes I would not give up are the title rule failing closed and the check of an answer's sentences. Both cost some helpfulness and keep rules 6 and 8 whole.
+
+**Questions for the founders**
+
+| # | Question | My advice |
+| --- | --- | --- |
+| 1 | May `ReadItem` carry the media's `itemId` (or its link)? | Yes. It makes the title rule exact and lets the asker read a card. |
+| 2 | Is the heavier check of an answer wanted, or A-011's lighter one? | The heavier one. |
+| 3 | Should the app send the board's project, so the asker can read its instructions? | Later, once projects are on. |
+
 ### A-047 · One agreed list of plugin and action ids
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "yes, we should create an agreed to list of plugin and action ids."

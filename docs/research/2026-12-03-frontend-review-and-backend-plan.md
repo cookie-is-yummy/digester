@@ -198,13 +198,13 @@ App-branch A-009 has budget caps for it (15 lines a section, 30 a project).
 
 | Point | A-011 | The app at `c3dd747` | For the server |
 | --- | --- | --- | --- |
-| Addresses | `/v1/boards/route`, `/ask`, `/propose` | Three addresses, each set on its own (`BOARD_ROUTER_URL`, `BOARD_ASK_URL`, `BOARD_CHANGE_URL`) | Any path works. `/app/boards/route`, `/ask`, `/propose`; those three words can no longer be board ids. |
+| Addresses | `/v1/boards/route`, `/ask`, `/propose` | Three addresses, each set on its own (`VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_URL`, `VITE_BOARD_CHANGE_URL`) | Any path works: `/app/board-agents/route`, `/ask`, `/propose`, clear of `/app/boards/{id}`. |
 | Request | Carries `board_id` | Sends no board id: `{prompt, context, options}`, `{question, reading, options}`, `{request, reading, options}` | Take the reading as sent. |
 | Answer | Adds `ai_run_id`, `proposal_id` | Reads `agent` and its text; `text`, `cites`; `summary`, `steps`. Extra fields are ignored. | Send A-011's fields; the app drops them today. |
 | Verdict | `POST …/proposals/{id}/verdict` | Not called | Not built until the app calls it. |
 | Errors | 402 and 422 carry a message to show | Shows only "The server answered N." | Send the message; an A-037 row for the app to show it. |
-| A media item's id | `ReadItem` gains `item_id` | No id and no link, only title, source and excerpt | The server cannot look up a card, and cannot tell a friend's post by id. |
-| Friends' posts and private items | The server drops their titles | The app sends every title | Until `item_id` exists, the server drops a title that matches a friend's post or a private item in the library. |
+| A media item's id | `ReadItem` gains `item_id` | The board keeps each media's `url` and `itemId`; the reading sends neither, only title, source and excerpt | The server cannot look up a card, and cannot tell a friend's post by id. One more field on `ReadItem` settles it. |
+| Friends' posts and private items | The server drops their titles | The app sends every title and excerpt | Until the reading carries an id, the server keeps a title or excerpt only when the title matches an item the person owns and may see. Anything else goes as kind and source only. |
 | Checks | Refs read, kinds, lengths, 20 steps | The same, in `toRoute`, `toAnswer`, `toProposalForm` | Port the three checks; one repair try. |
 
 Three prompts are new: the router, the asker and the changer. Each needs an eval set and a switch before it is on.
