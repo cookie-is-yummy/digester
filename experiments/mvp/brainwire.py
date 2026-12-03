@@ -1929,9 +1929,14 @@ def reader_of(bot, person, text, turn, rec, now):
                 except Exception:  # noqa: BLE001
                     pass
                 have = [x for x in have if x]
+                def same(a, b):
+                    # one holds the other, word for word (whole words; a holder of fewer than three words counts
+                    # only when the two are equal, so a one-word line does not swallow every line that has the word)
+                    short, long_ = sorted((a, b), key=len)
+                    return short == long_ or (len(short.split()) >= 3 and (" " + short + " ") in (" " + long_ + " "))
                 for c in got["context"]:
                     q = NT._squash(c["quote"])
-                    if any(q in x or x in q for x in have):
+                    if any(same(q, x) for x in have):
                         held["dropped"]["there already"] = held["dropped"].get("there already", 0) + 1
                         continue
                     have.append(q)

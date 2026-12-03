@@ -176,6 +176,13 @@ def test_a_checked_line_is_kept_once_and_not_beside_one_that_holds_it(read):
     read.e["clock"][0] += timedelta(minutes=1)
     _out, _c, d = send(read.e, q, good())
     assert d["rec"]["reader"]["kept"] == [] and d["rec"]["reader"]["dropped"] == {"there already": 2}
+    # whole words only, and a short line does not swallow a longer one that merely holds its word
+    NT.person_line(bot.store, H, "art", None, "preference")
+    q2 = "I want to start a pottery class. " + OCT_Q
+    bot.brain_reader = _Reader(form([("want to start a pottery class", "goal")]))
+    read.e["clock"][0] += timedelta(minutes=1)
+    _out, _c, d = send(read.e, q2, good())
+    assert d["rec"]["reader"]["kept"] == ["want to start a pottery class"], d["rec"]["reader"]
 
 
 def test_a_reader_that_fails_or_is_off_or_has_no_room_costs_the_answer_nothing(read, monkeypatch):
