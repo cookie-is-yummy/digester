@@ -11318,3 +11318,86 @@ python3 -m mvp.eval_context --out data/mvp/never_v1.json
 ```bash
 python3 -m mvp.eval_reader --out data/mvp/reader_v1b.json
 ```
+
+### 37.3z6 The next prompt, and the app's pickers (mvp67, 3 Dec; step 4; A-034, Proposed)
+
+Step 4 of the 2 Dec plan. Prompt `brain_v9` stays the default until the founder's before/after run.
+`MVP_BRAIN_PROMPT=brain_v10` picks the next one, and only where the context part is on.
+
+What changes under `brain_v10`.
+
+| Part | `brain_v9` (in use) | `brain_v10` |
+| --- | --- | --- |
+| Remembering | The main model calls `remember` with their exact words. | No `remember` tool. The message reader keeps what a message says. |
+| The document (r0) | Four sections: `about`, `direction`, `coming_up`, `recent`. | The app's sections as they are: `about`, `interests`, `preferences`, `working_toward`, `right_now`, plus `user_input`. |
+| Who wrote a line | `by`: "you" or "assistant". | `source`: "you" (they wrote it), "said" (code kept it from a message), "assistant" (an inference). |
+| Using a line | 'you said you are "a beginner"', with the quote checked. | A plain fact with its marker: "As a beginner in the kitchen[r0.about[0].text], ...". No "you said", no quotation marks. |
+| The edit tool | `update_context`, sections in the four older names. | `edit_context`, sections in the app's names. `right_now` lasts a week, or to `until`. |
+| What the edit tool is for | Also what this message says. | Only what they ask for, or what the tools' results showed. |
+| The two marks of A-031 | Written. | Not written. Both are still read, for older lines and for `brain_v9`. |
+| A line for now | Ends a week on, at midnight plus one millisecond. | Ends a week after it was made, to the second. |
+| A fact of this message | Quoted, or noted with `remember`. | Used plainly, with no quote and no r0 marker: it is not in r0 yet. |
+
+The rest of the prompt is the same text. A test holds the two files to that: only the context section and the cooking example differ.
+
+Where it lives.
+
+| Piece | Where |
+| --- | --- |
+| The switch | `switches.next10()`; `brainwire.prompt_version()` |
+| The prompt | `prompts/brain_v10.md` |
+| The sheet in the app's sections | `notes.context_sheet10`, `notes.CONTEXT_NOTE10`, `notes.old_section` |
+| The tool | `tools.EditContextArgs`, `tools.run_edit_context` (kind `context10`) |
+| The port | `appstore/notes_port.py`: each line says its `app` section and whether it is `stated`; `ends_week`; `remember` leaves `verbatim` off |
+
+**A date is only ever a real date.** A dated line ends on a midnight. A line for now ends off a midnight, a week after it was made.
+So the sheet shows `until` only on a line that has a date, and a mood never reads as a deadline.
+The first build ended both on the same midnight; a deadline a week away could not be told from a mood. A test holds the fix.
+
+The older store has four sections. Under `brain_v10` its lines are shown where the app would put them, and `interests` and `preferences` are kept as `about`.
+
+The checks do not change. `said_rule` still refuses a "you said" whose quote is not theirs. The `PSYCH` check still refuses "you are a ...". A fact of this message used plainly ("As a beginner, ...") was already sent with no quote and no marker; a wired test now holds that.
+
+**The app's pickers.** The app sends `options.model` and `options.effort` with a chat request. They go with that one turn (`turn_scope`'s `pick`), never onto the bot.
+
+| The app's id | Runs as | Why |
+| --- | --- | --- |
+| `haiku-5.5` | `claude-haiku-5-5` | Priced in `lib/ai_prices.json`; the measured model. |
+| `sonnet-5.5` | `claude-sonnet-5-5` | Priced; the one-switch version's model. |
+| `opus-5.5` | `claude-opus-5-5` | Priced. Never run through this core: its limits are the larger model's, unmeasured. |
+| `fable-5.2` | the default | No price in the table, and its API differs (thinking always on, a check on edited history). Not sent blind. |
+| `opus-5`, `sonnet-5` | the default | The app marks them as placeholders. |
+
+| The app's effort | Sent as |
+| --- | --- |
+| `low`, `medium`, `high` | The same word. |
+| `max` | The same word. The claude-api skill's notes say all three models take `low` through `max` with adaptive thinking. Never sent from here before. |
+| none, or another word | The configured effort. |
+
+A picked pair gets its own provider, made once and warmed beside the turn.
+The turn's record holds `picked`: what was asked, what ran, and whether each was mapped. The small models never follow a picker. The app is not told when a pick was not mapped: its stream has no event for it yet.
+`options.permission` is read in step 5 (a rule is confirmed before it is created).
+
+**The before/after eval** (`eval_ten.py`, `evalset/ten_convs.jsonl`): ten made-up conversations, each with a made-up document, through the whole bot on each prompt.
+The document is the app's context on a temporary file, attached as the app's channel attaches it. So both arms see their own lines, lines code kept, and the assistant's notes.
+
+| Mark | What code checks | Kind |
+| --- | --- | --- |
+| `core`, `items`, `says`, `not_says`, `cited` | As `eval_next.py`. | Quality: neither arm should lose. |
+| `uses` | The answer holds a word the document should have brought in. | Quality. |
+| `r0_cited` | A sentence carries a marker of the document. | Quality. |
+| `no_quote_back` | No "you said", and no line of the document inside quotation marks. | Did the change take. `brain_v9` is told to quote. |
+| `left_to_reader` | The main model called no note tool for a fact their message stated. | Did the change take. `brain_v9` is told to call `remember`. |
+| `noted` | Asked to note or drop a line, it called the edit tool. | Quality. |
+
+Code's marks are the floor. Whether the answers read better is judged by reading `v9.md` beside `v10.md`.
+Not run live here. The dry run (no model) passes on both arms: the plumbing only.
+
+Not done in this step.
+
+| Left | Why |
+| --- | --- |
+| `brain_v10` as the default | Waits for the run. Until then the reader and `remember` both keep lines (paraphrase repeats remain). |
+| A v10 text for the non-context path | `brain_v10` needs the context part; without it the older prompts run. |
+| Telling the app which model ran | Needs an event in the app's stream. |
+| Fable 5.2 | Needs a price row and one checked request shape. |

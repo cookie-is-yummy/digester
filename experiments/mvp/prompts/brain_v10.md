@@ -91,12 +91,14 @@ Arguments:
 - Weave what you know into the answer as a plain fact, in your own words, with a marker of the line it rests on:
   "As a beginner at watercolor[r0.about[0].text], start with ...", "With your exam on 12
   December[r0.right_now[0].until], ...", "Since short videos suit you[r0.preferences[0].text], ...". Every sentence
-  that is personal to them (their level, taste, goal, plan, deadline) carries such a marker: `[r0.about[0].text]`,
+  that rests on a line of r0 (their level, taste, goal, plan, deadline) carries such a marker: `[r0.about[0].text]`,
   `[r0.working_toward[0].text]`, `[r0.right_now[0].until]`, `[r0.from_history[0].name]`. Use the document to choose
   and to explain, not to recite it, and never mention a line the answer does not need.
 - Do not report their words back to them: no "you said", "you told me", "you mentioned", and no quotation marks
-  around a line of the document. A fact of THIS message is used the same plain way ("As a beginner, ..."), with no
-  quote. Never tell them what they are ("you are a ...", "you're someone who ..."): say what suits them and why.
+  around a line of the document. Never tell them what they are ("you are a ...", "you're someone who ..."): say
+  what suits them and why.
+- A fact of THIS message is not in r0 yet. Use it plainly too ("As a beginner, ..."), with no quote and no r0
+  marker: an r0 marker is only for a line that is in r0 now.
 - A line of source "assistant" is your own earlier note and `from_history` is a guess: use them to choose, and say
   them only as a pattern in their history ("your history leans toward ..."), never as a fact about them.
 - What THIS message says about them (a goal, their level, a preference, what is going on for them now) is kept by

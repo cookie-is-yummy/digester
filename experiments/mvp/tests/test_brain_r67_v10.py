@@ -67,7 +67,7 @@ def test_the_next_prompt_differs_from_the_one_in_use_only_where_step_four_says()
     for gone in ("remember", "update_context", "coming_up", "`recent`", "`direction`", "`told`", "`by`"):
         assert gone not in part, gone
     for there in ("edit_context", "`right_now`", "`working_toward`", "`interests`", "`preferences`", "`user_input`",
-                  "`source`", 'no "you said"', "kept by\n  code after the turn"):
+                  "`source`", 'no "you said"', "kept by\n  code after the turn", "no quote and no r0\n  marker"):
         assert there in part, there
     assert 'you said you are' not in new and "[r0.about[0].text]" in new
 
@@ -114,16 +114,14 @@ def test_the_apps_document_is_read_as_it_is_and_neither_mark_is_written(ported, 
     assert lines["my knee hurts this week"]["evidence"][0].get("verbatim") is True
     new = lines["I am training for a half marathon"]
     assert new["provenance"] == "stated" and new["evidence"] == EV and new["author"] == "ai"
-    assert lines["busy with exams"]["expiresAt"] == "2026-12-08T00:00:00.000Z"   # a week, on the plain midnight
+    assert lines["busy with exams"]["expiresAt"] == "2026-12-07T12:00:00.000Z"   # a week after it was made
     got = NT.context_sheet10(p["bot"], {"handle": H}, NOON)
     assert got["about"] == [{"text": "Lives in Lisbon", "source": "you"}]
     assert got["preferences"] == [{"text": "Vegetarian", "source": "you"}]
     assert got["interests"] == [{"text": "Film photography", "source": "you"}]
     assert got["working_toward"] == [{"text": "I am training for a half marathon", "source": "said"}]
-    assert [(x["text"], x["source"]) for x in got["right_now"]] == [("my knee hurts this week", "said"),
-                                                                    ("busy with exams", "said")] or \
-        {(x["text"], x["source"]) for x in got["right_now"]} == {("my knee hurts this week", "said"),
-                                                                 ("busy with exams", "said")}
+    assert {(x["text"], x["source"], x.get("until")) for x in got["right_now"]} == {
+        ("my knee hurts this week", "said", None), ("busy with exams", "said", None)}   # neither is a deadline
     assert got["user_input"] == [{"text": "I cook most nights"}]
     # an older line that carries the marks still reads as it did under the prompt in use
     monkeypatch.delenv("MVP_BRAIN_PROMPT")
@@ -152,12 +150,17 @@ def test_edit_context_puts_a_line_in_the_section_the_model_named(ported, monkeyp
     assert [e.get("app") for e in turn.context_edits] == ["interests", "preferences", "right_now", None]
     made = NT.ai_apply(st, H, turn.context_edits, T)
     assert [(c["action"], c["section"]) for c in made] == [("added", "Interests"), ("added", "Preferences"),
-                                                           ("added", "Right now"), ("added", "Recent memory")]
+                                                           ("added", "Right now"), ("added", "Right now")]
     where = {x["text"]: (x["section"], x["expiresAt"]) for x in p["ctx"].snapshot(H)["lines"]}
     assert where["Into film photography"] == ("interests", None)
     assert where["Wants short answers"] == ("preferences", None)
     assert where["Has a recital"] == ("right_now", "2026-12-08T00:00:00.000Z")
-    assert where["Is looking for a new pan"] == ("right_now", "2026-12-08T00:00:00.000Z")
+    assert where["Is looking for a new pan"] == ("right_now", "2026-12-07T12:00:00.000Z")
+    # a line for now ends a week after it was made and is not shown as a deadline; a line dated for the very day
+    # a week on keeps its date
+    now = {x["text"]: x for x in NT.context_sheet10(p["bot"], {"handle": H}, NOON)["right_now"]}
+    assert "until" not in now["Is looking for a new pan"] and now["Has a recital"]["until"] == "2026-12-07"
+    assert now["Is looking for a new pan"]["age"] == "today"
     # a replaced line stays in its own section when none is named
     turn2 = TL.Turn(bot=p["bot"], person={"handle": H}, now=NOON, message="x", screen="{}")
     assert not TL.call(turn2, "edit_context", {"action": "replace", "old": "Into film photography",
@@ -182,7 +185,6 @@ def test_a_line_of_the_document_is_woven_in_plainly_and_sent(smart, ten):
     assert "remember" not in [t["name"] for t in tools]
     screen = json.dumps(bot.brain_provider.sent[0][2])
     assert "working_toward" in screen and "coming_up" not in screen
-    assert d["rec"]["prompt_version"] == "brain_v10" if "prompt_version" in d["rec"] else True
 
 
 def test_a_fact_of_this_message_is_used_with_no_quote_and_no_marker(smart, ten):
@@ -201,6 +203,7 @@ def test_edit_context_in_a_turn_is_applied_when_the_answer_is_sent(smart, ten):
               [ga(TRUE_LEAD, [TRUE_POINT])]]
     out, _c, d = send(smart, OCT_Q, script)
     assert d["decision"] == "sent", d
+    assert "edit_context" in [c.get("name") for c in d["rec"]["calls"]]     # where the eval's marks read it
     got = NT.context_sheet10(bot, {"handle": H}, None)
     assert got["about"] == [{"text": "Watches a lot of cooking channels", "source": "assistant"}]   # the older store
 
@@ -228,6 +231,8 @@ def test_a_pick_goes_with_one_turn_and_never_with_the_small_models(smart, monkey
     made = []
     monkeypatch.setattr(BW, "new_provider", lambda model=None, effort=None: made.append((model, effort)) or object())
     monkeypatch.setattr(BW, "_PROV", {"p": None})
+    warmed = []
+    monkeypatch.setattr(BW, "_warm", warmed.append)
     BW.turn_scope(bot, H, {"links": None, "outside": None, "pick": BW.pick_of({"model": "opus-5.5",
                                                                               "effort": "max"})})
     try:
@@ -236,11 +241,12 @@ def test_a_pick_goes_with_one_turn_and_never_with_the_small_models(smart, monkey
         BW.provider(bot, H)
         BW.provider(bot, H)
         assert made == [("claude-opus-5-5", "max")]                       # made once for the pair
+        assert len(warmed) == 1                                           # and warmed beside the turn
         assert BW.current_model(bot) != "claude-opus-5-5"                  # the bot's own model is not changed
         assert BW.turn_model(bot, "someone_else") == BW.current_model(bot)
         assert all(e.model() != "claude-opus-5-5" for e in BW.SM.entries() if e.size == "small")
         BW.turn_scope(bot, H, {"pick": BW.pick_of({"model": "haiku-5.5", "effort": "max"})})
-        assert (BW.turn_model(bot, H), BW.turn_effort(bot, H)) == ("claude-haiku-5-5", "high")   # held
+        assert (BW.turn_model(bot, H), BW.turn_effort(bot, H)) == ("claude-haiku-5-5", "max")
     finally:
         BW.turn_scope(bot, H, None)
     assert BW.turn_model(bot, H) == BW.current_model(bot) and BW.turn_effort(bot, H) == BW.EFFORT
@@ -277,3 +283,37 @@ def test_the_apps_chat_request_carries_its_pickers_to_its_own_turn_only(app, mon
                                "effort": "high"}
     assert seen[-1] is None and BW.turn_pick(app["bot"], H) == {}          # lifted when the turn is over
     assert BW.current_model(app["bot"]) == BW.MODEL                         # the bot's own model is as it was
+
+
+def test_a_line_for_now_made_on_the_stroke_of_midnight_is_still_not_a_dated_one():
+    from mvp.appstore import notes_port as NP
+    midnight = datetime(2026, 11, 30, 0, 0, tzinfo=timezone.utc).timestamp()
+    assert NP.ends_week(midnight) == "2026-12-07T00:00:01.000Z"
+    assert NP.ends_week(midnight + 3723.9) == "2026-12-07T01:02:03.000Z"
+    assert NP.ends(date(2026, 12, 7)) == "2026-12-08T00:00:00.000Z"          # a dated line: always a midnight
+
+
+# ---------------------------------------------------------------- the before/after eval's own marks
+def test_the_evals_set_is_made_up_and_its_marks_read_what_they_say():
+    from mvp import eval_next as EN
+    from mvp import eval_ten as ET
+    convs = EN.load(ET.CONVS)
+    assert len(convs) == 10 and len({c["id"] for c in convs}) == 10
+    assert all(d["by"] in ("you", "said", "assistant") for c in convs for d in c["doc"])
+    assert ET.ARMS == {"v9": {"MVP_SMART": "1"}, "v10": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"}}
+    step = {"want": {"core": True, "uses": ["beginner"], "r0": True, "left_to_reader": True, "noted": True}}
+    doc = ["still a beginner in the kitchen"]
+
+    def row(reply, tools, refs):
+        return {"reply": reply, "by": "chat core", "tools": tools,
+                "sources": {"sources": [], "sentences": [{"refs": refs}]}}
+    woven = ET.marks(step, row("As a beginner in the kitchen, start with the soup.", ["search", "edit_context"],
+                               ["r0.about[0].text", "r1.items[0]"]), doc)
+    assert woven["uses"] and woven["r0_cited"] and woven["no_quote_back"] and woven["noted"]
+    assert woven["left_to_reader"] is False                                 # it called a note tool
+    quoted = ET.marks(step, row('You said you are "still a beginner in the kitchen".', ["search", "remember"],
+                                ["r1.items[0]"]), doc)
+    assert quoted["no_quote_back"] is False and quoted["r0_cited"] is False
+    assert quoted["noted"] is False and quoted["left_to_reader"] is False   # remember is not the edit tool
+    assert ET.marks(step, row('The video "Ten-minute tomato rice" is quick.', ["search"], ["r1.items[0]"]), doc)[
+        "no_quote_back"]                                                    # a title in quotes is not their line

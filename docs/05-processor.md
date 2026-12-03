@@ -202,6 +202,13 @@ Prototype code on `experiments/search-loop`; see `experiments/mvp/DESIGN.md` 37.
 
 The message reader runs beside the main answer. Its context lines are kept after code's checks. A rule mark is held until the rules step.
 
+Who keeps what a message says (A-034, Proposed; `experiments/mvp/DESIGN.md` 37.3z6).
+
+| Prompt | Keeper |
+| --- | --- |
+| `brain_v9` (in use) | The main model's `remember` tool and the message reader, both. Paraphrases can repeat. |
+| `brain_v10` (picked by a setting, not measured) | The message reader alone. The main model edits the document only when asked, or from what its tools found. |
+
 ## Performance targets (Proposed)
 
 | Metric | Target |

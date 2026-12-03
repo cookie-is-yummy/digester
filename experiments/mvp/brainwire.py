@@ -344,8 +344,9 @@ def drafter(bot, h, step=None):
 # lib/ai_prices.json and a request shape this core has sent before is mapped; any other choice runs on the default,
 # and the turn's record says so. The small models (brain/small.py) never follow a picker.
 PICK_MODELS = {"haiku-5.5": "claude-haiku-5-5", "sonnet-5.5": "claude-sonnet-5-5", "opus-5.5": "claude-opus-5-5"}
+# each of the three takes `output_config.effort` from low through max with adaptive thinking, which is what this core
+# sends (the claude-api skill's model notes, read 3 Dec). None was sent from here above "high" before.
 PICK_EFFORTS = ("low", "medium", "high", "max")
-PICK_HELD = {"claude-haiku-5-5": {"max": "high"}}   # the smallest model at "max" is unchecked here: sent as high
 
 
 def pick_of(options):
@@ -370,10 +371,8 @@ def turn_model(bot, h=None):
 
 
 def turn_effort(bot, h=None):
-    """The effort sent on this person's turn: the app's pick (held where a model is not known to take it), else the
-    configured one."""
-    e = turn_pick(bot, h).get("effort") if h else None
-    return PICK_HELD.get(turn_model(bot, h), {}).get(e, e) if e else EFFORT
+    """The effort sent on this person's turn: the app's pick, else the configured one."""
+    return (turn_pick(bot, h).get("effort") if h else None) or EFFORT
 
 
 def new_provider(model=None, effort=None):
@@ -400,6 +399,8 @@ def provider(bot, h=None):
         if effort != EFFORT:
             if _PROV.get((name, effort)) is None:
                 _PROV[(name, effort)] = new_provider(name, effort)
+                # as for the default (mvp43): its connections are opened beside the turn, not inside its first request
+                threading.Thread(target=_warm, args=(_PROV[(name, effort)],), daemon=True, name="brain-warm").start()
             return _PROV[(name, effort)]
         if name != MODEL:   # a model picked on the page: its own provider, made once
             if _PROV.get(name) is None:

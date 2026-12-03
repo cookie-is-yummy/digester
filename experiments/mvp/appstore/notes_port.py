@@ -23,8 +23,10 @@ to end the same day. It goes with the prompt's next version, which reads the app
 
 mvp67: under the next prompt (switches.next10) the document is read in the app's sections (each line says its own:
 `app`, and `stated` for one code kept from a message), and neither mark is written: a line kept from a message is
-"stated" with no `verbatim`, and a line for now ends a week later on the plain midnight. Both marks are still read,
-for the lines written before and for the prompt in use until the next one is the default."""
+"stated" with no `verbatim`, and a line for now ends a week after it was made, to the second (ends_week). A line
+this code dates ends on a midnight, so a line of the AI's that ends off a midnight and a week after it was made is
+a line for now, shown with no date. Both marks are still read, for the lines written before and for the prompt in use until the next one is the
+default."""
 from datetime import date, datetime, timedelta, timezone
 
 from ..brain import notes as NT
@@ -55,11 +57,18 @@ def ends(until):
     return _iso(until + timedelta(days=1))
 
 
+def ends_week(now_s):
+    """mvp67: a line for now, made at `now_s` (seconds) -> when it ends under the next prompt: a week after it was
+    made, to the second. A dated line ends on a midnight, so the two are told apart by what they are, with no
+    mark; one made on the stroke of midnight ends a second later."""
+    end = datetime.fromtimestamp(int(now_s), timezone.utc) + timedelta(days=WEEK)
+    if end.hour == end.minute == end.second == 0:
+        end += timedelta(seconds=1)
+    return CX.iso_of(end.timestamp() * 1000)
+
+
 def ends_recent(day):
-    """A recent line of `day` -> when it ends: after the usual week, marked as a recent line's end (the mark is
-    left off under the next prompt, which has one section for now)."""
-    if SW.next10():
-        return _iso(day + timedelta(days=WEEK + 1))
+    """A recent line of `day` -> when it ends: after the usual week, marked as a recent line's end."""
     return f"{(day + timedelta(days=WEEK + 1)).isoformat()}T00:00:00.001Z"
 
 
@@ -105,6 +114,9 @@ class NotesPort:
             else:
                 if end.microsecond == 1000 and end.second == end.minute == end.hour == 0:
                     line["sec"] = "recent"            # the chat core wrote it as a recent line (ends_recent)
+                elif x["author"] != "person" and made is not None and (end.hour or end.minute or end.second) \
+                        and abs((end - made).total_seconds() - WEEK * 86400) <= 5:
+                    line["sec"] = "recent"            # mvp67: a week after it was made, to the second (ends_week)
                 else:
                     line.update(sec="coming_up", until=(end - timedelta(milliseconds=1)).date().isoformat())
             out.append(line)
@@ -116,6 +128,10 @@ class NotesPort:
         return out[:NT.DOC_LINES]
 
     # ---------- writing ----------
+    def _week(self, today):
+        """When a line for now ends: the next prompt's way (no mark), else the marked end of the prompt in use."""
+        return ends_week(self.context.clock()) if SW.next10() else ends_recent(today)
+
     def _evidence(self, h, **more):
         ev = (self.evidence_of(h) if self.evidence_of is not None else None) or ELSEWHERE
         return [dict(e, **more) for e in ev]
@@ -133,7 +149,7 @@ class NotesPort:
         p = {"op": "add", "section": section, "text": t, "provenance": "stated",
              "evidence": self._evidence(h) if SW.next10() else self._evidence(h, verbatim=True)}
         if section == "right_now":
-            p["expiresAt"] = ends_recent(today)
+            p["expiresAt"] = self._week(today)
         _snap, out = self.context.propose(h, [p])
         return t if out and out[0]["result"] == "kept" else None
 
@@ -165,7 +181,7 @@ class NotesPort:
                 sec, until, app = was["sec"], until or was.get("until"), was.get("app")
             sec = sec or "recent"
             new = [x["text"] for x in NT.parse(e.get("text"), today)]
-            end = ends(date.fromisoformat(until)) if until else ends_recent(today) if sec == "recent" else None
+            end = ends(date.fromisoformat(until)) if until else self._week(today) if sec == "recent" else None
             adds = [{"op": "add", "section": app or SECTION_OUT[sec], "text": t, "provenance": "inferred",
                      "evidence": self._evidence(h), "expiresAt": end} for t in new]
             if was is None:
@@ -173,7 +189,8 @@ class NotesPort:
                 kept = [o["proposal"]["text"] for o in out if o["result"] == "kept"]
                 if kept:
                     changes.append({"action": "added", "text": "\n".join(kept),
-                                    "section": NT.APP_TITLES[app] if e.get("app") else NT.TITLES[sec]})
+                                    "section": NT.APP_TITLES[app or SECTION_OUT[sec]] if SW.next10()
+                                    else NT.TITLES[sec]})
                 continue
             if was["author"] == "person":
                 # one of their own lines: never changed by the assistant; they are shown the suggestion
@@ -191,7 +208,8 @@ class NotesPort:
             _s, out = self.context.propose(h, first + adds[1 if same_place else 0:])
             if out[0]["result"] == "kept":
                 changes.append({"action": "changed", "text": was["text"], "to": "\n".join(new),
-                                "section": NT.APP_TITLES[app] if e.get("app") and app else NT.TITLES[sec]})
+                                "section": NT.APP_TITLES[app or SECTION_OUT[sec]] if SW.next10()
+                                else NT.TITLES[sec]})
         return changes
 
     def never_set(self, h, words, allow=False):

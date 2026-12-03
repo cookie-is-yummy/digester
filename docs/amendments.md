@@ -56,6 +56,64 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+### A-034 · The main prompt's next version (no remembering duty, the app's sections, nothing quoted back) and the app's model and effort pickers
+- **Date:** 2026-12-03
+- **Requested by:** the founder (step 4 of the plan agreed on 2 Dec)
+- **Status:** Proposed
+- **Conflicts with:**
+  - A-023 › models: the chat core runs on `claude-haiku-5-5` or `claude-sonnet-5-5`. A picked turn may now run on `claude-opus-5-5`.
+  - A-021 › Memory, rule 1: "A note is saved only with a verbatim quote from the person's own message of that turn." Under the next prompt the main model no longer saves notes; the reader's lines still meet the rule.
+  - A-031 › Two additions to the app's shapes. It said both marks go with the next prompt. This is that step.
+
+**What is requested**
+A next version of the main prompt, `brain_v10`, picked by `MVP_BRAIN_PROMPT=brain_v10`. `brain_v9` stays the default until a before/after run.
+The app's model and effort pickers are mapped for the one turn that carries them.
+
+| Under `brain_v10` | Detail |
+| --- | --- |
+| No `remember` tool | The message reader (A-032) keeps what a message says. |
+| The document in the app's sections | `about`, `interests`, `preferences`, `working_toward`, `right_now`, `user_input`. |
+| `source` on each line | "you", "said" or "assistant". |
+| Nothing quoted back | A plain fact with a marker of its line. No "you said". |
+| `edit_context` | `update_context` with the app's section names. Not for what this message says. |
+| The two marks | `verbatim` and the one-millisecond end are no longer written. Both are still read. |
+| A line for now | Ends a week after it was made, to the second. A dated line ends on a midnight. No mark tells them apart. |
+
+| Picker | Mapping |
+| --- | --- |
+| `haiku-5.5`, `sonnet-5.5`, `opus-5.5` | The API's model of that name. |
+| `fable-5.2`, `opus-5`, `sonnet-5`, anything else | The default model. The turn's record says the pick was not mapped. |
+| `low`, `medium`, `high`, `max` | Sent as is. |
+
+**Why the requester wants it**
+The plan of 2 Dec: "drop remembering duty; personal context woven in without quotes; map the app's model and effort pickers; one before/after eval".
+On 3 Dec: "context writes should be on (prompt v9 should be changed, but that would be in step 4)".
+
+**Why it is better than the current approach**
+One keeper of lines. Today the reader and `remember` both keep what a message says, so paraphrases repeat.
+The answer reads like a person who knows them, not like a transcript of what they said.
+The model sees the same sections the person sees on the app's context page.
+The pickers in the app do something.
+Evidence so far: tests only. The live before/after run is the founder's to make (`eval_ten.py`).
+
+**Costs and risks**
+- Nothing is measured. `brain_v10` has never met a live model.
+- A plain fact is easier to get subtly wrong than a checked quote. The marker ties it to a line; code does not check the paraphrase against the line.
+- A line code kept from a message reads as "said", not as their own writing. The assistant may still be asked to change it.
+- The older store has no `interests` or `preferences`; both are kept as `about` there.
+- An older line with the marks reads under both prompts. A line written under `brain_v10` and then read under `brain_v9` shows as the assistant's, with an end date. Switching back loses that nuance, not the line.
+- `claude-opus-5-5` costs about twice `claude-sonnet-5-5` a token, and its limits here are a guess. The person's daily cap still holds.
+- A pick that is not mapped runs on the default without the app saying so.
+- `max` effort has never been sent from this code. The API notes say all three models take it; a refusal would end that turn with no answer.
+- The eval's ten conversations are made up by the builder. They show whether the change took, not how real people ask.
+
+**Agent's assessment**
+Agree. Keep `brain_v9` the default until the run. Read the two transcripts side by side: code's marks cannot judge tone.
+If `brain_v10` wins, make it the default and turn `remember` off for good in the same change.
+
+**Affected**
+Docs: `docs/05-processor.md` › Small models beside the chat (one row on who keeps a line under each prompt), this entry · Code: `experiments/mvp/brain/` (`switches.py`, `notes.py`, `tools.py`), `brainwire.py`, `appstore/notes_port.py`, `channels/app.py`, `prompts/brain_v10.md`, `eval_ten.py` · Contract change: yes (two optional marks of A-031 no longer written under the next prompt) · Needs both founders: yes
+
 ### A-033 · Two checks on a line the AI is about to keep: a never-mention final call and a sensitive-line check
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "the never-mention final call and sensitive-line check from the app's context draft should also be added." Written by the coding agent.
