@@ -60,6 +60,11 @@ class _Private:
             raise TimeoutError("down")
         return NS(cost_usd=0.0001, tool_uses=lambda: [{"name": "privacy_sentence", "input": {"private": self.private}}])
 
+@pytest.fixture(autouse=True)
+def _first_prompt(monkeypatch):
+    """These tests are of the reader's first prompt (mvp65): reader-first is on by default from mvp71 (A-035)."""
+    monkeypatch.setenv("MVP_READER_FIRST", "0")
+
 
 @pytest.fixture()
 def ctx(smart, kept):

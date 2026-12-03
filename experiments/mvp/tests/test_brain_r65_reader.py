@@ -119,6 +119,13 @@ def test_the_message_is_shown_as_data_and_the_prompt_says_so():
 
 
 # ---------------------------------------------------------------- beside a turn
+
+@pytest.fixture(autouse=True)
+def _first_prompt(monkeypatch):
+    """These tests are of the reader's first prompt (mvp65): reader-first is on by default from mvp71 (A-035)."""
+    monkeypatch.setenv("MVP_READER_FIRST", "0")
+
+
 @pytest.fixture()
 def read(smart, monkeypatch):
     """A turn of the chat core with the reader's fake; `held` gets what each turn put on its record."""

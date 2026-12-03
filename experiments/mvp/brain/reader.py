@@ -71,7 +71,7 @@ TOOL = {"name": "read_message",
                     "properties": {"useful": {"type": "boolean"}, "quote": {"type": "string"}}}}}}
 
 
-# ---------- mvp69 (step 5): the reader ahead of the older interpreter (MVP_READER_FIRST=1; off until its eval ran)
+# ---------- mvp69 (step 5): the reader ahead of the older interpreter (on from mvp71, A-035 accepted; MVP_READER_FIRST=0 turns it off)
 # The same form with one more part, read at two moments: the two marks that route the message are read before
 # anything answers it; the context lines after the turn, as before. One request for a message either way.
 PROMPT_FIRST = "message_reader_v2"
@@ -98,7 +98,7 @@ TOOL_FIRST = {"name": TOOL["name"], "description": TOOL["description"],
 def first():
     """MVP_READER_FIRST=1: a message the older interpreter would read is read by this model first, and one that
     asks for no rule and nothing to be done goes to the chat core without the interpreter's request."""
-    return on() and os.environ.get("MVP_READER_FIRST", "0").strip().lower() in ("1", "on", "true", "yes")
+    return on() and os.environ.get("MVP_READER_FIRST", "1").strip().lower() in ("1", "on", "true", "yes")
 
 
 def on():

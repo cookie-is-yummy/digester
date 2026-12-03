@@ -51,7 +51,7 @@ def first(smart, monkeypatch):
 # ---------------------------------------------------------------- the second prompt
 def test_the_second_prompt_is_the_first_plus_one_mark_and_is_used_only_under_the_switch(monkeypatch):
     from mvp.brain import reader as RD
-    monkeypatch.delenv("MVP_READER_FIRST", raising=False)
+    monkeypatch.setenv("MVP_READER_FIRST", "0")
     assert not RD.first() and RD.entry() is RD.READER and RD.READER.prompt == "message_reader_v1"
     monkeypatch.setenv("MVP_READER_FIRST", "1")
     assert RD.first() and RD.entry() is RD.READER_FIRST and RD.READER_FIRST.prompt == "message_reader_v2"
@@ -142,7 +142,7 @@ def test_with_a_preview_open_the_reader_is_not_asked_and_the_interpreter_reads_t
 
 
 def test_with_the_switch_off_the_interpreter_reads_such_a_message_as_before(smart, monkeypatch):
-    monkeypatch.delenv("MVP_READER_FIRST", raising=False)
+    monkeypatch.setenv("MVP_READER_FIRST", "0")
     ask = {"intent": "ask", "spec": {"when": {"type": "now"}, "content": {"goal": "channels", "searches": ["channels"]}}}
     _out, calls, _d = send(smart, DOING_Q, good(), form=ask)
     assert "mvp_interpret" in calls
@@ -165,3 +165,12 @@ def test_the_routing_eval_scores_each_arm_and_its_set_is_made_up_and_labelled():
         assert len(every["lost"]) >= 15            # a reader that marks nothing loses them: the number to watch
     finally:
         os.environ.pop("MVP_READER_FIRST", None)
+
+
+def test_reader_first_is_on_unless_it_is_turned_off(monkeypatch):
+    from mvp.brain import reader as RD
+    monkeypatch.setattr(RD, "on", lambda: True)
+    monkeypatch.delenv("MVP_READER_FIRST", raising=False)
+    assert RD.first() and RD.entry() is RD.READER_FIRST          # mvp71: the default, since A-035 was accepted
+    monkeypatch.setenv("MVP_READER_FIRST", "0")
+    assert not RD.first() and RD.entry() is RD.READER
