@@ -1,3 +1,5 @@
+import { createHttpAsker, createMockAsker } from './boards/answers';
+import { createHttpChanger, createMockChanger } from './boards/proposals';
 import { createHttpRouter, createMockRouter } from './boards/router';
 import { createLocalBoardStore } from './boards/stores';
 import { createLocalChatMessagesStore, createHttpChatMessagesStore } from './chat/messages';
@@ -91,10 +93,15 @@ export const FEED_SEARCH = FEED_SEARCH_URL ? createHttpFeedSearch({ url: FEED_SE
 
 // The board's prompt (boards/router.ts): a router that says which agent takes it; else a few rules on its first words.
 // Searches from a board go where self-feed searches go; the mock answers sooner there.
+// Questions (boards/answers.ts) and changes (boards/proposals.ts) go with the board's reading; else stand-ins that follow a few rules.
 const BOARD_ROUTER_URL = url(env.VITE_BOARD_ROUTER_URL);
+const BOARD_ASK_URL = url(env.VITE_BOARD_ASK_URL);
+const BOARD_CHANGE_URL = url(env.VITE_BOARD_CHANGE_URL);
 export const BOARD_AGENTS = {
   router: BOARD_ROUTER_URL ? createHttpRouter({ url: BOARD_ROUTER_URL }) : createMockRouter(),
   search: FEED_SEARCH_URL ? FEED_SEARCH : createMockFeedSearch({ minMs: 1400, maxMs: 2400 }),
+  ask: BOARD_ASK_URL ? createHttpAsker({ url: BOARD_ASK_URL }) : createMockAsker(),
+  change: BOARD_CHANGE_URL ? createHttpChanger({ url: BOARD_CHANGE_URL }) : createMockChanger(),
 };
 
 // Where chats are answered: a backend that streams ResponseEvents (chat/protocol.ts); else a mock that answers every prompt with the design's recipe answer.

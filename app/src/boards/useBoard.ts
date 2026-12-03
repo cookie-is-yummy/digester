@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { applyOps, invertOps, newBoardId } from './changes';
-import type { BoardDoc, BoardOp, BoardStore } from './types';
+import type { BoardActor, BoardDoc, BoardOp, BoardStore } from './types';
 
 /*
  * One board from a store, and what can be done to it. Like the other
@@ -54,17 +54,17 @@ export function useBoard(store: BoardStore, id: string | null) {
   }, [store, id]);
 
   const save = useCallback(
-    (ops: BoardOp[], at: string) => {
+    (ops: BoardOp[], at: string, by: BoardActor = 'user') => {
       if (!id) return;
-      const change = { changeId: newBoardId('bch'), boardId: id, by: 'user' as const, at, ops };
+      const change = { changeId: newBoardId('bch'), boardId: id, by, at, ops };
       queue.current = queue.current.then(() => store.apply(change)).catch((e: unknown) => setError(message(e)));
     },
     [store, id],
   );
 
-  /** Makes a change (from the board as it is now), and keeps it. */
+  /** Makes a change (from the board as it is now), and keeps it. An agent's proposal the person accepted is kept as the agent's. */
   const commit = useCallback(
-    (ops: BoardOp[], from?: BoardDoc) => {
+    (ops: BoardOp[], from?: BoardDoc, by: BoardActor = 'user') => {
       const before = from ?? current.current;
       if (!before || !ops.length) return;
       const at = new Date().toISOString();
@@ -74,7 +74,7 @@ export function useBoard(store: BoardStore, id: string | null) {
       if (undoStack.current.length > 200) undoStack.current.shift();
       redoStack.current = [];
       counts();
-      save(ops, at);
+      save(ops, at, by);
     },
     [save],
   );
@@ -113,7 +113,7 @@ export function useBoard(store: BoardStore, id: string | null) {
       clearError: () => setError(null),
       /** The board as it is right now (also mid-gesture), for handlers. */
       read: () => current.current,
-      commit: (ops: BoardOp[]) => commit(ops),
+      commit: (ops: BoardOp[], by?: BoardActor) => commit(ops, undefined, by),
       begin,
       undo,
       redo,

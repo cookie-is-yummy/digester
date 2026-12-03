@@ -47,7 +47,7 @@ import { DEFAULT_BORDER, DEFAULT_FILL, DEFAULT_FONT_SIZE, DEFAULT_LINE } from '.
 import { BoardElementView, measureText } from './BoardElementView';
 import { useDrawTools } from './useDrawTools';
 import { useComments } from './useComments';
-import { afterRefile, canCollect, canTurnIntoCollection, closeOps, collectOps, groupToCollectionOps, drawnLinks, hiddenIds, openOps, STACK, takeOutOps, uncollectOps } from '../../boards/collections';
+import { afterRefile, canCollect, canTurnIntoCollection, closeOps, collectOps, groupToCollectionOps, drawnLinks, hiddenIds, openOps, shownAs, STACK, takeOutOps, uncollectOps } from '../../boards/collections';
 import { BoardLinks, type LinkBox } from './BoardLinks';
 import { BoardOverlay, type HandleId, type Outline } from './BoardOverlay';
 import { BoardStyleBar } from './BoardStyleBar';
@@ -63,6 +63,9 @@ import { BoardFind } from './BoardFind';
 import { EMPTY_FIND, findFacets, findOn, isFinding, type FindQuery } from '../../boards/find';
 import { BoardResults, MEDIA_DRAG, readMediaDrag, type ResultsPlace } from './BoardResults';
 import { useBoardAgent, type BoardAgents, type BoardPromptOptions } from './useBoardAgent';
+import { compileProposal } from '../../boards/proposals';
+import { nameOf, readBoard } from '../../boards/reading';
+import { BoardAnswerCard, BoardProposalCard, type CiteChip } from './BoardAgentPanel';
 import './BoardCanvas.css';
 
 /*
@@ -166,7 +169,14 @@ const SHAPE_SIZE: Record<ShapeKind, [number, number]> = { rect: [180, 120], elli
 const DEFAULT_SIZE = (tool: string): [number, number] => (tool === 'frame' ? [480, 320] : tool === 'text' ? [260, 40] : SHAPE_SIZE[tool.slice(6) as ShapeKind]);
 
 export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotice, topInset = 0, end, agents, renderComposer, describeLink }: BoardCanvasProps) {
-  const doc = board.doc;
+  const agent = useBoardAgent(agents);
+  // Where the view was when the prompt was sent: a proposal's note with nothing to sit beside goes there.
+  const promptAt = useRef<Point>({ x: 0, y: 0 });
+  const proposing = agent.state.status === 'proposal' ? agent.state : null;
+  // An agent's proposal, shown on the board (marked) until it's accepted or dismissed; nothing can be edited meanwhile.
+  const proposal = useMemo(() => (proposing && board.doc ? compileProposal(board.doc, proposing.form, { inView: promptAt.current }) : null), [proposing, board.doc]);
+  const doc = proposal ? proposal.after : board.doc;
+  const previewing = !!proposal;
   const root = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1000, h: 700 });
   const [ui] = useState(() => scaled(1));
@@ -195,7 +205,8 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   const [renamingTitle, setRenamingTitle] = useState(false);
   const [nearTop, setNearTop] = useState(false);
   const [nearBottom, setNearBottom] = useState(false);
-  const agent = useBoardAgent(agents);
+  // The thing an answer's chip is pointing at.
+  const [citeHover, setCiteHover] = useState<string | null>(null);
   const [resultsPlace, setResultsPlace] = useState<ResultsPlace>(storedPlace);
   const dock = useRef<HTMLDivElement>(null);
   // Find on the board: closed (null), or what's being looked for; which hit the view is on; a nudge to refocus its box.
@@ -629,7 +640,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     if (editing) endEditing();
     setMenu(null);
     const p = toWorld(ev.clientX, ev.clientY);
-    const panning = ev.button === 1 || tool === 'hand' || space.current;
+    const panning = ev.button === 1 || tool === 'hand' || space.current || previewing;
     if (ev.button !== 0 && !panning) return;
     root.current?.focus({ preventScroll: true });
     root.current?.setPointerCapture(ev.pointerId);
@@ -995,7 +1006,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   };
 
   const onDoubleClick = (ev: React.MouseEvent) => {
-    if (!doc || !root.current?.contains(ev.target as Node)) return;
+    if (!doc || previewing || !root.current?.contains(ev.target as Node)) return;
     // The canvas holds the pointer after a press, so the event comes to it: look at what's under the pointer.
     const target = (document.elementFromPoint(ev.clientX, ev.clientY) ?? ev.target) as HTMLElement;
     if (draw.doubleClick(target) || tool !== 'select') return;
@@ -1040,6 +1051,10 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   const onContextMenu = (ev: React.MouseEvent) => {
     if (!doc) return;
     const target = ev.target as HTMLElement;
+    if (previewing && root.current?.contains(target) && !target.closest('textarea, input')) {
+      ev.preventDefault();
+      return;
+    }
     if (!root.current?.contains(target) || target.closest('textarea, input, .sd-board-chrome, .sd-board-tools')) return;
     ev.preventDefault();
     const r = root.current!.getBoundingClientRect();
@@ -1079,8 +1094,16 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   );
 
   // ——— Keys, clipboard ———
-  const latest = useRef({ selection, selectedLink, editing, tool, doc, entered, labelEdit, menu, focusPlay, playing, agent, find });
-  latest.current = { selection, selectedLink, editing, tool, doc, entered, labelEdit, menu, focusPlay, playing, agent, find };
+  const acceptProposal = useCallback(() => {
+    if (!proposal || !proposal.ops.length) return;
+    board.commit(proposal.ops, 'agent');
+    const added = [...proposal.marks].filter(([id, m]) => m === 'added' && !proposal.after.elements.find((e) => e.id === id)?.parentId).map(([id]) => id);
+    agent.dismiss();
+    select(added);
+  }, [proposal, board, agent, select]);
+
+  const latest = useRef({ selection, selectedLink, editing, tool, doc, entered, labelEdit, menu, focusPlay, playing, agent, find, previewing, acceptProposal });
+  latest.current = { selection, selectedLink, editing, tool, doc, entered, labelEdit, menu, focusPlay, playing, agent, find, previewing, acceptProposal };
 
   const fitAll = useCallback(() => fitTo(allBox(), 2), [fitTo, allBox]);
 
@@ -1093,8 +1116,27 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       }
       if (!s.doc || isTyping(e.target) || s.labelEdit || s.menu || document.querySelector('[role="dialog"]')) return;
       if (!root.current?.isConnected) return;
-      if (!mod(e) && (notes.keyRef.current(e) || draw.keyRef.current(e))) return;
       const k = e.key;
+      if (s.previewing) {
+        // A proposal on the board: Enter takes it, Escape leaves it; the view still moves.
+        const box = k === '/' ? dock.current?.querySelector('textarea') : null;
+        if (box) {
+          e.preventDefault();
+          box.focus();
+        } else if (k === 'Enter' && !mod(e) && !e.repeat) {
+          e.preventDefault();
+          s.acceptProposal();
+        } else if (k === 'Escape') s.agent.dismiss();
+        else if (k === ' ' && !e.repeat) {
+          space.current = true;
+          root.current.dataset.space = '';
+          e.preventDefault();
+        } else if (e.shiftKey && k === '!') fitAll();
+        else if (e.shiftKey && (k === ')' || k === '0')) zoomAt(1);
+        else if (mod(e) && ['z', 'y', 'f'].includes(k.toLowerCase())) e.preventDefault();
+        return;
+      }
+      if (!mod(e) && (notes.keyRef.current(e) || draw.keyRef.current(e))) return;
       if (k === ' ' && !e.repeat) {
         space.current = true;
         root.current.dataset.space = '';
@@ -1208,7 +1250,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     };
     const onCopy = (e: ClipboardEvent) => {
       const s = latest.current;
-      if (!s.doc || isTyping(e.target) || !s.selection.length || !root.current?.isConnected) return;
+      if (!s.doc || s.previewing || isTyping(e.target) || !s.selection.length || !root.current?.isConnected) return;
       const data = copyOf(s.doc, s.selection);
       clip.current = data;
       e.clipboardData?.setData('text/plain', CLIP_MARK + JSON.stringify(data));
@@ -1220,7 +1262,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     };
     const onPaste = (e: ClipboardEvent) => {
       const s = latest.current;
-      if (!s.doc || isTyping(e.target) || !root.current?.isConnected || document.querySelector('[role="dialog"]')) return;
+      if (!s.doc || s.previewing || isTyping(e.target) || !root.current?.isConnected || document.querySelector('[role="dialog"]')) return;
       const text = e.clipboardData?.getData('text/plain') ?? '';
       e.preventDefault();
       putIn(text, placeAt());
@@ -1247,6 +1289,42 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     setSelection((s) => (s.every(keep) ? s : s.filter(keep)));
     setSelectedLink((l) => (l && !doc.links.some((x) => x.id === l) ? null : l));
   }, [doc, view]);
+
+  // A proposal arrives: nothing stays selected (nothing can be edited until it's accepted or dismissed), and if what it changes is out of view, the view takes it in.
+  useEffect(() => {
+    if (!proposing) return;
+    select([]);
+    setHover(null);
+    setMenu(null);
+    setLabelEdit(null);
+  }, [proposing, select]);
+  const proposalShown = useRef<typeof proposal>(null);
+  useEffect(() => {
+    if (!proposal || proposalShown.current?.after === proposal.after) return;
+    const first = !proposalShown.current;
+    proposalShown.current = proposal;
+    if (!first) return;
+    const marked = [...proposal.marks.keys()].flatMap((id) => {
+      const e = proposal.after.elements.find((x) => x.id === id);
+      return e ? [elementBounds(proposal.after, e)] : [];
+    });
+    if (!marked.length) return;
+    const box = unionBox(marked);
+    const c = camRef.current;
+    const k = c.z * ui;
+    const a = { x: box.x * k + c.x, y: box.y * k + c.y };
+    const b = { x: (box.x + box.w) * k + c.x, y: (box.y + box.h) * k + c.y };
+    if (a.x < 40 || a.y < 60 || b.x > size.w - 40 || b.y > size.h - 260) fitTo(unionBox([box, { x: -c.x / k, y: -c.y / k, w: size.w / k, h: size.h / k }]), c.z);
+  }, [proposal, ui, size, fitTo]);
+  useEffect(() => {
+    if (!proposal) proposalShown.current = null;
+  }, [proposal]);
+  // What an answer is about, as chips.
+  const cites = useMemo((): CiteChip[] => {
+    if (agent.state.status !== 'answer' || !doc) return [];
+    const { reading, key } = readBoard(doc, { board: title, focus: agent.state.cites, budget: agent.state.cites.length, sourceOf });
+    return reading.items.map((i) => ({ id: key.idOf.get(i.ref)!, name: nameOf(i), kind: i.kind, source: i.source }));
+  }, [agent.state, doc, title, sourceOf]);
 
   // ——— Drawing ———
   if (!doc) return <div className="sd-board" ref={root} aria-busy="true" />;
@@ -1356,6 +1434,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       data-tool={tool}
       data-dragging={dragging || undefined}
       data-finding={found ? '' : undefined}
+      data-previewing={previewing || undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -1368,6 +1447,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
       onDragOver={(e) => {
+        if (previewing) return;
         const t = e.dataTransfer.types;
         if (t.includes(MEDIA_DRAG) || t.includes('text/uri-list') || t.includes('text/plain')) {
           e.preventDefault();
@@ -1375,6 +1455,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         }
       }}
       onDrop={(e) => {
+        if (previewing) return;
         const media = readMediaDrag(e.dataTransfer);
         if (media) {
           e.preventDefault();
@@ -1394,7 +1475,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
             <BoardElementView key={f.id} element={f} dimmed={!!found && !found.lit.has(f.id)} />
           ))}
         </div>
-        <BoardLinks links={view.links} boxes={view.boxes} selected={selectedLink} />
+        <BoardLinks links={view.links} boxes={view.boxes} selected={selectedLink} proposed={proposal?.links} />
         <div className="sd-board__elements">{renderChildren(null, { x: 0, y: 0 })}</div>
       </div>
 
@@ -1522,6 +1603,23 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
         const p = toScreen({ x: b.x, y: b.y });
         return <span key={id} className="sd-board-find-hit" data-current={i === findAt || undefined} style={{ left: p.x - 6, top: p.y - 6, width: b.w * K + 12, height: b.h * K + 12 }} />;
       })}
+      {proposal &&
+        [...proposal.marks].map(([id, mark]) => {
+          const b = view.boxes.get(id);
+          if (!b || view.hidden.has(id)) return null;
+          const p = toScreen({ x: b.x, y: b.y });
+          return (
+            <span key={id} className="sd-board-proposed" data-mark={mark} style={{ left: p.x - 6, top: p.y - 6, width: b.w * K + 12, height: b.h * K + 12 }}>
+              <span className="sd-board-proposed__tag">{mark === 'added' ? 'New' : mark === 'moved' ? 'Moved' : 'Changed'}</span>
+            </span>
+          );
+        })}
+      {cites.map(({ id }) => {
+        const b = view.boxes.get(view.hidden.has(id) ? shownAs(doc, id, view.hidden) : id);
+        if (!b) return null;
+        const p = toScreen({ x: b.x, y: b.y });
+        return <span key={id} className="sd-board-cite" data-current={citeHover === id || undefined} style={{ left: p.x - 6, top: p.y - 6, width: b.w * K + 12, height: b.h * K + 12 }} />;
+      })}
       <AnimatePresence>
         {find && (
           <BoardFind
@@ -1547,9 +1645,39 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
           shown={pinned || nearBottom}
           state={agent.state}
           onDismiss={agent.dismiss}
-          composer={renderComposer((text, options) =>
-            agent.submit(text, { board: title, elements: doc.elements.filter((x) => x.kind !== 'comment').length, selected: selection.length }, options),
-          )}
+          panel={
+            agent.state.status === 'answer' ? (
+              <BoardAnswerCard
+                question={agent.state.question}
+                text={agent.state.text}
+                cites={cites}
+                onHover={setCiteHover}
+                onShow={(id) => {
+                  const shown = view.hidden.has(id) ? shownAs(doc, id, view.hidden) : id;
+                  const b = view.boxes.get(shown);
+                  if (b) fitTo(b, Math.max(cam.z, 1));
+                  select([shown]);
+                }}
+                onClose={agent.dismiss}
+              />
+            ) : proposal && agent.state.status === 'proposal' ? (
+              <BoardProposalCard summary={agent.state.form.summary} steps={proposal.steps} onAccept={acceptProposal} onDismiss={agent.dismiss} />
+            ) : null
+          }
+          composer={renderComposer((text, options) => {
+            promptAt.current = viewCentre();
+            const focus = [...selection];
+            agent.submit(
+              text,
+              {
+                board: title,
+                elements: doc.elements.filter((x) => x.kind !== 'comment').length,
+                selected: selection.length,
+                read: () => readBoard(board.read() ?? doc, { board: title, focus, sourceOf }),
+              },
+              options,
+            );
+          })}
         />
       )}
 

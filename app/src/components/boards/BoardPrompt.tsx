@@ -18,14 +18,11 @@ export type BoardPromptProps = {
   state: BoardAgentState;
   onDismiss: () => void;
   dock: RefObject<HTMLDivElement | null>;
+  /** What an agent said back (an answer, a proposal), over the prompt. */
+  panel?: ReactNode;
 };
 
-const LATER = {
-  ask: 'Questions about the board come with the agent’s reading of boards, next.',
-  change: 'Changes to the board come with the agent’s proposals, next.',
-} as const;
-
-export function BoardPrompt({ shown, composer, state, onDismiss, dock }: BoardPromptProps) {
+export function BoardPrompt({ shown, composer, state, onDismiss, dock, panel }: BoardPromptProps) {
   // How tall the prompt is, for what sits above it (the results strip).
   useLayoutEffect(() => {
     const el = dock.current;
@@ -37,7 +34,7 @@ export function BoardPrompt({ shown, composer, state, onDismiss, dock }: BoardPr
     return () => ro.disconnect();
   }, [dock]);
 
-  const busy = state.status === 'routing' || state.status === 'searching';
+  const busy = state.status === 'routing' || state.status === 'searching' || state.status === 'thinking';
   // When this step of the prompt started, for the status line's count.
   const [since, setSince] = useState(() => Date.now());
   useEffect(() => setSince(Date.now()), [state.status]);
@@ -63,8 +60,16 @@ export function BoardPrompt({ shown, composer, state, onDismiss, dock }: BoardPr
           startedAt: since,
         }}
       />
-    ) : state.status === 'later' ? (
-      <span className="sd-board-prompt__text">{LATER[state.route.agent]}</span>
+    ) : state.status === 'thinking' ? (
+      <StatusLine
+        status={{
+          type: 'status',
+          id: state.agent,
+          label: state.agent === 'ask' ? `Reading ${state.read === 1 ? '1 thing' : `${state.read} things`} on the board` : `Working out changes to ${state.read === 1 ? '1 thing' : `${state.read} things`}`,
+          done: false,
+          startedAt: since,
+        }}
+      />
     ) : state.status === 'failed' ? (
       <span className="sd-board-prompt__text" role="alert">
         That didn’t work: {state.error}
@@ -72,7 +77,21 @@ export function BoardPrompt({ shown, composer, state, onDismiss, dock }: BoardPr
     ) : null;
 
   return (
-    <div ref={dock} className="sd-board-prompt" data-shown={shown || busy || undefined} data-board-control onPointerDown={(e) => e.stopPropagation()}>
+    <div ref={dock} className="sd-board-prompt" data-shown={shown || busy || !!panel || undefined} data-board-control onPointerDown={(e) => e.stopPropagation()}>
+      <AnimatePresence initial={false}>
+        {panel && (
+          <motion.div
+            key={state.status}
+            className="sd-board-prompt__panel"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            {panel}
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence initial={false}>
         {note && (
           <motion.div
