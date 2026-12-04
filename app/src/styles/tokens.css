@@ -1,0 +1,355 @@
+/*
+ * Design tokens for the app. Colours are taken from the design file
+ * (Sidebar.svg). Sizes follow home.svg, a 1280 x 721 screen: sidebar sizes are
+ * Sidebar.svg units x 0.5 (so its 22-unit labels render at 11px), ask screen
+ * sizes are ask.svg units x 1.0557.
+ */
+:root {
+  /*
+   * The interface's size. Every length in the CSS is the design's px, turned
+   * into rem at build time (vite.config.ts), so this one number scales it all.
+   * 1 is the design files as drawn; 1.2 is a little larger, to fill a laptop
+   * screen comfortably.
+   */
+  --sd-ui-scale: 1.2;
+  /* The prompt box (with the options under it) and the chat's top bar, on top
+     of that: CSS files marked `sd-scale: --sd-chrome-scale` are multiplied by
+     it. 0.85 puts them about at the design's size. */
+  --sd-chrome-scale: 0.85;
+
+  --sd-font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sd-font-display: 'Figtree Variable', 'Inter Variable', system-ui, sans-serif; /* headings */
+
+  --sd-bg: #fcfbf9;           /* rgb(252,251,249) */
+  --sd-sidebar-bg: #fcfbf9;
+  --sd-ink: #6a4f3f;          /* rgb(106,79,63): labels */
+  --sd-icon: #9a7466;         /* rgb(154,116,102): icons */
+  --sd-ink-muted: #b89d92;    /* rgb(184,157,146): section headers, "View all" */
+  --sd-ink-faint: #e8e1de;    /* rgb(232,225,222): disabled controls */
+  --sd-guide: #e8e1de;        /* rgb(232,225,222): sub-list guide line */
+  /* Row tints are solid colours, mixed with the sidebar colour. */
+  --sd-hover: color-mix(in srgb, var(--sd-ink) 5%, var(--sd-sidebar-bg));
+  --sd-active: color-mix(in srgb, var(--sd-ink) 9%, var(--sd-sidebar-bg));
+  --sd-control: color-mix(in srgb, var(--sd-ink) 8%, transparent); /* small buttons inside a row */
+  --sd-focus: rgb(106 79 63 / 0.35);
+  --sd-surface: #ffffff;      /* cards and popovers */
+  --sd-border: rgb(106 79 63 / 0.12);
+
+  --sd-label-size: 11px;
+  --sd-label-weight: 500;     /* Inter Medium: top-section labels */
+  --sd-label-weight-regular: 400; /* Inter Regular: project and chat labels */
+
+  --sd-sidebar-width: 236px;    /* as in home.svg (472 Sidebar.svg units) */
+  --sd-sidebar-pad: 8.8px;     /* sidebar edge to row background */
+  /* Row background to icon. A project's chevron box (centred on its icon)
+     sits as far from the row's left edge as from its top and bottom: 3.67px. */
+  --sd-row-inset: calc((var(--sd-row-height) - var(--sd-toggle-size)) / 2 + (var(--sd-toggle-size) - var(--sd-icon-size)) / 2);
+  --sd-row-height: 26.4px;      /* average row pitch in the design: 53.4 units */
+  --sd-icon-size: 14.67px;       /* 29.33 design units */
+  --sd-icon-gap: 12.47px;        /* icon box to label: label starts 49.13px from the edge, as drawn */
+  --sd-label-indent: calc(var(--sd-row-inset) + var(--sd-icon-size) + var(--sd-icon-gap)); /* label column */
+  --sd-sub-row-height: 23.47px;  /* sub-list row pitch in the design: 46.8 units */
+  --sd-sub-list-top: 1.1px;   /* project row to its first chat, as drawn */
+  --sd-project-gap: 6.23px;    /* after a project's chats, before the next project, as drawn */
+  --sd-guide-width: 1px;      /* thinner than the design's 1.7px, by request */
+  --sd-guide-top: 5.87px;        /* the guide line starts this far below the project row */
+
+  /* Labels end 7.33px before the row's right edge. One that doesn't fit fades
+     out over its last 17.6px. */
+  --sd-label-end: 7.33px;
+  --sd-label-fade: 17.6px;
+  --sd-trail-button: 19.07px;   /* the trailing "+" or "…" button's square */
+  /* Trailing button to the row's right edge: the same as above and below it, so it sits square in the row. */
+  --sd-trail-inset: calc((var(--sd-row-height) - var(--sd-trail-button)) / 2);
+  --sd-trail-space: var(--sd-trail-button); /* extra room the label gives up while the trailing button shows */
+  /* Section headings ("Pinned"): 18 design units, lined up with the icons'
+     left edge as drawn, with the design's chevron 7.33px after the text. The
+     heading row is as tall as a normal row; the space above it puts its
+     baseline where the design has it. */
+  --sd-section-size: 9.02px;
+  --sd-section-inset: calc(var(--sd-row-inset) + 0.73px);
+  --sd-section-chevron-gap: 6.23px;
+  --sd-section-height: var(--sd-row-height);
+  --sd-section-space-above: 7.7px;
+  --sd-section-space-below: 0px;
+  --sd-section-space-between: 0.37px; /* a heading straight after another section, which ends in its own gap */
+
+  --sd-flag-size: 11.73px;       /* a chat's flag icons (rule, board) at the right of its row */
+  --sd-flag-gap: 2.93px;
+
+  /* Fixed bars, as drawn. The top bar's icons are centred on the chat's top
+     bar; the list starts below it where the design's first row does. */
+  --sd-top-bar-height: 40.33px;        /* 80.5 design units: where the scrollbar starts */
+  --sd-top-bar-icon-y: calc(50.25px * var(--sd-chrome-scale) / 2); /* centred on the chat's top bar (was 25.3px, as drawn) */
+  --sd-top-bar-button: 23.47px;
+  /* The sidebar toggle's centre, from the window's left edge. The browser
+     toggle sits the same distance from the right edge. */
+  --sd-top-bar-icon-x: calc(var(--sd-sidebar-pad) + var(--sd-row-inset) + var(--sd-icon-size) / 2);
+  --sd-sidebar-content-top: 8.07px;   /* first row 48.4px from the top, as before */
+  --sd-sidebar-content-bottom: 8.8px;
+  --sd-footer-height: 38.57px;       /* 77.1 design units */
+  --sd-avatar-size: 16.65px;         /* 33.3 design units */
+
+  --sd-toggle-size: 19.07px;     /* box around a project's chevron, centred on its icon */
+  --sd-radius-row: 7.33px;
+
+  /* Prompt box (ask.svg, 1 design unit = 1.0557px). */
+  /* The prompt box and the conversation column: as wide as the window allows
+     (less the gutter at each side), up to this. ask.svg drew it at 538.42px. */
+  --sd-prompt-width: 640px;
+  --sd-prompt-min-height: 102.4px;
+  --sd-prompt-radius: 17.57px;
+  --sd-prompt-text-size: 12.92px;
+  --sd-prompt-border-width: 1px;          /* 0.8pt */
+  --sd-prompt-border: #e8e1de;
+  --sd-prompt-border-focus: color-mix(in srgb, #e8e1de 94%, var(--sd-ink)); /* just a little darker while typing */
+  --sd-prompt-shadow-y: 2.4px;           /* 4.8 in Affinity, straight down (the design places the shadow at 0.47x) */
+  --sd-prompt-shadow-blur: 4.31px;         /* 8.6 radius in Affinity, at the same 0.47x */
+  --sd-prompt-shadow-alpha: 0.13;         /* #ae6649 at 13% */
+  --sd-prompt-shadow-alpha-focus: 0.19;   /* a little stronger while typing */
+  --sd-voice: rgb(51 36 29);              /* voice mode circle */
+  --sd-voice-hover: rgb(74 56 47);
+
+  /* Ask screen heading (Figtree Medium), as drawn in ask.svg */
+  --sd-heading: rgb(51 36 29);
+  --sd-heading-size: 22.01px;
+  --sd-heading-line: 27.03px;
+  --sd-heading-tracking: 0.07px; /* the design is 2.28px wider across the line */
+  --sd-heading-top: 39.21px;    /* logo to heading line box */
+  --sd-heading-bottom: 34.08px; /* heading line box to the prompt box */
+
+  /* Session cards (ask screen) */
+  --sd-card-height: 172.5px;
+  --sd-card-media-height: 129.86px;   /* 130.86px from the card's outer top, less the 1px border */
+  --sd-card-radius: 16.22px;
+  --sd-card-border: #e8e1de;          /* the border runs to the next colour over its lower third */
+  --sd-card-border-low: #dbccbb;
+  --sd-card-rule: rgb(230 221 216);   /* hairline over the label */
+  --sd-card-date-size: 12.06px;
+
+  /* Menus (project, model, permission mode) */
+  --sd-menu-radius: 11.82px;
+  --sd-menu-pad: 5.07px;
+  --sd-menu-item-radius: 6.76px;
+  --sd-menu-text-size: 11.82px;
+  --sd-menu-small-size: 10.98px;
+  --sd-menu-hover: color-mix(in srgb, var(--sd-ink) 6%, transparent);
+
+  --sd-scrollbar: var(--sd-guide);  /* faint thumb, as in the sidebar design */
+  --sd-selection: color-mix(in srgb, var(--sd-icon) 28%, #fff); /* light brown text highlight */
+
+  --sd-fade: 160ms ease;
+
+  /* Chat (chat1.svg, chat2.svg: the same 2 units per px as home.svg). */
+  --sd-font-response: 'Petrona Variable', Georgia, serif; /* stands in for FS Brabo */
+  --sd-font-citation: 'PT Mono', ui-monospace, monospace;
+  --sd-response-size: 14.49px;    /* FS Brabo is 14.41px; Petrona needs 0.6% more to set the same width */
+  --sd-response-line: 19.45px;
+  --sd-response-gap: 14.8px;      /* between paragraphs */
+  --sd-chip: rgb(245 242 240);    /* sent prompt bubble, citation chips */
+  --sd-chip-hover: color-mix(in srgb, var(--sd-ink) 7%, var(--sd-chip));
+  --sd-bubble-radius: 14.07px;
+  --sd-citation-size: 7.75px;
+  --sd-citation-height: 14.75px;
+  --sd-citation-radius: 5.5px;
+  --sd-cites-gap: 3.1px;          /* after the space that follows a sentence */
+  --sd-chat-top: 17.96px;         /* first bubble's top under the 50.25px top bar (68.21px down the window) */
+  --sd-chat-bottom: 40px;         /* room under the last answer */
+  --sd-status-line: 18.58px;
+  --sd-response-lead: 30.95px;    /* a paragraph first in a response: as if under a status line */
+  --sd-gloss-period: 2.8s;        /* status line highlight: sweep, then rest */
+  --sd-word-in: 420ms cubic-bezier(0.2, 0.6, 0.3, 1);
+
+  /* Rules page (rules.svg: 2 units per px, as home.svg). */
+  --sd-strong: rgb(50 36 28);           /* card titles, the selected tab, the "New task" button */
+  --sd-on-strong: #fcfbf9;              /* text on it */
+  --sd-strong-hover: rgb(74 56 47);
+  --sd-flag-new: rgb(62 162 239);       /* a rule with new entries */
+  --sd-flag-inactive: rgb(255 164 54);  /* a rule that's paused or on hold */
+  --sd-flag-off: var(--sd-ink-muted);   /* a rule the app turned off: the cards' text colour */
+  --sd-flag-ok: rgb(77 160 104);        /* a plugin's connection that's working */
+  --sd-field-focus: color-mix(in srgb, var(--sd-strong) 55%, transparent); /* the line round a field being typed in */
+  --sd-danger: rgb(196 58 42);          /* what can't be undone: "Discard" */
+  --sd-danger-fill: color-mix(in srgb, var(--sd-danger) 9%, var(--sd-surface));
+  --sd-danger-fill-hover: color-mix(in srgb, var(--sd-danger) 15%, var(--sd-surface));
+  --sd-danger-hover: color-mix(in srgb, var(--sd-danger) 86%, black); /* the stop button, pointed at */
+
+  /* Boards (board.svg). */
+  --sd-board-bg: rgb(250 248 246);        /* the canvas, under its dot grid */
+  --sd-board-dot: rgb(222 214 209);       /* the grid's dots */
+  --sd-board-tie: rgb(181 166 156);       /* the curves that tie things together */
+  --sd-board-select: rgb(62 136 230);     /* selection, handles, guides */
+  --sd-board-on: rgb(58 158 96);         /* the check on a search result already on the board */
+  --sd-board-propose: rgb(138 92 206);   /* what an agent proposes, shown on the board until accepted */
+  --sd-board-guide: rgb(236 92 120);      /* snapping guides */
+  --sd-board-ink: #58463c;                /* the Ink swatch: new lines and borders */
+
+  /* Shadows: each a colour as r g b, used as rgb(var(--sd-shadow-…) / alpha). */
+  --sd-shadow-prompt: 174 102 73;   /* #ae6649, the prompt box's */
+  --sd-shadow-ink: 106 79 63;
+  --sd-shadow-deep: 90 55 35;
+  --sd-shadow-dark: 60 40 30;
+  --sd-shadow-strong: 50 36 28;
+  --sd-halo: 219 204 188;           /* the glow behind a carousel's middle card */
+
+  /* Charts (the tracker): one hue, light to dark, and the over-time lines. */
+  --sd-heat-0: #f3eeeb;
+  --sd-heat-1: #e6dad5;
+  --sd-heat-2: #d3bfb7;
+  --sd-heat-3: #b9998d;
+  --sd-heat-4: #9a7062;
+  --sd-bar-dim: #ebe2de;            /* the bars not picked, while some are */
+  --sd-chart-other: #a8998f;        /* "Other", and the record line */
+  --sd-chart-days: #c9b2a8;
+  --sd-chart-avg7: #b48c7e;
+  --sd-chart-avg30: #6a4f3f;
+  /* The history wheel */
+  --sd-wheel-line: rgb(190 166 156);
+  --sd-wheel-dot: rgb(224 210 204);
+  --sd-wheel-dot-focus: rgb(192 169 159);
+
+  --sd-info: #2f6fd6;               /* "Current": this device */
+  --sd-mark-black: #000000;        /* a brand's black mark (X, TikTok, Notion) */
+  --sd-raised: var(--sd-surface);   /* the chosen one of a set of segments, over the chip colour */
+
+  color-scheme: light;
+}
+
+/*
+ * Dark (Settings › Appearance; "Match system" follows the system's). The same
+ * warm browns, turned down: the page a warm near-black, cards a step lighter,
+ * text a warm off-white. Shadows go black and soft, and lines do more of the
+ * work. Set on <html> as data-theme="dark" (settings/useTheme.ts).
+ */
+:root[data-theme='dark'] {
+  --sd-bg: #1b1715;
+  --sd-sidebar-bg: #1b1715;
+  --sd-ink: #e0d1c7;
+  --sd-icon: #b39587;
+  --sd-ink-muted: #8c7569;
+  --sd-ink-faint: #3b322d;
+  --sd-guide: #362e29;
+  --sd-focus: rgb(224 209 199 / 0.4);
+  --sd-surface: #25201d;
+  --sd-border: rgb(224 209 199 / 0.12);
+
+  --sd-prompt-border: #3b322d;
+  --sd-prompt-border-focus: color-mix(in srgb, #3b322d 82%, var(--sd-ink));
+  --sd-prompt-shadow-alpha: 0.3;
+  --sd-prompt-shadow-alpha-focus: 0.4;
+  --sd-voice: #f1e6de;
+  --sd-voice-hover: #d8c9bf;
+  --sd-heading: #f1e6de;
+
+  --sd-card-border: #362e29;
+  --sd-card-border-low: #463a32;
+  --sd-card-rule: #362e29;
+  --sd-menu-hover: color-mix(in srgb, var(--sd-ink) 8%, transparent);
+  --sd-scrollbar: #40362f;
+  --sd-selection: color-mix(in srgb, var(--sd-icon) 38%, var(--sd-bg));
+
+  --sd-chip: #2c2622;
+  --sd-chip-hover: color-mix(in srgb, var(--sd-ink) 8%, var(--sd-chip));
+  --sd-strong: #f1e6de;
+  --sd-on-strong: #1b1715;
+  --sd-strong-hover: #d8c9bf;
+  --sd-flag-new: rgb(92 178 245);
+  --sd-flag-ok: rgb(98 184 126);
+  --sd-danger: rgb(232 104 86);
+  --sd-danger-hover: color-mix(in srgb, var(--sd-danger) 86%, white);
+
+  --sd-board-bg: #1f1b18;
+  --sd-board-dot: #3a322d;
+  --sd-board-tie: #6f5f55;
+  --sd-board-select: rgb(92 158 240);
+  --sd-board-on: rgb(88 184 124);
+  --sd-board-propose: rgb(166 124 230);
+  --sd-board-ink: #d2c0b4;
+
+  --sd-shadow-prompt: 0 0 0;
+  --sd-shadow-ink: 0 0 0;
+  --sd-shadow-deep: 0 0 0;
+  --sd-shadow-dark: 0 0 0;
+  --sd-shadow-strong: 0 0 0;
+  --sd-halo: 74 60 52;
+
+  --sd-heat-0: #2a2420;
+  --sd-heat-1: #4a3a32;
+  --sd-heat-2: #6c5246;
+  --sd-heat-3: #957062;
+  --sd-heat-4: #c79c8b;
+  --sd-bar-dim: #3a302b;
+  --sd-chart-other: #8a7c75;
+  --sd-chart-days: #5e4d45;
+  --sd-chart-avg7: #9c7a6c;
+  --sd-chart-avg30: #e0d1c7;
+  --sd-wheel-line: rgb(120 100 90);
+  --sd-wheel-dot: rgb(70 58 52);
+  --sd-wheel-dot-focus: rgb(130 110 100);
+
+  --sd-info: #6ea4f0;
+  --sd-mark-black: #f1e6de;
+  --sd-raised: #3d3530;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: calc(16Px * var(--sd-ui-scale)); /* 1rem: one design px x 16. `Px` keeps it out of the rem rewrite. */
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--sd-bg);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Text for screen readers only. */
+.sd-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Highlighted text: a light brown, in the same family as the scrollbar. */
+::selection {
+  background-color: var(--sd-selection);
+  color: var(--sd-ink);
+}
+
+/*
+ * Thin, faint scrollbar used everywhere something scrolls (the sidebar,
+ * the prompt box). Chrome and Firefox read the first two lines; Safari
+ * reads the ::-webkit-scrollbar rules.
+ */
+.sd-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sd-scrollbar) transparent;
+}
+.sd-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.sd-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sd-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: var(--sd-scrollbar) padding-box;
+}

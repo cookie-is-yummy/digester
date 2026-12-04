@@ -1,0 +1,119 @@
+/*
+ * The frame: the chat's top bar across the whole width, and under it the
+ * home screen (or conversation) beside the right panel. The panel's width
+ * (--sd-aside-inset, 0 while it's closed) eases in and out; the top bar's
+ * tabs keep over the conversation the same way.
+ */
+.sd-home-frame {
+  position: relative; /* the top bar is laid over it while it leaves */
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  --sd-home-gutter: 27.03px; /* window edge to the prompt box and column when the window is narrow */
+  --sd-aside-width: 334.4px; /* the right panel, as in chat2.svg */
+  --sd-aside-move: 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sd-home-frame__body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.sd-home__aside {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  width: var(--sd-aside-inset);
+  transition: width var(--sd-aside-move);
+}
+/* Its edge being dragged: the panel, the conversation and the top bar follow the pointer at once. */
+.sd-home-frame[data-resizing] {
+  --sd-aside-move: 0s;
+}
+/* Where the panel's left edge is: the handle (ResizeHandle) is centred on it. */
+.sd-home__aside-edge {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  right: var(--sd-aside-inset);
+  width: 0;
+}
+
+/* The panel keeps its full width and rides in with the edge, so the page inside doesn't reflow. */
+.sd-home__aside-inner {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--sd-aside-width);
+}
+
+/*
+ * Ask: the prompt box's top sits 42.86% down the screen, as in home.svg, with
+ * the logo and heading (130.29px tall) above it; the whole page scrolls.
+ * Chat: the conversation fills the space and the prompt box sits at the
+ * bottom, its top 169.96px above the window's bottom edge, as in chat1.svg.
+ */
+.sd-home {
+  position: relative; /* fading pieces are laid over it while they leave */
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+}
+.sd-home--ask {
+  overflow-y: auto;
+  padding: max(20.27px, calc(42.86vh - 130.29px)) var(--sd-home-gutter) 40.54px;
+}
+.sd-home--chat {
+  overflow: hidden;
+}
+
+.sd-home__hero,
+.sd-home__below {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: var(--sd-prompt-width);
+}
+
+/* A crossfade (BlurSwap) in the column takes its full width, as what it holds would. */
+.sd-home__below > .sd-blur-swap {
+  align-self: stretch;
+}
+
+.sd-home__composer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.sd-home--ask .sd-home__composer {
+  max-width: var(--sd-prompt-width);
+}
+/*
+ * Box 102.4 + options row 37.21 + 30.35 = 169.96px. The box keeps the ask
+ * screen's width and place across, so the glide down is straight down (a
+ * wider box would put its centred content off to the right as it starts).
+ */
+.sd-home--chat .sd-home__composer {
+  width: calc(100% - 2 * var(--sd-home-gutter));
+  max-width: var(--sd-prompt-width);
+  padding-bottom: calc(30.35px * var(--sd-chrome-scale));
+}
+.sd-home__top {
+  flex: none;
+  align-self: stretch;
+}
+.sd-home__thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  min-height: 0;
+}

@@ -1,0 +1,167 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * A board on the Boards page: its live preview on the board's dotted
+ * ground, then its name, project and date. A soft tile, as the project
+ * cards; pointed at, it takes the chips' colour and its "…" shows.
+ */
+.sd-board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-board-card-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--sd-chip) 62%, var(--sd-bg));
+  list-style: none;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-board-card-item:hover,
+.sd-board-card-item[data-open],
+.sd-board-card-item:focus-within {
+  background: var(--sd-chip);
+}
+
+.sd-board-tile__open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sd-board-tile__open:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-board-tile__preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 400 / 230;
+  overflow: hidden;
+  border: 0.65px solid var(--sd-guide);
+  border-radius: 9px;
+}
+
+/* A board's picture (BoardPicture): what's on it, still, on its dotted ground. Here and on the New page's cards. */
+.sd-board-ground {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background-color: var(--sd-board-bg);
+  background-image: radial-gradient(circle, var(--sd-board-dot) 0.8px, transparent 1px);
+  background-size: 12px 12px;
+}
+
+.sd-board-tile__empty {
+  color: var(--sd-ink-muted);
+  font-size: 11.5px;
+}
+
+.sd-board-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sd-board-preview__world {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.sd-board-tile__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 4px 4px 7px;
+}
+
+.sd-board-tile__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sd-board-tile__name {
+  overflow: hidden;
+  color: var(--sd-strong);
+  font-size: 12.2px;
+  font-weight: 500;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sd-board-tile__meta {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  color: var(--sd-ink-muted);
+  font-size: 11.2px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.sd-board-tile__project {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sd-board-tile__project::after {
+  content: '·';
+  margin-left: 6px;
+}
+
+.sd-board-tile__more {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sd-icon);
+  opacity: 0;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade), opacity var(--sd-fade);
+}
+
+.sd-board-card-item:hover .sd-board-tile__more,
+.sd-board-card-item[data-open] .sd-board-tile__more,
+.sd-board-card-item:focus-within .sd-board-tile__more {
+  opacity: 1;
+}
+
+.sd-board-tile__more:hover,
+.sd-board-tile__more[data-open] {
+  background: var(--sd-control);
+  color: var(--sd-strong);
+}
+
+.sd-board-tile__more:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}

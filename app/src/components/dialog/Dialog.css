@@ -1,0 +1,123 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * A dialog: a white card with the menus' border and shadow, 14px corners,
+ * on the page dimmed as the media popout dims it. The body scrolls when it
+ * doesn't fit; the head and foot stay.
+ */
+.sd-dialog {
+  position: fixed;
+  z-index: 80; /* under menus (90), which open from inside it */
+  inset: 0;
+  display: grid;
+  /* In the middle of the window, both ways. */
+  place-items: center;
+  padding: 24px 16px;
+  background: rgb(43 31 24 / 0.32);
+}
+
+/* Over another dialog: that one goes soft behind it, and the page dims no further. */
+.sd-dialog[data-blur] {
+  z-index: 81;
+  background: rgb(43 31 24 / 0.1);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+/* At the top: a fixed way down, so a card whose contents change (the search) doesn't move. */
+.sd-dialog[data-placement='top'] {
+  align-items: start;
+  padding-top: max(24px, 14vh);
+}
+
+.sd-dialog__card {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, var(--sd-dialog-width));
+  max-height: calc(100vh - 48px);
+  border: 1px solid var(--sd-prompt-border);
+  border-radius: 14px;
+  background: var(--sd-surface);
+  box-shadow: 0 18px 50px rgb(var(--sd-shadow-deep) / 0.16), 0 2px 6px rgb(var(--sd-shadow-prompt) / 0.08);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  transform-origin: 50% 50%;
+}
+
+.sd-dialog__card:focus {
+  outline: none;
+}
+
+.sd-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 16px 6px 22px;
+}
+
+.sd-dialog__title {
+  margin: 0;
+  color: var(--sd-strong);
+  font-family: var(--sd-font-display);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.sd-dialog__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.sd-dialog__actions + .sd-dialog__close {
+  margin-left: 2px;
+}
+
+.sd-dialog__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-dialog__close:hover {
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+}
+
+.sd-dialog__close:focus-visible {
+  outline: 2px solid var(--sd-focus);
+}
+
+.sd-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 22px 6px;
+}
+
+.sd-dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 22px 18px;
+}
+
+/* A dialog's few words (a question's). */
+.sd-dialog__text {
+  margin: 0;
+  color: var(--sd-ink);
+  font-size: 12.2px;
+  line-height: 18px;
+}

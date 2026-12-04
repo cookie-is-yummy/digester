@@ -1,0 +1,196 @@
+/* sd-scale: --sd-chrome-scale */
+
+/*
+ * The board's results carousel (BoardCarousel.tsx): the self-scroll's
+ * carousel turned to hang from the top. The item in focus is centred at
+ * (50%, --sd-bc-focus-y); the others curve up and away to either side, under
+ * a soft wash of the board's own colour that their tops fade into. The
+ * component sets --x, --y (design px), --r (deg), --s and --o on each card,
+ * and the thumbnail's --sd-thumb-wash and --sd-thumb-blur; --sd-bc-k scales
+ * the whole of it to the board.
+ */
+.sd-board-carousel {
+  --sd-bc-k: 0.9;
+  --sd-bc-focus-y: 134px;
+  --sd-carousel-px: calc(100px / 100); /* one design px, scaled */
+  --sd-bc-step: calc(150 * var(--sd-carousel-px)); /* one item's worth of scrolling */
+  --sd-thumb-wash-color: var(--sd-board-bg);
+  position: relative;
+  height: 290px;
+  /* Not clipped: the board's own top edge cuts off the items curving away above it, and a pull can carry the bar past the bottom. */
+  overflow: visible;
+  touch-action: none;
+  cursor: grab;
+}
+
+.sd-board-carousel:active {
+  cursor: grabbing;
+}
+
+/* The board's colour, thick at the top and gone by the bar, so what's on the board shows through below. */
+.sd-board-carousel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, var(--sd-board-bg) 34%, color-mix(in srgb, var(--sd-board-bg) 82%, transparent) 62%, transparent);
+  pointer-events: none;
+}
+
+.sd-board-carousel__step {
+  position: absolute;
+  visibility: hidden;
+  width: var(--sd-bc-step);
+  height: 0;
+}
+
+/* The browser's own sideways scrolling, free (it settles on an item once it stops: BoardCarousel.tsx); the stage stays in view while the track scrolls past. */
+.sd-board-carousel__scroller {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.sd-board-carousel__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.sd-board-carousel__stage {
+  position: sticky;
+  left: 0;
+  flex: none;
+  width: 100%;
+  height: 100%;
+}
+
+.sd-board-carousel__track {
+  flex: none;
+  width: calc(var(--n) * var(--sd-bc-step));
+}
+
+/* A warm glow whose centre lies above the top edge, as the self-scroll's lies past its right edge. */
+.sd-board-carousel__glow {
+  position: absolute;
+  top: -150px;
+  left: 50%;
+  width: 920px;
+  height: 420px;
+  translate: -50% 0;
+  background: radial-gradient(closest-side, rgb(var(--sd-halo) / 0.75), rgb(var(--sd-halo) / 0.35) 45%, rgb(var(--sd-halo) / 0));
+  pointer-events: none;
+}
+
+.sd-board-carousel__cards {
+  position: absolute;
+  inset: 0;
+}
+
+/* Pulled down: the items and the bar follow part of the way, and spring back when let go. */
+.sd-board-carousel__cards,
+.sd-board-carousel__bar,
+.sd-board-carousel__pull {
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  transform: translateY(var(--sd-bc-pull, 0px));
+}
+
+.sd-board-carousel[data-pulling] :is(.sd-board-carousel__cards, .sd-board-carousel__bar, .sd-board-carousel__pull) {
+  transition: none;
+}
+
+.sd-board-carousel__card {
+  position: absolute;
+  top: var(--sd-bc-focus-y);
+  left: 50%;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  opacity: var(--o, 1);
+  transform: translate(-50%, -50%) translate(calc(var(--x, 0) * var(--sd-carousel-px) * var(--sd-bc-k)), calc(var(--y, 0) * var(--sd-carousel-px) * var(--sd-bc-k)))
+    rotate(calc(var(--r, 0) * 1deg)) scale(calc(var(--s, 1) * var(--sd-bc-k)));
+  will-change: transform, opacity;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sd-board-carousel__card[aria-current] {
+  cursor: grab;
+}
+
+.sd-board-carousel__card:hover .sd-thumb {
+  --sd-thumb-lift: 1.06;
+}
+
+.sd-board-carousel__card .sd-thumb {
+  outline: 2.5px solid transparent;
+  outline-offset: 3px;
+  transition:
+    --sd-thumb-lift 0.2s ease,
+    outline-color var(--sd-fade);
+}
+
+.sd-board-carousel__card[data-picked] .sd-thumb {
+  outline-color: var(--sd-board-select);
+}
+
+.sd-board-carousel__card:focus-visible {
+  outline: none;
+}
+
+.sd-board-carousel__card:focus-visible .sd-thumb {
+  outline-color: var(--sd-focus);
+}
+
+/* The pick mark: only on the one in focus (picked ones keep theirs). */
+.sd-board-carousel__card:not([aria-current]):not([data-picked]) .sd-board-results__check {
+  display: none;
+}
+
+.sd-board-carousel__placeholder {
+  display: block;
+  width: 106px;
+  height: 106px;
+}
+
+/* ——— Under the carousel: the search and what can be done with it ——— */
+.sd-board-carousel__bar {
+  position: absolute;
+  top: 228px;
+  left: 50%;
+  translate: -50% 0;
+  max-width: calc(100% - 32px);
+  cursor: default;
+}
+
+.sd-board-carousel__pull {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 16px;
+  translate: -50% 0;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.sd-board-carousel__grip {
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sd-card-border);
+  transition: background-color var(--sd-fade);
+}
+
+.sd-board-carousel__pull:hover .sd-board-carousel__grip,
+.sd-board-carousel__pull:focus-visible .sd-board-carousel__grip {
+  background: var(--sd-ink-muted);
+}
+
+.sd-board-carousel__pull:focus-visible {
+  outline: none;
+}

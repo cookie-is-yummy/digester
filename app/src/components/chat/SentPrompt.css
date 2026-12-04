@@ -1,0 +1,23 @@
+/*
+ * Sent prompt, as in chat1.svg: a 40.99px-tall bubble for one line, Inter at
+ * the prompt box's size, 14.5px in from each side with its baseline 24.1px
+ * down, corners 14.07px. Long
+ * prompts wrap within 80% of the column.
+ */
+.sd-sent-prompt {
+  display: flex;
+  justify-content: flex-end;
+}
+.sd-sent-prompt__bubble {
+  max-width: 80%;
+  margin: 0;
+  padding: 10.11px 14.5px 12.29px; /* baseline 24.1px down */
+  border-radius: var(--sd-bubble-radius);
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: var(--sd-prompt-text-size);
+  line-height: 18.58px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

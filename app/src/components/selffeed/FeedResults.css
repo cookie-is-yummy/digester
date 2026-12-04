@@ -1,0 +1,15 @@
+/* sd-scale: --sd-chrome-scale */
+.sd-feed-results {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sd-feed-results__item {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}

@@ -1,0 +1,12 @@
+/*
+ * The pin's body fills in and empties as a fade, so pinning and unpinning
+ * don't snap.
+ */
+.sd-pin-glyph__body {
+  fill-opacity: 0;
+  transition: fill-opacity var(--sd-fade);
+}
+
+.sd-pin-glyph[data-filled] .sd-pin-glyph__body {
+  fill-opacity: 1;
+}

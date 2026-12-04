@@ -1,0 +1,47 @@
+.pg {
+  height: 100vh;
+  height: 100dvh;
+}
+.pg__nav {
+  display: flex;
+  flex-direction: column;
+}
+.pg__main {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sd-bg);
+}
+/* Playground notes, out of the way in the bottom-left corner. */
+.pg__log {
+  position: absolute;
+  bottom: 8px;
+  left: 12px;
+  margin: 0;
+  color: var(--sd-ink-muted);
+  font-size: 10.98px;
+  pointer-events: none;
+}
+
+/* Narrow windows: the sidebar keeps its width; the notes area gets less room. */
+@media (max-width: 640px) {
+  .pg__main .sd-home-frame {
+    --sd-home-gutter: 13.51px;
+  }
+  .pg__main .sd-feed {
+    --sd-feed-gutter: 13.51px;
+  }
+  .pg__main .sd-thread__scroller {
+    padding-right: 13.51px;
+    padding-left: 13.51px;
+  }
+}
+
+/* The line before the Plugins page's stashed sections, in the playground only. */
+.pg-stash {
+  margin: 48px 0 -10px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--sd-guide);
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+}

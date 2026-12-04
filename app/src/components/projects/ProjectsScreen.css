@@ -1,0 +1,176 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * The Projects page: the Rules page's column (909px, 68px in from each
+ * side), with the heading and its buttons on one line, the templates 31px
+ * under it, and the grid 20px under them.
+ */
+.sd-projects {
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.sd-projects__column {
+  max-width: calc(909px + 2 * 68px);
+  margin-inline: auto;
+  padding: 48px clamp(16px, 6.5%, 68px) 64px;
+}
+
+.sd-projects__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sd-projects__heading {
+  /* The serif page title, as the Rules and Plugins pages. */
+  margin: 0;
+  color: var(--sd-strong);
+  font-family: var(--sd-font-response);
+  font-size: 27px;
+  font-weight: 550;
+  line-height: 33px;
+  letter-spacing: -0.005em;
+}
+
+.sd-projects__actions {
+  display: flex;
+  align-items: center;
+}
+
+.sd-projects__templates {
+  margin-top: 31px;
+}
+
+.sd-projects__intro {
+  margin: 0 0 11px 3px;
+  color: var(--sd-icon);
+  font-size: 12.2px;
+  line-height: 17px;
+}
+
+.sd-projects__template-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * A template: the page's own colour inside a hairline border, its drawing
+ * at the right. A faint shadow under it grows when it's pointed at (Image 1).
+ */
+.sd-project-template {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 14px 10px 13.5px;
+  border: 0.65px solid var(--sd-guide);
+  border-radius: 10px;
+  background: var(--sd-bg);
+  box-shadow: 0 1px 2px rgb(var(--sd-shadow-deep) / 0.03);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--sd-fade), box-shadow 220ms ease;
+}
+
+.sd-project-template:hover {
+  border-color: color-mix(in srgb, var(--sd-guide) 80%, var(--sd-ink-muted));
+  box-shadow: 0 6px 18px rgb(var(--sd-shadow-deep) / 0.08), 0 1px 4px rgb(var(--sd-shadow-deep) / 0.06);
+}
+
+.sd-project-template:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-project-template__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sd-project-template__title {
+  color: var(--sd-ink);
+  font-size: 12.2px;
+  line-height: 17px;
+}
+
+.sd-project-template__description {
+  color: var(--sd-icon);
+  font-size: 11.6px;
+  line-height: 16px;
+}
+
+.sd-project-template__art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--sd-ink);
+  transition: translate 220ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.sd-project-template__art svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Pointed at, the drawing lifts a little: one small move. */
+.sd-project-template:hover .sd-project-template__art {
+  translate: 0 -1.5px;
+}
+
+.sd-projects__body {
+  margin-top: 20px;
+}
+
+.sd-projects__templates + .sd-projects__body {
+  margin-top: 20px;
+}
+
+.sd-project-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .sd-project-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* When there's nothing to list. */
+.sd-projects__note {
+  margin: 8px 0 0 3px;
+  color: var(--sd-ink-muted);
+  font-size: 12.2px;
+  line-height: 18px;
+}
+
+.sd-projects__clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-icon);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--sd-fade);
+}
+
+.sd-projects__clear:hover {
+  color: var(--sd-strong);
+}

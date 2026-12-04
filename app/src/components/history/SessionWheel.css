@@ -1,0 +1,196 @@
+/* sd-scale: --sd-chrome-scale */
+
+/*
+ * The session wheel, as in session.svg (1 unit = 1.0557px). The line is part
+ * of a circle 531 units across in radius, its centre off the box's left edge
+ * so its rightmost point (the apex) is 60.7 units in, at mid-height; it is
+ * darker in the middle, rgb(190,166,156), lightening to rgb(224,210,204) at
+ * the top and bottom. Each session hangs on a spoke of that circle, turned
+ * by --t steps (SessionWheel.tsx): its dot on the line (5.5 units across), its
+ * date 14.8 units further out (Inter at 10px), and its pile beyond, its
+ * left edge 74 units out, 10 above the spoke. --f is how
+ * much a session is the one in focus (its date and dot darken), --ft the
+ * same but gone by half a step (the time, inside the circle, shows only in
+ * focus), --d how many steps from the focus (its dot, date and pile blur a
+ * little with it, and the pile shrinks and fades), --o fades the ones
+ * turning out of the box. The line is drawn in layers, each more out of
+ * focus and shown further from the middle, so it softens towards its ends.
+ */
+.sd-wheel {
+  /* --sd-wheel-radius: WHEEL_RADIUS, set by SessionWheel.tsx */
+  --sd-wheel-apex-x: 64px;
+  --sd-wheel-step: 190px; /* one session's worth of scrolling, as the media carousel */
+  --sd-wheel-turn: 18deg; /* WHEEL_STEP_DEG */
+  --sd-wheel-label-x: 15.6px;
+  --sd-wheel-pile-x: 78px; /* the pile's left edge */
+  --sd-wheel-pile-y: -10.5px;
+  --sd-wheel-time-x: 11px; /* the dot to the time's right end, inside the circle */
+  --sd-wheel-px: calc(100px / 100); /* one design px, scaled */
+  /* Out of focus, per step from the focus (the media carousel's, less pronounced): */
+  --sd-wheel-blur: 0.5; /* design px of blur per step (the line's own layers blur more: ARC_BLUR) */
+  --sd-wheel-shrink: 0.035;
+  --sd-wheel-wash: 0.1;
+  /* --sd-wheel-line, --sd-wheel-dot, --sd-wheel-dot-focus: in tokens.css, for the dark theme */
+  position: relative;
+  width: 340px;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sd-wheel__step {
+  position: absolute;
+  visibility: hidden;
+  width: 0;
+  height: var(--sd-wheel-step);
+}
+
+.sd-wheel__scroller {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  cursor: default;
+}
+.sd-wheel__scroller::-webkit-scrollbar {
+  display: none;
+}
+.sd-wheel__scroller[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+
+.sd-wheel__stage {
+  position: sticky;
+  top: 0;
+  height: 100%;
+}
+
+.sd-wheel__snap {
+  position: absolute;
+  top: calc(var(--i) * var(--sd-wheel-step));
+  left: 0;
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+}
+
+.sd-wheel__track {
+  height: calc((var(--sd-wheel-count) - 1) * var(--sd-wheel-step));
+}
+
+/* The line: lighter towards the top and bottom (a mask over the whole box). */
+.sd-wheel__arc {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.45), #000 50%, rgb(0 0 0 / 0.45));
+  pointer-events: none;
+}
+.sd-wheel__circle {
+  /* One of the line's layers: --blur design px out of focus, shown over its band by a mask (SessionWheel.tsx). */
+  position: absolute;
+  filter: blur(calc(var(--blur, 0) * var(--sd-wheel-px)));
+  left: calc(var(--sd-wheel-apex-x) - 2 * var(--sd-wheel-radius));
+  top: 50%;
+  width: calc(2 * var(--sd-wheel-radius));
+  height: calc(2 * var(--sd-wheel-radius));
+  translate: 0 -50%;
+  border: 1.5px solid var(--sd-wheel-line);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+/* A session: a spoke from the wheel's centre, turned into place. */
+.sd-wheel__item {
+  position: absolute;
+  left: calc(var(--sd-wheel-apex-x) - var(--sd-wheel-radius));
+  top: 50%;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  opacity: var(--o, 1);
+  transform: rotate(calc(var(--t, 0) * var(--sd-wheel-turn)));
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sd-wheel__item:focus-visible {
+  outline: none;
+}
+
+.sd-wheel__spoke {
+  position: absolute;
+  left: calc(var(--sd-wheel-radius) - 0.75px); /* on the middle of the line */
+  top: 0;
+  /* The dot, the date and the pile, out of focus with the steps from the focus. */
+  filter: blur(calc(var(--sd-wheel-blur) * min(var(--d, 0), 2.5) * var(--sd-wheel-px)));
+}
+
+.sd-wheel__dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 5.8px;
+  height: 5.8px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--sd-wheel-dot-focus) calc(var(--f, 0) * 100%), var(--sd-wheel-dot));
+}
+/* A session still going (A-013 F27): the dot in green, focused or not. */
+.sd-wheel__dot--live {
+  background: var(--sd-flag-ok);
+}
+
+.sd-wheel__label {
+  position: absolute;
+  left: var(--sd-wheel-label-x);
+  top: 0;
+  translate: 0 -50%;
+  padding: 2px 4px;
+  margin-left: -4px;
+  border-radius: 5px;
+  color: var(--sd-icon);
+  opacity: calc(0.67 + 0.33 * var(--f, 0));
+  font-family: var(--sd-font);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.sd-wheel__time {
+  position: absolute;
+  right: var(--sd-wheel-time-x);
+  top: 0;
+  translate: 0 -50%;
+  color: var(--sd-icon);
+  opacity: var(--ft, 0);
+  font-family: var(--sd-font);
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.sd-wheel__item:focus-visible .sd-wheel__label {
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+.sd-wheel__pile {
+  position: absolute;
+  left: var(--sd-wheel-pile-x);
+  top: var(--sd-wheel-pile-y);
+  opacity: calc(1 - var(--sd-wheel-wash) * min(var(--d, 0), 2.5));
+  scale: calc(1 - var(--sd-wheel-shrink) * min(var(--d, 0), 2.5));
+  transform-origin: 0 0;
+}
+
+/* Hover: the pile's cards deepen a little, a colour fade. */
+.sd-wheel__item:hover .sd-stack {
+  --sd-stack-fill: rgb(154 116 102 / 0.56);
+}

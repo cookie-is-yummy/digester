@@ -1,0 +1,126 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * The self-feed's query bar, as in selffeed.svg (1 design unit = 1.0557px,
+ * as ask.svg): the prompt box's width, corners, border and shadow, 53.35px
+ * tall. The query starts 18.34px in, like the prompt box's text. On the right:
+ * the count (Inter 11.72 units, ink) and the seconds (muted) 9.35px after it,
+ * then 13.63px on, the 27.45px edit circle, 11.08px from the edge.
+ */
+.sd-feed-query {
+  --sd-feed-query-height: 53.35px;
+  --sd-feed-query-button: 27.45px;
+  --sd-feed-query-button-gap: 13.63px;
+  --sd-feed-query-move: 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+  display: flex;
+  align-items: flex-start; /* the row keeps to the top while the bar grows out of the prompt box */
+  width: 100%;
+  max-width: var(--sd-prompt-width);
+  height: var(--sd-feed-query-height);
+  border: var(--sd-prompt-border-width) solid var(--sd-prompt-border);
+  border-radius: calc(var(--sd-prompt-radius) * var(--sd-chrome-scale));
+  background: var(--sd-surface);
+  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha));
+  cursor: text;
+  transition: background-color var(--sd-fade), border-color var(--sd-fade), box-shadow var(--sd-fade);
+}
+.sd-feed-query:focus-within {
+  border-color: var(--sd-prompt-border-focus);
+  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha-focus));
+}
+
+.sd-feed-query__input {
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--sd-feed-query-height) - 2 * var(--sd-prompt-border-width));
+  padding: 0 12px 0 17.34px; /* 18.34px from the outer edge, less the border */
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--sd-ink);
+  font: inherit;
+  font-size: calc(var(--sd-prompt-text-size) * var(--sd-chrome-scale));
+  text-overflow: ellipsis;
+  transition: color var(--sd-fade);
+}
+.sd-feed-query__input:focus {
+  text-overflow: clip;
+}
+
+.sd-feed-query__end {
+  display: flex;
+  transition: opacity var(--sd-fade);
+  flex: none;
+  align-items: center;
+  height: calc(var(--sd-feed-query-height) - 2 * var(--sd-prompt-border-width));
+  padding-right: 10.08px; /* 11.08px from the outer edge, less the border */
+}
+.sd-feed-query .sd-feed-query__status {
+  font-size: 11.72px;
+  line-height: 18.58px;
+  transition: transform var(--sd-feed-query-move), opacity var(--sd-fade);
+}
+.sd-feed-query .sd-feed-query__status .sd-status__time {
+  margin-left: 9.35px;
+}
+.sd-feed-query__button {
+  display: grid;
+  margin-left: var(--sd-feed-query-button-gap);
+  transition: opacity var(--sd-fade), transform var(--sd-fade);
+}
+.sd-feed-query__edit {
+  width: var(--sd-feed-query-button);
+  height: var(--sd-feed-query-button);
+  background-color: var(--sd-voice);
+  color: var(--sd-on-strong);
+}
+.sd-feed-query__edit[data-engaged] {
+  background-color: var(--sd-voice-hover);
+}
+
+/*
+ * Searching: greyed, from the palette (the sidebar's hover tint, muted text,
+ * the guide-line border, no shadow) and read-only. The status sits where the
+ * edit button will be; once done, the button fades in and the status slides
+ * left beside it.
+ */
+.sd-feed-query[data-busy]:not([data-arriving]) {
+  border-color: var(--sd-guide);
+  background: var(--sd-hover);
+  box-shadow: 0 0 0 rgb(var(--sd-shadow-prompt) / 0);
+  cursor: default;
+}
+.sd-feed-query[data-busy]:not([data-arriving]) .sd-feed-query__input {
+  color: var(--sd-ink-muted);
+  pointer-events: none;
+}
+.sd-feed-query[data-busy] .sd-feed-query__status {
+  transform: translateX(calc(var(--sd-feed-query-button) + var(--sd-feed-query-button-gap)));
+}
+.sd-feed-query[data-busy] .sd-feed-query__button {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+/*
+ * Arriving: the bar is on its way up out of the prompt box (SelfFeedScreen),
+ * so it keeps the prompt box's look and holds its status back; it greys and
+ * the status fades in once it lands.
+ */
+.sd-feed-query[data-arriving] {
+  cursor: default;
+}
+.sd-feed-query[data-arriving] .sd-feed-query__end {
+  opacity: 0;
+}
+
+/* Edited: the count no longer describes the text, so it fades while the button offers to search. */
+.sd-feed-query[data-changed] .sd-feed-query__status {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-feed-query .sd-feed-query__status,
+  .sd-feed-query__button {
+    transition: opacity var(--sd-fade);
+  }
+}
