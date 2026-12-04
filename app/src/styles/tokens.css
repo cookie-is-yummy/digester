@@ -211,6 +211,8 @@
   --sd-info: #2f6fd6;               /* "Current": this device */
   --sd-mark-black: #000000;        /* a brand's black mark (X, TikTok, Notion) */
   --sd-raised: var(--sd-surface);   /* the chosen one of a set of segments, over the chip colour */
+  --sd-skeleton: color-mix(in srgb, var(--sd-ink) 9%, var(--sd-bg)); /* a part still loading (styles/skeleton.css) */
+  --sd-skeleton-glint: rgb(255 255 255 / 0.6); /* the light band that sweeps across it */
 
   color-scheme: light;
 }
@@ -290,6 +292,8 @@
   --sd-info: #6ea4f0;
   --sd-mark-black: #f1e6de;
   --sd-raised: #3d3530;
+  --sd-skeleton: #2a2420;
+  --sd-skeleton-glint: rgb(255 255 255 / 0.05);
 
   color-scheme: dark;
 }

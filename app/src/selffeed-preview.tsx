@@ -21,7 +21,7 @@ import { HOME_MOVE } from './components/home/HomeScreen';
 import { embedTarget, type EmbedShape } from './components/embed/platforms';
 import { FeedQuery } from './components/selffeed/FeedQuery';
 import { FeedViewer } from './components/selffeed/FeedViewer';
-import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
+import { useFeedFlow } from './components/selffeed/useFeedFlow';
 import { useSuggestionFeedback, type SuggestionFeedbackEvent } from './components/selffeed/useSuggestionFeedback';
 import { createMockSuggestionFeedback } from './selffeed/feedback';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
@@ -138,9 +138,8 @@ function StateBar({ search }: { search: FeedSearch }) {
 function Preview() {
   const run = useMemo(() => createMockFeedSearch(), []);
   const feed = useFeedSearch(run);
-  const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [outside, setOutside] = useState(false);
-  const outsideOffer = useOutsideOffer(feed, outside, setOutside);
+  const flow = useFeedFlow(feed, outside, setOutside);
   const [autoplay, setAutoplay] = useStoredSetting('autoplay');
   // The line over the query bar, filled as the results are scrolled through.
   const feedProgress = useRef<FeedProgressHandle>(null);
@@ -187,7 +186,11 @@ function Preview() {
             if (feed.current) feed.search(feed.current.query, { includeOutside: value });
           }}
           resultsLayout="fill"
-          results={feedItems.length > 0 ? <FeedViewer items={feedItems} feedback={ratings} onFeedback={rate} end={outsideOffer.end} autoplay={autoplay} onProgress={onFeedProgress} /> : undefined}
+          results={
+            flow.viewer.items.length > 0 ? (
+              <FeedViewer key={flow.key} {...flow.viewer} feedback={ratings} onFeedback={rate} autoplay={autoplay} onProgress={onFeedProgress} />
+            ) : undefined
+          }
           askComposer={<PromptBox placeholder="Ask a question about what’s going on" onSubmit={() => {}} />}
         />
       </div>

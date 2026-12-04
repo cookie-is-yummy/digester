@@ -25,7 +25,7 @@ import { FEED_QUERY_MAX } from './selffeed/search';
 import { PromptBox } from './components/ask/PromptBox';
 import { SearchGlyph } from './components/ask/glyphs';
 import { FeedViewer } from './components/selffeed/FeedViewer';
-import { useOutsideOffer } from './components/selffeed/useOutsideOffer';
+import { useFeedFlow } from './components/selffeed/useFeedFlow';
 import { SelfFeedScreen } from './components/selffeed/SelfFeedScreen';
 import { SessionHistoryScreen } from './components/history/SessionHistoryScreen';
 import { TrackerScreen } from './components/tracker/TrackerScreen';
@@ -103,6 +103,7 @@ import { SidebarButton, modKey } from './components/sidebar/SidebarButton';
 import { SidebarFrame } from './components/sidebar/SidebarFrame';
 import { SidebarTopBar, SidebarTopBarSpace } from './components/sidebar/SidebarTopBar';
 import { SidebarChatList } from './components/sidebar/SidebarChatList';
+import { SidebarEmpty } from './components/sidebar/SidebarEmpty';
 import { SidebarProjectList } from './components/sidebar/SidebarProjectList';
 import { SidebarSection } from './components/sidebar/SidebarSection';
 import { FilterGlyph } from './components/sidebar/icons';
@@ -309,8 +310,6 @@ const recentBoardsOf = (snapshot: WorkspaceSnapshot | null, docs: ReadonlyMap<st
   queryBoards(snapshot, docs, DEFAULT_BOARDS_QUERY)
     .slice(0, SCROLL_SESSION_CARDS)
     .map(({ board, editedAt }) => ({ id: board.id, title: board.title, updatedAt: new Date(editedAt), flags: ['board'] }));
-/** How far through a kept session's results the next page is fetched. */
-const FEED_MORE_AT = 0.8;
 
 /** Component playground. Not the app shell; just somewhere to see the parts. */
 function Playground() {
@@ -330,7 +329,8 @@ function Playground() {
   const chat = useChat(transport, { feedback: FEEDBACK });
   // Its turns are kept as they finish, and a chat opened again shows them (chat/messages.ts).
   const kept = useKeptChat(chat, MESSAGES);
-  const mode = chat.turns.length > 0 ? 'chat' : 'ask';
+  // A kept chat being opened counts as a chat already, so the empty New page doesn't flash up before its turns.
+  const mode = chat.turns.length > 0 || kept.loading ? 'chat' : 'ask';
   // What the New page's prompt box starts: a chat, or a scroll session.
   const [newMode, setNewMode] = useState<'chat' | 'scroll'>('chat');
   const [tab, setTab] = useState('answer');
@@ -493,19 +493,14 @@ function Playground() {
     if (plugins.error) toasts.show(`Couldn’t change that plugin: ${plugins.error}`);
   }, [plugins.error]);
   const [editAt, setEditAt] = useState<RuleEditSection | undefined>();
-  const feedItems = feed.current?.status.state === 'done' ? (feed.current.status.items ?? []) : [];
   const [feedOutside, setFeedOutside] = useState(false);
-  const outsideOffer = useOutsideOffer(feed, feedOutside, setFeedOutside);
+  // The session's searches as one list to scroll, with the loading and prompts at their ends.
+  const feedFlow = useFeedFlow(feed, feedOutside, setFeedOutside);
   const [autoplay, setAutoplay] = useStoredSetting('autoplay');
   // The line over the query bar, filled as the results are scrolled through.
   const feedProgress = useRef<FeedProgressHandle>(null);
-  // Near the end of what's shown, the next page of a kept session's search is fetched (when the backend says there's one).
-  const feedMore = useRef(feed.more);
-  feedMore.current = feed.more;
-  const onFeedProgress = useCallback((fraction: number) => {
-    feedProgress.current?.set(fraction);
-    if (fraction >= FEED_MORE_AT) feedMore.current();
-  }, []);
+  // The next page of a kept session's search is asked for by scrolling on past the last result (useFeedFlow).
+  const onFeedProgress = useCallback((fraction: number) => feedProgress.current?.set(fraction), []);
   const [suggestionSender] = useState(() =>
     SUGGESTION_FEEDBACK_URL
       ? createHttpSuggestionFeedback({ url: SUGGESTION_FEEDBACK_URL })
@@ -1250,6 +1245,7 @@ function Playground() {
 
           <SidebarSection title="Pinned">
             {/* Dragged into the person's order; a project pinned or unpinned opens in or closes up. */}
+            {workspace.snapshot && side.pinned.length === 0 && <SidebarEmpty>No pinned projects</SidebarEmpty>}
             <SidebarProjectList
               projects={side.pinned}
               onReorder={(ids) => {
@@ -1276,6 +1272,7 @@ function Playground() {
               },
             }}
           >
+            {workspace.snapshot && side.recents.length === 0 && <SidebarEmpty>No chats yet</SidebarEmpty>}
             <SidebarChatList
               aria-label="Recent chats"
               chats={side.recents}
@@ -1283,7 +1280,7 @@ function Playground() {
               onSelect={selectInSidebar}
               menuOpenId={menuFor}
               onMore={openSidebarMenu}
-              onViewAll={() => setLog('View all chats')}
+              onViewAll={side.recentsMore ? () => setLog('View all chats') : undefined}
             />
           </SidebarSection>
         </Sidebar>
@@ -2106,12 +2103,12 @@ function Playground() {
               }}
               resultsLayout="fill"
               results={
-                feedItems.length > 0 ? (
+                feedFlow.viewer.items.length > 0 ? (
                   <FeedViewer
-                    items={feedItems}
+                    key={feedFlow.key}
+                    {...feedFlow.viewer}
                     feedback={suggestions.ratings}
                     onFeedback={(item, value) => suggestions.rate(item, value, feed.current?.query)}
-                    end={outsideOffer.end}
                     autoplay={autoplay}
                     onProgress={onFeedProgress}
                   />

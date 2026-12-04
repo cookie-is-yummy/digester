@@ -93,3 +93,8 @@
     animation: none;
   }
 }
+
+/* A card on an empty stop (FeedLoading) sits where an item's would, not centred as a prompt is. */
+.sd-viewer__end > .sd-embed {
+  align-self: flex-start;
+}

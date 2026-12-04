@@ -44,7 +44,24 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.35s ease;
   -webkit-user-drag: none;
+}
+
+.sd-thumb__picture[data-loaded] {
+  opacity: 1;
+}
+
+/* While the picture loads (and for a thumbnail still to come): the skeleton, under where it will be. */
+.sd-thumb__skeleton {
+  position: absolute;
+  inset: 0;
+}
+
+.sd-thumb--skeleton {
+  background: none;
+  box-shadow: none;
 }
 
 /* Shade under the labels at the foot of a tall or square picture. */

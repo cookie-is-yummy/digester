@@ -14,7 +14,8 @@ export type FeedEndPromptProps = {
    * the person is typing somewhere or another control has the keyboard.
    */
   active?: boolean;
-  onAccept: () => void;
+  /** Without it there's no yes: only the decline, e.g. to go back. */
+  onAccept?: () => void;
   onDecline: () => void;
 };
 
@@ -58,7 +59,7 @@ export function FeedEndPrompt({
     if (!listening) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !isFree(e.target)) return;
-      if (e.key === 'Enter') answers.current.onAccept();
+      if (e.key === 'Enter' && answers.current.onAccept) answers.current.onAccept();
       else if (e.key === 'Escape') answers.current.onDecline();
       else return;
       e.preventDefault();
@@ -78,12 +79,14 @@ export function FeedEndPrompt({
           {declineLabel}
           <kbd className="sd-feed-end__key">Esc</kbd>
         </button>
-        <button type="button" className="sd-feed-end__button sd-feed-end__button--yes" onClick={onAccept} disabled={busy !== null} aria-keyshortcuts="Enter">
-          {acceptLabel}
-          <kbd className="sd-feed-end__key" aria-label="Enter">
-            ↵
-          </kbd>
-        </button>
+        {onAccept && (
+          <button type="button" className="sd-feed-end__button sd-feed-end__button--yes" onClick={onAccept} disabled={busy !== null} aria-keyshortcuts="Enter">
+            {acceptLabel}
+            <kbd className="sd-feed-end__key" aria-label="Enter">
+              ↵
+            </kbd>
+          </button>
+        )}
       </div>
     </div>
   );

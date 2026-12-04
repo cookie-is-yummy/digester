@@ -35,9 +35,14 @@ export type FeedSearchAnswer = {
  */
 export type FeedSearchRunner = (query: string, options: FeedSearchOptions, shown?: readonly EmbedItem[], context?: FeedSearchContext) => Promise<FeedSearchAnswer>;
 
-/** A scroll session as a backend kept it: its latest search, and whether one is still running (with its step lines). */
+/** A search as a backend kept it. */
+export type KeptFeedSearch = FeedSearchAnswer & { query: string; options: FeedSearchOptions; searchId: string };
+
+/** A scroll session as a backend kept it: its latest search (and the ones before it), and whether one is still running (with its step lines). */
 export type KeptFeedSession = {
-  latest: (FeedSearchAnswer & { query: string; options: FeedSearchOptions; searchId: string }) | null;
+  latest: KeptFeedSearch | null;
+  /** The searches before the latest, oldest first. */
+  earlier?: readonly KeptFeedSearch[];
   /** `at`: when it started (ms), so its time counts from then. */
   running: { query: string; steps: string[]; at?: number } | null;
 };
@@ -60,22 +65,46 @@ const newSearchId = () =>
  * The self-feed's current search. `search(query, options, sessionId,
  * fromChatId?)` starts one (from a chat's answers, given fromChatId) (a newer search aborts one still under way), and the status goes from
  * searching to done, with the count, the seconds it took and the results to
- * show, or to failed. `extend(options)` adds more to a done search;
- * `more()` fetches its next page. `open(sessionId)` shows what a backend
- * kept of a session, and says whether it had anything. `reset()` goes back
+ * show, or to failed. `extend(options, id?)` adds more to a done search;
+ * `more(id?)` fetches its next page (the current search's, or the one with
+ * that id). `open(sessionId)` shows a session as it was left here, or as a
+ * backend kept it, and says whether it had anything. `reset()` goes back
  * to no search. `feedback` holds thumbs the backend kept on its items.
+ *
+ * A session keeps its searches: a new search in it with other words puts
+ * the done one before it in `earlier` (oldest first), where its results
+ * stay, to scroll back to and to page further.
  */
 export function useFeedSearch(run: FeedSearchRunner, { load }: { load?: FeedSessionLoader } = {}) {
   const [current, setCurrent] = useState<FeedSearch | null>(null);
+  const [earlier, setEarlier] = useState<readonly FeedSearch[]>([]);
+  /** Each session as it was last left here, done, to show again at once. */
+  const sessions = useRef(new Map<string, { current: FeedSearch; earlier: readonly FeedSearch[] }>());
+  /** Ids for searches read back from a backend, apart from the requests' (negative, so they never match one). */
+  const restoredId = useRef(0);
+  /** Searches fetching more right now, by id: a second ask before the state shows it is let go. */
+  const fetching = useRef(new Set<number>());
   const [feedback, setFeedback] = useState<Readonly<Record<string, EmbedFeedback>>>({});
   const latest = useRef(0);
   const abort = useRef<AbortController | null>(null);
   /** Further pages that failed in a row, for the search with this id. */
   const pageFailures = useRef({ id: -1, count: 0 });
   const currentRef = useRef(current);
+  const earlierRef = useRef(earlier);
   useEffect(() => {
     currentRef.current = current;
-  }, [current]);
+    earlierRef.current = earlier;
+    if (current?.sessionId && current.status.state === 'done') sessions.current.set(current.sessionId, { current, earlier });
+  }, [current, earlier]);
+
+  /** The done search with this id: the current one, or one before it. */
+  const find = (id: number | undefined): FeedSearch | undefined =>
+    id === undefined ? (currentRef.current ?? undefined) : currentRef.current?.id === id ? currentRef.current : earlierRef.current.find((x) => x.id === id);
+  /** Changes the search with this id, wherever it is. */
+  const update = (id: number, change: (prev: FeedSearch) => FeedSearch) => {
+    setCurrent((prev) => (prev && prev.id === id ? change(prev) : prev));
+    setEarlier((list) => (list.some((x) => x.id === id) ? list.map((x) => (x.id === id ? change(x) : x)) : list));
+  };
 
   /** A new request: the one before it is aborted, so the backend's one-at-a-time queue isn't held by it here. */
   const begin = () => {
@@ -94,6 +123,12 @@ export function useFeedSearch(run: FeedSearchRunner, { load }: { load?: FeedSess
       const startedAt = Date.now();
       const searchId = sessionId ? newSearchId() : undefined;
       const seconds = () => (Date.now() - startedAt) / 1000;
+      // The done search before it, in the same session and with other words, stays, before it.
+      const prev = currentRef.current;
+      const kept = sessionId && prev?.sessionId === sessionId ? earlierRef.current : [];
+      const keep = !!(sessionId && prev?.sessionId === sessionId && prev.status.state === 'done' && prev.status.items?.length && prev.query !== query);
+      setEarlier(keep && prev ? [...kept, { ...prev, paging: false, extending: false, reopened: false }] : kept);
+      if (sessionId) sessions.current.delete(sessionId);
       setCurrent({ id, query, options, sessionId, searchId, status: { state: 'searching', startedAt } });
       run(query, options, undefined, { sessionId, searchId, signal, ...(fromChatId ? { fromChatId } : {}) }).then(
         (answer) => {
@@ -120,8 +155,8 @@ export function useFeedSearch(run: FeedSearchRunner, { load }: { load?: FeedSess
    * while a page brings something new.
    */
   const append = (id: number, answer: FeedSearchAnswer, change: Partial<FeedSearch>, pageMore?: boolean) =>
-    setCurrent((prev) => {
-      if (!prev || prev.id !== id || prev.status.state !== 'done') return prev;
+    update(id, (prev) => {
+      if (prev.status.state !== 'done') return prev;
       const have = new Set((prev.status.items ?? []).flatMap((item) => [item.id, item.url]));
       const fresh = (answer.items ?? []).filter((item) => !have.has(item.id) && !have.has(item.url));
       const items = [...(prev.status.items ?? []), ...fresh];
@@ -136,56 +171,79 @@ export function useFeedSearch(run: FeedSearchRunner, { load }: { load?: FeedSess
    * In a kept session it is a search of its own there, leaving out what's shown.
    */
   const extend = useCallback(
-    (options: FeedSearchOptions) => {
-      const base = currentRef.current;
-      if (!base || base.id === undefined || base.status.state !== 'done' || base.extending || base.paging) return;
+    (options: FeedSearchOptions, target?: number) => {
+      const base = find(target);
+      if (!base || base.id === undefined || base.status.state !== 'done' || base.extending || base.paging || fetching.current.has(base.id)) return;
       const id = base.id;
+      fetching.current.add(id);
       const shown = base.status.items ?? [];
       const searchId = base.sessionId ? newSearchId() : undefined;
-      setCurrent((prev) => (prev && prev.id === id ? { ...prev, options, extending: true } : prev));
+      update(id, (prev) => ({ ...prev, options, extending: true }));
+      const done = () => fetching.current.delete(id);
       run(base.query, options, shown, { sessionId: base.sessionId, searchId }).then(
         (answer) => {
+          done();
           keepFeedback(answer);
           // The new search is the one to page further from.
           append(id, answer, { extending: false, ...(answer.searchId ? { searchId: answer.searchId, more: answer.more } : {}) });
         },
-        () => append(id, { results: 0 }, { extending: false }),
+        () => {
+          done();
+          append(id, { results: 0 }, { extending: false });
+        },
       );
     },
-    [run],
+    [run], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  /** The next page of a kept session's done search, when the backend says there is one: `paging` meanwhile. */
-  const more = useCallback(() => {
-    const base = currentRef.current;
-    if (!base || base.id === undefined || base.status.state !== 'done' || !base.more || !base.sessionId || !base.searchId || base.paging || base.extending) return;
-    const id = base.id;
-    setCurrent((prev) => (prev && prev.id === id ? { ...prev, paging: true } : prev));
-    run(base.query, base.options, undefined, { sessionId: base.sessionId, searchId: base.searchId, more: true }).then(
-      (answer) => {
-        pageFailures.current = { id, count: 0 };
-        keepFeedback(answer);
-        append(id, answer, { paging: false }, !!answer.more);
-      },
-      () => {
-        const failed = pageFailures.current.id === id ? pageFailures.current.count + 1 : 1;
-        pageFailures.current = { id, count: failed };
-        append(id, { results: 0 }, { paging: false, ...(failed >= PAGE_TRIES ? { more: false } : {}) });
-      },
-    );
-  }, [run]);
+  /** The next page of a kept session's done search (the current one, or the one with this id), when the backend says there is one: `paging` meanwhile. */
+  const more = useCallback(
+    (target?: number) => {
+      const base = find(target);
+      if (!base || base.id === undefined || base.status.state !== 'done' || !base.more || !base.sessionId || !base.searchId || base.paging || base.extending) return;
+      const id = base.id;
+      if (fetching.current.has(id)) return;
+      fetching.current.add(id);
+      update(id, (prev) => ({ ...prev, paging: true }));
+      run(base.query, base.options, undefined, { sessionId: base.sessionId, searchId: base.searchId, more: true }).then(
+        (answer) => {
+          fetching.current.delete(id);
+          pageFailures.current = { id, count: 0 };
+          keepFeedback(answer);
+          append(id, answer, { paging: false }, !!answer.more);
+        },
+        () => {
+          fetching.current.delete(id);
+          const failed = pageFailures.current.id === id ? pageFailures.current.count + 1 : 1;
+          pageFailures.current = { id, count: failed };
+          append(id, { results: 0 }, { paging: false, ...(failed >= PAGE_TRIES ? { more: false } : {}) });
+        },
+      );
+    },
+    [run], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   /**
-   * Shows what the backend kept of a session: its latest search as it was
-   * left, with its thumbs, or the search still running there. Resolves false
-   * when nothing is kept (or there's no backend to ask), so the caller can
-   * search afresh.
+   * Shows a session as it was last left here, at once; else what the backend
+   * kept of it: its searches as they were left, with their thumbs, or the
+   * search still running there. Resolves false when nothing is kept (or
+   * there's no backend to ask), so the caller can search afresh.
    */
   const open = useCallback(
     async (sessionId: string): Promise<boolean> => {
+      const left = sessions.current.get(sessionId);
+      if (left) {
+        begin(); // a request for another session is let go
+        // A page asked for before it was left may have come while it was away: ask again from the end.
+        const settled = (x: FeedSearch): FeedSearch => ({ ...x, paging: false, extending: false });
+        setEarlier(left.earlier.map(settled));
+        setCurrent({ ...settled(left.current), reopened: true });
+        return true;
+      }
       if (!load) return false;
       const { id, signal } = begin();
       setCurrent(null);
+      setEarlier([]);
       let kept: KeptFeedSession | null;
       try {
         kept = await load(sessionId, signal);
@@ -201,8 +259,16 @@ export function useFeedSearch(run: FeedSearchRunner, { load }: { load?: FeedSess
       if (!kept.latest) return false;
       const l = kept.latest;
       keepFeedback(l);
+      const before = (kept.earlier ?? []).filter((e) => e.items?.length);
+      before.forEach(keepFeedback);
+      setEarlier(
+        before.map((e) => ({
+          id: --restoredId.current, query: e.query, options: e.options, sessionId, searchId: e.searchId, more: e.more,
+          status: { state: 'done', results: e.results, seconds: 0, items: e.items, message: e.message },
+        })),
+      );
       setCurrent({
-        id, query: l.query, options: l.options, sessionId, searchId: l.searchId, more: l.more,
+        id, query: l.query, options: l.options, sessionId, searchId: l.searchId, more: l.more, reopened: true,
         status: { state: 'done', results: l.results, seconds: 0, items: l.items, message: l.message },
       });
       return true;
@@ -249,9 +315,10 @@ export function useFeedSearch(run: FeedSearchRunner, { load }: { load?: FeedSess
     abort.current?.abort();
     latest.current++;
     setCurrent(null);
+    setEarlier([]);
   }, []);
 
   useEffect(() => () => abort.current?.abort(), []);
 
-  return { current, feedback, search, extend, more, open, reset };
+  return { current, earlier, feedback, search, extend, more, open, reset };
 }

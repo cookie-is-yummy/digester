@@ -1,8 +1,9 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { useInAppLink } from '../browser/links';
 import { embedFor, thumbnailFor } from './embeds';
 import { ArrowUpRightGlyph, PlayGlyph } from './glyphs';
+import { openNeighbour, registerOpener } from './mediaSequence';
 import { MediaPopout } from './MediaPopout';
 import { SiteLogo } from './SiteLogo';
 import { siteFor } from './sites';
@@ -67,6 +68,19 @@ export function MediaCard({ media }: MediaCardProps) {
   const embed = embedFor(media);
   const [open, setOpen] = useState(false);
   const playRef = useRef<HTMLButtonElement>(null);
+  const figureRef = useRef<HTMLElement>(null);
+  /** Closed by handing over to another item's player (scrolling on from this one). */
+  const [handingOver, setHandingOver] = useState(false);
+  // A card with a player is one of those scrolling goes through while one is open (mediaSequence.ts).
+  const playable = !!embed;
+  useEffect(() => {
+    const figure = figureRef.current;
+    if (!playable || !figure) return;
+    return registerOpener(figure, () => {
+      setHandingOver(false);
+      setOpen(true);
+    });
+  }, [playable]);
   const layoutId = `sd-media-${useId()}`;
   const linkProps = useInAppLink(media.url);
 
@@ -98,7 +112,7 @@ export function MediaCard({ media }: MediaCardProps) {
 
   const portrait = media.kind === 'reel';
   return (
-    <figure className={`sd-media sd-media--${media.kind}`}>
+    <figure ref={figureRef} className={`sd-media sd-media--${media.kind}`}>
       <div className="sd-media__stage">
         {/* A portrait thumbnail sits on a blurred copy of itself. */}
         {portrait && picture && <img className="sd-media__backdrop" src={picture} alt="" aria-hidden="true" />}
@@ -155,6 +169,14 @@ export function MediaCard({ media }: MediaCardProps) {
             setOpen(false);
             playRef.current?.focus({ preventScroll: true });
           }}
+          onStep={(by) => {
+            const figure = figureRef.current;
+            if (!figure || !openNeighbour(figure, by)) return false;
+            setHandingOver(true);
+            setOpen(false);
+            return true;
+          }}
+          handingOver={handingOver}
           layoutId={layoutId}
           embed={embed}
           media={media}

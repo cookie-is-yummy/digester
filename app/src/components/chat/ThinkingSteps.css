@@ -1,0 +1,55 @@
+/*
+ * The answer's steps under its "Thinking" line, a status line apart as
+ * before; once finished, folded under the "Finished" line, which shows or
+ * hides them, its chevron turning to say which.
+ */
+.sd-thinking {
+  display: grid;
+  justify-items: start;
+}
+
+.sd-thinking__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: -2px -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sd-ink-muted);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
+}
+
+.sd-thinking__toggle:hover {
+  background: var(--sd-hover);
+  color: var(--sd-ink);
+}
+
+.sd-thinking__toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+.sd-thinking__chevron {
+  display: grid;
+  place-items: center;
+  rotate: -90deg;
+  transition: rotate 0.2s ease;
+}
+
+.sd-thinking[data-open] .sd-thinking__chevron {
+  rotate: 0deg;
+}
+
+.sd-thinking__steps {
+  overflow: hidden;
+}
+
+.sd-thinking__step {
+  margin-top: 10.63px;
+}

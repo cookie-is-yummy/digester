@@ -204,6 +204,13 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   const [pinned, setPinned] = useState(false);
   const [renamingTitle, setRenamingTitle] = useState(false);
   const [nearTop, setNearTop] = useState(false);
+  /** Something is full screen (a player's own button): the top bar isn't brought down over it. */
+  const [fullscreen, setFullscreen] = useState(false);
+  useEffect(() => {
+    const onChange = () => setFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
   const [nearBottom, setNearBottom] = useState(false);
   // The thing an answer's chip is pointing at.
   const [citeHover, setCiteHover] = useState<string | null>(null);
@@ -1403,7 +1410,8 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
       }
     }
   }
-  const chromeShown = pinned || nearTop || renamingTitle;
+  // Watching something (a video enlarged over the board, or anything full screen), the top bar stays away, pinned or not.
+  const chromeShown = !focusPlay && !fullscreen && (pinned || nearTop || renamingTitle);
   // The style bar: over the selection (under it, near the top), with what the selection can change.
   const styleAt = (() => {
     if (!selOutline || editing || labelEdit || dragging || tool !== 'select' || draw.editingPoints) return null;

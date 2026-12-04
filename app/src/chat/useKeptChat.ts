@@ -15,7 +15,7 @@ const turnsOf = (kept: KeptChat): ChatTurn[] => [...kept.turns.map(fromStoredTur
  * Keeps a chat's turns in `store` as they finish (and again when one is
  * rated), and opens a kept chat with its turns. `openChat` resolves once
  * they're shown; if they can't be loaded, the chat opens empty and `error`
- * says why.
+ * says why. `loading` is true while the chat open now is still being read.
  *
  * With a store whose turns the backend answers (`loadKept`), the open chat is
  * read again every few seconds while that's useful (docs/12-app-backend.md ›
@@ -71,9 +71,12 @@ export function useKeptChat(chat: Chat, store: ChatMessagesStore) {
     [refresh],
   );
 
+  /** The chat being opened, until its turns are shown (so the page waits for them rather than showing the empty New page). */
+  const [opening, setOpening] = useState<string | null>(null);
   const openChat = useCallback(
     async (id: string) => {
       open(id); // at once, so nothing sent meanwhile goes to the chat before
+      setOpening(id);
       setAwaiting(null);
       try {
         const got = store.loadKept ? await store.loadKept(id) : { turns: await store.load(id), running: [] };
@@ -84,6 +87,8 @@ export function useKeptChat(chat: Chat, store: ChatMessagesStore) {
         setError(null);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        setOpening((o) => (o === id ? null : o));
       }
     },
     [open, store],
@@ -116,5 +121,8 @@ export function useKeptChat(chat: Chat, store: ChatMessagesStore) {
     };
   }, [store, chatId, awaiting, onServer, show]);
 
-  return { openChat, error };
+  // Another chat (or none) opened meanwhile: this one isn't being opened any more.
+  const loading = opening !== null && opening === chatId;
+
+  return { openChat, error, loading };
 }

@@ -231,10 +231,19 @@ export function embedTarget(link: string, atUri?: string): EmbedTarget {
   return { platform: 'web', shape: 'article', player: null };
 }
 
-/** A video's poster while its player loads: the one given, or YouTube's own thumbnail. */
-export function posterFor(link: string, image?: string): string | undefined {
+/**
+ * A video's or post's picture, e.g. while its player loads: the one given;
+ * else YouTube's own thumbnail, or an Instagram post's or reel's own picture
+ * (its address `/p/{code}/media/` sends the browser on to it; `size` 'small'
+ * is about 320px wide, enough for a thumbnail, else about 1080px).
+ */
+export function posterFor(link: string, image?: string, size: 'small' | 'large' = 'large'): string | undefined {
   if (image) return image;
   const url = parseUrl(link);
-  const yt = url && youTubeVideo(url);
-  return yt ? `https://i.ytimg.com/vi/${enc(yt.id)}/hqdefault.jpg` : undefined;
+  if (!url) return undefined;
+  const yt = youTubeVideo(url);
+  if (yt) return `https://i.ytimg.com/vi/${enc(yt.id)}/hqdefault.jpg`;
+  const ig = instagramPost(url);
+  const code = ig?.url.match(/\/(?:p|reel)\/([^/]+)\//)?.[1];
+  return code ? `https://www.instagram.com/p/${enc(code)}/media/?size=${size === 'small' ? 'm' : 'l'}` : undefined;
 }

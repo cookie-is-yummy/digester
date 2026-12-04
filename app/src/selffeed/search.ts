@@ -1,6 +1,6 @@
 import { ensureOk } from '../http';
 import type { EmbedFeedback } from '../components/embed/types';
-import type { FeedSearchAnswer, FeedSearchRunner, FeedSessionLoader } from '../components/selffeed/useFeedSearch';
+import type { FeedSearchAnswer, FeedSearchRunner, FeedSessionLoader, KeptFeedSearch } from '../components/selffeed/useFeedSearch';
 import { enrichResults } from './enrich';
 import { toFeedResults } from './results';
 
@@ -95,8 +95,9 @@ async function answerOf(raw: unknown, enrich: boolean): Promise<FeedSearchAnswer
  * Reads what the backend kept of a scroll session: `GET {url}?sessionId=…`
  * answers `{sessionId, searches: [{id, query, options, at, items, total,
  * more}, …], running: [{searchId, query, state, steps}, …]}` (404: none).
- * The latest search is shown with the searches before it that had the same
- * words (looking beyond the saves is a search of its own there).
+ * Searches in a row with the same words are shown as one (looking beyond the
+ * saves is a search of its own there); the last of them is the latest, and
+ * the others come before it, to scroll back to.
  */
 export function createHttpFeedSessionLoader({ url, headers, enrich = false }: HttpFeedSearchOptions): FeedSessionLoader {
   return async (sessionId, signal) => {
@@ -115,18 +116,29 @@ export function createHttpFeedSessionLoader({ url, headers, enrich = false }: Ht
             ...(Number.isFinite(startedAt) ? { at: Math.min(startedAt, Date.now()) } : {}),
           }
         : null;
-    const last = searches.at(-1);
-    if (!last || typeof last.query !== 'string' || typeof last.id !== 'string') return { latest: null, running };
-    // The latest search, with the earlier ones of the same words before it (the app showed them as one list).
-    const same: Record<string, unknown>[] = [];
-    for (let i = searches.length - 1; i >= 0 && searches[i].query === last.query; i--) same.unshift(searches[i]);
-    const joined = {
-      ...last,
-      items: same.flatMap((x) => (Array.isArray(x.items) ? x.items : [])),
-      total: same.reduce((n, x) => n + (typeof x.total === 'number' ? x.total : 0), 0),
-    };
-    const answer = await answerOf(joined, enrich);
-    const o = isRecord(last.options) ? last.options : {};
-    return { latest: { ...answer, query: last.query, searchId: last.id, options: { includeOutside: o.includeOutside === true } }, running };
+    // Searches in a row with the same words were shown as one list (looking beyond the saves is a search of its own there).
+    const groups: Record<string, unknown>[][] = [];
+    for (const x of searches) {
+      if (typeof x.query !== 'string' || typeof x.id !== 'string') continue;
+      const group = groups.at(-1);
+      if (group && group[0].query === x.query) group.push(x);
+      else groups.push([x]);
+    }
+    const kept = await Promise.all(groups.map((group) => keptOf(group, enrich)));
+    const latest = kept.at(-1) ?? null;
+    return { latest, earlier: kept.slice(0, -1), running };
   };
+}
+
+/** Searches with the same words, as one: the last one's id and options, all their items. */
+async function keptOf(same: Record<string, unknown>[], enrich: boolean): Promise<KeptFeedSearch> {
+  const last = same[same.length - 1];
+  const joined = {
+    ...last,
+    items: same.flatMap((x) => (Array.isArray(x.items) ? x.items : [])),
+    total: same.reduce((n, x) => n + (typeof x.total === 'number' ? x.total : 0), 0),
+  };
+  const answer = await answerOf(joined, enrich);
+  const o = isRecord(last.options) ? last.options : {};
+  return { ...answer, query: last.query as string, searchId: last.id as string, options: { includeOutside: o.includeOutside === true } };
 }

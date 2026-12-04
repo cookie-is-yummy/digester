@@ -17,6 +17,7 @@ npm run build      # type-check + production build into dist/
 src/
 ├─ styles/tokens.css            colours, sizes, font, and the interface's scale (one place to change the look); the dark theme's colours under `:root[data-theme='dark']`
 ├─ styles/scale.ts              rem() and scaled(): design px set from code, at the same scale
+├─ styles/skeleton.css          `sd-skeleton`: a shape in the skeleton colour with a slow glint across it, for pictures and cards still loading (still under reduced motion)
 ├─ components/ask/              the ask (home) screen
 │  ├─ AskHero.tsx               logo and heading (Figtree Medium) above the prompt box
 │  ├─ PromptBox.tsx             white box with border and shadow; darker while typing; voice mode turns into send once there is text; `tools` puts a control beside "+" (the Chat · Scroll session toggle)
@@ -32,7 +33,8 @@ src/
 │  ├─ SourcesList.tsx           the Sources tab: every source the answer cites, once each, with its logo, title and address
 │  ├─ sources.ts                collects an answer's sources (citations and cards) without repeats, and the sites behind them
 │  ├─ MediaCard.tsx             a link shown as a card: an article beside its picture, or a video/reel thumbnail with its credit; the "Site ↗" corner opens a new tab
-│  ├─ MediaPopout.tsx           a video or reel's own player over the page; the card's thumbnail grows into it
+│  ├─ MediaPopout.tsx           a video or reel's own player over the page; the card's thumbnail grows into it. Scrolling up or down over it hands over to the card before or after (`onStep`)
+│  ├─ mediaSequence.ts          the cards with a player on the page, in the order they appear: `registerOpener`, and `openNeighbour` scrolls to the next or previous and opens it
 │  ├─ embeds.ts                 chat media cards' players and YouTube thumbnails (the links are read in embed/platforms.ts)
 │  ├─ ResponseFooter.tsx        under a finished answer: copy, good/bad response, "N sources" (opens the Sources tab), "N integrations", "…" (placeholder)
 │  ├─ integrations.ts           apps the assistant acts in (Gmail, Google Calendar): names and logos; which an answer used
@@ -40,6 +42,7 @@ src/
 │  ├─ SentPrompt.tsx            the prompt that was sent: a light grey bubble at the right
 │  ├─ ResponseText.tsx          the answer: serif paragraphs with citation chips, status lines and media cards; words fade in as it streams
 │  ├─ StatusLine.tsx            "Thinking 3s": its own line; a highlight glosses over it every few seconds while it's under way
+│  ├─ ThinkingSteps.tsx         the run's line and the steps under it: open while it runs, then folded into "Finished 15s", which opens them again; steps about drafts are left out
 │  ├─ useWordReveal.ts          lets streamed words out at an even pace so each can fade in
 │  ├─ Citation.tsx              chip: site logo and short name ("instagram +5"), or "personal context"
 │  ├─ SiteLogo.tsx              a site's logo, or a globe if it won't load
@@ -51,12 +54,14 @@ src/
 │  ├─ FeedLoadingStatus.tsx     the status while a search runs: "Processing your request", "Browsing your library", "Searching for good fits", swapping through a blur, in the chat's status style
 │  ├─ FeedViewer.tsx            what a search found, one at a time: the item in focus in the media carousel plays beside it, centred under the query bar where the carousel leaves room (else as far left as the bar's edge). It moves with the carousel frame by frame: scrolling a little (anywhere, over the player too) lifts it a little, fading and blurring it, as the next rises in from below; only the item the carousel comes to rest on loads its player. While watching, the carousel eases aside, out of focus. Keeps showing the same item when items are added, which fade in. `autoplay` starts each player as it comes to rest, where the site allows it. `end` adds one more stop past the last item, for a prompt; `back()` springs back from it with a bounce, and `active` says the carousel is resting on it. `onProgress` reports how far through the items, every frame
 │  ├─ FeedEndPrompt.tsx         past the last result: a still status line asking about suggestions from outside the person's watches and saves, as rounded buttons with their keys on keycaps, "No thanks [Esc]" and "Yes, show me more [↵]": Enter and Esc answer it while it's `active`, unless someone is typing; yes turns it into a status under way
-│  ├─ useOutsideOffer.tsx       wires that up: yes turns the switch on without searching again and adds what's found to the end; no springs back to the last result
+│  ├─ useFeedFlow.tsx           wires the viewer to the searches: earlier searches above the current one past breaks, the loading card or the end prompt past the last item, the prompt between two searches ("Search more" or back), and where the person was
+│  ├─ FeedLoading.tsx           past the last item while the next page loads: a card of skeleton shapes with a glinting status in the middle, and "Also search the web" while that's off
+│  ├─ places.ts                 the item last in focus in each scroll session, in this browser (localStorage, the latest 50)
 │  ├─ FeedProgress.tsx          the line along the top edge of the page, edge to edge (wider as the sidebar slides away): guide-line colour, filling in the icons' brown, set every frame through a handle (no re-render)
 │  ├─ FeedResults.tsx           the same as a list: a media embed card for each, one under another
 │  ├─ useSuggestionFeedback.ts  thumbs up/down on results: shown at once, sent through a sender, taken back if sending fails
 │  ├─ FeedQuery.tsx             the query bar over the results: greyed and read-only while searching ("Searching 2s"); then "1028 results 3s" beside the edit button, and editable in place (the button turns into search)
-│  ├─ useFeedSearch.ts          the current search: search(query, options) runs one (a newer one replaces it), status goes searching → done or failed; extend(options) adds more to a done search without starting it over
+│  ├─ useFeedSearch.ts          the current search: search(query, options) runs one (a newer one replaces it, keeping the one before as `earlier` when its words differ), status goes searching → done or failed; extend(options) and more() add to a done search, the current one or an earlier one, without starting it over; a session opened again in this visit comes back from memory
 │  ├─ glyphs.tsx                the edit button's pen from selffeed.svg
 │  └─ types.ts                  a search's query and status
 ├─ components/home/HomeScreen.tsx  the ask screen turning into a chat: heading and recent sessions fade, the prompt box glides to the bottom; a panel slides out at the right
@@ -100,6 +105,7 @@ src/
 │  ├─ collections.ts            collections: what a closed one hides, ties to its contents bundled onto the stack (with a count), and making, opening, closing, taking out and uncollecting as changes
 │  ├─ ties.ts                   what's tied to what at the level of what the selection is in (a frame or group as one): everything tied to a selection, and tidying it up as one change (frames tidied inside, mirrored if that uncrosses ties, and the whole slid clear of everything else)
 │  ├─ layout.ts                 tidy up: layouts in columns or rows by how things are tied (following arrows; long ones in bands) and organic ones lined up, the one with the fewest overlaps, crossings and ties through things, arrows one way, straight ties and the screen's shape kept
+│  ├─ slots.ts                  the carousel's stops: each item, an empty stop between two searches, and one past the end; which item a stop is and which stop an item is
 │  ├─ query.ts                  the Boards page's filter (all, no project, a project), search and sort
 │  ├─ find.ts                   finding things on a board: words, kinds of thing and media's sources; what's found (a closed collection for what's hidden in it), top-left first, and the counts for the filters
 │  ├─ router.ts                 the board's prompt: the router's form (search, ask, change), checked; over HTTP (`VITE_BOARD_ROUTER_URL`), or a few rules on the first words
@@ -175,7 +181,7 @@ src/
 ├─ components/carousel/          the media carousel (selffeedcarousell.svg)
 │  ├─ MediaCarousel.tsx         results as a wheel of thumbnails, cut off at the right edge with the glow's centre past it: scrolls (wheel, touch, mouse drag, arrow keys: the browser's own scrolling, snapped to each item, `--sd-carousel-step` of scrolling per item) and always settles on one, reported once it rests (not while dragging past) (and its position on every frame, `onPosition`, for what moves with it); click another to bring it in, the one in focus to open it. Given children, it fills its box and they sit beside it inside the same scrolling. `end` adds an empty stop past the last item; `handleRef.bounceTo(i)` glides back to an item with an overshoot. When the list changes it stays on the same item, and new ones fade in. `resting` eases it out of focus until the pointer or keyboard is on it; `narrow` gives a narrower rail, for a page with no player beside it
 │  ├─ layout.ts                 where each thumbnail sits, how faded and how blurred, by its distance from the focus (measured from the design), and the spacing that keeps a gap between neighbours of any shape
-│  ├─ CarouselThumb.tsx         a thumbnail labelled with its site's mark, a video's length and watched bar, or a short video's views; the title on a plain card when there's no picture
+│  ├─ CarouselThumb.tsx         a thumbnail labelled with its site's mark, a video's length and watched bar, or a short video's views; the title on a plain card when there's no picture; a skeleton while the picture loads, which fades in (`SkeletonThumb` for cards still to come)
 │  ├─ useSnapScroll.ts          the same scrolling for any list drawn from the scroll position: snapped one step per item, the item in focus as it passes and the one it rests on, steering, dragging, the keys, staying on the same item when the list changes (the session wheel uses it)
 │  └─ useDragToScroll.ts        dragging with the mouse, as touch can; says while a drag is under way, so nothing it passes counts as at rest
 ├─ components/search/            the search dialog (SearchDialog: field, kinds as tabs on a sliding chip, rows by heading, "…" and ↵ on the highlighted row, the keys at its foot) and Highlighted (where what's typed matched, shown stronger)
@@ -328,7 +334,8 @@ src/
    ├─ SidebarSubList.tsx        indented list under a project, with the guide line and "View all"
    ├─ SidebarChatList.tsx       flat list of chats from data (Recents)
    ├─ SidebarChatItem.tsx       a chat: flag icons at the right, "…" on hover, card with title and date
-   ├─ SidebarViewAll.tsx        the muted "View all" row
+   ├─ SidebarViewAll.tsx        the muted "View all" row, only past 10 chats (`SIDEBAR_LIST_LIMIT`)
+   ├─ SidebarEmpty.tsx          a muted line where a list is empty ("No pinned projects", "No chats yet")
    └─ SidebarTooltip.tsx        that card, rendered beside the sidebar (`data-sd-sidebar`)
 ```
 
@@ -432,9 +439,10 @@ GET  {url}?sessionId=scroll_…   200 {"sessionId":"…","searches":[{"id":"q_�
                                 404  nothing kept
 ```
 
-- **Opening a session** reads it with the `GET` (`selffeed/search.ts` › `createHttpFeedSessionLoader`) and shows its latest search as it was left, joined with the searches just before it that had the same words, with its thumbs. Nothing kept (or no backend): its search runs again.
+- **Opening a session** reads it with the `GET` (`selffeed/search.ts` › `createHttpFeedSessionLoader`) and shows its latest search as it was left, joined with the searches just before it that had the same words, with its thumbs, and the searches before those above it. A session opened again in the same visit is shown from memory. Nothing kept (or no backend): its search runs again.
 - **A search still running** there is drawn as under way, counting from its `at`, with its latest step line in the bar and in the middle of the page. The `GET` is read every 1.2 s until it's done; a search started here gets its result from its own request.
-- **Further pages**: within the last fifth of what's shown, the next page is asked for with `more`, while the backend says there is one and a page brings something new. Two failures in a row stop it. The count reads "24+ results" meanwhile, since `total` is the links sent, not every match.
+- **Further pages**: scrolling past the last item shows a loading card there and asks for the next page with `more`, while the backend says there is one and a page brings something new; the new items take the card's place. Two failures in a row stop it. The count reads "24+ results" meanwhile, since `total` is the links sent, not every match.
+- **Earlier searches**: a new search with different words keeps the previous one above it, past a break (`carousel/slots.ts`); the `GET`'s earlier searches show the same way on opening. The item in focus is kept per session in this browser (`selffeed/places.ts`).
 - **The end offer** ("look beyond your watches and saves") waits until there are no more pages. Saying yes is a new search in the session, with `exclude`.
 - **A refusal** shows the server's words in place of the results (e.g. 413 "That session holds no more searches.").
 - **The creator** (`source`) shows after a video's title, in muted ink, unless the title already names it.
