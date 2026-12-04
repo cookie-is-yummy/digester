@@ -84,7 +84,11 @@ cd app && npm run demo:seed -- art
 It sends the demo's Instagram and YouTube exports through the backend's own importer, then its projects, chats, boards, context and rules.
 Expect about 80 lines done and about 20 refused. The refusals are known gaps, listed below.
 
-Step 5. Open `http://localhost:5173` and use it. To change demo, stop `dev.sh` and start it with another handle.
+Step 5. Open `http://localhost:5173`. **First, agree in a chat.** A new person on the backend has agreed to nothing, and until they do, search and chat answers do not run.
+Open a new chat and send `hi`. It shows the consent text. Reply `I agree`. It then asks two setup questions; answer or reply `skip` to each.
+After that, chat, search and scroll sessions work. This is once per person, demo accounts included.
+
+To change demo, stop `dev.sh` and start it with another handle.
 
 ## 4. The app on the real backend, with your own data
 
@@ -102,7 +106,9 @@ Step 2. Start both ends.
 scripts/dev.sh me
 ```
 
-Step 3. In the app, open Plugins, pick YouTube or Instagram, and send your export.
+Step 3. Agree in a chat first, as in step 5 above: send `hi`, reply `I agree`, then answer or `skip` the two questions.
+
+Step 4. In the app, open Plugins, pick YouTube or Instagram, and send your export.
 For YouTube, ask Google Takeout for history in JSON. For Instagram, ask for a download in JSON and leave Messages out.
 The import shows its stages. Building the search costs a few cents to a few dollars, by library size.
 
@@ -153,6 +159,8 @@ Then run `scripts/check-combined.sh` again. Neither branch is deleted or rewritt
 | `people.json ... there is no library at ...` | Remove the `library` line for that person, or fix its path |
 | The app shows stand-in data though the backend runs | You started `npm run dev`. Use `scripts/dev.sh`, which runs the app in backend mode |
 | "No backend answers" from `demo:seed` | Start `scripts/dev.sh <handle>` first, and wait for port 8765 |
+| "Search needs your agreement first" or "Search failed" on a scroll session | That person has not agreed yet. Open a new chat, send `hi`, reply `I agree`, and answer or `skip` the setup questions |
+| "Something is waiting for your answer in a chat" | A setup question or a card is open in a chat. Answer it or reply `skip` |
 | A chat answers without the model | No Claude key is set; the backend's start-up lines say so |
 | An import stops at "Building the search" | `OPENAI_API_KEY` is missing or out of budget |
 | Port 8765 or 5173 is busy | Stop the other copy, or the combined check, first |

@@ -772,6 +772,22 @@ class AppChannel(WebChannel):
                     self.app_busy.discard(h)
                     BW.cancel_arm(self.bot, h)
 
+    SEARCH_WHY = {
+        "consent": "Search needs your agreement first. Open a new chat, send any message, and answer what it asks.",
+        "open": "Something is waiting for your answer in a chat. Answer it there, then search again.",
+        "no_key": "This server has no Claude key, so the search cannot run.",
+        "switch": "The chat core is switched off for this person on this server, so the search cannot run.",
+        "cap": "Today's limit is used up. Try again tomorrow.",
+        "claude_cap": "This server's spending limit is used up, so the search cannot run.",
+    }
+
+    def _why_no_search(self):
+        """mvp99: why the feed search did not run, in words the person can act on, where code knows (the chat core
+        was never asked: brainwire.not_eligible); else the plain line."""
+        last = getattr(self.bot._tl, "brain_last", None) or {}
+        why = last.get("reason")
+        return self.SEARCH_WHY.get(why, "The search could not run just now. Try again.")
+
     def _app_turn(self, person, text, chat, links=None, outside=None, fresh=False, tick=None, options=None):
         """Runs one message of the app through the handler and returns this server's thread rows of its answer
         (None when the person's earlier turn never ended). `chat`: the conversation state it runs in; `links`:
@@ -1251,7 +1267,7 @@ class AppChannel(WebChannel):
                 # the links were never built (the model's request failed, a cap's line went out), or a further
                 # page's grades did not come: nothing is kept, so the same search can be asked again
                 kept.search_close(h, key)
-                return 503, {"error": "The search could not run just now. Try again."}
+                return 503, {"error": self._why_no_search()}
             items, meta_row = feed_items(got["rows"], exclude if not more else ())
             srcs = {}
             if meta_row is not None:
@@ -2143,7 +2159,7 @@ class AppChannel(WebChannel):
                 except Exception as e:  # noqa: BLE001
                     return self._app_json(500, {"error": "The search failed (" + type(e).__name__ + ")."}, origin)
                 if got is None:
-                    return self._app_json(503, {"error": "The search could not run just now. Try again."}, origin)
+                    return self._app_json(503, {"error": ch._why_no_search()}, origin)
                 items, row = feed_items(got["rows"], exclude)
                 ch.feed_saw(person["handle"], row)
                 self._app_json(200, {"total": len(items), "items": items,
