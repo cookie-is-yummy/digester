@@ -11996,7 +11996,7 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 **Limits.**
 - A theme built partly from the source keeps its name. Its counts hold only what is left.
-- Chats and answers already kept still show what they cited. "Email me that" still sends an earlier answer as it was written.
+- Chats, answers and a scroll session's pages already kept still show what they showed. A further page of a scroll is searched again and holds nothing of the source. "Email me that" still sends an earlier answer as it was written.
 - A kept session digest that covers the source is not served while it is off. It is set aside, not deleted. A digest kept before mvp94 has no platform list, so it is matched by its session's items instead.
 - The sessions list and a session's page drop the source's events. A sitting of that source alone is not listed.
 - A library folder is matched by its absolute path, so a relative path or a trailing slash still finds the person.
@@ -12004,7 +12004,7 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 **Two small rows.** A search answer says `exact: true` once nothing more is left, so the app can drop the "+" (S-B3). An import's `sources` is kept before its files are read, so a running job shows on its source's page (P-B2).
 
-**Tests.** `test_brain_r90_history_switch.py` (8), `test_brain_r72_import.py` (+1), `test_brain_r63_sessions.py` (changed).
+**Tests.** `test_brain_r90_history_switch.py` (11), `test_brain_r72_import.py` (+1), `test_brain_r63_sessions.py` (changed).
 
 ### 37.3z27 The three integrations that come with the app (mvp91; A-047, app-branch P-B6)
 
@@ -12084,7 +12084,7 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 | Decision | Why |
 | --- | --- |
 | It counts from the next import, not at once | A friend's post is removed at import. It has no vector to search by. Bringing it back is a build. |
-| Naming or removing one lets the same export be brought in again | That export now reads differently. The daily limit on builds still holds. |
+| The list of named accounts is part of an Instagram export's fingerprint | The same export with another list reads differently, so it may be brought in again. Naming one and removing it again changes nothing, so nothing is rebuilt. |
 | The post keeps `owner_relation: following` | The contract lists `mutual`, `following`, `none`. The person does follow the account. No new value. |
 | At most five accounts | They are the person's own. The list is not a way to name friends. |
 | `applied` says whether the library in use was built with it | The person can see why a count is still 0. |
@@ -12125,9 +12125,9 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 - Lines that overlap but each add something are left alone. Combining those needs words, and is not built.
 - The sheet holds 200 lines at most.
 - The account's general lines are not tidied. Only a project's own.
-- Reading every line makes a project's prompt longer. The context eval should be run once with the switch on.
+- Reading every line makes a project's prompt longer. No eval set holds a project past 30 lines, so no eval covers that change yet. The tidy's gate does not cover it.
 
-**Eval.** `python3 -m mvp.eval_memtidy --out data/mvp/eval_memtidy`: four made-up projects, 133 lines, 19 planted repeats, look-alikes that differ, and two lines that read as instructions. The gate is `wrong: 0`. `found` is reported: a missed repeat loses nothing. The switch stays off until the gate passes.
+**Eval.** `python3 -m mvp.eval_memtidy --out data/mvp/eval_memtidy`: four made-up projects, 133 lines, 19 planted repeats, look-alikes that differ, and two lines that read as instructions. The gate is `wrong: 0` in each of three runs: four requests are few. `found` is reported: a missed repeat loses nothing. The switch stays off until the gate passes.
 
 **Tests.** `test_brain_r96_memory_tidy.py` (10).
 

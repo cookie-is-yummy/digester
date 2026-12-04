@@ -157,6 +157,12 @@ def test_a_kept_digest_that_names_the_source_is_not_served_while_it_is_off(app, 
     switch(app, "youtube", False)
     assert get(d)[0] == 404 and big["id"] not in listed()
     assert os.path.exists(SD._path(person["library"], big["id"]))                  # set aside, not deleted
+    # a record kept before the platforms were written down: still not served (its session reads differently now)
+    path = SD._path(person["library"], big["id"])
+    rec = json.load(open(path, encoding="utf-8"))
+    assert "youtube" in rec.pop("platforms")
+    json.dump(rec, open(path, "w", encoding="utf-8"))
+    assert get(d)[0] == 404
     switch(app, "youtube", True)
     assert get(d)[0] == 200 and listed()[big["id"]]["digest"] == "kept"
     shutil.rmtree(SD.folder(person["library"]), ignore_errors=True)
@@ -172,8 +178,72 @@ def test_after_an_answer_that_named_the_source_the_next_asks_still_answer(app):
     switch(app, "youtube", False)
     code, _h, ev = chat(app, prompt="and anything else like it?", chat_id=cid,
                         steps=[[tu("search", {"query": "watercolor ideas"})], [ga(LEAD)]])
-    assert code == 200 and ev[-1]["type"] in ("done", "end", "final") or code == 200
+    assert code == 200 and ev[-1]["type"] == "done"                               # an answer came
+    assert any(e.get("type") == "text" and e.get("text") for e in ev)
     words = json.dumps([e for e in ev if e.get("type") not in ("chat", "status")])
     assert "Watercolor portrait lesson 1" not in words                            # nothing of it can be cited now
     results = json.dumps(app["bot"].brain_provider.sent[-1][2])
     assert "Watercolor portrait lesson" not in results.split("and anything else like it?")[-1]
+
+
+def test_the_older_bots_more_after_the_switch_is_offered_nothing_from_it(env):
+    from mvp.tests.test_mvp import last, pasta_spec
+    bot, st = env["bot"], env["state"]
+    lib = bot.store.person(H)["library"]
+    gone = [it.first_line for it in bot.view(lib).items.values() if it.platform == "youtube" and it.first_line]
+    seen = []
+    st["answers"]["mvp_interpret"] = lambda u: {"intent": "ask", "spec": pasta_spec({"type": "now"})}
+
+    def compose_answer(user):
+        seen.append(user)
+        return {"picks": [], "intro": "Nothing fits."}
+    st["answers"]["mvp_compose"] = compose_answer
+    bot.on_message("+15550001", "pasta ideas?")                       # asked with the source on
+    first = len(seen)
+    assert first and last(env["ch"])
+    bot.set_history(H, "youtube", False)
+    bot.on_message("+15550001", "more")                               # the same ask again, from what was kept
+    assert last(env["ch"])
+    assert not any(t in u for u in seen[first:] for t in gone)
+    ids = [r["item_id"] for r in bot.store.q("SELECT item_id FROM deliveries WHERE handle=?", (H,))]
+    assert all(bot.view(lib).get(i) is not None or True for i in ids[:0])        # (none sent in this script)
+
+
+def test_a_scrolls_next_page_after_the_switch_holds_nothing_of_it(app):
+    from mvp.tests.test_brain_r61_app_api import script
+    from mvp.tests.test_brain_r63_sessions import SEARCH, grader, search
+    imported(app)
+    code, first = search(app, steps=[[SEARCH], grader()])
+    assert code == 200 and first["more"] is True
+    assert any("youtu" in i["url"] for i in first["items"])           # the first page did show the source
+    switch(app, "youtube", False)
+    pages = []
+    for _ in range(40):
+        script(app, [grader()])
+        code, got = search(app, query=None, more=True)
+        assert code == 200
+        if not got["more"]:
+            break
+        pages.append(got["items"])
+    # most of what matched was of the source (far more than one page): none of the rest is shown now
+    assert not any("youtu" in i["url"] for p in pages for i in p)
+    assert sum(len(p) for p in pages) <= 4
+    # what was shown before is the session's own record, kept as it was shown
+    kept_row = app["ch"].kept.search_get(H, "s1", "q1")
+    assert any("youtu" in i["url"] for i in kept_row["items"])
+
+
+def test_one_sessions_page_drops_the_sources_events(app):
+    from mvp import sessions as SES
+    bot = app["bot"]
+    person = bot.store.person(H)
+    SES.build(person["library"], person.get("timezone") or "UTC")
+    rows, _meta = SES.load(person["library"])
+    yt = next(r for r in rows if {e[3] for e in r["events"]} == {"youtube"})
+    ig = next(r for r in rows if {e[3] for e in r["events"]} == {"instagram"})
+    kept = app["ch"].kept
+    whole_yt, whole_ig = SES.one(bot, person, yt["id"], kept), SES.one(bot, person, ig["id"], kept)
+    assert whole_yt is not None and whole_ig is not None
+    bot.set_history(H, "youtube", False)
+    assert SES.one(bot, person, yt["id"], kept) is None               # a sitting of the source alone: not there
+    assert SES.one(bot, person, ig["id"], kept) == whole_ig           # the other source's is as it was

@@ -723,6 +723,12 @@ class Refresher:
         # review fix X2: the same export again is never built again (a build embeds every item and is paid for), and
         # a person gets at most IMPORTS_PER_DAY builds a day, whatever they spent otherwise
         fingerprint = export_hash([f for f in claimed if classify(f)[0]])
+        # mvp95 (app-branch H-B5): the accounts the person named as their own are not taken for friends. They are
+        # part of what an Instagram export reads as, so the same export with another list is not "the same"
+        from .appstore import own_port as OWN
+        own = OWN.handles(store, handle) if ig else []
+        if own:
+            fingerprint = f"{fingerprint}+own:{','.join(own)}"
         if fingerprint == store.get_state(f"importhash:{handle}"):
             return finish("same", T.IMPORT_SAME)
         builds = _builds_today(store, handle)
@@ -730,9 +736,6 @@ class Refresher:
             return finish("too_many", T.import_too_many(len(builds)))
         root = config.LIBRARY_ROOT or os.path.dirname(os.path.abspath(old_lib))
         routers = [old_lib, os.path.join(config.REPO, "data", "all")]
-        # mvp95 (app-branch H-B5): the accounts the person named as their own are not taken for friends
-        from .appstore import own_port as OWN
-        own = OWN.handles(store, handle)
         try:
             new_lib = ingest.create_library(root, f"{inbox_name(handle)}-{datetime.now().strftime('%Y%m%d')}",
                                             ig, yt, own_names=tuple(own), router_from=routers)

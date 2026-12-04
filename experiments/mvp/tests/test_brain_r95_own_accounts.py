@@ -73,6 +73,12 @@ def test_the_next_import_keeps_the_posts_of_an_account_they_named_and_says_it_wa
     person = st.person(H)
     got = OWN.add(bot, person, {"handle": "Sample_Pal"})
     assert got["accounts"][0]["applied"] is False and got["accounts"][0]["counts"] == {"posts": 0}
+    # named and removed again with no import between: the same export is still the same, and nothing is built
+    OWN.remove(bot, st.person(H), got["accounts"][0]["id"])
+    drop(fresh, fresh["ig_zip"])
+    bot.refresher.poll(force=True)
+    assert st.person(H)["library"] == first
+    OWN.add(bot, st.person(H), {"handle": "sample_pal"})
     drop(fresh, fresh["ig_zip"])                                    # the same export again: it now reads differently
     assert bot.refresher.poll(force=True) == 1
     second = st.person(H)["library"]

@@ -94,11 +94,6 @@ def listing(bot, person):
     return body
 
 
-def _changed(store, handle):
-    # the same export may be brought in again: it now reads differently (refresh.py's review fix X2 would refuse it)
-    store.del_state(f"importhash:{handle}")
-
-
 def add(bot, person, body):
     """POST /app/history/own-accounts {platform?, handle} -> the listing."""
     if not isinstance(body, dict) or set(body) - {"platform", "handle"}:
@@ -116,7 +111,6 @@ def add(bot, person, body):
     have.append({"id": "oac_" + secrets.token_hex(8), "platform": platform, "handle": name, "status": "confirmed",
                  "confirmedAt": datetime.now(timezone.utc).isoformat()})
     bot.store.set_state(f"own_accounts:{h}", have)
-    _changed(bot.store, h)
     return listing(bot, person)
 
 
@@ -128,7 +122,6 @@ def remove(bot, person, ident):
     if len(left) == len(have):
         raise Refused("There is no such account.", 404)
     bot.store.set_state(f"own_accounts:{h}", left)
-    _changed(bot.store, h)
     return listing(bot, person)
 
 

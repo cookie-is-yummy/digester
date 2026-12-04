@@ -157,7 +157,7 @@ def test_a_first_ever_run_leaves_no_empty_state_behind_and_a_chat_after_it_answe
     assert all(st.get_state(f"{k}:{H}", none) is none for k in ("lines", "linekinds", "facts"))
     code, _h, ev = chat(app)                                   # their own chat, after the run: answered as ever
     assert code == 200 and st.last_answer(H) is not None
-    assert any(e.get("type") == "text" or e.get("type") == "block" or "LEAD" for e in ev)
+    assert ev[-1]["type"] == "done" and any(e.get("type") == "text" and e.get("text") for e in ev)
 
 
 def test_with_the_switch_turned_off_since_a_yes_sends_nothing_and_a_no_still_ends_it(asks, monkeypatch):
