@@ -265,6 +265,35 @@ def _relation_now(it, graph, new_rel):
     return new_rel.get(h, pd.get("owner_relation"))
 
 
+_DEPTH_RANK = {"count_only": 1, "light": 2, "full": 3}
+
+
+def _row_key(r):
+    """One thing the person did, as an export tells it: the item, what was done, when, and to which collection."""
+    return (r.get("item_id"), r.get("kind"), r.get("at"), r.get("collection_name"))
+
+
+def _resum(item, older, rows):
+    """An item both exports hold, after the older file's rows joined it: the fields each importer works out from an
+    item's rows are worked out again from all of them (demo/ig_import.py, youtube/takeout_import.py)."""
+    item["interaction_kinds"] = sorted({r["kind"] for r in rows if r.get("kind")})
+    item["importance"] = round(min(1.0, sum(float(r.get("weight") or 0) for r in rows)), 4)
+    depths = [d for d in (item.get("processing_depth"), older.get("processing_depth")) if d in _DEPTH_RANK]
+    if depths:
+        item["processing_depth"] = max(depths, key=_DEPTH_RANK.get)
+    firsts = [t for t in (item.get("first_seen_at"), older.get("first_seen_at")) if t]
+    if firsts:
+        item["first_seen_at"] = min(firsts)
+    pd = item.get("platform_data")
+    if isinstance(pd, dict) and item.get("platform") == "youtube":
+        n = sum(1 for r in rows if r.get("kind") == "watch")
+        if n:
+            pd["watch_count"] = n
+    old_pd = older.get("platform_data") or {}
+    if isinstance(pd, dict) and isinstance(old_pd.get("collections"), list):
+        pd["collections"] = sorted(set(pd.get("collections") or []) | set(old_pd["collections"]))
+
+
 def carry_over(old_lib, new_lib, imported, graph=None):
     """Items the new export cannot hold come over from the old library: every item of a platform this import did not
     bring (a YouTube-only Takeout keeps the Instagram items, and the other way round), and, when Instagram was
@@ -273,7 +302,7 @@ def carry_over(old_lib, new_lib, imported, graph=None):
     else the relation its own items give that owner), so an owner who is now a friend leaves the library. Returns
     counts."""
     if not old_lib or not os.path.isfile(LIB.p(old_lib, "corpus", "items.jsonl")):
-        return {"items": 0, "shares": 0}
+        return {"items": 0, "shares": 0, "older_items": 0, "older_rows": 0}
     items = _jsonl(LIB.p(new_lib, "corpus", "items.jsonl"))
     inter = _jsonl(LIB.p(new_lib, "corpus", "interactions.jsonl"))
     by_id = {it["id"]: it for it in items}
@@ -304,6 +333,10 @@ def carry_over(old_lib, new_lib, imported, graph=None):
             items.append(it)
             by_id[iid] = it
             moved.add(iid)
+    # mvp98 (A-051): a newer export of the same platform no longer drops what only the older one held. An item the
+    # new file lacks comes over whole; one both hold keeps the new file's words and gains the older file's rows.
+    kept_older, older_rows, gained = set(), 0, set()
+    have = {_row_key(r) for r in inter}
     for r in old_inter:
         iid = r.get("item_id")
         if iid in moved:
@@ -317,16 +350,40 @@ def carry_over(old_lib, new_lib, imported, graph=None):
             it["interaction_kinds"] = sorted(set(it.get("interaction_kinds") or []) | {r["kind"]})
             inter.append(r)
             shares += 1
-    if moved or shares:
+        elif iid in old_items and old_items[iid].get("platform") in imported:
+            if iid not in by_id:
+                items.append(old_items[iid])
+                by_id[iid] = old_items[iid]
+                kept_older.add(iid)
+            if _row_key(r) not in have:
+                have.add(_row_key(r))
+                inter.append(r)
+                older_rows += 1
+                if iid not in kept_older:
+                    gained.add(iid)
+    for iid, it in old_items.items():          # an older item with no row of its own still comes over
+        if it.get("platform") in imported and iid not in by_id:
+            items.append(it)
+            by_id[iid] = it
+            kept_older.add(iid)
+    if gained:
+        rows_of = {}
+        for r in inter:
+            if r.get("item_id") in gained:
+                rows_of.setdefault(r["item_id"], []).append(r)
+        for iid in gained:
+            _resum(by_id[iid], old_items[iid], rows_of[iid])
+    if moved or shares or gained or kept_older:
         _write_jsonl(LIB.p(new_lib, "corpus", "items.jsonl"), items)
         _write_jsonl(LIB.p(new_lib, "corpus", "interactions.jsonl"), inter)
     man = LIB.read_json(LIB.p(new_lib, "library.json"), {}) or {}
     plat = Counter(it.get("platform") for it in items)
     man["counts"] = {"items": len(items), "instagram": plat.get("instagram", 0), "youtube": plat.get("youtube", 0),
                      "interactions": len(inter)}
-    man["carried_over"] = {"items": len(moved), "shares": shares}
+    man["carried_over"] = {"items": len(moved), "shares": shares, "older_items": len(kept_older),
+                           "older_rows": older_rows}
     LIB.write_json(LIB.p(new_lib, "library.json"), man)
-    return {"items": len(moved), "shares": shares}
+    return dict(man["carried_over"])
 
 
 # ---------- cost ----------

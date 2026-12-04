@@ -87,6 +87,16 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.locator('.sd-board-agent[data-kind="proposal"] .sd-board-agent__button[data-primary]').click();
   await p.waitForSelector('.sd-board-agent[data-kind="proposal"]', { state: 'detached' });
 
+  // 4b. a change that doesn't start with a verb: the router's to tell, and a tie is drawn once accepted
+  n = reqs.length;
+  await prompt('help me tie these two together');
+  await p.waitForSelector('.sd-board-agent[data-kind="proposal"] .sd-board-agent__steps', { timeout: 15000 });
+  ok(since(n, /\/board-agents\/route$/).length === 1 && since(n, /\/board-agents\/propose$/).length === 1, 'asked in a sentence, a tie still goes to the change helper');
+  ok(/Ties the first two/.test(await p.locator('.sd-board-agent[data-kind="proposal"]').innerText()), 'the tie is proposed');
+  await p.locator('.sd-board-agent[data-kind="proposal"] .sd-board-agent__button[data-primary]').click();
+  await p.waitForSelector('.sd-board-agent[data-kind="proposal"]', { state: 'detached' });
+  await p.screenshot({ path: `${S}/live-boards-tie.png` });
+
   // 5. a search from the board goes where the feed's searches go
   n = reqs.length;
   await prompt('find watercolor');
@@ -105,6 +115,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   const kept = (await api(`/boards/${id}`)).body?.board;
   const kinds = (kept?.elements ?? []).map((e) => e.kind).sort().join(',');
   ok(kept && kept.elements.length === 3, `the server keeps what's on it (${kinds})`);
+  ok((kept?.links ?? []).some((l) => l.label === 'goes with'), `the tie that was accepted is kept (${(kept?.links ?? []).length} ties)`);
 
   // 7. on a device that has none of it: opened from the server's copy
   await p.evaluate(() => localStorage.removeItem('sd.boards.server.v1'));

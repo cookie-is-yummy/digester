@@ -174,6 +174,10 @@ def board_ask_step(messages):
 
 def board_change_step(messages):
     refs = _refs(messages)
+    said = json.dumps(messages, default=str).lower()
+    if " tie " in said.split("<board>")[0] or "tie these" in said:      # "help me tie these two together"
+        return [P().tool_use("propose", {"summary": "Ties the first two together.",
+                                         "steps": [{"do": "tie", "from": refs[0], "to": refs[1], "label": "goes with"}]})]
     return [P().tool_use("propose", {"summary": "Frames the first two together.",
                                      "steps": [{"do": "frame", "name": "Together", "items": refs[:2]}]})]
 
