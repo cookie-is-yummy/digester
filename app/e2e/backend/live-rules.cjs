@@ -22,6 +22,9 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
 
   const make = async (name, words, before) => {
     await p.locator('.sd-rules-actions__new').click();
+    // With templates served (mvp83), the button opens a menu: a rule, or one from a template.
+    const pick = p.getByRole('menuitem', { name: /^Rule/ });
+    if (await pick.count()) await pick.first().click();
     if (before) await before();
     await p.locator('[data-field="name"]').fill(name);
     await p.locator('[data-field="instructions"]').fill(words);
@@ -35,7 +38,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
 
   // 1. tasks can't be made on the backend yet (A-013 F33): the button makes a rule
   ok((await p.locator('.sd-rules-actions__new').innerText()).trim() === 'New rule', 'the main button is “New rule”, with no task on offer');
-  ok((await p.getByRole('tab').allInnerTexts()).join('|') === 'Yours', 'no Templates tab: the backend has none');
+  ok((await p.getByRole('tab').allInnerTexts()).join('|') === 'Yours|Templates', 'the backend’s templates have their tab');
 
   // 2. a new rule: said once the backend has it, waiting for its YES. Its editor offers only the triggers the backend serves.
   let runs_ = '', events = '';
@@ -117,11 +120,17 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   ok(!after.some((r) => r.id === plants.id) && after.some((r) => r.status === 'draft' && /garden/.test(r.text)), 'the new one replaces it, and its page shows the new preview');
   await p.locator('.sd-rule-top__back, [aria-label="Back"]').first().click().catch(() => p.locator('.sd-row', { hasText: 'Rules' }).first().click());
   await p.waitForTimeout(500);
-  await make('Too long', `send me ${'watercolor '.repeat(200)}`);
-  await p.waitForFunction(() => [...document.querySelectorAll('.sd-toast')].some((t) => /Couldn’t make “Too long”/.test(t.textContent)), null, { timeout: 15000 });
-  const refusal = await p.locator('.sd-toast', { hasText: 'Too long' }).innerText();
-  ok(/2,000 characters/.test(refusal), `a refusal says why, in the backend’s words (“${refusal.split('\n')[0]}”)`);
-  ok(!(await p.locator('.sd-rule-card', { hasText: 'Too long' }).count()), 'and the card is taken away again');
+  // Over the backend's 2,000 characters: the form holds it back itself now, so it never gets to be refused.
+  await p.locator('.sd-rules-actions__new').click();
+  { const pick = p.getByRole('menuitem', { name: /^Rule/ }); if (await pick.count()) await pick.first().click(); }
+  await p.locator('[data-field="name"]').fill('Too long');
+  await p.locator('[data-field="instructions"]').fill(`send me ${'watercolor '.repeat(200)}`);
+  ok(await p.getByRole('button', { name: 'Create', exact: true }).isDisabled(), 'instructions over the backend’s limit can’t be sent');
+  await p.locator('[data-field="instructions"]').fill('x');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(300);
+  { const leave = p.getByRole('button', { name: /^(Discard|Leave|Don’t save)/ }); if (await leave.count()) await leave.first().click(); }
+  ok(!(await p.locator('.sd-rule-card', { hasText: 'Too long' }).count()), 'and no card is made');
   await p.screenshot({ path: `${S}/live-rules-list.png` });
 
   ok(errs.length === 0, `no errors (${errs.join(' | ')})`);

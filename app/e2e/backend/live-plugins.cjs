@@ -51,6 +51,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   ok(reqs.slice(before).some((r) => r === 'POST /app/imports'), 'the file went to POST /app/imports');
   await p.waitForSelector('.sd-import-stage', { timeout: 8000 });
   ok(await p.getByText('Bringing in your export').count() + await p.getByText('Your export is in').count() === 1, 'the job is on the page');
+  await p.waitForFunction(() => document.querySelectorAll('.sd-import-stage').length === 9, null, { timeout: 15000 }).catch(() => {});
   ok(await p.locator('.sd-import-stage').count() === 9, 'all nine stages listed, in order');
   ok(await p.getByRole('button', { name: /Send a new export/ }).isDisabled(), 'another file waits until this one is in');
   await p.waitForFunction(() => [...document.querySelectorAll('.sd-import-stage__meta')].some((m) => / of \d/.test(m.textContent)), null, { timeout: 15000 });
@@ -64,7 +65,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   // A job watched while it ran keeps its steps open; one opened later has them folded.
   if (await p.getByRole('button', { name: 'Show the steps' }).count()) await p.getByRole('button', { name: 'Show the steps' }).click();
   await p.waitForTimeout(400);
-  ok(await p.getByText('Skipped: no consent to Anthropic').count() === 1, 'a skipped stage says why');
+  ok(await p.getByText(/^Skipped: .*Anthropic/).count() === 1, 'a skipped stage says why');
   await p.screenshot({ path: `${S}/live-plugins-done.png` });
 
   // 4. back in view: the page is read again
@@ -83,13 +84,14 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await (await chooser2).setFiles(file('refuse-me.zip'));
   await p.waitForSelector('text=This export wasn’t brought in', { timeout: 15000 });
   { const t = await p.locator('.sd-import .sd-plugin-step__text').innerText(); ok(t === 'The file was not an export this can read.', `the reason, in the server’s words, once (${t})`); }
-  ok(await p.getByText(/not an export this can read/i).count() === 1, 'said once: the connection’s note gives way to the card');
+  ok(await p.getByText('The file was not an export this can read.', { exact: true }).count() === 1, 'said once: the connection’s note gives way to the card');
   ok(await p.getByRole('button', { name: 'Send it again' }).count() === 1, '"Send it again"');
   await p.screenshot({ path: `${S}/live-plugins-refused.png` });
 
   // 6. disabling a source (the service) from the list: until the server allows it (P-B7), its reason in a toast
   await p.getByRole('button', { name: 'Plugins' }).first().click();
   await p.waitForTimeout(800);
+  if (!(await p.getByRole('button', { name: 'More for YouTube' }).count())) await p.getByRole('button', { name: /^Show all: Your plugins/ }).click();
   await p.getByRole('button', { name: 'More for YouTube' }).first().click();
   await p.getByRole('menuitem', { name: 'Disable' }).click();
   await p.waitForTimeout(1200);

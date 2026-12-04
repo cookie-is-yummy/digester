@@ -89,52 +89,32 @@ def fake_refresher(bot):
 
 def digest_step(messages):
     """The digest's made-up model: one checked sentence of each kind, built from the cells it was shown, after a
-    pause so the app's "writing" state can be seen."""
-    import re
+    pause so the app's "writing" state can be seen. The session is the JSON between <result> tags (digest prompt v2,
+    which no longer shows the sitting's minutes)."""
     time.sleep(float(os.environ.get("HARNESS_DIGEST_S", "1.5")))
     sheet = None
     def walk(v):
         nonlocal sheet
         if sheet is not None:
             return
-        if isinstance(v, str) and '"estimated_minutes"' in v:
-            for m in re.finditer(r"\{", v):
-                try:
-                    got = json.loads(v[m.start():])
-                except ValueError:
-                    try:
-                        got, _end = json.JSONDecoder().raw_decode(v[m.start():])
-                    except ValueError:
-                        continue
-                def find(o):
-                    if isinstance(o, dict):
-                        if isinstance(o.get("session"), dict) and "estimated_minutes" in o["session"]:
-                            return o
-                        for x in o.values():
-                            r = find(x)
-                            if r:
-                                return r
-                    if isinstance(o, list):
-                        for x in o:
-                            r = find(x)
-                            if r:
-                                return r
-                    return None
-                sheet = find(got)
-                if sheet:
-                    return
+        if isinstance(v, str) and "<result>" in v and '"sheet"' in v:
+            try:
+                got = json.loads(v[v.index("<result>") + 8:v.rindex("</result>")])
+            except ValueError:
+                return
+            if isinstance(got, dict) and isinstance(got.get("sheet"), dict):
+                sheet = got["sheet"]
         elif isinstance(v, dict):
             for x in v.values():
                 walk(x)
-        elif isinstance(v, list):
+        elif isinstance(v, (list, tuple)):
             for x in v:
                 walk(x)
     walk(messages)
     if not sheet or not sheet.get("items"):
         return [tu("write_digest", {"title": "A sitting", "overview": [], "stood_out": [], "so_what": []})]
-    ses, first = sheet["session"], sheet["items"][0]
-    over = (f"This sitting ran about {ses['estimated_minutes']}[r1.session.estimated_minutes] minutes over "
-            f"{ses['items']}[r1.session.items] items.")
+    first = sheet["items"][0]
+    over = f'This sitting began with "{first["title"]}"[r1.items[0]].'
     stood = f'You opened "{first["title"]}"[r1.items[0]]' + (f' from {first["channel"]}[r1.items[0].channel].'
                                                             if first.get("channel") else ".")
     so = f'"{first["title"]}"[r1.items[0]] is the place to pick up again.'
