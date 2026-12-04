@@ -72,7 +72,8 @@ export function createMockFeedSearch({
       const have = new Set(shown?.map((item) => item.id));
       const found = all.filter((item) => !have.has(item.id));
       const ms = shown || context.more ? moreMs : minMs + Math.random() * (maxMs - minMs);
-      const results = Math.max(all.length, countFor(query) + (options.includeOutside ? 214 : 0));
+      // A demo's library is all there is, so its count is what's in it; the playground's stands for a larger one.
+      const results = rank ? all.length : Math.max(all.length, countFor(query) + (options.includeOutside ? 214 : 0));
       const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
       context.signal?.addEventListener('abort', onAbort, { once: true });
       window.setTimeout(() => {

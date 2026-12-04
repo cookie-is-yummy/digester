@@ -332,7 +332,15 @@ function Accounts({ choice, labelId }: { choice?: AccountChoice; labelId: string
         {rows.map((a) => {
           const on = a.id === choice.current;
           return (
-            <button key={a.id ?? 'you'} type="button" role="radio" aria-checked={on} className="sd-settings__account" onClick={() => !on && choice.onSwitch(a.id)}>
+            <button
+              key={a.id ?? 'you'}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              data-account={a.id ?? 'you'}
+              className="sd-settings__account"
+              onClick={() => !on && choice.onSwitch(a.id)}
+            >
               <span className="sd-settings__account-mark" aria-hidden="true">
                 {a.label.charAt(0)}
               </span>
