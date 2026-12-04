@@ -8,7 +8,9 @@
     "build:backend": "tsc -b && vite build --mode backend",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "demo:export": "node scripts/demo-data.mjs export",
+    "demo:seed": "node scripts/demo-data.mjs seed"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "5.2.10",

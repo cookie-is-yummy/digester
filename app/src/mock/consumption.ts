@@ -11,23 +11,24 @@ import type { TrackerEvent } from '../tracker/stats';
  * before that Instagram shows saves, likes and shares.
  */
 
-type Topic = { id: string; name: string; titles: string[]; channels: string[]; platforms: [string, number][]; weight: (monthsAgo: number) => number };
+export type Topic = { id: string; name: string; titles: string[]; channels: string[]; platforms: [string, number][]; weight: (monthsAgo: number) => number };
 
-const yt = (n: number): [string, number] => ['youtube', n];
-const ig = (n: number): [string, number] => ['instagram', n];
-const tt = (n: number): [string, number] => ['tiktok', n];
-const web = (n: number): [string, number] => ['web', n];
-const news = (n: number): [string, number] => ['news', n];
-const vimeo = (n: number): [string, number] => ['vimeo', n];
-const x = (n: number): [string, number] => ['x', n];
+export const yt = (n: number): [string, number] => ['youtube', n];
+export const ig = (n: number): [string, number] => ['instagram', n];
+export const tt = (n: number): [string, number] => ['tiktok', n];
+export const web = (n: number): [string, number] => ['web', n];
+export const news = (n: number): [string, number] => ['news', n];
+export const vimeo = (n: number): [string, number] => ['vimeo', n];
+export const x = (n: number): [string, number] => ['x', n];
+export const twitch = (n: number): [string, number] => ['twitch', n];
 
 /** Steady, growing toward now, or fading. */
-const steady = (w: number) => () => w;
-const rising =
+export const steady = (w: number) => () => w;
+export const rising =
   (w: number, from = 8) =>
   (m: number) =>
     m > from ? w * 0.15 : w * (1 - (m / from) * 0.85);
-const fading = (w: number) => (m: number) => w * Math.min(1, 0.2 + m / 10);
+export const fading = (w: number) => (m: number) => w * Math.min(1, 0.2 + m / 10);
 
 export const TOPICS: Topic[] = [
   {
@@ -209,6 +210,14 @@ const PLATFORMS: Record<string, { platform: string; sourceKind: SourceKind; kind
   tiktok: { platform: 'tiktok', sourceKind: 'social', kinds: [['reel', 1]] },
   x: { platform: 'x', sourceKind: 'social', kinds: [['post', 1]] },
   vimeo: { platform: 'vimeo', sourceKind: 'streaming', kinds: [['video', 1]] },
+  twitch: {
+    platform: 'twitch',
+    sourceKind: 'streaming',
+    kinds: [
+      ['video', 60],
+      ['reel', 40],
+    ],
+  },
   web: { platform: 'web', sourceKind: 'browsing', kinds: [['article', 1]] },
   news: { platform: 'web', sourceKind: 'news', kinds: [['article', 1]] },
 };
@@ -265,7 +274,12 @@ const HOURS: [number, number][] = [
   [1, 1],
 ];
 
-export function makeConsumption({ now = Date.now(), days = 540, seed = 7 }: { now?: number; days?: number; seed?: number } = {}): TrackerEvent[] {
+export function makeConsumption({
+  now = Date.now(),
+  days = 540,
+  seed = 7,
+  topics = TOPICS,
+}: { now?: number; days?: number; seed?: number; topics?: readonly Topic[] } = {}): TrackerEvent[] {
   const r = seeded(seed);
   const events: TrackerEvent[] = [];
   const today = new Date(now);
@@ -278,7 +292,7 @@ export function makeConsumption({ now = Date.now(), days = 540, seed = 7 }: { no
     if (r() < (quiet ? 0.58 : 0.08)) continue;
     const count = Math.max(0, Math.round(busyness(ago) * (weekend ? 1.35 : 1) * (0.35 + r() * 1.3)));
     const months = ago / 30.4;
-    const topicWeights = TOPICS.map((t): [Topic, number] => [t, t.weight(months)]);
+    const topicWeights = topics.map((t): [Topic, number] => [t, t.weight(months)]);
     // A session or two a day, each mostly on one or two topics (rabbit holes).
     let left = count;
     while (left > 0) {

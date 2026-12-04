@@ -6,9 +6,9 @@ import type { ChatRecord, ContextItem, ProjectRecord, WorkspaceSnapshot } from '
  * seed). Made up; no real person's data.
  */
 
-const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+export const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
 
-const project = (id: string, name: string, age: number, more: Partial<ProjectRecord> = {}): ProjectRecord => ({
+export const project = (id: string, name: string, age: number, more: Partial<ProjectRecord> = {}): ProjectRecord => ({
   id,
   name,
   description: '',
@@ -23,7 +23,7 @@ const project = (id: string, name: string, age: number, more: Partial<ProjectRec
 });
 
 /** Something in a project's context: a file (its text, if a text file), pasted text, or a folder. */
-const ctx = (id: string, projectId: string, name: string, age: number, more: Partial<ContextItem> = {}): ContextItem => ({
+export const ctx = (id: string, projectId: string, name: string, age: number, more: Partial<ContextItem> = {}): ContextItem => ({
   id,
   projectId,
   parentId: null,
@@ -35,7 +35,7 @@ const ctx = (id: string, projectId: string, name: string, age: number, more: Par
 });
 
 
-const chat = (id: string, title: string, projectId: string | null, age: number, flags?: ChatRecord['flags']): ChatRecord => ({
+export const chat = (id: string, title: string, projectId: string | null, age: number, flags?: ChatRecord['flags']): ChatRecord => ({
   id,
   title,
   projectId,
@@ -45,9 +45,9 @@ const chat = (id: string, title: string, projectId: string | null, age: number, 
 });
 
 /** A scroll session started in a project: what was searched for. */
-const scroll = (id: string, title: string, projectId: string, age: number): ChatRecord => ({ ...chat(id, title, projectId, age), kind: 'scroll' });
+export const scroll = (id: string, title: string, projectId: string, age: number): ChatRecord => ({ ...chat(id, title, projectId, age), kind: 'scroll' });
 /** A board: its name and project; what's on it is mock/boards.ts. */
-const board = (id: string, title: string, projectId: string | null, age: number): ChatRecord => ({ ...chat(id, title, projectId, age), kind: 'board' });
+export const board = (id: string, title: string, projectId: string | null, age: number): ChatRecord => ({ ...chat(id, title, projectId, age), kind: 'board' });
 
 export const WORKSPACE_SEED: WorkspaceSnapshot = {
   projects: [

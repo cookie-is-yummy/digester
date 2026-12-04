@@ -74,6 +74,7 @@ import { useStoredSetting } from './settings/useStoredSetting';
 import { useStoredText } from './settings/useStoredText';
 import { applyStoredTheme, useTheme } from './settings/useTheme';
 import { ACCOUNT, type SettingsSectionId } from './settings/sections';
+import { DEMO_ACCOUNTS, OWN_ACCOUNT, resetDemo, switchAccount } from './demo/accounts';
 import { AccountMenu, type AccountChoice } from './components/account/AccountMenu';
 import { SettingsDialog } from './components/settings/SettingsDialog';
 import { useSuggestionFeedback } from './components/selffeed/useSuggestionFeedback';
@@ -88,7 +89,7 @@ import { BoardCard, BoardPicture } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, DEMO, ON_BACKEND, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -1211,8 +1212,8 @@ function Playground() {
           top={<SidebarTopBarSpace />}
           footer={
             <SidebarAccount
-              name={fullName.trim() || ACCOUNT.name}
-              plan={ACCOUNT.plan}
+              name={DEMO ? DEMO.label : fullName.trim() || ACCOUNT.name}
+              plan={DEMO ? 'Demo' : ACCOUNT.plan}
               open={menuFor === 'account'}
               onOpen={(button) => {
                 accountAnchor.current = button;
@@ -2317,6 +2318,13 @@ function Playground() {
             onAction={(action) => {
               setSettingsOpen(false);
               goTo(action === 'open-plugins' ? 'plugins' : 'context');
+            }}
+            accounts={{
+              demos: DEMO_ACCOUNTS.map(({ id, label, blurb }) => ({ id, label, blurb })),
+              current: DEMO?.id ?? null,
+              onSwitch: (id) => switchAccount(id ?? OWN_ACCOUNT),
+              onReset: resetDemo,
+              backend: ON_BACKEND,
             }}
           />
           <Menu

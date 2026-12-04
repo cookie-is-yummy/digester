@@ -81,8 +81,8 @@ export type MockTransportOptions = {
   answer: (request: ChatRequest) => ResponseBlock[];
   /** A status line over the whole answer: `label` while it runs, `doneLabel` after. */
   run?: { label: string; doneLabel: string };
-  /** Steps under it before the answer, as the backend sends them (`s1`, `s2`…), each closed when the next starts. */
-  steps?: readonly { label: string; seconds: number }[];
+  /** Steps under it before the answer, as the backend sends them (`s1`, `s2`…), each closed when the next starts; or the steps for a request. */
+  steps?: readonly { label: string; seconds: number }[] | ((request: ChatRequest) => readonly { label: string; seconds: number }[]);
   /** Pause before the first word, as if thinking. */
   thinkMs?: number;
   /** Pause between pieces. Text comes in 2-9 character pieces, like model tokens. */
@@ -119,7 +119,7 @@ export function createMockTransport({
     if (!request.chatId) yield { type: 'chat', chatId: `mock-${++chats}` };
     yield { type: 'response', id: `mock-response-${++responses}` };
     yield { type: 'status', id: 'run', label: run.label };
-    for (const [i, step] of steps.entries()) {
+    for (const [i, step] of (typeof steps === 'function' ? steps(request) : steps).entries()) {
       if (signal.aborted) return;
       yield { type: 'status', id: `s${i + 1}`, label: step.label };
       await sleep(step.seconds * 1000, signal);

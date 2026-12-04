@@ -18,6 +18,7 @@ The backend lists what it has that the app can't use yet in search-loop A-037. T
 | 6 | Tracker (app-branch A-012, accepted; search-loop A-046, plan B5) | Checked live against the backend (the made-up library) on 3 Dec | [Tracker](#6-tracker) |
 | 7 | Rules (search-loop A-035, A-036, A-044) | Checked live against the backend (made-up interpreter and composer) on 3 Dec | [Rules](#7-rules) |
 | 8 | Search (⌘K), boards (search-loop A-040, A-048), and what spans the app (status, sign-in) | Checked live against the backend (made-up board helpers) on 3 Dec | [Search and boards](#8-search-boards-and-what-spans-the-app) |
+| 9 | Demo accounts (three made-up people, A-013 F52 to F56) | Exported and loaded with `npm run demo:export` / `demo:seed`; not yet run against a live backend | [Demo accounts](#9-demo-accounts) |
 
 ## Running the two together
 
@@ -711,3 +712,22 @@ Found while checking:
 | A media's title reaches a model only when it matches | X-B5 |
 | One person, named by a setting; no account name, plan or kept preferences | Sign-in (plan step 7). Model, effort and permission still reset on reload |
 | At most 24 event streams, with no way to say whose a stream is | Sign-in, and R-B3 |
+
+## 9. Demo accounts
+
+Three made-up people (an art student, a markets researcher, a streamer), each a whole account as data in `app/src/demo/accounts/`, chosen in Settings › Demo (A-013 F52 to F56). With no backend, every store of the app starts from the chosen demo. For the backend, the demo is handed over as a person's data is:
+
+- **Its history as exports.** `npm run demo:export` (in `app/`) writes, per demo, under `data/demo/<handle>/` (gitignored): an Instagram download in JSON (saved, liked, viewed, saved collections, in the `label_values` layout the importer reads), a YouTube Takeout (watch history, Liked videos, Watch later, playlists), the app's records (`app.json`), and what no importer reads yet (`waiting-for-importers.json`: Vimeo, TikTok, X, Twitch, Spotify, SoundCloud, articles, papers). `data/demo/people.json` has the lines for the backend's `people.json`.
+- **What the person made, through the app's routes.** `npm run demo:seed -- <demo id>` with the backend serving that demo's handle (`scripts/dev.sh <handle>`) sends the two exports to `POST /app/imports`, then the workspace as `/app/workspace/changes`, each chat's turns (`PUT …/chats/{id}/turns/{turn}`), the boards (`PUT /app/boards/{id}`), the personal context (`/app/context/changes`, a change at a time), the rules (`POST /app/rules`, then a `PATCH` for status and what each may use), and the installed sources. Each part is sent on its own; what the backend refuses is listed and the rest goes on.
+
+Chats asked in a seeded demo are answered by the backend from the library its importer built, with the demo's personal context and project memory, as anyone's are.
+
+### What the backend should change
+
+| # | Change | Why | Size |
+| --- | --- | --- | --- |
+| D-B1 | **Name who is served** in `GET /app/status` (`handle`, and the person's display name). | The app can't tell whether the backend serves the demo it has chosen; today Settings › Demo says to start the backend as that demo's handle, and trusts it. | Small |
+| D-B2 | **A demo person per request** (later): with `MVP_DEMO_PEOPLE` listing the demo handles, a request may name one (`X-Demo-Person`), read-only for anything that sends or spends. | Switching demos needs a restart of the backend today. One server could show all three. | Medium |
+| D-B3 | **Importers for the other sources** the demos use: Vimeo, TikTok, X bookmarks and likes, Twitch clips and follows, Spotify and SoundCloud, articles saved in a reading list (Instapaper, Pocket, a browser's), papers (Zotero, ResearchGate). Each from the person's own export or an official API (docs/04-intake.md). | Most of the markets researcher's and the art student's history is outside Instagram and YouTube; the backend searches only what an importer brought in. | Large (one at a time) |
+| D-B4 | **Seed what only the backend writes** for a demo (`MVP_DEMO_SEED=1`, never for a real person): AI context lines with their evidence, past rule runs, scroll sessions and their digests, all marked as a demo's. | The app's routes only take what a person writes: an `ai` line, a run or a digest has to come from the backend, so a seeded demo starts without them (they come as the backend works). | Small |
+

@@ -10,11 +10,11 @@ import { DEFAULT_ACCESS, DEFAULT_NOTIFY, type RuleRecord, type RuleRun, type Rul
  * workspace seed's (mock/workspace.ts).
  */
 
-const DAY = 86_400_000;
-const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString();
+export const DAY = 86_400_000;
+export const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString();
 
 /** The next time at `hour`:00 on one of `days` (0 is Sunday; any day without them), from now. */
-function nextAt(hour: number, days?: number[]): string {
+export function nextAt(hour: number, days?: number[]): string {
   const now = new Date();
   for (let k = 0; k <= 7; k++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k, hour);
@@ -23,7 +23,7 @@ function nextAt(hour: number, days?: number[]): string {
   return now.toISOString();
 }
 
-type Seed = Omit<
+export type RuleSeed = Omit<
   RuleRecord,
   'createdAt' | 'updatedAt' | 'createdBy' | 'source' | 'permission' | 'allowed' | 'connectors' | 'access' | 'notify'
 > &
@@ -35,7 +35,7 @@ type Seed = Omit<
     allow?: string[];
   };
 
-const rule = ({ age, createdBy = 'user', source = 'self', permission = 'manual', allow = [], connectors, access, notify, ...rest }: Seed): RuleRecord => {
+export const rule = ({ age, createdBy = 'user', source = 'self', permission = 'manual', allow = [], connectors, access, notify, ...rest }: RuleSeed): RuleRecord => {
   const allowed = allow.map((pair, k) => {
     const [integration, action] = pair.split(' ');
     return { id: `${rest.id}_allow${k}`, integration, action };
@@ -276,43 +276,70 @@ const WAITING: Record<string, number> = { rul_calendar: 0 };
 /** How many runs each rule shows (more than a page, for the email task). */
 const RUN_COUNT: Record<string, number> = { rul_inspiration: 6, rul_themes: 12, rul_bursts: 9, rul_email: 26, rul_calendar: 7, rul_deadlines: 4, rul_ads: 5, rul_trends: 3, rul_gifts: 1 };
 
-export const RULE_RUNS: RuleRun[] = RULES.flatMap((r, i) => {
-  const lines = SUMMARIES[r.id] ?? [];
-  // A rule that's stopped ran last before it stopped.
-  const before = r.status === 'active' ? new Date() : new Date(Date.now() - (r.status === 'completed' ? 0 : 4) * DAY);
-  return pastTimes(r.when, before, RUN_COUNT[r.id] ?? 0, i).map((firedAt, k): RuleRun => {
-    const failure = FAILURES[r.id]?.find((f) => f.at === k);
-    const request = WAITING[r.id] === k ? REQUESTS[r.id] : undefined;
-    return {
-      id: `${r.id}_run${k}`,
-      ruleId: r.id,
-      firedAt: firedAt.toISOString(),
-      seen: k >= r.unseen,
-      ...(failure ? { status: 'failed', error: failure.error }
-        : request ? { status: 'waiting', request: { id: `${r.id}_req${k}`, ...request } }
-        : { status: 'succeeded', ...(lines.length ? { summary: lines[k % lines.length] } : {}) }),
-    };
+/** What a set of stand-in rules runs on: each rule's lines, its failures and what it stops to ask. */
+export type RuleBookPlan = {
+  rules: RuleRecord[];
+  /** A line per run, cycled through, by rule id. */
+  summaries: Record<string, string[]>;
+  /** Runs that failed: how many runs back, and why. */
+  failures?: Record<string, { at: number; error: string }[]>;
+  /** What a rule that asks first stops to ask, until the person allows it always. */
+  requests?: Record<string, Omit<RunRequest, 'id'>>;
+  /** Which run back is waiting on its request, by rule id. */
+  waiting?: Record<string, number>;
+  /** How many runs each rule shows. */
+  runCount: Record<string, number>;
+};
+
+/** The rules with when each last ran, their past runs, and what "Run now" comes back with on this device. */
+export function buildRuleBook({ rules, summaries, failures = {}, requests = {}, waiting = {}, runCount }: RuleBookPlan): {
+  seed: RuleRecord[];
+  runs: RuleRun[];
+  outcome: (r: RuleRecord) => RunOutcome;
+} {
+  const runs = rules.flatMap((r, i) => {
+    const lines = summaries[r.id] ?? [];
+    // A rule that's stopped ran last before it stopped.
+    const before = r.status === 'active' ? new Date() : new Date(Date.now() - (r.status === 'completed' ? 0 : 4) * DAY);
+    return pastTimes(r.when, before, runCount[r.id] ?? 0, i).map((firedAt, k): RuleRun => {
+      const failure = failures[r.id]?.find((f) => f.at === k);
+      const request = waiting[r.id] === k ? requests[r.id] : undefined;
+      return {
+        id: `${r.id}_run${k}`,
+        ruleId: r.id,
+        firedAt: firedAt.toISOString(),
+        seen: k >= r.unseen,
+        ...(failure ? { status: 'failed', error: failure.error }
+          : request ? { status: 'waiting', request: { id: `${r.id}_req${k}`, ...request } }
+          : { status: 'succeeded', ...(lines.length ? { summary: lines[k % lines.length] } : {}) }),
+      };
+    });
   });
-});
-
-/** The seed, each rule with when it last ran. */
-export const RULES_SEED: RuleRecord[] = RULES.map((r) => {
-  const last = RULE_RUNS.find((run) => run.ruleId === r.id);
-  return last && !r.lastRunAt ? { ...r, lastRunAt: last.firedAt } : r;
-});
-
-/**
- * What "Run now" comes back with in the playground: the rule's usual line,
- * or, for one that asks first and isn't allowed what it wants, its question.
- */
-export function mockRunOutcome(r: RuleRecord): RunOutcome {
-  const ask = REQUESTS[r.id];
-  if (ask && r.permission === 'manual' && !r.allowed.some((a) => a.integration === ask.integration && a.action === ask.action)) {
-    return { status: 'waiting', request: ask };
-  }
-  const lines = SUMMARIES[r.id];
-  return { status: 'succeeded', ...(lines ? { summary: lines[Math.floor(Math.random() * lines.length)] } : {}) };
+  const seed = rules.map((r) => {
+    const last = runs.find((run) => run.ruleId === r.id);
+    return last && !r.lastRunAt ? { ...r, lastRunAt: last.firedAt } : r;
+  });
+  /*
+   * What "Run now" comes back with: the rule's usual line, or, for one that asks first and isn't allowed what it
+   * wants, its question.
+   */
+  const outcome = (r: RuleRecord): RunOutcome => {
+    const ask = requests[r.id];
+    if (ask && r.permission === 'manual' && !r.allowed.some((a) => a.integration === ask.integration && a.action === ask.action)) {
+      return { status: 'waiting', request: ask };
+    }
+    const lines = summaries[r.id];
+    return { status: 'succeeded', ...(lines ? { summary: lines[Math.floor(Math.random() * lines.length)] } : {}) };
+  };
+  return { seed, runs, outcome };
 }
+
+const BOOK = buildRuleBook({ rules: RULES, summaries: SUMMARIES, failures: FAILURES, requests: REQUESTS, waiting: WAITING, runCount: RUN_COUNT });
+export const RULE_RUNS: RuleRun[] = BOOK.runs;
+/** The seed, each rule with when it last ran. */
+export const RULES_SEED: RuleRecord[] = BOOK.seed;
+/** What "Run now" comes back with in the playground. */
+export const mockRunOutcome = BOOK.outcome;
 
 export const RULE_TEMPLATES: RuleTemplate[] = [
   {

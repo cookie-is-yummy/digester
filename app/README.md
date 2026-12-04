@@ -706,6 +706,17 @@ Social media is what the app takes history from; an integration is what rules ac
 
 This format is a draft. The actions beyond the registry's (`calendar.find_free_time`, `gmail.create_draft` and the like) are stand-ins until the registry has them. Plugins are not in the data contract and aren't meant to be: a plugin is the app's structure around the contract's inputs and outputs. Social media plugins stand for intake sources (the adapters, `docs/04-intake.md`), integrations for output integrations (the action registry, `docs/06-rules-and-actions.md`), and a plugin's id is the one those use.
 
+### Demo accounts
+
+Three made-up people, each a whole account as data, to show the app's range: an art student (`art`), a markets researcher (`markets`) and a streamer looking for ideas (`streamer`). Settings › Demo lists them under the person's own account (`Accounts` in `components/settings/SettingsDialog.tsx`); picking one loads the page again as that account (`demo/accounts.ts`: `switchAccount`, kept in this browser as `sd.account.v1`, or opened by a link with `?account=<id>`). Every store of the app starts from the chosen demo (`backend.ts` › `DEMO`): projects and chats with their turns, boards, the personal context and project memory, scroll sessions and digests, rules and their runs, plugins, the tracker's topics, the self-feed's library, and the answers a new prompt gets. What's changed in a demo is kept on this device under `sd.demo.<id>.…`, apart from the person's own, until "Start this demo again".
+
+- `demo/types.ts`: `DemoAccount` (id, label, blurb, `build()`) and `DemoData`. Dates count back from `build()`, so a demo is always recent.
+- `demo/kit.ts`: what an account is written with: the playground's own builders (`mock/workspace.ts`, `mock/boards.ts`, `mock/context.ts` `contextKit()`, `mock/scrollSessions.ts` `makeHistory`, `mock/rules.ts` `buildRuleBook`, `mock/consumption.ts`), plus `turn`, `para`, `itemCard`, `step`, `pick`.
+- `demo/accounts/<id>.ts`: one account each, found by `import.meta.glob`. A new file there is a new demo. Every link is a real public page; the people are invented and our words name nobody (AGENTS.md rule 9).
+- `demo/backendData.ts` and `scripts/demo-data.mjs`: the backend's copy. `npm run demo:export` writes each demo's Instagram download and YouTube Takeout (for the backend's own importer), its app records and the rest of its history to `../data/demo/<handle>/`; `npm run demo:seed -- <id>` sends them to a backend started as that handle (`scripts/dev.sh <handle>`). What the backend still lacks for it is `docs/12-app-backend.md` › Demo accounts.
+
+With a backend configured, the stores read from it, so a demo shows what the backend has: load the demo there first. Twitch clips and videos play in cards like the other players (`embed/platforms.ts`).
+
 ### Ideas for later
 
 - **Theme chips under a session digest's heading** (tried and taken out, Dec 2026): the themes a session kept coming back to ("3D animation", "Blender") as quiet outlined chips on a row under the date, duration and media chips. They made two rows of chips and the heading already says what the session was about. If they return, they'd be a `themes` list on the digest (derived, like the rest of it), drawn as chips 21.3px tall with a 1px `--sd-chip-hover` outline and a round end.

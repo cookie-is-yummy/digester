@@ -11,6 +11,7 @@ import {
   AppsGlyph,
   BillingGlyph,
   DataGlyph,
+  DemoGlyph,
   DeveloperGlyph,
   FindGlyph,
   KeyboardGlyph,
@@ -37,6 +38,7 @@ const ICONS: Record<SettingsSectionId, () => ReactNode> = {
   plugins: () => <PluginsIcon />, // the sidebar's own
   shortcuts: KeyboardGlyph,
   apps: AppsGlyph,
+  demo: DemoGlyph,
   developer: DeveloperGlyph,
 };
 
@@ -48,6 +50,22 @@ export type SettingsDialogProps = {
   onSection: (id: SettingsSectionId) => void;
   /** A button that leaves Settings for a page of the app (Plugins, the personal context). */
   onAction: (action: SettingsAction) => void;
+  /** The accounts Settings › Demo offers. */
+  accounts?: AccountChoice;
+};
+
+/** The person's own account and the demo accounts, which one this page shows, and what switching does. */
+export type AccountChoice = {
+  /** Each demo: its id, name and a line about it. */
+  demos: readonly { id: string; label: string; blurb: string }[];
+  /** The demo this page shows, or null for the person's own account. */
+  current: string | null;
+  /** Load the page as that account (null: the person's own). */
+  onSwitch: (id: string | null) => void;
+  /** Start the current demo again from its data. */
+  onReset: (id: string) => void;
+  /** The app reads from a backend, so a demo shows what the backend has for it. */
+  backend: boolean;
 };
 
 /**
@@ -56,7 +74,7 @@ export type SettingsDialogProps = {
  * section, each one usable where it's found. Everything shown is drawn from
  * settings/sections.ts.
  */
-export function SettingsDialog({ open, onClose, section, onSection, onAction }: SettingsDialogProps) {
+export function SettingsDialog({ open, onClose, section, onSection, onAction, accounts }: SettingsDialogProps) {
   const [query, setQuery] = useState('');
   const pane = useRef<HTMLDivElement>(null);
   const found = useMemo(() => findSettings(query), [query]);
@@ -134,7 +152,7 @@ export function SettingsDialog({ open, onClose, section, onSection, onAction }: 
                     {s.label}
                   </button>
                   {rows.map((row) => (
-                    <Row key={row.id} row={row} onAction={onAction} />
+                    <Row key={row.id} row={row} onAction={onAction} accounts={accounts} />
                   ))}
                 </section>
               ))
@@ -149,7 +167,7 @@ export function SettingsDialog({ open, onClose, section, onSection, onAction }: 
                 <section key={g.id} className="sd-settings__group" aria-label={g.title}>
                   {g.title && <h4 className="sd-settings__group-title">{g.title}</h4>}
                   {g.rows.map((row) => (
-                    <Row key={row.id} row={row} onAction={onAction} />
+                    <Row key={row.id} row={row} onAction={onAction} accounts={accounts} />
                   ))}
                 </section>
               ))}
@@ -166,7 +184,7 @@ function Soon() {
 }
 
 /** One setting: its words on the left, what sets it on the right (or under, for a list). */
-function Row({ row, onAction }: { row: SettingsRow; onAction: (action: SettingsAction) => void }) {
+function Row({ row, onAction, accounts }: { row: SettingsRow; onAction: (action: SettingsAction) => void; accounts?: AccountChoice }) {
   const labelId = useId();
   const wide = row.kind === 'custom' && row.render !== 'photo';
   return (
@@ -179,13 +197,13 @@ function Row({ row, onAction }: { row: SettingsRow; onAction: (action: SettingsA
         {row.description && <span className="sd-settings__description">{row.description}</span>}
       </div>
       <div className="sd-settings__control">
-        <Control row={row} labelId={labelId} onAction={onAction} />
+        <Control row={row} labelId={labelId} onAction={onAction} accounts={accounts} />
       </div>
     </div>
   );
 }
 
-function Control({ row, labelId, onAction }: { row: SettingsRow; labelId: string; onAction: (action: SettingsAction) => void }) {
+function Control({ row, labelId, onAction, accounts }: { row: SettingsRow; labelId: string; onAction: (action: SettingsAction) => void; accounts?: AccountChoice }) {
   switch (row.kind) {
     case 'switch':
       return row.setting && !row.soon ? <StoredSwitch name={row.setting} labelId={labelId} /> : <Switch checked={false} onChange={() => {}} labelledBy={labelId} disabled />;
@@ -208,7 +226,15 @@ function Control({ row, labelId, onAction }: { row: SettingsRow; labelId: string
     case 'value':
       return <span className="sd-settings__value">{row.value}</span>;
     case 'custom':
-      return row.render === 'photo' ? <Photo /> : row.render === 'devices' ? <Devices /> : <Shortcuts />;
+      return row.render === 'photo' ? (
+        <Photo />
+      ) : row.render === 'devices' ? (
+        <Devices />
+      ) : row.render === 'accounts' ? (
+        <Accounts choice={accounts} labelId={labelId} />
+      ) : (
+        <Shortcuts />
+      );
   }
 }
 
@@ -288,6 +314,65 @@ function Devices() {
         <span role="cell">Now</span>
       </div>
       <p className="sd-settings__note">Your other devices are listed here once you sign in.</p>
+    </div>
+  );
+}
+
+/**
+ * The person's own account and each demo, one to choose; choosing one loads the page as it. Under them, starting
+ * the current demo again, and what a demo does with a backend.
+ */
+function Accounts({ choice, labelId }: { choice?: AccountChoice; labelId: string }) {
+  if (!choice) return null;
+  const rows = [{ id: null, label: 'Your account', blurb: 'Your own history, chats and boards.' }, ...choice.demos];
+  const shown = choice.demos.find((d) => d.id === choice.current);
+  return (
+    <div className="sd-settings__accounts">
+      <div className="sd-settings__account-list" role="radiogroup" aria-labelledby={labelId}>
+        {rows.map((a) => {
+          const on = a.id === choice.current;
+          return (
+            <button
+              key={a.id ?? 'you'}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              data-account={a.id ?? 'you'}
+              className="sd-settings__account"
+              onClick={() => !on && choice.onSwitch(a.id)}
+            >
+              <span className="sd-settings__account-mark" aria-hidden="true">
+                {a.label.charAt(0)}
+              </span>
+              <span className="sd-settings__words">
+                <span className="sd-settings__label">
+                  {a.label}
+                  {on && <span className="sd-settings__current">Current</span>}
+                </span>
+                <span className="sd-settings__description">{a.blurb}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {shown && (
+        <div className="sd-settings__row" data-kind="button">
+          <div className="sd-settings__words">
+            <span className="sd-settings__label">Start this demo again</span>
+            <span className="sd-settings__description">What you’ve changed in “{shown.label}” on this device goes, and it starts again from its data.</span>
+          </div>
+          <div className="sd-settings__control">
+            <button type="button" className="sd-rule-btn" onClick={() => choice.onReset(shown.id)}>
+              Reset
+            </button>
+          </div>
+        </div>
+      )}
+      <p className="sd-settings__note">
+        {choice.backend
+          ? 'This app reads from a backend, so a demo shows what the backend has for it. Load a demo into the backend first, and start the backend as it (README › Demo accounts).'
+          : 'Switching loads the page again as that account. What you change in a demo stays on this device.'}
+      </p>
     </div>
   );
 }

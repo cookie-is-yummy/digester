@@ -8,64 +8,68 @@ import type { AiLine, ContextEvidence, ContextLine, ContextSnapshot, LineSection
  * chats in mock/workspace.ts. Made up; no real person's data.
  */
 
-const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
-const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
-/** The midnight (UTC) after the day `days` from now: a line kept until that day. */
-const throughDay = (days: number) => {
-  const d = new Date(Date.now() + (days + 1) * 86_400_000);
-  d.setUTCHours(0, 0, 0, 0);
-  return d.toISOString();
-};
+/**
+ * The helpers a stand-in context is written with: lines by the AI and by the
+ * person, each placed after the last in its section. A fresh kit per context,
+ * so each starts its sections from the top (the demo accounts use their own).
+ */
+export function contextKit() {
+  const at = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+  /** The midnight (UTC) after the day `days` from now: a line kept until that day. */
+  const throughDay = (days: number) => {
+    const d = new Date(Date.now() + (days + 1) * 86_400_000);
+    d.setUTCHours(0, 0, 0, 0);
+    return d.toISOString();
+  };
 
-const last = new Map<string, string | null>();
-const place = (section: LineSectionKey) => {
-  const p = positionAfter(last.get(section) ?? null);
-  last.set(section, p);
-  return p;
-};
+  const last = new Map<string, string | null>();
+  const place = (section: LineSectionKey) => {
+    const p = positionAfter(last.get(section) ?? null);
+    last.set(section, p);
+    return p;
+  };
 
-const chat = (id: string): ContextEvidence => ({ kind: 'chat', id });
+  const chat = (id: string): ContextEvidence => ({ kind: 'chat', id });
 
-const ai = (
-  id: string,
-  section: LineSectionKey,
-  text: string,
-  age: number,
-  evidence: ContextEvidence[],
-  more: Partial<AiLine> = {},
-): AiLine => ({
-  id,
-  author: 'ai',
-  provenance: 'stated',
-  writtenBy: 'chat',
-  section,
-  text,
-  position: place(section),
-  projectId: null,
-  evidence,
-  version: 1,
-  promptVersion: 'context-writer@1',
-  createdAt: at(age),
-  updatedAt: at(age),
-  ...more,
-});
+  const ai = (id: string, section: LineSectionKey, text: string, age: number, evidence: ContextEvidence[], more: Partial<AiLine> = {}): AiLine => ({
+    id,
+    author: 'ai',
+    provenance: 'stated',
+    writtenBy: 'chat',
+    section,
+    text,
+    position: place(section),
+    projectId: null,
+    evidence,
+    version: 1,
+    promptVersion: 'context-writer@1',
+    createdAt: at(age),
+    updatedAt: at(age),
+    ...more,
+  });
 
-const mine = (id: string, section: LineSectionKey, text: string, age: number, more: Partial<UserLine> = {}): UserLine => ({
-  id,
-  author: 'person',
-  provenance: 'stated',
-  section,
-  text,
-  position: place(section),
-  projectId: null,
-  evidence: [],
-  version: 1,
-  createdAt: at(age),
-  updatedAt: at(age),
-  ...more,
-});
+  const mine = (id: string, section: LineSectionKey, text: string, age: number, more: Partial<UserLine> = {}): UserLine => ({
+    id,
+    author: 'person',
+    provenance: 'stated',
+    section,
+    text,
+    position: place(section),
+    projectId: null,
+    evidence: [],
+    version: 1,
+    createdAt: at(age),
+    updatedAt: at(age),
+    ...more,
+  });
 
-const inferred = (confidence: number): Partial<AiLine> => ({ provenance: 'inferred', confidence });
+  const inferred = (confidence: number): Partial<AiLine> => ({ provenance: 'inferred', confidence });
+
+  return { at, inDays, throughDay, chat, ai, mine, inferred };
+}
+
+const { at, inDays, throughDay, chat, ai, mine, inferred } = contextKit();
 
 const lines: ContextLine[] = [
   ai('ctx_about1', 'about', 'Studying maths and physics at university', 20, [chat('r2'), chat('r4')]),
