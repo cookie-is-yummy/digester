@@ -110,11 +110,11 @@
 {"id": "t05", "prompt": "how do I find more like this", "board": "Trip", "elements": 13, "selected": 1, "agent": "search", "hard": true}
 {"id": "t06", "prompt": "add", "board": "Night shoot", "elements": 24, "selected": 2, "agent": "change", "hard": true}
 {"id": "t07", "prompt": "?", "board": "Weekend plans", "elements": 7, "selected": 0, "agent": "ask", "hard": true}
-{"id": "s01", "prompt": "help me tie these together", "board": "Trip", "elements": 13, "selected": 3, "agent": "change"}
-{"id": "s02", "prompt": "can you connect the ones about the same place", "board": "Trip", "elements": 13, "selected": 0, "agent": "change"}
-{"id": "s03", "prompt": "I'd like the cooking videos linked to my shopping note", "board": "Kitchen", "elements": 40, "selected": 0, "agent": "change"}
-{"id": "s04", "prompt": "could you put the selected ones in a frame for me", "board": "Night shoot", "elements": 24, "selected": 4, "agent": "change"}
-{"id": "s05", "prompt": "these two belong together, link them", "board": "Weekend plans", "elements": 7, "selected": 2, "agent": "change"}
-{"id": "s06", "prompt": "help me find more like the selected one", "board": "Night shoot", "elements": 24, "selected": 1, "agent": "search"}
-{"id": "s07", "prompt": "can you tell me how these are tied together", "board": "Kitchen", "elements": 40, "selected": 5, "agent": "ask"}
-{"id": "s08", "prompt": "let's sort everything out so related things sit together", "board": "Trip", "elements": 13, "selected": 0, "agent": "change"}
+{"id": "n01", "prompt": "help me tie these together", "board": "Trip", "elements": 13, "selected": 3, "agent": "change"}
+{"id": "n02", "prompt": "can you connect the ones about the same place", "board": "Trip", "elements": 13, "selected": 0, "agent": "change"}
+{"id": "n03", "prompt": "I'd like the cooking videos linked to my shopping note", "board": "Kitchen", "elements": 40, "selected": 0, "agent": "change"}
+{"id": "n04", "prompt": "could you put the selected ones in a frame for me", "board": "Night shoot", "elements": 24, "selected": 4, "agent": "change"}
+{"id": "n05", "prompt": "these two belong together, link them", "board": "Weekend plans", "elements": 7, "selected": 2, "agent": "change"}
+{"id": "n06", "prompt": "help me find more like the selected one", "board": "Night shoot", "elements": 24, "selected": 1, "agent": "search"}
+{"id": "n07", "prompt": "can you tell me how these are tied together", "board": "Kitchen", "elements": 40, "selected": 5, "agent": "ask"}
+{"id": "n08", "prompt": "let's sort everything out so related things sit together", "board": "Trip", "elements": 13, "selected": 0, "agent": "change"}

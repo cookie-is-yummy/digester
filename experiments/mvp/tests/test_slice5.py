@@ -392,7 +392,9 @@ def test_a_synthetic_export_is_imported_and_the_library_switched(fresh, monkeypa
     assert [(r["purpose"], r["person"], r["cost_usd"]) for r in rows] == [("mvp_import", llm.person_ref(H), 0.0123)]
     assert llm._lib_rows(new) == []
     # the search now reads the new library; a restart keeps it (people.json still names the old one)
-    assert bot.view(new).get("itm_a") is None
+    # mvp98 (A-051): what only the older library held is kept (this line pinned the old dropping); the friend's
+    # post is still never carried
+    assert bot.view(new).get("itm_a") is not None and bot.view(new).get("itm_d") is None
     people = os.path.join(os.path.dirname(os.path.dirname(old)), "people.json")
     bot.load_people(people)
     assert bot.store.person(H)["library"] == new
@@ -510,9 +512,9 @@ def test_new_items_rules_run_once_on_the_new_items(fresh, monkeypatch, tmp_path)
     sent = [m[2] for m in ch.outbox[n_out:]]
     assert sent[0].startswith("Your new export is in:") and "Nothing new matched" not in sent[0]
     assert len(sent) == 3 and all("I recommend " in str(m) and "SYNTH" in str(m) for m in sent[1:])
-    assert sent[0] == ("Your new export is in: 5 new items (5 from Instagram). Your library now has 6 items, and I'm "
+    assert sent[0] == ("Your new export is in: 5 new items (5 from Instagram). Your library now has 9 items, and I'm "
                        "using it from now on.")   # 5 Instagram items (the friend's and the DM-only one never come in)
-    #                                               plus the old library's YouTube item, carried over
+    #                      plus the old library's YouTube item and, from mvp98 (A-051), its 3 older Instagram items
     assert len(prompts) == 2 and all("Lemon garlic pasta" not in p for p in prompts)   # only the new items
     runs = bot.store.q("SELECT status, rule_id FROM runs WHERE kind='scheduled' ORDER BY id")
     assert [r["status"] for r in runs] == ["sent", "sent"]
