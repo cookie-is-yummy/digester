@@ -150,7 +150,11 @@ class Bot(HandlerMixin, FollowupMixin, OnboardingMixin, TodoMixin, OutputsMixin,
                 print(f"people.json, person {i}: skipped, they asked for their data to be deleted", file=sys.stderr)
                 continue
             n += 1
-            lib = p["library"]
+            lib = p.get("library")
+            if not lib:      # mvp99: a person named with no library yet (a demo, a new founder) starts on an empty one
+                from .signup_web import ensure_empty_library
+                lib = os.path.join(config.HOME, "libraries", f"{handle.lstrip('+@')}-empty")
+                ensure_empty_library(lib)
             if not os.path.isabs(lib):  # "data/all" means the repo's data folder, wherever the bot is started from
                 lib = next((os.path.join(b, lib) for b in (config.REPO, os.getcwd(), os.path.dirname(os.path.abspath(path)))
                             if os.path.isdir(os.path.join(b, lib))), lib)
