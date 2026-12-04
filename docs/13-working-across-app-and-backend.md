@@ -110,6 +110,10 @@ Two things the plugins check now passes over are for the app branch to settle:
 | A refused export's reason shows twice: on the card, and as the stage's "Stopped: ..." line | The import card | Show the stage's line or the card's, not both |
 | An import's stages arrive as five, then nine | The import card, first second | Draw the stages the job has planned so far; do not expect nine at once |
 
+One more for the app branch, found on 4 Dec: a demo account's Instagram export has no followers and following file.
+The backend refuses such an export, so that it can leave friends' posts out (docs/04). Only the demo's YouTube items come in.
+`npm run demo:export` should write that file. A demo with both platforms then needs a platform router (RUNNING.md).
+
 Changes made to `app/` on this branch on 4 Dec, to carry to the app branch: `app/.env.backend`, two scripts in `package.json`, `e2e/backend/offline.cjs`, the harness's digest and board fakes, `live-plugins.cjs`, `live-rules.cjs`, `live-boards.cjs`, and the lead-ins in `src/boards/router.ts`.
 
 ## Where `12-app-backend.md` is behind this backend

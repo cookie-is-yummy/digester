@@ -1,5 +1,15 @@
 # State
 
+## Founders' summary - running the demos: what stops a search or an import, and how the log says it (4 Dec 2026; mvp99, mvp100, `mvp/DESIGN.md` 37.3z33)
+
+- **A person with no library** in `people.json` now starts from an empty one (mvp99). The demo accounts need this.
+- **A search that cannot run says why** (mvp99): no agreement yet, an open question, no key, or the spending limit.
+- **The Claude limit** counts all Claude spend on the computer, evals included. The code's default is $10; `scripts/dev.sh` sets $25 and prints the spend so far.
+- **A failed or refused import names its cause** in the backend's lines (mvp100).
+- **A first import with both platforms** now finds the platform router in any listed library (mvp100).
+- **Demo accounts:** their Instagram export is refused, as it has no followers file. Only YouTube comes in. This is for the app branch (docs/13).
+- **Not known:** why the founder's one import failed in under a second. The new log line will say.
+
 ## Founders' summary - one version of app and backend, board ties, older exports (4 Dec 2026; mvp98, `mvp/DESIGN.md` 37.3z32, A-051, A-052)
 
 - **One branch:** the app is in `app/` here. The app's own branch is untouched and stays. `scripts/sync-app.sh` brings its later commits in.

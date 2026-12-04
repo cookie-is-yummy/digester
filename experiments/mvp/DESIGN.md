@@ -12159,7 +12159,10 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 A library with both platforms needs `r7/router.npz`. A new person starts from an empty library, which has none.
 The import now also looks in every library listed for this server, after the person's own and `data/all`.
-The file reads a search's vector only and holds nothing of a person's history.
-When a build does not finish, the server's log names the cause when it is one of two: no router, or no OpenAI key.
+`library.py` says the file reads a search's vector only.
+When a build does not finish, the server's log names the cause in brackets.
+It passes on only causes the engine names itself, an error's type, an HTTP status or an exit code.
+A refused import says which refusal it was.
+`scripts/dev.sh` prints the Claude spend so far against the limit when it starts.
 `scripts/dev.sh` sets the Claude limit to the $25 the founder set for testing; the code's default stays at $10.
 Tests: `test_brain_r100_router_source.py` (3).

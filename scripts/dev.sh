@@ -42,4 +42,9 @@ if [ "$code" != 200 ]; then
   echo "Check that data/mvp/people.json has an entry named exactly \"$HANDLE\" (RUNNING.md, steps 3 and 4)."; exit 1
 fi
 echo; echo "Backend ready for $HANDLE. Open http://localhost:5173"; echo
+# What Claude has cost on this computer so far, against the limit: at the limit the chat and the searches stop.
+( cd "$ROOT/experiments" && "$PY" -c 'from mvp import llm, config
+s, c = llm.spent_claude(), config.CLAUDE_CAP_USD
+print(f"Claude spend so far: ${s:.2f} of the ${c:.2f} limit (MVP_CLAUDE_CAP_USD)." + (" The limit is reached: start again with a higher one." if s + config.TOTAL_CAP_MARGIN_USD >= c else ""))' ) || true
+echo
 cd "$ROOT/app" && npx vite --mode backend --port 5173 --strictPort

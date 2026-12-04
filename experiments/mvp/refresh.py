@@ -405,15 +405,26 @@ def estimate_usd(lib):
     return round(chars / 4 / 1e6 * _price_per_m() * 1.5 + 0.0005, 4)
 
 
+_WHY = (("router.npz", "no platform router: a library with both Instagram and YouTube needs r7/router.npz, "
+                       "and no library on this server has one"),
+        ("OPENAI_API_KEY", "OPENAI_API_KEY is not set in this terminal, so the items could not be embedded"),
+        ("no API key", "OPENAI_API_KEY is not set in this terminal, so the items could not be embedded"),
+        ("key rejected", "OpenAI refused the key"),
+        ("budget", "the build's own OpenAI budget ran out"),
+        ("network error", "OpenAI could not be reached"),
+        ("no item has any text", "no item of the export has any text to embed"))
+
+
 def _why_failed(error):
-    """mvp100: the server's own log says why a build did not finish. Never the export's content: the engine's
-    message is matched against the two causes a new server meets, and anything else is left unsaid."""
+    """mvp100: the server's own log says why a build did not finish. Never the export's content or a provider's
+    reply: the engine's message is matched against the causes it names itself, and beyond those only an error's
+    type name, an HTTP status or the build's exit code is passed on. Anything else is left unsaid."""
     e = str(error or "")
-    if "router.npz" in e:
-        return (" (no platform router: a library with both Instagram and YouTube needs r7/router.npz, "
-                "and no library on this server has one)")
-    if "OPENAI_API_KEY" in e:
-        return " (OPENAI_API_KEY is not set, so the items could not be embedded)"
+    for mark, why in _WHY:
+        if mark in e:
+            return f" ({why})"
+    if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*|HTTP \d{3}|prepare ended \((-?\d+|timeout)\)", e):
+        return f" ({e})"
     return ""
 
 
@@ -675,6 +686,9 @@ class Refresher:
             if message is not None:
                 bot.send(handle, message)
             why = _why_failed(error) if status == "failed" else ""
+            if status == "refused":   # which of the three refusals it was (the texts are the code's own)
+                why = {T.IMPORT_NO_FOLLOWERS: " (the Instagram export has no followers and following file)",
+                       T.IMPORT_HTML: " (the export is in HTML; JSON is needed)"}.get(message, " (not an export this reads)")
             print(f"import: {status}{why}, {row.get('n_new', 0)} new items, {row['seconds']} s", file=sys.stderr)
             return row
 

@@ -38,4 +38,7 @@ def test_the_log_says_why_a_build_did_not_finish_and_nothing_else(env):
     from mvp import refresh
     assert "no platform router" in refresh._why_failed("router.npz missing (copy r7/router.npz from the preloaded library)")
     assert "OPENAI_API_KEY is not set" in refresh._why_failed("OPENAI_API_KEY is not set")
+    assert refresh._why_failed("HTTP 401 (key rejected)") == " (OpenAI refused the key)"
+    assert refresh._why_failed("ModuleNotFoundError") == " (ModuleNotFoundError)"       # a crash: its type only
+    assert refresh._why_failed("prepare ended (1)") == " (prepare ended (1))" and refresh._why_failed("HTTP 500") == " (HTTP 500)"
     assert refresh._why_failed("a caption someone wrote") == "" and refresh._why_failed(None) == ""
