@@ -1,0 +1,10 @@
+/* Both copies in one cell while they cross. */
+.sd-blur-swap {
+  display: grid;
+  min-width: 0;
+}
+.sd-blur-swap__layer {
+  display: block;
+  grid-area: 1 / 1;
+  min-width: 0;
+}

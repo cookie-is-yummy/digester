@@ -1,0 +1,129 @@
+/*
+ * Dropdown menus: a white card with the prompt box's border colour and a
+ * soft warm shadow. Items highlight with a light fade, like sidebar rows.
+ */
+.sd-menu {
+  position: fixed;
+  z-index: 90; /* under tooltips (100), so a tooltip inside a menu shows */
+  border: 1px solid var(--sd-prompt-border);
+  border-radius: var(--sd-menu-radius);
+  background: var(--sd-surface);
+  box-shadow: 0 6.76px 20.27px rgb(var(--sd-shadow-prompt) / 0.1), 0 0.84px 3.38px rgb(var(--sd-shadow-prompt) / 0.08);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: var(--sd-menu-text-size);
+  line-height: 1.35;
+}
+.sd-menu:focus {
+  outline: none;
+}
+.sd-menu__body {
+  padding: var(--sd-menu-pad);
+}
+
+.sd-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8.45px;
+  width: 100%;
+  min-height: 27.03px;
+  padding: 5.07px 8.45px;
+  border: 0;
+  border-radius: var(--sd-menu-item-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+.sd-menu__item--two-line {
+  padding: 5.91px 8.45px 6.76px;
+}
+.sd-menu__item:hover,
+.sd-menu__item:focus-visible,
+.sd-menu__item[data-open] {
+  outline: none;
+  background-color: var(--sd-menu-hover);
+}
+.sd-menu__item:focus {
+  outline: none;
+}
+
+/* What can't be undone ("Delete"): red words. */
+.sd-menu__item--danger,
+.sd-menu__item--danger .sd-menu__title {
+  color: var(--sd-danger);
+}
+
+.sd-menu__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16.89px;
+  color: var(--sd-icon);
+}
+.sd-menu__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.sd-menu__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sd-menu__description {
+  margin-top: 0.84px;
+  color: var(--sd-ink-muted);
+  font-size: var(--sd-menu-small-size);
+}
+.sd-menu__check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 13.51px;
+  margin-left: 6.76px;
+  color: var(--sd-icon);
+}
+.sd-menu__shortcut {
+  flex: none;
+  margin-left: 8.45px;
+  color: var(--sd-ink-muted);
+  font: inherit;
+  letter-spacing: 0.04em;
+}
+.sd-menu__value {
+  flex: none;
+  color: var(--sd-ink-muted);
+}
+.sd-menu__chevron {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-left: 1.69px;
+  color: var(--sd-ink-muted);
+}
+
+.sd-menu__heading {
+  padding: 5.07px 8.45px 3.38px;
+  color: var(--sd-ink-muted);
+  font-size: var(--sd-menu-small-size);
+}
+.sd-menu__divider {
+  height: 1px;
+  margin: 4.22px 8.45px;
+  background: var(--sd-guide);
+}
+.sd-menu__empty {
+  margin: 0;
+  padding: 6.76px 8.45px 8.45px;
+  color: var(--sd-ink-muted);
+  font-size: var(--sd-menu-small-size);
+}
+/* On two-line items the tick sits beside the title, not between the lines. */
+.sd-menu__item--two-line .sd-menu__check {
+  align-self: flex-start;
+  margin-top: 1.27px;
+}

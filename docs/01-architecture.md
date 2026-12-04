@@ -42,6 +42,7 @@ flowchart LR
 | **Processor 2 · core** | Clean, understand, filter, index, organize, personalize; answer queries | Core tables | Derived tables (cards, embeddings, themes, reports) | No |
 | **Query API** | The processor's public face: JSON request in, JSON response out | Core + derived | Nothing (read-only), except caching | No |
 | **Interpreter** | Turn natural language into a validated request or rule using the action registry | Registry, query vocabulary | Draft rules, requests | No (it proposes; the executor acts) |
+| **Chat core** ([A-021](amendments.md), accepted 3 Dec 2026) | Answer a message: a model loops over the query API's read-only tools, and a verifier checks the answer | Query API, the personal context | Answers; pending cards | No (it proposes cards; the executor acts after a yes) |
 | **Rules and actions** | Fire triggers, run processor queries, deliver results, keep placements in sync | Rules, query API | `rule_runs`, `deliveries`, `placements`, external tools | **Yes, only here** |
 
 The two "processors" in founder conversations map to **Processor 1** (adapters: platform-specific → shared shape) and **Processor 2** (everything after, platform-agnostic).

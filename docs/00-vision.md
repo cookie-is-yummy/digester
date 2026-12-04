@@ -30,7 +30,7 @@ What people want from saved media, in order of how often it comes up:
 2. **Upload and first report.** We process the export in the background. The first report is the moment of value: their media summarised like a chess game report (key moves only), themes, trends, "you guessed 40% useful, your data says 31%", and opportunities they could act on.
 3. **Theme check.** One screen of detected themes. The user labels each: *pursue*, *practise*, *someday*, *enjoy* or *not me*. This is how we learn direction without a long form.
 4. **Ongoing capture.** From then on they share content to our account (DM a reel on Instagram, add to a playlist on YouTube). Shares are the user's own filter and our strongest signal.
-5. **Requests and rules.** A text box: "email me the top 5 things to do in Berlin next week", "text me 5 gift ideas every Monday", "what do I know about physics from the last 2 months?". Each request is compiled into a rule: *when* + *content* + *do*.
+5. **Requests and rules.** A text box: "email me the top 5 things to do in Berlin next week", "text me 5 gift ideas every Monday", "what do I know about physics from the last 2 months?". Each request is compiled into a rule: *when* + *content* + *do*. Since [A-021](amendments.md) (accepted 3 Dec 2026) a request is answered by a model working through the processor's tools; only a request with a time becomes a rule.
 6. **Digest.** A periodic summary that reports what rules did, suggests actions no rule covers, and suggests new rules.
 
 ## Principles
@@ -61,7 +61,7 @@ Backend first. Two inputs, two outputs, a basic but real processor.
 - **Desktop app and local-first storage.** A real future direction ("your data stays on your machine", local MCP server). Keep all storage behind `scrolldigest/db/` so it can move later; do not build for it now.
 - **MCP server.** Designed (`01-architecture.md`), built after the query API is stable.
 - **More platforms** (TikTok, Reddit, X, LinkedIn, articles). The adapter design must make them additive.
-- **Recommendations from outside the user's own data, habits, screen-time measurement.**
+- **Recommendations from outside the user's own data, habits, screen-time measurement.** Changed in part by [A-021 and A-023](amendments.md) (accepted 3 Dec 2026): the chat may add context and finds from outside the library, always marked apart from the person's history, and web lookups only after their consent. Changed again by [A-038](amendments.md) (accepted 3 Dec 2026): a session's length may be estimated from an export's times, always marked as an estimate. Nothing is measured.
 
 ## Planned later: boards and related-media search (frontend)
 

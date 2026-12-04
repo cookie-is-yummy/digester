@@ -1,0 +1,251 @@
+/* sd-scale: --sd-chrome-scale */
+/* An agent's answer or proposal, over the board's prompt. */
+
+.sd-board-agent {
+  display: flex;
+  flex-direction: column;
+  max-height: min(46vh, 420px);
+  border: 1px solid var(--sd-card-border);
+  border-radius: 14px;
+  background: var(--sd-surface);
+  box-shadow: 0 8px 24px rgb(var(--sd-shadow-ink) / 0.12);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: calc(var(--sd-prompt-text-size) * var(--sd-chrome-scale));
+}
+
+.sd-board-agent__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 4px 16px;
+}
+
+.sd-board-agent__kicker {
+  flex: none;
+  color: var(--sd-ink-muted);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.sd-board-agent[data-kind='proposal'] .sd-board-agent__kicker {
+  color: var(--sd-board-propose);
+}
+
+.sd-board-agent__title {
+  flex: 1;
+  overflow: hidden;
+  color: var(--sd-strong);
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-board-agent__body {
+  min-height: 0;
+  padding: 4px 16px 14px;
+  overflow: auto;
+}
+
+.sd-board-agent__text p {
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+
+.sd-board-agent__text ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+
+.sd-board-agent__text > :last-child {
+  margin-bottom: 0;
+}
+
+.sd-board-agent__cites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-board-agent__cite {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-board-agent__cite:hover,
+.sd-board-agent__cite:focus-visible {
+  background: var(--sd-chip-hover);
+}
+
+.sd-board-agent__cite span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-board-agent__cite .sd-platform-mark {
+  --sd-mark-size: 12px;
+}
+
+.sd-board-agent__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--sd-board-tie);
+}
+
+.sd-board-agent__dot[data-kind='text'] {
+  border-radius: 999px;
+}
+
+.sd-board-agent__steps {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.5;
+}
+
+.sd-board-agent__steps li + li {
+  margin-top: 4px;
+}
+
+.sd-board-agent__steps li[data-skipped] {
+  color: var(--sd-ink-muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--sd-ink-muted) 50%, transparent);
+}
+
+.sd-board-agent__foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 10px 10px 16px;
+  border-top: 1px solid var(--sd-card-border);
+}
+
+.sd-board-agent__hint {
+  flex: 1;
+  color: var(--sd-ink-muted);
+  font-size: 12.5px;
+}
+
+.sd-board-agent__button {
+  flex: none;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
+}
+
+.sd-board-agent__button:hover {
+  background: var(--sd-chip-hover);
+}
+
+.sd-board-agent__button[data-primary] {
+  background: var(--sd-board-propose);
+  color: white;
+}
+
+.sd-board-agent__button[data-primary]:hover {
+  background: color-mix(in srgb, var(--sd-board-propose) 85%, black);
+}
+
+.sd-board-agent__button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* On the board: what a proposal would add, move or change, and what an answer is about. */
+
+.sd-board-proposed {
+  position: absolute;
+  z-index: 1;
+  border: 1.5px dashed var(--sd-board-propose);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sd-board-propose) 5%, transparent);
+  pointer-events: none;
+}
+
+.sd-board-proposed[data-mark='moved'],
+.sd-board-proposed[data-mark='changed'] {
+  background: none;
+}
+
+.sd-board-proposed__tag {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sd-board-propose);
+  color: white;
+  font-family: var(--sd-font);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.sd-board-link[data-proposed] .sd-board-link__line,
+.sd-board-link[data-proposed] .sd-board-link__arrow {
+  stroke: var(--sd-board-propose);
+  stroke-dasharray: 5 4;
+}
+
+.sd-board-link[data-proposed] .sd-board-link__end {
+  fill: var(--sd-board-propose);
+}
+
+.sd-board-cite {
+  position: absolute;
+  z-index: 1;
+  border: 1.5px solid color-mix(in srgb, var(--sd-board-select) 35%, transparent);
+  border-radius: 10px;
+  pointer-events: none;
+  transition:
+    border-color var(--sd-fade),
+    box-shadow var(--sd-fade);
+}
+
+.sd-board-cite[data-current] {
+  border-color: var(--sd-board-select);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--sd-board-select) 18%, transparent);
+}
+
+/* While a proposal is shown, the board only moves: what's on it can't be picked or edited. */
+.sd-board[data-previewing] {
+  cursor: grab;
+}
+
+.sd-board[data-previewing][data-dragging] {
+  cursor: grabbing;
+}
+
+.sd-board[data-previewing] :is(.sd-board__world, .sd-board-overlay) {
+  pointer-events: none;
+}

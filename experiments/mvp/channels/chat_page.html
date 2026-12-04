@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll Digest</title>
+<!-- mvp39/40: the chat view. The same bot, thread and API as the test page at "/"; only the drawing differs.
+     An answer of the chat core is drawn from code's data (the footer's `blocks` and `sources`): each paragraph with
+     small chips that say what it rests on, then the items it names as cards; a source opens in the panel on the right.
+     Every string is escaped. A card's media is loaded by the viewer's browser from YouTube or Instagram, and only on a
+     click; the bot's server fetches none. No font, script or style is fetched: the three families are used when the
+     machine has them (a serif for the answer, Inter for the interface, PT Mono for the chips), else the system's. -->
+<style>
+  :root {
+    --bg: #fcfbf9; --panel: #ffffff; --ink: #6a4f3e; --strong: #33241d; --soft: #9a7466; --quiet: #b89d92;
+    --pill: #f5f2f0; --line: #efeae7; --shadow: 0 1px 2px rgba(51, 36, 29, .05), 0 6px 22px rgba(51, 36, 29, .06);
+    --serif: "FS Brabo", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: Inter, "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "PT Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1b1614; --panel: #231d1a; --ink: #e2d3ca; --strong: #f6ece6; --soft: #b79a8c; --quiet: #8a7268;
+            --pill: #2b2420; --line: #342b27; --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 22px rgba(0, 0, 0, .3); }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  svg.i { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.6;
+          stroke-linecap: round; stroke-linejoin: round; }
+  .app { height: 100%; display: flex; flex-direction: column; }
+
+  /* the bar: Answer | Sources */
+  .bar { display: flex; align-items: stretch; gap: 26px; padding: 0 22px 0 82px; border-bottom: 1px solid var(--line); height: 48px; }
+  .tab { background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 0 2px;
+         display: inline-flex; gap: 8px; align-items: center; color: var(--soft); cursor: pointer; }
+  .tab.on { color: var(--ink); border-bottom-color: var(--ink); }
+  .bar .sp { flex: 1; }
+  .bar .st { align-self: center; color: var(--quiet); font-size: 13px; }
+  .icon { align-self: center; width: 32px; height: 32px; border-radius: 8px; background: var(--pill); border: 0;
+          display: inline-flex; align-items: center; justify-content: center; color: var(--ink); cursor: pointer; text-decoration: none; }
+
+  .body { flex: 1; min-height: 0; display: flex; }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  #scroll { flex: 1; overflow-y: auto; }
+  #thread, #sources { max-width: 680px; padding: 18px 22px 28px 82px; display: flex; flex-direction: column; gap: 18px; }
+  #sources { display: none; }
+  .app.src #thread { display: none; } .app.src #sources { display: flex; }
+  .empty { color: var(--soft); margin-top: 16vh; }
+  .empty h1 { font: 400 28px/1.2 var(--serif); color: var(--ink); margin: 0 0 6px; }
+
+  .me { align-self: flex-end; max-width: 82%; background: var(--pill); border-radius: 16px; padding: 9px 15px;
+        white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* an answer */
+  .ans { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .ans > * { animation: rise .35s ease both; }
+  .ans.old > * { animation: none; }
+  @keyframes rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+  .step { color: var(--ink); } .step .t { color: var(--quiet); margin-left: 6px; font-variant-numeric: tabular-nums; }
+  details.fin summary { list-style: none; cursor: pointer; } details.fin summary::-webkit-details-marker { display: none; }
+  details.fin .steps { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; color: var(--soft); }
+  .live { display: flex; flex-direction: column; gap: 10px; }
+  .live .now::after { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--soft);
+                      margin-left: 8px; vertical-align: 2px; animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .2; } }
+  .p { margin: 0; font: 400 17.5px/1.58 var(--serif); letter-spacing: .012em; color: var(--ink); overflow-wrap: anywhere; }
+  .p a { color: inherit; }
+  ul.pts { margin: 0; padding-left: 20px; font: 400 17.5px/1.58 var(--serif); display: flex; flex-direction: column; gap: 4px; }
+  .notes { margin: 0; color: var(--soft); font-size: 13.5px; white-space: pre-wrap; }
+  .chip { display: inline-flex; gap: 6px; align-items: center; vertical-align: 2px; margin-left: 6px; padding: 1px 8px;
+          border-radius: 6px; background: var(--pill); border: 0; font: 12px/1.6 var(--mono); color: var(--ink);
+          cursor: pointer; white-space: nowrap; }
+  .chip .more { color: var(--quiet); }
+  .chip:hover { background: var(--line); }
+  .pi { width: 13px; height: 13px; flex: 0 0 auto; }
+
+  /* a named item, as a card in the flow */
+  .card { position: relative; display: flex; background: var(--panel); border-radius: 18px; overflow: hidden;
+          box-shadow: var(--shadow); min-height: 150px; scroll-margin: 70px; }
+  .card[hidden] { display: none; }
+  .card.hit { outline: 2px solid var(--soft); }
+  .card .txt { flex: 1 1 42%; min-width: 0; padding: 18px 18px 16px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+  .card .ttl { font: 400 21px/1.2 var(--serif); color: var(--ink); text-decoration: none;
+               display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .by { font-size: 12px; color: var(--soft); }
+  .card .media { position: relative; flex: 1 1 58%; min-width: 0; aspect-ratio: 16 / 9; border: 0; padding: 0;
+                 background: var(--pill); cursor: pointer; overflow: hidden; display: block; }
+  .card .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .media .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 44px; height: 44px;
+                       border-radius: 50%; background: var(--strong); color: #fff; display: flex; align-items: center; justify-content: center; }
+  .card .media.ig { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; color: var(--soft); font-size: 13px; }
+  .card .media.ig .pi { width: 30px; height: 30px; }
+  .card .media.igf { aspect-ratio: auto; flex: none; width: 100%; height: min(640px, 150vw); cursor: default; background: var(--panel); }
+  .card.igc { flex-direction: column; }
+  .card.igc .txt { padding-right: 44px; }
+  .card.igc .out { display: none; }
+  .card iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .card .exp { position: absolute; right: 10px; top: 10px; width: 24px; height: 24px; border-radius: 50%; border: 0;
+               background: rgba(51, 36, 29, .55); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .card .exp svg { width: 12px; height: 12px; stroke-width: 2; }
+  .card .out { position: absolute; right: 0; bottom: 0; padding: 7px 14px; border-top-left-radius: 12px; background: var(--panel);
+               color: var(--soft); font-size: 12px; text-decoration: none; }
+  .card .out:hover { color: var(--ink); }
+  .card .fb { display: flex; gap: 10px; }
+  .card .fbt { background: none; border: 0; padding: 2px; cursor: pointer; color: var(--quiet); display: inline-flex; }
+  .card .fbt svg { width: 15px; height: 15px; }
+  .card .fbt:hover, .card .fbt.on { color: var(--strong); }
+  .morebtn { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--soft); cursor: pointer; font-size: 13px; }
+
+  .foot { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; color: var(--soft); font-size: 13px; }
+  .foot button, .foot .when { white-space: nowrap; }
+  .foot button { background: none; border: 0; padding: 2px; cursor: pointer; color: var(--soft); display: inline-flex; align-items: center; gap: 8px; }
+  .foot button:hover, .foot .tap.on { color: var(--strong); }
+  .foot .srcs .set { display: inline-flex; gap: 5px; align-items: center; background: var(--pill); border-radius: 6px; padding: 3px 7px; font: 11px var(--mono); }
+  .foot .when { margin-left: auto; color: var(--quiet); font-size: 12px; }
+
+  /* the Sources tab */
+  .sq { color: var(--soft); font-size: 13px; margin: 6px 0 -8px; }
+  .srow { display: flex; gap: 12px; align-items: flex-start; background: none; border: 0; border-bottom: 1px solid var(--line);
+          padding: 0 0 12px; text-align: left; cursor: pointer; width: 100%; }
+  .srow .n { font: 12px/1.9 var(--mono); color: var(--quiet); min-width: 18px; }
+  .srow .t { font: 400 17px/1.3 var(--serif); color: var(--ink); }
+  .srow .m { font-size: 12px; color: var(--soft); margin-top: 2px; display: flex; gap: 6px; align-items: center; }
+  .srow.plain { cursor: default; }
+
+  .ctxline { display: inline-flex; gap: 8px; align-items: center; align-self: flex-start; background: var(--pill); border: 0; border-radius: 8px;
+             padding: 6px 10px; color: var(--soft); font-size: 12.5px; cursor: pointer; text-align: left; }
+  .ctxline svg { flex: none; }
+  .tab .sm { display: none; }
+  .under { flex-wrap: wrap; row-gap: 4px; }
+  .under #model { margin-left: 10px; font-size: 12.5px; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; max-width: none; }
+  .under #draftsw, .under #linksw { margin-left: 10px; font-size: 12.5px; color: var(--soft); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .under #draftsw input, .under #linksw input { margin: 0; accent-color: var(--ink); }
+  .live .draft { border-left: 2px solid var(--line); padding: 2px 0 2px 12px; color: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .live .draft .tag { display: block; font-size: 12px; color: var(--quiet); margin-bottom: 4px; }
+  .dbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .dbtn.alt { background: none; color: var(--ink); border: 1px solid var(--line); }
+  .dl .q.by { color: var(--soft); }
+  .dl.none { color: var(--quiet); font-size: 14px; }
+  #whynot { font-size: 12.5px; color: var(--soft); border: 1px dashed var(--line); border-radius: 8px; padding: 6px 10px; margin: 2px 0 10px; }
+  .under #core { margin-left: auto; color: var(--quiet); font-size: 12.5px; text-align: right; }
+  .under #core.warn { color: var(--soft); }
+  .dsec { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .dsec h3 { margin: 0; font: 500 13.5px var(--sans); color: var(--ink); }
+  .dsec textarea { height: 52vh; font-family: var(--mono); max-height: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 13px; line-height: 1.45; background: var(--bg); }
+  .pchk { display: flex; gap: 8px; align-items: baseline; font-size: 14px; color: var(--ink); cursor: pointer; }
+  .pchk input { flex: none; }
+  .pwords { margin: 0 0 4px 24px; font-size: 12px; color: var(--soft); }
+  .pwords summary { cursor: pointer; }
+  .pnames { max-height: 38vh; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+  .dbtn { align-self: flex-start; background: var(--strong); color: var(--bg); border: 0; border-radius: 8px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+  .dl { display: flex; gap: 8px; align-items: baseline; font: 400 15.5px/1.4 var(--serif); color: var(--ink); }
+  .dl .q { font: 11px var(--mono); color: var(--quiet); white-space: nowrap; }
+  .dl button { margin-left: auto; background: none; border: 0; color: var(--quiet); cursor: pointer; font-size: 16px; line-height: 1; }
+  .dl button:hover { color: var(--ink); }
+
+  /* the composer */
+  .composer { padding: 6px 22px 14px 82px; max-width: 680px; }
+  form { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow);
+         padding: 14px 14px 12px 18px; display: flex; flex-direction: column; gap: 8px; }
+  textarea { resize: none; height: 28px; max-height: 160px; border: 0; outline: 0; background: none; color: var(--ink);
+             font: inherit; font-size: 15.5px; padding: 0; }
+  textarea::placeholder { color: var(--soft); }
+  .frow { display: flex; align-items: center; }
+  button.send { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--strong); color: #fff;
+                display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  button.send svg { stroke-width: 2; }
+  .under { display: flex; padding: 10px 18px 0; color: var(--ink); font-size: 14px; }
+  .under select { font: inherit; color: inherit; background: none; border: 0; outline: 0; cursor: pointer; max-width: 60%; }
+
+  /* the panel on the right: one source, opened on a click */
+  .side { flex: 0 0 420px; max-width: 46vw; border-left: 1px solid var(--line); background: var(--panel); display: none; flex-direction: column; min-width: 0; }
+  .app.open .side { display: flex; }
+  .side .url { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px; border-bottom: 1px solid var(--line); color: var(--soft); font-size: 13.5px; }
+  .side .url a { color: var(--soft); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  .side .url button { background: none; border: 0; cursor: pointer; color: var(--soft); display: inline-flex; padding: 4px; }
+  .side .view { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .side .frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+  .side .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .side .t { font: 400 22px/1.25 var(--serif); color: var(--ink); margin: 0; }
+  .side .m { font-size: 13px; color: var(--soft); }
+  .side .note { font-size: 13px; color: var(--soft); }
+  .side .go { align-self: flex-start; color: var(--ink); font-size: 13.5px; }
+
+  @media (prefers-reduced-motion: reduce) { .ans > * { animation: none; } .live .now::after { animation: none; } }
+  @media (max-width: 900px) {
+    .bar { padding-left: 18px; } #thread, #sources { padding-left: 18px; padding-right: 18px; max-width: none; }
+    .composer { padding-left: 18px; padding-right: 18px; max-width: none; }
+    .side { position: fixed; inset: 48px 0 0 0; max-width: none; flex-basis: auto; z-index: 5; border-left: 0; }
+    .tab .lg { display: none; } .tab .sm { display: inline; } .tab { white-space: nowrap; } .bar { gap: 14px; } .icon { flex: none; } .bar .sp { min-width: 0; } .card { flex-direction: column-reverse; } .card .media { flex: none; width: 100%; } .card .ttl { font-size: 19px; } .card { padding-bottom: 30px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f9a03c"/><stop offset=".5" stop-color="#e1306c"/><stop offset="1" stop-color="#7b3fd6"/></linearGradient>
+    <symbol id="p-instagram" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" rx="4" fill="none" stroke="url(#igg)" stroke-width="1.8"/><circle cx="8" cy="8" r="3" fill="none" stroke="url(#igg)" stroke-width="1.8"/><circle cx="11.8" cy="4.2" r="1" fill="#e1306c"/></symbol>
+    <symbol id="p-youtube" viewBox="0 0 16 16"><rect x="0.5" y="2.8" width="15" height="10.4" rx="3.2" fill="#f00"/><path d="M6.5 5.6v4.8L10.7 8z" fill="#fff"/></symbol>
+    <symbol id="p-history" viewBox="0 0 16 16"><path d="M3 13V8M8 13V3M13 13V6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+<div class="app" id="app">
+  <div class="bar">
+    <button class="tab on" id="tab-a"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V6h4v14M8 20V4h4v16M13 8l4-1 3 12-4 1zM3 20h18"/></svg>Answer</button>
+    <button class="tab" id="tab-s"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Sources</button><button class="tab" id="tab-c" data-notes="1" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/></svg><span class="lg">Personal context</span><span class="sm">Context</span></button><button class="tab" id="tab-t" data-taste="1" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2.3l-1 6A2 2 0 0 1 17 20H7"/></svg>Taste</button><button class="tab" id="tab-p" data-privacy="1" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Privacy</button>
+    <span class="sp"></span><span class="st" id="status"></span>
+    <a class="icon" href="/" title="Test tools" aria-label="Test tools"><svg class="i" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></svg></a>
+  </div>
+  <div class="body">
+    <div class="main">
+      <div id="scroll"><div id="thread"></div><div id="sources"></div></div>
+      <div class="composer">
+        <form id="form">
+          <textarea id="box" placeholder="Ask a follow up" autofocus aria-label="Your message"></textarea>
+          <div class="frow"><button class="send" id="send" aria-label="Send"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
+        </form>
+        <div class="under"><select id="who" aria-label="Who is asking"></select><span id="core" role="status"></span><select id="model" aria-label="Which model answers" hidden></select><label id="draftsw" hidden title="Show the answer while it is being written. A draft is not checked yet: a sentence can change or go when the check ends."><input type="checkbox" id="draft"> Draft</label><label id="linksw" hidden title="Links only: as many of your items as fit what you ask, as links with no text. Each link says how well it matches. They are shown in a mixed order, not best first."><input type="checkbox" id="links"> Links only</label></div>
+      </div>
+    </div>
+    <aside class="side" id="side" aria-label="The source you opened">
+      <div class="url"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span id="side-ico"></span><a id="side-url" target="_blank" rel="noopener noreferrer"></a><button id="side-x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="view" id="side-view"></div>
+    </aside>
+  </div>
+</div>
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const web = u => typeof u === "string" && /^https?:\/\//i.test(u);
+const linkify = s => esc(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : ""; };
+const PLAT = {youtube: "YouTube", instagram: "Instagram"};
+const pico = p => `<svg class="pi"><use href="#p-${p === "youtube" || p === "instagram" ? p : "history"}"/></svg>`;
+const I = {
+  doc: `<svg class="i" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/></svg>`,
+  copy: `<svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`,
+  up: `<svg class="i" viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2.3l-1 6A2 2 0 0 1 17 20H7"/></svg>`,
+  down: `<svg class="i" viewBox="0 0 24 24"><path d="M17 13V4h3v9zM17 13l-4 7a2 2 0 0 1-2-2v-4H6a2 2 0 0 1-2-2.3l1-6A2 2 0 0 1 7 4h10"/></svg>`,
+  exp: `<svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>`,
+  play: `<svg class="i" viewBox="0 0 24 24" style="fill:#fff;stroke:none"><path d="M9 6.5v11l9-5.5z"/></svg>`,
+};
+let me = null, first = true, sentAt = 0;
+const drawn = new Map();   // entry key -> its node (drawn once, so a playing video is never redrawn)
+const SRC = new Map();     // "<group key>-<n>" -> the source, for the panel and the Sources tab
+const GREF = new Map();    // group key -> the reference of the answer's footer, for a thumb on one of its cards
+let groups = [];           // [{key, question, sources}] in thread order, for the Sources tab
+
+async function api(path, body) {
+  const opt = {headers: {"X-Test-Token": TOKEN}};
+  if (body) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+// ---- the thread as entries: their message, an answer with its footer (a group), or a plain message of the bot
+function entries(s) {
+  const out = [];
+  for (const m of s.messages) {
+    if (m.meta) {
+      const k = Number.isInteger(m.meta.covers) ? m.meta.covers : 0;
+      const got = [];
+      while (got.length < k && out.length && out[out.length - 1].kind === "plain") got.unshift(out.pop().m);
+      const q = [...out].reverse().find(e => e.kind === "me");
+      out.push({kind: "group", key: "g" + m.id, meta: m.meta, msgs: got, m, question: q ? q.m.text : ""});
+    } else if (m.dir === "in") out.push({kind: "me", key: "m" + m.id, m});
+    else out.push({kind: "plain", key: "m" + m.id, m});
+  }
+  // while an answer is being sent, its parts wait for the footer that groups them
+  if (s.busy) while (out.length && out[out.length - 1].kind === "plain") out.pop();
+  return out;
+}
+
+const bySrc = s => [s.match || "", s.kind === "web" ? "New · from the web" : "", s.channel, PLAT[s.platform] || s.platform, s.event && s.when ? `${s.event} ${day(s.when)}` : ""].filter(Boolean).join(" · ");
+
+function card(src, id, hidden) {
+  const title = esc(src.title || (src.kind === "web" ? "A new find" : "An item of yours"));
+  const ttl = web(src.url) ? `<a class="ttl" href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${title}</a>` : `<span class="ttl">${title}</span>`;
+  const out = web(src.url) ? `<a class="out" href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">${esc(PLAT[src.platform] || "Open")} ↗</a>` : "";
+  let media = "";
+  if (src.platform === "youtube" && src.video_id)
+    media = `<button class="media yt" data-vid="${esc(src.video_id)}" aria-label="Play here"><img src="https://i.ytimg.com/vi/${esc(src.video_id)}/hqdefault.jpg" alt="" loading="lazy"><span class="play">${I.play}</span></button>`;
+  else if (src.platform === "instagram" && src.permalink)   // Instagram's own embed, loaded by the viewer's browser when the card nears the screen
+    media = `<div class="media igf"><iframe loading="lazy" src="${esc(src.permalink.replace(/\/?$/, "/"))}embed/" title="Instagram post" scrolling="no" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  else if (src.platform === "instagram")
+    media = `<button class="media ig" data-open="${esc(id)}" aria-label="Show the post">${pico("instagram")}<span>Show the post</span></button>`;
+  const exp = (src.video_id || src.permalink) ? `<button class="exp" data-open="${esc(id)}" aria-label="Open beside the answer">${I.exp}</button>` : "";
+  // a thumb on this one card (an answer's own cards only): kept by the server against its own copy of the source
+  const fbt = k => `<button class="fbt${src.fb === k ? " on" : ""}" data-fb="${esc(id)}" data-kind="${k}" aria-label="${k === "up" ? "More like this" : "Less like this"}" title="${k === "up" ? "More like this" : "Less like this"}">${I[k]}</button>`;
+  const fb = (src.n != null && GREF.has(String(id).split("-")[0])) ? `<div class="fb">${fbt("up")}${fbt("down")}</div>` : "";
+  return `<div class="card${media.includes("igf") ? " igc" : ""}" id="${esc(id)}"${hidden ? " hidden" : ""}><div class="txt">${ttl}<div class="by">${esc(bySrc(src))}</div>${fb}</div>${media}${exp}${out}</div>`;
+}
+
+const CARDS_SHOWN = 3;
+const cardLine = l => /^[•▶]/.test(l.trim()) || /^https:\/\/\S+$/.test(l.trim());
+function group(e, old) {
+  const x = e.meta, src = x.sources || [], byN = new Map(src.map(s => [s.n, s])), gid = e.key;
+  src.forEach(s => SRC.set(`${gid}-${s.n}`, s));
+  if (e.m.ref) GREF.set(gid, e.m.ref);
+  const texts = e.msgs.filter(m => !m.link).map(m => m.text || "");
+  const lines = texts.join("\n").split("\n");
+  const blocks = (x.blocks || []).filter(b => b && typeof b.text === "string" && b.text.trim());
+  // every paragraph the footer names must be a line of what was sent; else the text is drawn as it was sent
+  const want = blocks.map(b => (b.kind === "point" ? "- " : "") + b.text.trim());
+  const inline = blocks.length > 0 && want.every(w => lines.some(l => l.trim() === w));
+  const shown = new Set();
+  // the chips after a paragraph: what it rests on, by platform ("instagram +4"), a count of the history, their own words
+  const chips = b => {
+    const all = (b.refs || []).concat(b.counted || []).map(n => byN.get(n)).filter(Boolean);
+    const by = new Map();
+    for (const s of all) {
+      if (s.kind === "context") continue;
+      const k = s.kind === "item" ? (s.platform || "item") : s.kind === "web" ? (s.platform || "web") + " · web" : "history";
+      by.set(k, (by.get(k) || []).concat(s.n));
+    }
+    let h = "";
+    for (const [k, ns] of by)
+      h += `<button class="chip" data-chip="${esc(gid)}" data-ns="${esc(ns.join(","))}">${pico(k.replace(" · web", ""))}${esc(k)}${ns.length > 1 ? `<span class="more">+${ns.length - 1}</span>` : ""}</button>`;
+    if (b.personal) h += `<button class="chip" data-notes="1">personal context</button>`;
+    return h;
+  };
+  const under = refs => {
+    const items = (refs || []).map(n => byN.get(n)).filter(s => s && (s.kind === "item" || s.kind === "web") && !shown.has(s.n));
+    items.forEach(s => shown.add(s.n));
+    if (!items.length) return "";
+    if (x.links) return items.map(s => card(s, `${gid}-${s.n}`, false)).join("");   // the links alone: all of them
+    return items.map((s, i) => card(s, `${gid}-${s.n}`, i >= CARDS_SHOWN)).join("")
+      + (items.length > CARDS_SHOWN ? `<button class="morebtn">Show ${items.length - CARDS_SHOWN} more</button>` : "");
+  };
+  const took = x.seconds != null ? `${Math.max(1, Math.round(x.seconds))}s` : "";
+  const steps = (x.steps || []).map(t => `<div>${esc(t)}</div>`).join("");
+  let h = `<details class="fin"><summary class="step done">Finished<span class="t">${esc(took)}</span></summary>${steps ? `<div class="steps">${steps}</div>` : ""}</details>`;
+  if (inline) {
+    for (const b of blocks) h += `<p class="p">${linkify(b.text)}${chips(b)}</p>` + under(b.refs);
+    const rest = lines.filter(l => l.trim() && !want.includes(l.trim()) && !cardLine(l));
+    if (rest.length) h += `<p class="notes">${linkify(rest.join("\n"))}</p>`;
+  } else if (!blocks.length && src.some(s => s.kind === "item" || s.kind === "web"))
+    // the items alone: each card line (and a new find's bare link) is drawn as its card below, not as text too
+    h += texts.map(t => t.split("\n").filter(l => !cardLine(l)).join("\n")).map(prose).join("");
+  else h += texts.map(prose).join("");
+  // an item the answer picked that no paragraph showed still gets its card
+  const left = src.filter(s => (s.kind === "item" || s.kind === "web") && !shown.has(s.n) && s.via !== "found").map(s => s.n);
+  if (left.length) h += under(left);
+  for (const c of x.context_changes || [])
+    h += `<button class="ctxline" data-notes="1">${I.doc}<span>${c.action === "removed" ? "Removed from" : c.action === "changed" ? "Changed in" : "Added to"} your personal context${c.section ? " (" + esc(c.section) + ")" : ""}: ${esc(c.to || c.text || "")}</span></button>`;
+  for (const w of x.outside_notes || []) h += `<p class="notes onote">${esc(w)}</p>`;
+  const last = e.msgs.filter(m => !m.link).slice(-1)[0] || e.msgs.slice(-1)[0];
+  const plats = [...new Set(src.filter(s => s.kind === "item" || s.kind === "web").map(s => s.platform))].filter(Boolean);
+  const set = src.length ? `<button class="srcs" data-tab="s"><span class="set">${plats.map(pico).join("")}${src.some(s => s.kind === "count") ? pico("history") : ""}</span>${src.length} source${src.length === 1 ? "" : "s"}</button>` : "";
+  h += `<div class="foot"><button class="copy" aria-label="Copy the answer" title="Copy">${I.copy}</button>${last ? taps(last) : ""}${set}<span class="when">${esc(e.m.time || "")}</span></div>`;
+  const d = document.createElement("div");
+  d.className = "ans" + (old ? " old" : "");
+  d.dataset.text = lines.filter(l => l.trim() && !/^[•▶]/.test(l.trim())).join("\n");
+  d.innerHTML = h;
+  if (!old) [...d.children].forEach((c, i) => { c.style.animationDelay = Math.min(i * 110, 900) + "ms"; });
+  return d;
+}
+
+const taps = m => `<button class="tap ${m.reaction === "up" ? "on" : ""}" data-ref="${esc(m.ref)}" data-kind="up" aria-label="Good answer">${I.up}</button><button class="tap ${m.reaction === "down" ? "on" : ""}" data-ref="${esc(m.ref)}" data-kind="down" aria-label="Bad answer">${I.down}</button>`;
+
+// text of the bot outside a chat core answer: paragraphs, and lines that start with "- " as a list
+function prose(text) {
+  let h = "", list = [];
+  const flush = () => { if (list.length) { h += `<ul class="pts">${list.map(l => `<li>${linkify(l)}</li>`).join("")}</ul>`; list = []; } };
+  for (const l of String(text || "").split("\n")) {
+    const t = l.trim();
+    if (!t) { flush(); continue; }
+    if (/^[-•]\s+/.test(t)) list.push(t.replace(/^[-•]\s+/, ""));
+    else { flush(); h += `<p class="p">${linkify(t)}</p>`; }
+  }
+  flush();
+  return h;
+}
+
+function plain(e, old) {
+  const m = e.m, d = document.createElement("div");
+  d.className = "ans" + (old ? " old" : "");
+  if (m.link && (m.link.platform === "youtube" || m.link.platform === "instagram")) {
+    const l = m.link, s = {title: l.title, url: l.url, platform: l.platform, video_id: l.video_id, permalink: l.permalink, channel: l.caption || l.channel};
+    SRC.set(e.key, s);
+    d.innerHTML = card(s, e.key);
+  } else {
+    d.dataset.text = m.text || "";
+    d.innerHTML = prose(m.text) + `<div class="foot"><button class="copy" aria-label="Copy the answer" title="Copy">${I.copy}</button>${taps(m)}<span class="when">${esc(m.time || "")}</span></div>`;
+  }
+  return d;
+}
+
+// the steps of the turn in hand, as lines in the flow: done ones with their seconds, the one in hand last
+function live(s) {
+  let box = $("live");
+  if (!s.busy) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement("div"); box.id = "live"; box.className = "live"; }
+  const steps = (s.steps || []).length ? s.steps : [{text: s.ready ? "Thinking" : "Waiting for the library to load", seconds: Math.round((Date.now() - sentAt) / 1000)}];
+  box.innerHTML = steps.map((x, i) => {
+    const took = i < steps.length - 1 ? Math.max(0, x.seconds - steps[i + 1].seconds) : x.seconds;
+    return `<div class="step ${i < steps.length - 1 ? "done" : "now"}">${esc(x.text.split(" · ")[0])}<span class="t">${esc(took)}s</span></div>`;
+  }).join("") + (s.draft ? `<div class="draft" aria-live="off"><span class="tag">Draft, not checked yet</span>${esc(s.draft)}</div>` : "");
+  $("thread").appendChild(box);   // always last
+}
+
+function drawSources() {
+  let h = "";
+  for (const g of [...groups].reverse()) {
+    if (!g.sources.length) continue;
+    h += `<div class="sq">${esc(g.question || "An answer")}</div>`;
+    h += g.sources.map(s => s.kind === "context"
+      ? `<button class="srow" data-notes="1"><span class="n">${esc(s.n)}</span><span><div class="t">Your personal context</div><div class="m">The document you and the assistant keep about you</div></span></button>`
+      : (s.kind === "item" || s.kind === "web")
+      ? `<button class="srow" data-open="${esc(g.key)}-${esc(s.n)}"><span class="n">${esc(s.n)}</span><span><div class="t">${esc(s.title)}</div><div class="m">${pico(s.platform)}${esc(bySrc(s))}</div></span></button>`
+      : `<div class="srow plain"><span class="n">${esc(s.n)}</span><span><div class="t">${esc((s.what || "your history").replace(/^./, c => c.toUpperCase()))}</div><div class="m">${pico("history")}${esc([s.base, s.window, s.filters].filter(Boolean).join(" · "))}</div></span></div>`).join("");
+  }
+  $("sources").innerHTML = h || `<div class="empty">No sources yet. Each answer lists what it rests on here.</div>`;
+}
+
+function draw(s) {
+  if (!s.people || !s.people.length) { $("status").textContent = "no people in people.json"; return; }
+  me = s.me;
+  const opts = s.people.map(p => `<option value="${esc(p.handle)}">${esc(p.name)}</option>`).join("");
+  const who = $("who");
+  if (who.dataset.sig !== opts) { who.innerHTML = opts; who.dataset.sig = opts; }
+  who.value = me;
+  const c = s.core || {}, core = $("core");
+  // who answers here, in code's words: the chat core and its model, or why the older bot took the last message
+  core.className = (!c.on || (c.last && !c.last.answered)) ? "warn" : "";
+  core.textContent = !c.on ? "Chat core off for this person: start the bot with MVP_SMART=1"
+    : (c.last && !c.last.answered) ? "The older bot answered that one: " + (c.last.words || c.last.reason || "")
+    : "chat core on";
+  const ms = $("model"), names = c.on ? (c.models || []) : [];
+  const mo = names.map(m => `<option value="${esc(m)}">${esc(m.replace("claude-", "").replace(/-(\d)-(\d)$/, " $1.$2").replace(/^./, x => x.toUpperCase()))}</option>`).join("");
+  ms.hidden = !names.length;
+  if (ms.dataset.sig !== mo) { ms.innerHTML = mo; ms.dataset.sig = mo; }
+  if (document.activeElement !== ms && c.model) ms.value = c.model;
+  $("draftsw").hidden = !c.on;
+  $("draft").checked = !!c.draft;
+  $("linksw").hidden = !c.on; $("links").checked = !!c.links;
+  $("status").textContent = s.problem ? s.problem : s.ready ? "" : "loading the library (about a minute)…";
+  const t = $("thread"), list = entries(s), keys = new Set(list.map(e => e.key));
+  for (const [k, node] of drawn) if (!keys.has(k)) { node.remove(); drawn.delete(k); }
+  const sc = $("scroll"), near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 160;
+  let added = false;
+  for (const e of list) {
+    if (drawn.has(e.key)) continue;
+    let node;
+    if (e.kind === "me") { node = document.createElement("div"); node.className = "me"; node.textContent = e.m.text; }
+    else node = e.kind === "group" ? group(e, first) : plain(e, first);
+    drawn.set(e.key, node); t.appendChild(node); added = true;
+  }
+  const sig = list.filter(e => e.kind === "group").map(e => e.key).join(",");
+  if (sig !== draw.sig) { draw.sig = sig; groups = list.filter(e => e.kind === "group").map(e => ({key: e.key, question: e.question, sources: e.meta.sources || []})); drawSources(); }
+  const empty = $("empty");
+  if (!list.length && !s.busy) {
+    if (!empty) t.insertAdjacentHTML("afterbegin", `<div class="empty" id="empty"><h1>Ask your history anything</h1>What you saved, what you keep coming back to, what to pick up next.</div>`);
+  } else if (empty) empty.remove();
+  live(s);
+  // the same, in the thread, under the newest reply the chat core did not write (so it is seen where the answer is)
+  const lastMsg = (s.messages || []).slice(-1)[0], busy = s.busy || (lastMsg && lastMsg.dir === "in");
+  const whyNot = !c.on ? "Chat core off: start the bot with MVP_SMART=1"
+    : (c.last && !c.last.answered) ? "Older bot answered: " + (c.last.words || c.last.reason || "")
+    : (c.last && c.last.after) ? (c.last.line ? "The chat core could not answer and said so: " : "The chat core sent its own answer although: ") + c.last.after
+    : (!c.last && lastMsg && lastMsg.dir === "out" && !lastMsg.meta) ? "Older bot answered: one of its own code paths took this message before the chat core was asked" : "";
+  let wn = $("whynot");
+  if (whyNot && !busy && lastMsg && lastMsg.dir === "out") {
+    if (!wn) { wn = document.createElement("div"); wn.id = "whynot"; }
+    wn.textContent = whyNot;
+    $("thread").appendChild(wn);
+  } else if (wn) wn.remove();
+  if (added || (s.busy && near) || first) sc.scrollTop = sc.scrollHeight;
+  first = false;
+}
+
+// ---- the panel: one source beside the answer. Its media is loaded here, by this browser, on this click.
+const ytFrame = (vid, auto) => `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?playsinline=1${auto ? "&autoplay=1" : ""}" title="YouTube video player" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+let igLoading = null;
+function igScript() {
+  if (window.instgrm) return Promise.resolve();
+  if (!igLoading) igLoading = new Promise((ok, bad) => {
+    const s = document.createElement("script");
+    s.src = "https://www.instagram.com/embed.js"; s.async = true; s.onload = ok; s.onerror = bad;
+    document.body.appendChild(s);
+  });
+  return igLoading;
+}
+async function openSide(id) {
+  const s = SRC.get(id);
+  if (!s) return;
+  $("app").classList.add("open");
+  $("side-ico").innerHTML = pico(s.platform);
+  const a = $("side-url");
+  a.textContent = web(s.url) ? s.url.replace(/^https?:\/\/(www\.)?/, "") : (s.title || "");
+  if (web(s.url)) a.href = s.url; else a.removeAttribute("href");
+  const v = $("side-view");
+  const head = `<h2 class="t">${esc(s.title || "")}</h2><div class="m">${esc(bySrc(s))}</div>`;
+  const go = web(s.url) ? `<a class="go" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Open on ${esc(PLAT[s.platform] || "the web")} ↗</a>` : "";
+  if (s.platform === "youtube" && s.video_id) { v.innerHTML = `<div class="frame">${ytFrame(s.video_id, false)}</div>${head}${go}`; return; }
+  if (s.platform === "instagram" && s.permalink) {
+    v.innerHTML = `<div id="igslot"><blockquote class="instagram-media" data-instgrm-permalink="${esc(s.permalink)}" data-instgrm-version="14" style="max-width:540px;min-width:260px;margin:0 auto"></blockquote></div>${head}${go}`;
+    const fallback = () => { const el = $("igslot"); if (el) el.innerHTML = `<div class="note">Instagram didn't show this post here. Open it on Instagram instead.</div>`; };
+    try { await igScript(); window.instgrm.Embeds.process(); } catch (e) { fallback(); return; }
+    setTimeout(() => { const el = $("igslot"); if (el && !el.querySelector("iframe")) fallback(); }, 8000);
+    return;
+  }
+  v.innerHTML = head + go;
+}
+// mvp59: what their thumbs were written down to. Read only, with one button that clears all of it.
+async function openTaste() {
+  if (!me) return;
+  let d;
+  try { d = await api("/api/taste?as=" + encodeURIComponent(me)); } catch (e) { return; }
+  $("app").classList.add("open");
+  $("side-ico").innerHTML = I.up;
+  const a = $("side-url"); a.textContent = "Taste"; a.removeAttribute("href");
+  const rows = xs => xs.length ? xs.map(l => `<div class="dl"><span>${esc(l.text)}</span>${l.seen ? `<span class="q">last backed ${esc(l.seen)}</span>` : ""}</div>`).join("") : `<div class="dl none">Nothing yet.</div>`;
+  const left = Math.max(0, d.after - d.new);
+  $("side-view").innerHTML = `<h2 class="t">Taste</h2>
+    <div class="m">Worked out from your thumbs on cards and answers. A guess about what to show you, not something you said. It is used to choose and order results, and is never quoted back to you.${d.on ? "" : " (Switched off on this machine.)"}</div>
+    <div class="dsec"><h3>More of</h3>${rows(d.toward)}</div>
+    <div class="dsec"><h3>Less of</h3>${rows(d.away)}</div>
+    <div class="dsec"><h3>How it is kept</h3>
+      <div class="note">${d.thumbs} thumb${d.thumbs === 1 ? "" : "s"} held, none longer than ${d.days} days.${d.written ? ` Lines last written ${esc(d.written)}.` : ""} ${left ? `They are written again after ${left} more thumb${left === 1 ? "" : "s"}.` : "They are written again with your next message."} Each time, every line is checked against your newer thumbs; a line nothing has backed for ${d.line_days} days goes.</div>
+      <div class="dbar"><button id="taste-clear" class="dbtn alt">Clear all of it</button><span id="taste-msg" class="note"></span></div></div>`;
+}
+// mvp59: the private topics and the names marked private in their library, each with a box to allow it in answers.
+const TOPIC = {health: "Health", relationships: "Relationships and dating", money: "Money and investing", religion: "Religion", politics: "Politics", sexuality: "Sexuality and gender", other: "Other private words (a named condition, an observance)"};
+async function openPrivacy() {
+  if (!me) return;
+  let d;
+  try { d = await api("/api/privacy?as=" + encodeURIComponent(me)); } catch (e) { return; }
+  $("app").classList.add("open");
+  $("side-ico").innerHTML = "";
+  const a = $("side-url"); a.textContent = "Privacy"; a.removeAttribute("href");
+  const topics = d.topics.map(t => `<label class="pchk"><input type="checkbox" data-ptopic="${esc(t.key)}"${t.allowed ? " checked" : ""}><span>${esc(TOPIC[t.key] || t.key)}</span></label>` + ((t.words || []).length ? `<details class="pwords"><summary>${t.words.length} words</summary>${esc(t.words.join(", "))}</details>` : t.key === "other" ? `<div class="note pwords">Words of the wider list that belong to no topic above (in mvp/profile.py).</div>` : "")).join("");
+  const names = d.names.length ? d.names.map(n => `<label class="pchk"><input type="checkbox" data-pname="${esc(n.name)}"${n.allowed ? " checked" : ""}><span>${esc(n.name)}</span></label>`).join("")
+    : `<div class="dl none">${d.ready ? "None." : "Your library is still loading."}</div>`;
+  const r = d.reading;
+  const reading = !r ? "" : `<div class="dsec" id="priv-reading"><h3>How private items are decided</h3><div class="note">A word list only picks what to look at. A small model then reads each picked item and decides whether it is really private. Until it has read an item, the item stays left out.</div>
+    <div class="dl">The word list picked ${Number(r.hidden)} of your items: ${Number(r.by_theme)} through a whole theme, ${Number(r.by_words)} through a word of their own.</div>
+    <div class="dl">${r.on ? `The model has read ${Number(r.read)} of them and shown ${Number(r.cleared)} again. ${Number(r.to_read)} are not read yet.` : "The model's reading is switched off."}</div>
+    <div class="dl">${r.judge ? "A sentence with a private-sounding word is also read by the model before it is dropped." : "Sentences are checked by the word list only."}</div></div>`;
+  $("side-view").innerHTML = `<h2 class="t">Privacy</h2>
+    <div class="m">Answers leave private topics out. A sentence that names one is dropped by the last check unless your own message asks about that topic. Tick what you are fine with seeing in every answer. Your choice stays on this machine and is never shown to the model.</div>
+    <div class="dsec"><h3>Topics</h3><div class="note">A word from one of these lists stops a sentence. Ticked: it no longer does. Your own items on a private topic are still left out of searches and counts unless your message asks about the topic.</div>${topics}</div>
+    <div class="dsec"><h3>Names marked private in your library</h3><div class="note">A channel is marked when at least half of what you have from it is on a private topic. Naming it stops a sentence. Ticked: it no longer does.${d.more ? ` ${d.more} more are not listed.` : ""}</div><div class="pnames">${names}</div></div>
+    <div class="dbar"><button id="priv-save" class="dbtn">Save</button><span id="priv-msg" class="note"></span></div>${reading}`;
+}
+// the personal context document, in the panel: one markdown text in four sections, read as a page or edited as text
+let docVer = null;
+async function openDoc(edit) {
+  if (!me) return;
+  let d;
+  try { d = await api("/api/context?as=" + encodeURIComponent(me)); } catch (e) { return; }
+  docVer = d.ver;
+  $("app").classList.add("open");
+  $("side-ico").innerHTML = I.doc;
+  const a = $("side-url"); a.textContent = "Personal context"; a.removeAttribute("href");
+  const sec = (title, note, rows) => rows.length ? `<div class="dsec"><h3>${title}</h3>${note ? `<div class="note">${note}</div>` : ""}${rows.join("")}</div>` : "";
+  const setup = (d.setup.interests || []).map(i => `<div class="dl">Interested in: ${esc(i.topic)}</div>`)
+    .concat(d.setup.working_toward ? [`<div class="dl">Working toward: ${esc(d.setup.working_toward)}</div>`] : [])
+    .concat((d.setup.preferences || []).map(p => `<div class="dl">${esc(p)}</div>`));
+  const HINT = {"About me": "Who you are, your level, what you like. Stays until you change it.",
+    "Overall direction": "What you are working toward. Stays until you change it.",
+    "Coming up": "Things with a date ahead. Each goes the day after its date.",
+    "Recent memory": `What is going on now. Each line goes after ${d.recent_days} days.`};
+  const view = d.sections.map(x => `<div class="dsec"><h3>${esc(x.title)}</h3><div class="note">${HINT[x.title] || ""}</div>`
+    + (x.lines.length ? x.lines.map(l => `<div class="dl"><span>${esc(l.text)}</span>${l.until ? `<span class="q">until ${esc(l.until)}</span>` : l.added ? `<span class="q">${esc(l.added)}</span>` : ""}${l.by === "assistant" ? `<span class="q by">assistant</span>` : ""}</div>`).join("") : `<div class="dl none">Nothing yet</div>`) + `</div>`).join("");
+  const body = edit
+    ? `<div class="dsec"><div class="note">Markdown. Keep the four headings. A line is a bullet. End a line with (until 2026-12-31) to make it go after that day.</div>
+        <textarea id="doc-text" maxlength="8000" aria-label="Personal context as markdown" spellcheck="true">${esc(d.text || "")}</textarea>
+        <div class="dbar"><button id="doc-save" class="dbtn">Save</button><button id="doc-cancel" class="dbtn alt">Cancel</button><span id="doc-msg" class="note"></span></div></div>`
+    : `<div class="dbar"><button id="doc-edit" class="dbtn">Edit</button>${d.can_undo ? `<button id="doc-undo" class="dbtn alt">Undo the assistant's last change</button>` : ""}</div>` + view;
+  $("side-view").innerHTML = `<h2 class="t">Personal context</h2>
+    <div class="m">One document that you and the assistant both edit. It reads this before it answers and cites it when an answer is personal to you. The assistant's model provider (Anthropic) reads it when you ask something.${d.on ? "" : " (Switched off on this computer: start the bot with MVP_SMART=1.)"}</div>`
+    + body
+    + (edit ? "" : sec("From your setup", "", setup)
+    + sec("From your history", "Worked out by code from your export. A guess, not something you said.", d.history.map(n => `<div class="dl">Lately you open a lot of: ${esc(n)}</div>`))
+    + sec("Never mention", "", d.never.map(n => `<div class="dl">${esc(n)}</div>`)));
+}
+const tab = which => { $("app").classList.toggle("src", which === "s"); $("tab-a").classList.toggle("on", which !== "s"); $("tab-s").classList.toggle("on", which === "s"); };
+
+async function poll() {
+  try { draw(await api("/api/state" + (me ? "?as=" + encodeURIComponent(me) : ""))); }
+  catch (e) { $("status").textContent = "the bot is not running (start it again, then reload this page)"; }
+}
+async function send(text) {
+  text = text.trim();
+  if (!text || !me) return;
+  $("box").value = ""; $("box").style.height = "";
+  sentAt = Date.now(); tab("a");
+  await api("/api/send", {handle: me, text});
+  poll();
+}
+$("form").addEventListener("submit", e => { e.preventDefault(); send($("box").value); });
+$("box").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("box").value); } });
+$("box").addEventListener("input", e => { e.target.style.height = ""; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; });
+$("who").addEventListener("change", e => { me = e.target.value; for (const n of drawn.values()) n.remove(); drawn.clear(); SRC.clear(); first = true; $("app").classList.remove("open"); poll(); });
+$("links").addEventListener("change", e => { api("/api/links", {handle: me, on: e.target.checked}).then(poll).catch(poll); });
+$("draft").addEventListener("change", e => { api("/api/draft", {handle: me, on: e.target.checked}).then(poll).catch(poll); });
+$("model").addEventListener("change", e => { api("/api/model", {handle: me, model: e.target.value}).then(poll).catch(poll); });
+$("tab-a").addEventListener("click", () => tab("a"));
+$("tab-s").addEventListener("click", () => tab("s"));
+$("side-x").addEventListener("click", () => { $("app").classList.remove("open"); $("side-view").innerHTML = ""; });
+document.addEventListener("click", e => {
+  const yt = e.target.closest(".media.yt");
+  if (yt) { const m = document.createElement("div"); m.className = "media"; m.style.cursor = "default"; m.innerHTML = ytFrame(yt.dataset.vid, true); yt.replaceWith(m); return; }
+  const op = e.target.closest("[data-open]");
+  if (op) { openSide(op.dataset.open); return; }
+  const more = e.target.closest(".morebtn");
+  if (more) { let n = more.previousElementSibling; while (n && n.classList.contains("card")) { n.hidden = false; n = n.previousElementSibling; } more.remove(); return; }
+  const chip = e.target.closest("[data-chip]");
+  if (chip) {   // one item: its card (or the panel); several: the list of sources
+    const ns = chip.dataset.ns.split(","), id = `${chip.dataset.chip}-${ns[0]}`, el = ns.length === 1 && document.getElementById(id);
+    if (el && !el.hidden) { el.scrollIntoView({behavior: "smooth", block: "center"}); el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 1400); }
+    else if (ns.length === 1 && SRC.get(id) && SRC.get(id).kind !== "count") openSide(id);
+    else tab("s");
+    return;
+  }
+  if (e.target.closest("[data-notes]")) { openDoc(); return; }
+  if (e.target.closest("[data-taste]")) { openTaste(); return; }
+  if (e.target.closest("[data-privacy]")) { openPrivacy(); return; }
+  if (e.target.closest("#taste-clear")) {
+    api("/api/taste", {handle: me, clear: true}).then(() => openTaste()).catch(() => { $("taste-msg").textContent = "Not cleared"; });
+    return;
+  }
+  if (e.target.closest("#priv-save")) {
+    const topics = [...document.querySelectorAll("[data-ptopic]")].filter(x => x.checked).map(x => x.dataset.ptopic);
+    const names = [...document.querySelectorAll("[data-pname]")].filter(x => x.checked).map(x => x.dataset.pname);
+    api("/api/privacy", {handle: me, topics, names}).then(() => { $("priv-msg").textContent = "Saved. It applies from your next message."; })
+      .catch(() => { $("priv-msg").textContent = "Not saved"; });
+    return;
+  }
+  if (e.target.closest("#doc-edit")) { openDoc(true); return; }
+  if (e.target.closest("#doc-cancel")) { openDoc(); return; }
+  if (e.target.closest("#doc-undo")) { api("/api/context", {handle: me, undo: true}).then(() => openDoc()).catch(() => openDoc()); return; }
+  if (e.target.closest("#doc-save")) {
+    api("/api/context", {handle: me, text: $("doc-text").value, ver: docVer}).then(() => openDoc())
+      .catch(err => { $("doc-msg").textContent = String(err.message) === "409" ? "The document changed while you were editing. Copy your text, press Cancel, then edit again." : "Not saved"; });
+    return;
+  }
+  if (e.target.closest("[data-tab]")) { tab("s"); return; }
+  const cp = e.target.closest(".copy");
+  if (cp) { const a = cp.closest(".ans"); if (a && navigator.clipboard) navigator.clipboard.writeText(a.dataset.text || "").catch(() => {}); return; }
+  const f = e.target.closest(".fbt");
+  if (f) {   // a thumb on one card: a second press on the same thumb takes it back
+    const id = f.dataset.fb, [g, n] = id.split("-"), src = SRC.get(id), kind = f.classList.contains("on") ? null : f.dataset.kind;
+    const show = k => document.querySelectorAll(".fbt").forEach(x => { if (x.dataset.fb === id) x.classList.toggle("on", x.dataset.kind === k); });
+    const was = src ? src.fb : null;
+    show(kind); if (src) src.fb = kind;
+    api("/api/feedback", {handle: me, ref: GREF.get(g), n: Number(n), kind}).catch(() => { show(was); if (src) src.fb = was; });
+    return;
+  }
+  const b = e.target.closest(".tap");
+  if (b) {
+    b.parentElement.querySelectorAll(".tap").forEach(x => x.classList.toggle("on", x === b));
+    api("/api/tapback", {handle: me, ref: b.dataset.ref, kind: b.dataset.kind});
+  }
+});
+poll();
+setInterval(poll, 500);
+</script>
+</body>
+</html>

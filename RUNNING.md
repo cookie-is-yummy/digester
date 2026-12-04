@@ -1,0 +1,173 @@
+# Running Scroll Digest: the app and the backend
+
+Everything is on the branch `experiments/search-loop`. The app is in `app/`, the backend in `experiments/mvp/`.
+There are four ways to run it, from no setup to your own data. Start at the top.
+
+## Once: install
+
+You need Python 3.12, Node 22 and git.
+
+```bash
+git clone https://github.com/cookie-is-yummy/digester.git
+```
+
+```bash
+cd digester && git checkout experiments/search-loop
+```
+
+```bash
+pip install -r experiments/mvp/requirements.txt -r experiments/demo/requirements.txt pytest
+```
+
+```bash
+cd app && npm ci && cd ..
+```
+
+## 1. The app alone, with demo accounts (no keys, no backend)
+
+```bash
+cd app && npm run dev
+```
+
+Open `http://localhost:5173`. Everything on screen is a stand-in kept in your browser.
+Settings › Demo switches between three made-up accounts: an art student, a markets researcher and a streamer.
+Nothing is sent anywhere.
+
+## 2. The combined check (no keys, no real data)
+
+```bash
+scripts/check-combined.sh
+```
+
+It runs the backend on a made-up library with fake models, builds the app against it, and runs eight browser checks.
+It takes about six minutes and should end with eight lines of "passed". It needs Playwright's Chromium.
+Run it after pulling, to know your copy works before you add keys.
+
+## 3. The app on the real backend, as a demo account
+
+This uses real models, so it needs keys. Set them in your shell, never in a file in the repo.
+
+| Variable | For | Needed |
+| --- | --- | --- |
+| `DIGESTER_ANTHROPIC_API_KEY` | The chat, digests, board helpers, tasks | Yes |
+| `OPENAI_API_KEY` | Search vectors, built on each import | Yes |
+| `YOUTUBE_API_KEY` | Video lengths and details | Optional |
+
+Step 1. Write the demo accounts' exports. They land in `data/demo/`, which git ignores.
+
+```bash
+cd app && npm run demo:export && cd ..
+```
+
+Step 2. Tell the backend who they are. If you have no `data/mvp/people.json` yet:
+
+```bash
+mkdir -p data/mvp && cp data/demo/people.json data/mvp/people.json
+```
+
+If you already have one, copy the three entries from `data/demo/people.json` into it instead.
+
+Step 3. Start both ends as one demo. The handles are `demo-art`, `demo-markets` and `demo-streamer`.
+
+```bash
+scripts/dev.sh demo-art
+```
+
+The backend is on port 8765 and the app on 5173. Leave it running.
+
+Step 4. In a second terminal, load the demo into the backend.
+
+```bash
+cd app && npm run demo:seed -- art
+```
+
+It sends the demo's Instagram and YouTube exports through the backend's own importer, then its projects, chats, boards, context and rules.
+Expect about 80 lines done and about 20 refused. The refusals are known gaps, listed below.
+
+Step 5. Open `http://localhost:5173`. **First, agree in a chat.** A new person on the backend has agreed to nothing, and until they do, search and chat answers do not run.
+Open a new chat and send `hi`. It shows the consent text. Reply `I agree`. It then asks two setup questions; answer or reply `skip` to each.
+After that, chat, search and scroll sessions work. This is once per person, demo accounts included.
+
+To change demo, stop `dev.sh` and start it with another handle.
+
+## 4. The app on the real backend, with your own data
+
+Step 1. Add yourself to `data/mvp/people.json`. The handle is any short name. No library is needed; you start empty.
+
+```json
+{
+  "me": { "name": "Your name", "timezone": "America/New_York" }
+}
+```
+
+Step 2. Start both ends.
+
+```bash
+scripts/dev.sh me
+```
+
+Step 3. Agree in a chat first, as in step 5 above: send `hi`, reply `I agree`, then answer or `skip` the two questions.
+
+Step 4. In the app, open Plugins, pick YouTube or Instagram, and send your export.
+For YouTube, ask Google Takeout for history in JSON. For Instagram, ask for a download in JSON and leave Messages out.
+The import shows its stages. Building the search costs a few cents to a few dollars, by library size.
+
+A newer export adds to what you have. It never removes what an older export brought in.
+
+Your data stays under `data/`, which git ignores. Never commit anything from it.
+
+## What is switched on
+
+`scripts/dev.sh` turns these on. Set one to `0` before the command to leave it off, for example `MVP_TASKS=0 scripts/dev.sh me`.
+
+| Switch | What it adds |
+| --- | --- |
+| `MVP_DIGESTS` | A digest of a session, when you ask for one |
+| `MVP_SESSIONS_LIVE` | Sessions the app measures while you scroll |
+| `MVP_BOARD_AGENTS` | The board's helpers: ask, change (ties, frames, notes), and the router that tells them apart |
+| `MVP_TASKS` | Scheduled tasks that read your history and answer |
+| `MVP_MEMORY_TIDY` | "Tidy" for a project's memory |
+
+Off, on purpose: `MVP_TASK_ACTIONS` (a task that emails you after a yes). One eval row is being re-run first.
+
+## Known gaps when seeding a demo
+
+| Refused | Why |
+| --- | --- |
+| Rules with notifications, or tasks that act | The backend's tasks only read for now |
+| Rules marked "set up in a chat first" | They are made by asking in a chat |
+| Plugins such as TikTok, Vimeo, Spotify, Pinterest | The backend has YouTube, Instagram, email, calendar link and to-do only |
+| Most demo items outside YouTube and Instagram | No importer for those sources yet |
+| AI-written context lines, past rule runs, session digests | Only the backend writes those; they appear as it works |
+
+## Getting newer work
+
+The app is still built on its own branch. To bring its latest commits into this one:
+
+```bash
+scripts/sync-app.sh
+```
+
+Then run `scripts/check-combined.sh` again. Neither branch is deleted or rewritten.
+
+## If something fails
+
+| You see | Do |
+| --- | --- |
+| "Failed to fetch" toasts and empty pages | The app cannot reach the backend. Pull the latest branch, stop every other copy of the app (`npm run dev`) and backend, then run `scripts/dev.sh <handle>` again. It now waits for the backend and says what is wrong |
+| `scripts/dev.sh` says a port is in use | Something else runs on 5173 or 8765. The app must be on 5173: the backend refuses pages from any other port |
+| `people.json ... there is no library at ...` | Remove the `library` line for that person, or fix its path |
+| The app shows stand-in data though the backend runs | You started `npm run dev`. Use `scripts/dev.sh`, which runs the app in backend mode |
+| "No backend answers" from `demo:seed` | Start `scripts/dev.sh <handle>` first, and wait for port 8765 |
+| "Search needs your agreement first" or "Search failed" on a scroll session | That person has not agreed yet. Open a new chat, send `hi`, reply `I agree`, and answer or `skip` the setup questions |
+| "Something is waiting for your answer in a chat" | A setup question or a card is open in a chat. Answer it or reply `skip` |
+| A chat answers without the model | No Claude key is set; the backend's start-up lines say so |
+| "This server's spending limit is used up", or `claude_cap` in the backend's lines | All Claude spend on this computer has reached the limit, evals included. `scripts/dev.sh` sets it to $25 and prints the spend so far when it starts. Set the limit above that number: `MVP_CLAUDE_CAP_USD=60 scripts/dev.sh <handle>` |
+| `import: failed (no platform router ...)` in the backend's lines | A library with both Instagram and YouTube needs `r7/router.npz`. The import copies it from any library in `people.json`. If none has one, copy the file from a founder's library into `data/all/r7/`. It is not in git |
+| `import: refused (the Instagram export has no followers and following file)` | Expected for the demo accounts today: their Instagram export lacks that file, so only their YouTube items come in |
+| `import: failed (...)` with another reason | The bracket names the cause: no OpenAI key in that terminal, a refused key, a budget, or an error's type |
+| `chat core: not asked (open)` | A setup question or a card waits in that chat. Answer it or reply `skip` |
+| An import stops at "Building the search" | The backend's `import: failed (...)` line says why: no `OPENAI_API_KEY`, or no platform router (row above) |
+| Port 8765 or 5173 is busy | Stop the other copy, or the combined check, first |
+
+More detail: `docs/13-working-across-app-and-backend.md` for changing either end, `app/README.md` for the app, `experiments/STATE.md` for the backend.

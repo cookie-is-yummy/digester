@@ -1,0 +1,196 @@
+/* sd-scale: --sd-chrome-scale */
+/* The colour popover: a menu panel with swatches, your own colours and the picker. */
+.sd-colour {
+  width: 236px;
+  padding: 10px 12px 12px;
+}
+
+.sd-colour__heading {
+  margin: 0 0 8px;
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.sd-colour__heading:not(:first-child) {
+  margin-top: 12px;
+}
+
+.sd-colour__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 22px);
+  gap: 6px;
+  justify-content: space-between;
+}
+
+.sd-colour__grid[data-none] {
+  grid-template-columns: repeat(8, 22px);
+}
+
+.sd-colour__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--sd-guide);
+}
+
+.sd-colour__swatch {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 0.1);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: box-shadow var(--sd-fade);
+}
+
+.sd-colour__swatch:hover {
+  box-shadow: 0 0 0 2px var(--sd-surface), 0 0 0 3.5px var(--sd-guide);
+}
+
+.sd-colour__swatch[data-on] {
+  box-shadow: 0 0 0 2px var(--sd-surface), 0 0 0 3.5px var(--sd-board-select);
+}
+
+.sd-colour__swatch:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 2px;
+}
+
+/* No colour: white with a red slash. */
+.sd-colour__swatch[data-none] {
+  background: linear-gradient(135deg, transparent 46%, var(--sd-danger) 46%, var(--sd-danger) 54%, transparent 54%), var(--sd-surface);
+}
+
+.sd-colour__add {
+  display: grid;
+  place-items: center;
+  background: var(--sd-chip);
+  color: var(--sd-icon);
+}
+
+.sd-colour__custom {
+  margin-top: 12px;
+}
+
+.sd-colour__custom .react-colorful {
+  width: 100%;
+  height: 150px;
+}
+
+.sd-colour__custom .react-colorful__saturation {
+  border-radius: 8px 8px 0 0;
+}
+
+.sd-colour__custom .react-colorful__last-control {
+  border-radius: 0 0 8px 8px;
+}
+
+.sd-colour__custom .react-colorful__hue {
+  height: 14px;
+}
+
+.sd-colour__custom .react-colorful__pointer {
+  width: 16px;
+  height: 16px;
+}
+
+.sd-colour__fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.sd-colour__field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 36px;
+  color: var(--sd-ink-muted);
+  font-size: 10px;
+}
+
+.sd-colour__field--hex {
+  flex: 1;
+}
+
+.sd-colour__field input {
+  width: 100%;
+  height: 26px;
+  padding: 0 5px;
+  border: 1px solid var(--sd-guide);
+  border-radius: 6px;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  appearance: textfield;
+  transition: border-color var(--sd-fade);
+}
+
+.sd-colour__field input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.sd-colour__field input:focus {
+  border-color: var(--sd-field-focus);
+}
+
+.sd-colour__dropper {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--sd-guide);
+  border-radius: 6px;
+  background: var(--sd-surface);
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-colour__dropper:hover {
+  background: var(--sd-hover);
+  color: var(--sd-ink);
+}
+
+.sd-colour__widths {
+  display: flex;
+  gap: 4px;
+}
+
+.sd-colour__width {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--sd-guide);
+  border-radius: 7px;
+  background: var(--sd-surface);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), border-color var(--sd-fade);
+}
+
+.sd-colour__width span {
+  width: 100%;
+  border-radius: 3px;
+  background: var(--sd-ink);
+}
+
+.sd-colour__width:hover {
+  background: var(--sd-hover);
+}
+
+.sd-colour__width[data-on] {
+  border-color: var(--sd-board-select);
+  background: color-mix(in srgb, var(--sd-board-select) 7%, var(--sd-surface));
+}

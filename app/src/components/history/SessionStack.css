@@ -1,0 +1,81 @@
+/* sd-scale: --sd-chrome-scale */
+
+/*
+ * A session's pile (SessionStack.tsx). Each card is placed by --x and --y
+ * (design px, from the pile's anchor) and turned by --r (deg). The cards are
+ * the design's translucent brown, rgb(154,116,102) at 47%, so they darken
+ * where they overlap. On the way to the pictures (data-phase) the cards
+ * first fan out to where the thumbnails go ('fanned'), then the pictures fade
+ * in over them ('pictures'); a picture is blurred a little for each one on
+ * top of it (--under).
+ */
+.sd-stack {
+  --sd-stack-px: calc(100px / 100); /* one design px, scaled */
+  --sd-stack-fill: rgb(154 116 102 / 0.47);
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.sd-stack__layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transition: opacity 0.42s cubic-bezier(0.45, 0, 0.25, 1); /* SWAP_MS */
+}
+
+.sd-stack__card,
+.sd-stack__picture {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%) translate(calc(var(--x) * var(--sd-stack-px)), calc(var(--y) * var(--sd-stack-px))) rotate(calc(var(--r) * 1deg));
+}
+
+.sd-stack__card {
+  background: var(--sd-stack-fill);
+  /*
+   * Fanning out and gathering in: a soft start and a long settle, each card
+   * a beat after the one under it (--k), then the hover's
+   * colour fade.
+   */
+  --sd-stack-fan: 0.72s cubic-bezier(0.45, 0, 0.2, 1) calc(var(--k, 0) * 28ms);
+  transition:
+    transform var(--sd-stack-fan),
+    width var(--sd-stack-fan),
+    height var(--sd-stack-fan),
+    border-radius var(--sd-stack-fan),
+    background-color var(--sd-fade);
+}
+
+/* The thumbnails, drawn at the carousel's size and shrunk to the pile's;
+   each a little more out of focus for each picture on top of it (--under). */
+.sd-stack__picture {
+  --sd-stack-under-blur: 0.4; /* design px of blur per picture on top */
+  --sd-stack-under-max: 1.8;
+  box-shadow: 0 3px 9px rgb(var(--sd-shadow-ink) / 0.22);
+  filter: blur(calc(min(var(--under, 0) * var(--sd-stack-under-blur), var(--sd-stack-under-max)) * var(--sd-stack-px)));
+}
+.sd-stack__thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: scale(0.44); /* PICTURE_SCALE */
+  transform-origin: 0 0;
+}
+
+.sd-stack__pictures {
+  opacity: 0;
+}
+.sd-stack[data-phase='pictures'] .sd-stack__pictures {
+  opacity: 1;
+}
+.sd-stack[data-phase='pictures'] .sd-stack__cards {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-stack__card {
+    transition: background-color var(--sd-fade);
+  }
+}

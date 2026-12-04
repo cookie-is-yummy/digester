@@ -1,0 +1,86 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * Settings under the prompt box, measured from ask.svg (1 unit = 1.0557px):
+ * text baselines 28.76px below the box, "Project" 18.33px in from its left
+ * (lined up with the prompt text), "Auto" ending 17.74px in from its right.
+ * Each button has 6.76px of padding, so the row is inset by that much less.
+ */
+.sd-prompt-options {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: var(--sd-prompt-width);
+  margin-top: 11.87px;
+  padding: 0 10.98px 0 11.57px;
+}
+.sd-prompt-options__start {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.sd-prompt-options__spacer {
+  flex: 1;
+}
+/* "Low" ends 23.99px before "Auto" starts: 10.47px between the buttons. */
+.sd-prompt-options__end {
+  --sd-reveal-gap: 10.47px; /* what a folded-away picker gives back (swap/Reveal.css) */
+  display: flex;
+  align-items: center;
+  gap: 10.47px;
+}
+
+.sd-prompt-options__end .sd-reveal__inner {
+  gap: 10.47px; /* two pickers folding away together */
+}
+
+.sd-option-trigger {
+  display: inline-flex;
+  align-items: center;
+  height: 25.34px;
+  min-width: 0;
+  padding: 0 6.76px;
+  border: 0;
+  border-radius: 6.76px;
+  background: none;
+  color: var(--sd-ink);
+  font: inherit;
+  font-size: calc(var(--sd-prompt-text-size) * var(--sd-chrome-scale));
+  font-weight: 400;
+  line-height: 25.34px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+.sd-option-trigger:hover,
+.sd-option-trigger[data-open] {
+  background-color: var(--sd-control);
+}
+.sd-option-trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+.sd-option-trigger__label {
+  overflow: hidden;
+  max-width: 202.7px;
+  text-overflow: ellipsis;
+}
+.sd-option-trigger__muted {
+  color: var(--sd-ink-muted);
+}
+
+/* The chevron starts 8.61px after "Project" and is centred on the x-height
+   (3.53px above the baseline), as drawn. */
+.sd-option-trigger__chevron {
+  display: grid;
+  position: relative;
+  top: 0.7px;
+  margin-left: 8.61px;
+  color: var(--sd-ink-muted);
+}
+
+/* "Haiku 5.5" and "Low" are 7.52px apart. */
+.sd-model-trigger {
+  gap: 7.52px;
+}

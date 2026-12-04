@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import type { ContextNote, RuleConfirm } from '../../chat/protocol';
+import { PersonGlyph } from './glyphs';
+import '../rules/buttons.css';
+import './AnswerNotes.css';
+
+export type AnswerNotesProps = {
+  /** What the answer changed in the person's context (A-013 F3). */
+  notes?: readonly ContextNote[];
+  /** A rule it set up that waits for a YES (A-013 F2). */
+  confirm?: RuleConfirm;
+  /** A note was clicked: show the line on the Context page. */
+  onOpenContext?: (note: ContextNote) => void;
+  /** Takes back a line the answer added. Resolves once it's gone; rejects if it couldn't be. */
+  onUndo?: (note: ContextNote) => Promise<void>;
+  /** "Start": the rule runs from now on. Rejects if that didn't go through. */
+  onStartRule?: (rule: RuleConfirm) => Promise<void>;
+  /** "Not now": it stays waiting on the Rules page. */
+  onLaterRule?: (rule: RuleConfirm) => void;
+};
+
+const SAID: Record<ContextNote['action'], string> = {
+  added: 'Added to your context',
+  changed: 'Changed in your context',
+  removed: 'Taken out of your context',
+  suggested: 'Suggested a change to your context',
+};
+
+/** One note: "Added to your context: …", which opens the line; Undo shows on hover for an added line. */
+function Note({ note, onOpen, onUndo }: { note: ContextNote; onOpen?: () => void; onUndo?: () => Promise<void> }) {
+  const [undone, setUndone] = useState<'no' | 'busy' | 'yes'>('no');
+  if (undone === 'yes') {
+    return (
+      <p className="sd-answer-note">
+        <PersonGlyph size={10} />
+        <span className="sd-answer-note__text">Taken back: {note.text}</span>
+      </p>
+    );
+  }
+  return (
+    <p className="sd-answer-note">
+      <PersonGlyph size={10} />
+      <button type="button" className="sd-answer-note__text" onClick={onOpen} disabled={!onOpen}>
+        {SAID[note.action]}: {note.text}
+      </button>
+      {onUndo && note.action === 'added' && note.lineId && (
+        <button
+          type="button"
+          className="sd-answer-note__undo"
+          disabled={undone === 'busy'}
+          onClick={() => {
+            setUndone('busy');
+            onUndo().then(
+              () => setUndone('yes'),
+              () => setUndone('no'),
+            );
+          }}
+        >
+          Undo
+        </button>
+      )}
+    </p>
+  );
+}
+
+/** The rule waiting for a YES: its title and preview, "Start" and "Not now". */
+function RuleCard({ rule, onStart, onLater }: { rule: RuleConfirm; onStart?: () => Promise<void>; onLater?: () => void }) {
+  const [state, setState] = useState<'asking' | 'starting' | 'started' | 'later' | 'failed'>('asking');
+  const settled = state === 'started' || state === 'later';
+  return (
+    <div className="sd-answer-rule" role="group" aria-label={`Start “${rule.title}”?`} data-settled={settled || undefined}>
+      <div className="sd-answer-rule__body">
+        <span className="sd-answer-rule__title">{rule.title}</span>
+        <span className="sd-answer-rule__preview">{rule.preview}</span>
+        {state === 'failed' && (
+          <span className="sd-answer-rule__said" role="alert">
+            It couldn’t be started. Try again, or start it from the Rules page.
+          </span>
+        )}
+        {settled && (
+          <span className="sd-answer-rule__said" role="status">
+            {state === 'started' ? 'Started. It’s on the Rules page.' : 'It waits on the Rules page until you start it.'}
+          </span>
+        )}
+      </div>
+      {!settled && (
+        <div className="sd-answer-rule__actions">
+          <button type="button" className="sd-rule-btn sd-rule-btn--plain" onClick={() => (setState('later'), onLater?.())} disabled={state === 'starting'}>
+            Not now
+          </button>
+          <button
+            type="button"
+            className="sd-rule-btn sd-rule-btn--strong"
+            disabled={state === 'starting' || !onStart}
+            onClick={() => {
+              if (!onStart) return;
+              setState('starting');
+              onStart().then(
+                () => setState('started'),
+                () => setState('failed'),
+              );
+            }}
+          >
+            Start
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Under a finished answer, before its footer: what it changed in the
+ * person's context, one muted line each, and a card for a rule it set up
+ * that waits for their YES. Always after the answer's own words and status
+ * lines, whatever order the stream sent them in.
+ */
+export function AnswerNotes({ notes = [], confirm, onOpenContext, onUndo, onStartRule, onLaterRule }: AnswerNotesProps) {
+  if (!notes.length && !confirm) return null;
+  return (
+    <div className="sd-answer-notes">
+      {confirm && <RuleCard rule={confirm} onStart={onStartRule && (() => onStartRule(confirm))} onLater={onLaterRule && (() => onLaterRule(confirm))} />}
+      {notes.map((note, i) => (
+        <Note key={`${note.lineId ?? ''}${i}`} note={note} onOpen={onOpenContext && (() => onOpenContext(note))} onUndo={onUndo && (() => onUndo(note))} />
+      ))}
+    </div>
+  );
+}

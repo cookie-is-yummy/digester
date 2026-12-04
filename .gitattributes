@@ -1,0 +1,18 @@
+# Shared files: this branch's copy wins when the app branch is merged in (scripts/sync-app.sh sets the driver).
+AGENTS.md merge=ours
+CLAUDE.md merge=ours
+.gitignore merge=ours
+docs/00-vision.md merge=ours
+docs/01-architecture.md merge=ours
+docs/02-tech-stack.md merge=ours
+docs/03-data-contract.md merge=ours
+docs/04-intake.md merge=ours
+docs/05-processor.md merge=ours
+docs/06-rules-and-actions.md merge=ours
+docs/07-privacy-and-safety.md merge=ours
+docs/08-evals-and-quality.md merge=ours
+docs/09-roadmap-and-ownership.md merge=ours
+docs/10-decisions.md merge=ours
+docs/README.md merge=ours
+docs/amendments.md merge=ours
+docs/glossary.md merge=ours

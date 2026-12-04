@@ -13,6 +13,7 @@
 2. **Write raw, then stop.** One `raw_record` per entry with `source`, `kind`, `format_version`, `payload`. Never edit a raw record. Enqueue the IDs on `adapt.raw`.
 3. **Minimum necessary.** Extract only the files and fields listed below. Never read or store DM message text.
 4. **Idempotent.** Re-uploading the same export or receiving the same webhook twice must not create duplicates (hash payloads; the adapter dedups items by `dedup_key`).
+5. **A newer export adds; it never erases** ([A-051](amendments.md)). What only an older export held is kept, with its interactions. An item both hold keeps the newer file's text and the interactions of both. A friend's post is still never kept.
 5. **Measure.** Log counts and timings per upload into `uploads.timings` and `job_runs`.
 
 ## Instagram
@@ -62,6 +63,7 @@ Message `content` fields are never read into records, logs or memory beyond the 
 - `history/watch-history.json`: entries with `title`, `titleUrl` (video URL), `subtitles` (channel name/URL), `time`. `kind=watch_history`. Weight as view (0.1) per watch; repeats raise importance.
 - Playlists (including likes, depending on the account) come as CSV files under `playlists/`. `kind=playlist_item`. *Verify the exact file names on a real Takeout and record them here.*
 - Takeout does not include how much of each video was watched.
+- Takeout gives a title and a channel only. A-024 step 1 (Accepted 30 Nov 2026) adds each video's description, tags, topic names and public counts from `videos.list`, kept 30 days with `refresh_by`. Prototype: `experiments/mvp/videoinfo.py`. The contract fields are not written yet.
 
 ### Ongoing capture: dedicated playlist (`source=youtube_api`)
 
@@ -69,6 +71,19 @@ Message `content` fields are never read into records, logs or memory beyond the 
 - OAuth with the read-only YouTube scope. Poll `playlistItems.list` for new entries (cheap in quota), then `videos.list` (snippet, contentDetails) for details. Optionally `commentThreads.list` for top comments.
 - Each new playlist entry is a `share`-strength capture: `kind=playlist_item`, `capture_method=playlist`.
 - API data has retention rules: set `refresh_by` (30 days) so a job refreshes or deletes it.
+
+## The import as one job (A-038, accepted 3 Dec 2026)
+
+An import is one job of stages. Each stage records its status, progress, estimate, cost and time.
+
+| Stage | Side | Fails the import |
+| --- | --- | --- |
+| Upload, read, vectors, switch | Intake, then the processor's vectors | Yes |
+| Video details, video readings | Enrichment | No |
+| The privacy read, themes, estimated sessions | Processor | No |
+
+A later stage that fails or is skipped leaves a library that answers. A paid stage's cap follows its estimate.
+The two video stages run only for a person whose consent named Google.
 
 ## Enrichment
 

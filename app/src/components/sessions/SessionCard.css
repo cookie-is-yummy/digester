@@ -1,0 +1,93 @@
+/*
+ * Session card, as drawn in ask.svg (1 unit = 1.0557px): 252.51 x 172.5px,
+ * 16.22px corners, a 1px border that runs #e8e1de to #dbccbb over its lower
+ * third, a picture area 130.86px tall with an inner shadow, and a white
+ * label strip 41.64px tall under a hairline.
+ */
+.sd-session-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: var(--sd-card-height);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--sd-card-radius);
+  background:
+    linear-gradient(var(--sd-bg), var(--sd-bg)) padding-box,
+    linear-gradient(to bottom, var(--sd-card-border) 65%, var(--sd-card-border-low)) border-box;
+  color: var(--sd-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sd-session-card:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+/* The picture area. The inner shadow is drawn over whatever is inside it. */
+.sd-session-card__media {
+  display: block;
+  position: relative;
+  flex: none;
+  height: var(--sd-card-media-height);
+  overflow: hidden;
+  border-radius: calc(var(--sd-card-radius) - 1px) calc(var(--sd-card-radius) - 1px) 0 0;
+}
+.sd-session-card__media > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sd-session-card__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha));
+  transition: box-shadow var(--sd-fade);
+  pointer-events: none;
+}
+.sd-session-card:hover .sd-session-card__media::after,
+.sd-session-card:focus-visible .sd-session-card__media::after {
+  box-shadow: inset 0 var(--sd-prompt-shadow-y) var(--sd-prompt-shadow-blur) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha-focus));
+}
+
+/* Label strip: title 13.68px in from the left, date 13.85px in from the
+   right, the title's baseline 15.2px above the card's bottom edge. */
+.sd-session-card__label {
+  display: flex;
+  position: relative;
+  flex: 1;
+  align-items: baseline;
+  gap: 10.13px;
+  padding: 12.92px 13.01px 0 12.84px;
+  background: var(--sd-surface);
+  line-height: 18.58px;
+}
+.sd-session-card__label::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 0.5px;
+  background: var(--sd-card-rule);
+}
+.sd-session-card__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--sd-prompt-text-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The date is a size smaller and sits 0.51px higher, as drawn. */
+.sd-session-card__date {
+  position: relative;
+  top: -0.51px;
+  flex: none;
+  color: var(--sd-ink-muted);
+  font-size: var(--sd-card-date-size);
+}

@@ -1,0 +1,74 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * In the prompt box beside "+": a pill as tall as the box's round buttons
+ * (25.34px), on the chip colour of the box's own soft fills; the chosen one
+ * on a white chip, which slides (ModeToggle.tsx).
+ */
+.sd-mode-toggle {
+  /* Its own layer, so the chip (z 0) slides under every label (z 1), not over the one it's leaving. */
+  isolation: isolate;
+  display: inline-flex;
+  gap: 1px;
+  height: 25.34px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--sd-chip);
+}
+
+.sd-mode-toggle__choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 9.5px 0 7.5px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sd-icon);
+  font-family: var(--sd-font);
+  font-size: 11.9px;
+  font-weight: 450;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--sd-fade);
+}
+
+.sd-mode-toggle__choice:hover {
+  color: var(--sd-ink);
+}
+
+.sd-mode-toggle__choice[aria-checked='true'] {
+  color: var(--sd-strong);
+}
+
+/* The chip under the chosen one. It's drawn behind the label and icon. */
+.sd-mode-toggle__chip {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--sd-raised);
+  box-shadow: 0 0 0 0.65px var(--sd-guide), 0 1px 2px rgb(var(--sd-shadow-strong) / 0.06);
+}
+.sd-mode-toggle__icon,
+.sd-mode-toggle__label {
+  position: relative;
+  z-index: 1;
+}
+
+.sd-mode-toggle__choice:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+.sd-mode-toggle__icon {
+  display: grid;
+  place-items: center;
+}
+
+.sd-mode-toggle__icon svg {
+  width: 13px;
+  height: 13px;
+}

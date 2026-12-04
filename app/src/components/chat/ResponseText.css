@@ -1,0 +1,81 @@
+/*
+ * Response text, as in chat1.svg: FS Brabo 14.41px on 19.45px lines, 14.8px
+ * between paragraphs. Petrona stands in for FS Brabo (a paid font): at
+ * 14.49px its letters are the same widths, so lines break in the same places.
+ */
+.sd-response {
+  color: var(--sd-ink);
+  font-family: var(--sd-font-response);
+  font-size: var(--sd-response-size);
+  line-height: var(--sd-response-line);
+  overflow-wrap: break-word;
+}
+.sd-response__paragraph {
+  margin: 0;
+  /* A single line break inside a paragraph is kept (the backend's setup lines and a rule's preview use them). */
+  white-space: pre-line;
+}
+
+/*
+ * Spacing between blocks, baseline to baseline, from chat1.svg and
+ * chat2.svg: paragraph to paragraph 34.25px, status to status 29.21px,
+ * status to paragraph 30.16px; paragraph to status uses the paragraph rhythm.
+ * A paragraph with nothing above it sits where it would under a status line.
+ */
+.sd-response__paragraph + .sd-response__paragraph {
+  margin-top: var(--sd-response-gap);
+}
+.sd-response__status + .sd-response__status {
+  margin-top: 10.63px;
+}
+.sd-response__status + .sd-response__paragraph {
+  margin-top: 11.59px;
+}
+.sd-response__paragraph + .sd-response__status {
+  margin-top: 14.8px;
+}
+/*
+ * A card stands apart from the words around it: 36.03px from its bottom to
+ * the next baseline (a paragraph's or a status line's), as in chat2.svg, and
+ * the same margin above it.
+ */
+.sd-response__media {
+  margin-top: 23.04px;
+}
+.sd-response__media + * {
+  margin-top: 23.04px;
+}
+.sd-response > .sd-response__media:first-child {
+  margin-top: 14px;
+}
+.sd-response > .sd-response__paragraph:first-child {
+  margin-top: var(--sd-response-lead);
+}
+
+/* Chips after a sentence: 6.4px from its full stop, 3.8px apart. */
+.sd-response__cites {
+  margin-left: var(--sd-cites-gap);
+}
+.sd-response__cites .sd-citation + .sd-citation {
+  margin-left: 3.8px;
+}
+
+/* Streaming: each word (and status line) fades in from a slight blur as it arrives. */
+.sd-response--streamed .sd-response__word {
+  animation: sd-word-in var(--sd-word-in) both;
+}
+@keyframes sd-word-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-response--streamed .sd-response__word {
+    animation: none;
+  }
+}

@@ -77,7 +77,7 @@ One piece of content, stored once per user however many times they touch it.
 | `user_id` | str | |
 | `platform` | Platform | |
 | `source_url` | str | As received |
-| `dedup_key` | str | `{platform}:{content_id}` (e.g. `instagram:DZFqkwJASjJ`). Unique per user |
+| `dedup_key` | str | `{platform}:{content_id}` (e.g. `instagram:AbCdEfGh123`). Unique per user |
 | `first_seen_at` | timestamp | Earliest interaction |
 | `caption` | str? | Third-party text (from export, DM payload or enrichment) |
 | `creator` | object? | `{ handle, name?, url? }` |
@@ -146,6 +146,7 @@ One row per item per provider. Public-content enrichment is cached once in `cont
 ### Session and Moment
 
 - `sessions`: `{ id, user_id, started_at, ended_at, item_count, summary? }`; new session after a 30-minute gap between captures (tunable).
+- Estimated sessions ([A-038](amendments.md), accepted 3 Dec 2026): a derived file per library, rebuilt by the processor. Each row is `{ id, startedAt, events: [[item_id or null, seconds_after_start, kind, platform, media_kind]] }`, with the version and parameters beside it. A null id is a friend's post. No minutes, titles or lengths are stored; they are worked out when a session is served.
 - `moments` (long videos): `{ id, item_id, start_s, end_s, summary, score, deep_link }`.
 
 ## Platform extensions (`platform_data`, versioned)
@@ -170,7 +171,7 @@ One row per item per provider. Public-content enrichment is cached once in `cont
 | `theme_id`, `subtheme_id` | str? | |
 | `goal_ids` | str[] | |
 | `relevance` | float | 0–1 against goals and themes |
-| `sensitive_category` | str? | health, relationships, money; hidden from agents unless opted in |
+| `sensitive_category` | str? | health, relationships, money, religion, politics, sexuality; set by a small model's reading (A-027); hidden from agents unless opted in |
 | `state` | ItemState | User-controlled; survives reprocessing |
 | `user_note` | str? | User-created; survives reprocessing |
 | `processor_version` | str | |
@@ -272,6 +273,57 @@ Boards are core data (user-created): never regenerated. A rule can add to a boar
 | `ai_runs` | Every model call | `purpose`, `model`, `prompt_version`, `input_refs`, `output_refs`, `tokens_in`, `tokens_out`, `cost_usd`, `latency_ms` |
 | `job_runs` | Every batch job | `job`, `items`, `items_per_s`, `wall_s`, `status` |
 | `events` | Audit and triggers | `type`, `subject`, `created_at` |
+
+## The app's records (accepted 3 Dec 2026)
+
+These are kept behind one store interface, by person, kind, scope and id.
+The shapes are the app's drafts. Each entry in [amendments.md](amendments.md) holds its shape and limits.
+
+| Kind | Where it may be kept | Shape in |
+| --- | --- | --- |
+| Project; chat or scroll session record | May sync | A-029 |
+| Chat turn; context item and file; a turn finished after the app left | Device only | A-029 |
+| Scroll session: its searches, pages and kept links | Device only | A-030 |
+| Personal context: lines, the person's own text, never-mention, suggestions, history | Device only | A-031 |
+| The chat, rating and self-feed requests and replies | Not stored as such | A-028 |
+
+The table of every kind and its place is in A-029. The founders may change a place there.
+The app's part of a rule (`rule_app`) is accepted (A-035, A-036): title, project, chat, seen marks, `appId` and `page`.
+A rule waiting for its yes carries `page` and `preview` in its pending payload (A-036).
+
+Proposed with A-042 (3 Dec 2026), off by default: a session digest is a derived record, one file a session beside the estimated sessions. It holds the app's draft shape plus `fingerprint`, `model`, `prompt`, `dropped` and `cost_usd`. A newer version writes it again.
+
+Accepted with A-041 (3 Dec 2026): a project's `instructions`, its text items and plain-text files, its context lines and `useAccountMemory` are read for a chat of that project. No field is new.
+
+Accepted with A-040 (3 Dec 2026):
+- A board's record is kept as a board. What is on it is one more kept kind (`board_doc`), saved whole by the app. Nothing reads it.
+
+Accepted with A-039 (3 Dec 2026):
+- An answer's id record may carry `rating` when no run of the chat core made the answer. Nothing reads it.
+- A turn the server finished may carry `replaces`: the id of the app's unfinished copy it stands for. It is never sent to the app.
+
+Accepted with A-038 (3 Dec 2026):
+
+| Record | Holds | Never holds | Kept |
+| --- | --- | --- | --- |
+| `import_stages` | One row per stage of an import: status, done, total, estimate, cost, seconds, a note from a fixed list | A title, a caption, a name | With the person; deleted with their data |
+| `app_sessions` | A session the app measured itself, in the app's `ScrollSessionRecord` shape | Anything outside that shape | With the person; deleted with their data |
+| Plugin records | Nothing is stored. They are built on each read from the imports. | - | - |
+
+## The chat core's records (accepted 3 Dec 2026)
+
+Prototype shapes on `experiments/search-loop`. Each entry in [amendments.md](amendments.md) holds its shape.
+
+| Record | What it is | Kept | Shape in |
+| --- | --- | --- | --- |
+| Turn record | What a turn counted, for follow-ups and the verifier | 6 hours | A-021 |
+| Replayed turns | The last few messages of a chat | 6 hours | A-021 |
+| Context card | A saved result a later turn may cite | With its chat | A-021 |
+| Plan | A list of tool calls with slots; a rule's `content` source `plan` | With its rule (not built for schedules yet) | A-021 |
+| Personal context | The document the person and the assistant both write | Until deleted; recent lines end after a week | A-023, A-031, A-034 |
+| Privacy level | Strict, standard, or topics the person allows | Until changed | A-025 |
+| Video reading | A summary, form, depth, style and topics of a YouTube video, and one vector | 30 days, with the API data | A-024 step 2 |
+| The app's part of a rule (`rule_app`) | Title, project, chat, seen marks, the app's own id, made on the page or not | With the rule | A-035, A-036 |
 
 ## Example: one item, end to end
 

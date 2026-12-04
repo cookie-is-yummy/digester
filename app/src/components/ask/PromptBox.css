@@ -1,0 +1,155 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * Prompt box, as drawn in ask.svg (1 design unit = 1.0557px): 538.42 x 102.4px,
+ * 17.57px corners, a 0.8pt (1px) #e8e1de border and an outer shadow of
+ * #ae6649 at 13%, 8.6pt radius, 4.8pt straight down.
+ */
+.sd-prompt {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--sd-prompt-width);
+  min-height: calc(var(--sd-prompt-min-height) * var(--sd-chrome-scale));
+  border: var(--sd-prompt-border-width) solid var(--sd-prompt-border);
+  border-radius: calc(var(--sd-prompt-radius) * var(--sd-chrome-scale));
+  background: var(--sd-surface);
+  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha));
+  cursor: text;
+  transition: border-color var(--sd-fade), box-shadow var(--sd-fade);
+}
+/* While typing: border a little darker, shadow a little stronger. */
+.sd-prompt:focus-within {
+  border-color: var(--sd-prompt-border-focus);
+  box-shadow: 0 calc(var(--sd-prompt-shadow-y) * var(--sd-chrome-scale)) calc(var(--sd-prompt-shadow-blur) * var(--sd-chrome-scale)) rgb(var(--sd-shadow-prompt) / var(--sd-prompt-shadow-alpha-focus));
+}
+
+/* Text starts 18.33px in, its first baseline 28.55px down, as drawn
+   (measured from the outer edge, so the 1px border is taken off). The 5.07px
+   margin keeps the scrollbar clear of the rounded corner; the padding gives
+   it back to the text so the text doesn't move. */
+.sd-prompt__input {
+  display: block;
+  width: calc(100% - 5.07px);
+  max-height: 40vh;
+  margin: 5.07px 5.07px 0 0;
+  padding: 8.66px 12.42px 19.43px 17.48px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: none;
+  color: var(--sd-ink);
+  font: inherit;
+  font-size: calc(var(--sd-prompt-text-size) * var(--sd-chrome-scale));
+  line-height: 18.58px;
+  overflow-y: hidden;
+}
+.sd-prompt__input[data-scrolling] {
+  overflow-y: auto;
+}
+/* The native placeholder is hidden; .sd-prompt__placeholder draws it, in the same place. */
+.sd-prompt__input::placeholder {
+  color: transparent;
+  opacity: 1;
+}
+.sd-prompt__field {
+  position: relative;
+}
+.sd-prompt__placeholder {
+  position: absolute;
+  inset: 0;
+  width: calc(100% - 5.07px);
+  margin: 5.07px 5.07px 0 0;
+  padding: 8.66px 12.42px 0 17.48px;
+  color: var(--sd-ink-muted);
+  font-size: calc(var(--sd-prompt-text-size) * var(--sd-chrome-scale));
+  line-height: 18.58px;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Button centres sit 25.34px above the outer bottom edge, "+" 23.65px in from the
+   left and voice mode 24.83px in from the right, as drawn. */
+.sd-prompt__toolbar {
+  display: flex;
+  align-items: center;
+  height: 48.33px; /* the text area above rounds up to whole pixels; this keeps the box 102.4px */
+  margin-top: auto;
+  padding: 0 10.24px 0 10.19px;
+}
+/* Beside "+", 6px after it, on the same centre line. */
+.sd-prompt__tools {
+  display: flex;
+  align-items: center;
+  margin-left: 6px;
+}
+.sd-prompt__spacer {
+  flex: 1;
+}
+/* Near the backend's limit: how many characters, in the icon colour; over it, in the error ink. */
+.sd-prompt__count {
+  margin-right: 6px;
+  color: var(--sd-icon);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--sd-fade);
+}
+.sd-prompt__count[data-over] {
+  color: var(--sd-danger);
+}
+.sd-prompt-button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sd-prompt-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 25.34px;
+  height: 25.34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+.sd-prompt-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+/* Ghost buttons get the sidebar's soft circle on hover. */
+.sd-prompt-button--ghost[data-engaged] {
+  background-color: var(--sd-control);
+}
+
+/* "+" sits 1.6px lower than the others, as drawn. */
+.sd-prompt__add {
+  position: relative;
+  top: 1.6px;
+}
+
+/* Voice mode: the dark 27.45px circle, 4.86px right of the dictation button. */
+.sd-prompt__voice {
+  width: 27.45px;
+  height: 27.45px;
+  margin-left: 4.86px;
+  background-color: var(--sd-voice);
+  color: var(--sd-on-strong);
+}
+.sd-prompt__voice[data-engaged] {
+  background-color: var(--sd-voice-hover);
+}
+/* While an answer is written: a red stop square in the same place. */
+.sd-prompt__voice--stop {
+  background-color: var(--sd-danger);
+}
+.sd-prompt__voice--stop[data-engaged] {
+  background-color: var(--sd-danger-hover);
+}
+.sd-prompt__voice-icon {
+  display: grid;
+  place-items: center;
+  grid-area: 1 / 1;
+}

@@ -1,0 +1,273 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * The Plugins page and the pages it opens, in the Rules page's column
+ * (RulesScreen.css): 909px wide, 68px in from each side, the heading 52px
+ * from the top; a page of its own has "← Plugins" above its heading.
+ */
+.sd-plugins {
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+  animation: sd-plugins-in 200ms ease-out;
+}
+
+@keyframes sd-plugins-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.sd-plugins__column {
+  max-width: calc(909px + 2 * 68px);
+  margin-inline: auto;
+  padding: 48px clamp(16px, 6.5%, 68px) 64px;
+}
+
+/* A page of its own: the back button takes the room above the heading. */
+.sd-plugins__column:has(.sd-plugins__back) {
+  padding-top: 24px;
+}
+
+.sd-plugins__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  margin: 0 0 9px -7px;
+  padding: 0 9px 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-icon);
+  font-family: var(--sd-font);
+  font-size: 11.8px;
+  font-weight: 450;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-plugins__back svg,
+.sd-plugin-section__all svg {
+  transition: translate 220ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.sd-plugins__back:hover {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-plugins__back:hover svg {
+  translate: -1px 0;
+}
+
+.sd-plugins__back:focus-visible,
+.sd-plugin-section__all:focus-visible,
+.sd-plugin-category:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-plugins__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sd-plugins__more {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  margin-right: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-plugins__more:hover,
+.sd-plugins__more[data-open] {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-plugins__more:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-plugins__heading {
+  /* The serif page title, as a rule's own page (RuleDetail.css). */
+  margin: 0;
+  color: var(--sd-strong);
+  font-family: var(--sd-font-response);
+  font-size: 27px;
+  font-weight: 550;
+  line-height: 33px;
+  letter-spacing: -0.005em;
+}
+
+.sd-plugins__toolbar {
+  margin-top: 20px;
+}
+
+/* Under the toolbar, the first block sits a little closer than between blocks. */
+.sd-plugins__toolbar + .sd-plugins__body > .sd-plugin-section:first-child {
+  margin-top: 30px;
+}
+
+/* What a page lists when there's nothing, or it failed. */
+.sd-plugins__note {
+  margin: 28px 0 0;
+  color: var(--sd-ink-muted);
+  font-size: 12.2px;
+  line-height: 18px;
+}
+
+/* ── A block: its name, "Show all →", and what's in it ─────────────────── */
+
+.sd-plugin-section {
+  margin-top: 34px;
+}
+
+.sd-plugin-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+  margin-bottom: 4px;
+}
+
+.sd-plugin-section__title {
+  margin: 0;
+  color: var(--sd-strong);
+  font-size: 12.4px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.sd-plugin-section__all {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  margin-right: -7px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 11.8px;
+  font-weight: 450;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-plugin-section__all:hover {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-plugin-section__all:hover svg {
+  translate: 1px 0;
+}
+
+/* ── Static categories: four to a row ───────────────────────────────────── */
+
+.sd-plugin-categories-wrap {
+  container-type: inline-size;
+}
+
+.sd-plugin-categories {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px 24px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container (max-width: 640px) {
+  .sd-plugin-categories {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 300px) {
+  .sd-plugin-categories {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Its icon in the logos' column, so it lines up with the cards above. */
+.sd-plugin-category {
+  display: flex;
+  align-items: center;
+  gap: 12.5px;
+  width: calc(100% + 8px);
+  height: 29px;
+  margin-left: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 12.2px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-plugin-category__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  color: var(--sd-icon);
+  transition: color var(--sd-fade);
+}
+
+.sd-plugin-category__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-plugin-category:hover {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-plugin-category:hover .sd-plugin-category__icon {
+  color: var(--sd-ink);
+}
+
+/* "Clear the search and filters", in a note. */
+.sd-plugins__clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-icon);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--sd-fade);
+}
+
+.sd-plugins__clear:hover {
+  color: var(--sd-strong);
+}
+
+.sd-plugins__clear:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--sd-focus);
+}

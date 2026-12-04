@@ -1,0 +1,67 @@
+/*
+ * Citation chip, as in chat1.svg: 14.75px tall, light warm grey, PT Mono
+ * 7.75px. The logo sits in an 8.2px slot centred 7.65px in; the name starts
+ * 15.02px in. Its text baseline is 0.62px above the response's.
+ */
+.sd-citation {
+  display: inline-flex;
+  align-items: center;
+  height: var(--sd-citation-height);
+  /* The 1.05px top padding puts the name's baseline 10.04px down, as drawn. */
+  padding: 1.05px 4.4px 0 3.55px;
+  border: 0;
+  border-radius: var(--sd-citation-radius);
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+  font-family: var(--sd-font-citation);
+  font-size: var(--sd-citation-size);
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: 0.62px;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+/* Personal context: text only, a little more room each side. */
+.sd-citation--text {
+  padding-right: 5.9px;
+  padding-left: 5.9px;
+}
+span.sd-citation {
+  cursor: default;
+}
+a.sd-citation:hover,
+button.sd-citation:hover {
+  background: var(--sd-chip-hover);
+}
+.sd-citation:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+.sd-citation__logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 8.2px;
+  height: 7.86px;
+  /* Centred on the whole chip, not under the top padding. */
+  margin: -1.05px 3.27px 0 0;
+  color: var(--sd-ink-muted);
+}
+.sd-citation__logo img {
+  display: block;
+  width: 8.2px;
+  height: 7.86px;
+  object-fit: contain;
+}
+/* The text sets the chip's baseline, so the chip lines up with the sentence. */
+.sd-citation__name,
+.sd-citation__more {
+  align-self: baseline;
+  line-height: var(--sd-citation-height);
+}
+.sd-citation__more {
+  margin-left: 3.95px;
+  color: var(--sd-ink-muted);
+}

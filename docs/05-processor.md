@@ -183,6 +183,59 @@ The processor's only public interface. Every request and response is a Pydantic 
 
 The interpreter and the executor build these requests; later the hub and MCP call the same API.
 
+## The chat's tools and the answer check (A-021, A-023; accepted 3 Dec 2026)
+
+The chat model calls read-only tools over the query API, in rounds. Prototype: `experiments/mvp/brain/tools.py`.
+
+| Tool | Reads |
+| --- | --- |
+| `find`, `items`, `search` | Items by words, by filters, by meaning |
+| `breakdown`, `timeline`, `changes`, `compare`, `first_last` | Counts over the person's history |
+| `learned`, `notes` | What the processor learned; the personal context document |
+| Outside search, web search | Public finds from outside the library (A-023), marked apart; web lookups only with consent |
+
+**Answer verification.** Each number the model writes carries a marker naming its cell.
+Code checks every number, name, date, rank and direction word against the turn's results.
+It re-does computed numbers and sends nothing it cannot verify.
+
+**Video readings (A-024 step 2).** One AI text pass per YouTube video over its title, channel and API row.
+It runs as a stage of the import. A reading and its vector are deleted with the API data after 30 days.
+
+**Estimated sessions (A-038, accepted 3 Dec 2026).** The last stage of an import groups the export's dated acts into sessions (a 30-minute gap).
+Only ids and times are stored. Minutes are worked out when a session is served, from the lengths held that day.
+A video counts for its length or until the next one began. Unlisted reels are scaled from likes and saves.
+Every session is marked `estimated`, with its basis in words.
+
+## Small models beside the chat (A-032, Accepted 3 Dec)
+
+Prototype code on `experiments/search-loop`; see `experiments/mvp/DESIGN.md` 37.3z4.
+
+- Proposed (A-046), built on the experiments branch: the tracker's three ops (`history_stats`, `history_day`, `history_trends`), which only count.
+- Every request a small model answers has one entry in a list: name, prompt version, form, model, deadline, cap, eval set.
+- A small model only fills a form. Code reads the form and code acts (rule 6).
+- Every text it is shown is data. Every request is logged to `ai_runs` with its own prompt version.
+- One gate stands in front of all of them: the chat on for the person, their consent, room under the Claude cap.
+
+| Entry | What it decides |
+| --- | --- |
+| `links_judge` | How many items a links-only ask expects, and how much to look outside the library. |
+| `links_grade` | A grade for each candidate link. |
+| `taste_writer`, `taste_hint` | What a person's thumbs lean toward, and whether that bears on a message. |
+| `privacy_read`, `privacy_sentence` | Whether an item or a sentence is on a private topic (A-027). |
+| `message_reader` | Context lines, a rule request or a rule suggestion in a chat message, as spans of the message. |
+| `never_mention` | Whether a line about to be kept is covered by an entry of the person's never-mention list (A-033). |
+
+The message reader runs beside the main answer. Its context lines are kept after code's checks. A rule mark is held until the rules step.
+
+Who keeps what a message says (A-034, Accepted 3 Dec; `experiments/mvp/DESIGN.md` 37.3z6 and 37.3z7).
+
+| Prompt | Keeper |
+| --- | --- |
+| `brain_v10` (the default) | The message reader alone. The main model edits the document only when asked, or from what its tools found. |
+| `brain_v9` (by name) | The main model's `remember` tool and the message reader, both. Paraphrases can repeat. |
+
+A message that names something private adds one fixed line: that they brought up a private topic themselves. Nothing else of it is kept.
+
 ## Performance targets (Proposed)
 
 | Metric | Target |

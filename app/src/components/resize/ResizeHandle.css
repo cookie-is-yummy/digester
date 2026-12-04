@@ -1,0 +1,59 @@
+/*
+ * A strip along a panel's edge, centred on its border (ResizeHandle.tsx):
+ * 9px to catch the pointer, a 2px line drawn in it. The line fades in when
+ * the strip is pointed at (after a moment, so passing over it doesn't
+ * flash) and stays while it's dragged.
+ */
+.sd-resize-handle {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+/* At the sidebar's right edge, and at a right panel's left edge. */
+.sd-resize-handle--grow-right {
+  right: -5px;
+}
+.sd-resize-handle--grow-left {
+  left: -4px;
+}
+.sd-resize-handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3.5px;
+  width: 2px;
+  background: color-mix(in srgb, var(--sd-icon) 45%, transparent);
+  opacity: 0;
+  transition: opacity var(--sd-fade);
+}
+.sd-resize-handle:hover::after {
+  opacity: 1;
+  transition-delay: 0.15s;
+}
+.sd-resize-handle[data-resizing]::after,
+.sd-resize-handle:focus-visible::after {
+  opacity: 1;
+  transition-delay: 0s;
+}
+.sd-resize-handle:focus-visible {
+  outline: none;
+}
+.sd-resize-handle:focus-visible::after {
+  background: var(--sd-focus);
+}
+
+/* While one is dragged: the resize cursor everywhere, no text selected, and
+   frames (the browser panel's page) don't take the pointer from it. */
+:root[data-sd-resizing],
+:root[data-sd-resizing] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+:root[data-sd-resizing] iframe {
+  pointer-events: none;
+}
