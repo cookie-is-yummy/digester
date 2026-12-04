@@ -17,7 +17,28 @@ export MVP_TASKS="${MVP_TASKS:-1}"                # scheduled tasks that read an
 export MVP_MEMORY_TIDY="${MVP_MEMORY_TIDY:-1}"    # "tidy" on the context page
 # Left off: MVP_TASK_ACTIONS (a task that waits for a yes before it acts): one eval row still fails.
 [ -d "$ROOT/app/node_modules" ] || ( cd "$ROOT/app" && npm ci )
-( cd "$ROOT/experiments" && exec python -m mvp.bot --channel web ) &
+PY="${PYTHON:-$(command -v python3 || command -v python)}"
+if curl -s -o /dev/null http://127.0.0.1:8765/ 2>/dev/null; then
+  echo "Port 8765 is already in use: stop the other backend (or the combined check) first."; exit 1
+fi
+if curl -s -o /dev/null http://localhost:5173/ 2>/dev/null; then
+  echo "Port 5173 is already in use: stop the other copy of the app (npm run dev) first."
+  echo "The backend only answers pages on port 5173, so the app must run there."; exit 1
+fi
+( cd "$ROOT/experiments" && exec "$PY" -m mvp.bot --channel web ) &
 BACK=$!
 trap 'kill $BACK 2>/dev/null; wait 2>/dev/null' EXIT INT TERM
-cd "$ROOT/app" && npx vite --mode backend
+# The app is only started once the backend answers for this person: otherwise every page says "Failed to fetch".
+code=000
+for _ in $(seq 1 90); do
+  kill -0 $BACK 2>/dev/null || { echo; echo "The backend stopped while starting. Its last lines are above."; exit 1; }
+  code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: http://localhost:5173' http://127.0.0.1:8765/app/status || true)
+  [ "$code" = 200 ] || [ "$code" = 503 ] && break   # 503: it is up, and serves nobody by this name
+  sleep 1
+done
+if [ "$code" != 200 ]; then
+  echo; echo "The backend does not answer for \"$HANDLE\" (status $code)."
+  echo "Check that data/mvp/people.json has an entry named exactly \"$HANDLE\" (RUNNING.md, steps 3 and 4)."; exit 1
+fi
+echo; echo "Backend ready for $HANDLE. Open http://localhost:5173"; echo
+cd "$ROOT/app" && npx vite --mode backend --port 5173 --strictPort

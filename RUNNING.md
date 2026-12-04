@@ -148,6 +148,8 @@ Then run `scripts/check-combined.sh` again. Neither branch is deleted or rewritt
 
 | You see | Do |
 | --- | --- |
+| "Failed to fetch" toasts and empty pages | The app cannot reach the backend. Pull the latest branch, stop every other copy of the app (`npm run dev`) and backend, then run `scripts/dev.sh <handle>` again. It now waits for the backend and says what is wrong |
+| `scripts/dev.sh` says a port is in use | Something else runs on 5173 or 8765. The app must be on 5173: the backend refuses pages from any other port |
 | `people.json ... there is no library at ...` | Remove the `library` line for that person, or fix its path |
 | The app shows stand-in data though the backend runs | You started `npm run dev`. Use `scripts/dev.sh`, which runs the app in backend mode |
 | "No backend answers" from `demo:seed` | Start `scripts/dev.sh <handle>` first, and wait for port 8765 |
