@@ -12137,7 +12137,7 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 **Checks brought up to date.** Four of the app's checks asserted an older backend: no templates, the old skip wording of an import stage, the digest prompt before v2 in the harness's made-up model, and a refusal the form now prevents.
 
-**Board ties.** Both ends already had `tie`. Nothing had sent one through the app. The harness's made-up change helper now proposes a tie when asked, and `live-boards.cjs` accepts it and reads the saved link back. A prompt typed as a sentence ("help me tie these two together") is the router model's to place; the app's stand-in rule only knows prompts that start with a verb. Eight sentence-style rows (s01 to s08) join `evalset/board_route.jsonl`: 120 rows.
+**Board ties.** Both ends already had `tie`. Nothing had sent one through the app. The harness's made-up change helper now proposes a tie when asked, and `live-boards.cjs` accepts it and reads the saved link back. A prompt typed as a sentence ("help me tie these two together") is the router model's to place; the app's stand-in rule knew only prompts that start with a verb, and read that one as a search. It now also takes a lead-in ("help me", "can you", "could you", "let's", "I'd like to") before the verb (`app/src/boards/router.ts`). Eight sentence-style rows (s01 to s08) join `evalset/board_route.jsonl`: 120 rows.
 
 **A newer export adds (`refresh.carry_over`).** An old item of a platform the new import also brought used to be dropped. Now it comes over with its rows. An item both hold keeps the new file's words and gains the older rows, keyed on item, kind, time and collection, so nothing is counted twice. Its kinds, importance, depth, first seen and watch count are worked out again. The friend rule runs first, as before. `library.json` records `carried_over.older_items` and `older_rows`.
 
@@ -12152,5 +12152,5 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 **The task email floor (`brain/tools.names_another_recipient`).** The eval's row k11 ("email it to my sister") came back as an ask to email the person. Code now refuses `propose_email` when the task's prompt sends mail to anyone else: "to" followed by anyone but me, a named relation, or any address. All 12 eval prompts are checked offline. `MVP_TASK_ACTIONS` stays off until the eval is run again.
 
-**Tests.** `test_brain_r98_older_export.py` (6), `test_brain_r98_task_recipient.py` (10).
+**Tests.** `test_brain_r98_older_export.py` (7, one through a real import), `test_brain_r98_task_recipient.py` (12, two through a task's run).
 

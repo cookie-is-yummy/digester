@@ -7,7 +7,7 @@
 - **Check both, no keys:** `scripts/check-combined.sh`. Eight browser checks on a made-up library with fake models.
 - **How to change either end:** `docs/13-working-across-app-and-backend.md`. A change on one end writes the other end's interface in the same commit.
 - **Board ties:** they work end to end with the backend's helpers on. The combined check now proposes a tie, accepts it and reads it back from the server.
-- **Why it failed for you, most likely:** the helpers were off (`MVP_BOARD_AGENTS`), or the app ran alone. Alone, only a prompt that starts with a verb counts as a change.
+- **Why it failed for you, most likely:** the app ran alone, or the helpers were off (`MVP_BOARD_AGENTS`). Alone, "help me tie these together" was read as a search, since only a prompt starting with a verb counted as a change. The stand-in now takes "help me", "can you" and the like too.
 - **The small model you asked for exists:** the board's router decides change, question or search. `scripts/dev.sh` turns it on. Eight sentence-style prompts were added to its eval.
 - **Older exports:** they were being lost. A second export of the same platform dropped what only the first held. Fixed: a newer export now adds.
 - **One thing to decide:** something deleted at the platform comes back from the older export. The app has no way to remove one item.

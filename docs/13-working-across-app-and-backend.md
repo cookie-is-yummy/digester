@@ -103,6 +103,15 @@ When the backend gains something, the check may fail though the app is right.
 Fix the check in the same commit as the backend change, and say so in the commit message.
 On 4 Dec 2026 four checks were brought up to date this way: templates, import stage wording, the digest prompt and the rule form's length limit.
 
+Two things the plugins check now passes over are for the app branch to settle:
+
+| Seen on 4 Dec | Where | Suggested for the app |
+| --- | --- | --- |
+| A refused export's reason shows twice: on the card, and as the stage's "Stopped: ..." line | The import card | Show the stage's line or the card's, not both |
+| An import's stages arrive as five, then nine | The import card, first second | Draw the stages the job has planned so far; do not expect nine at once |
+
+Changes made to `app/` on this branch on 4 Dec, to carry to the app branch: `app/.env.backend`, two scripts in `package.json`, `e2e/backend/offline.cjs`, the harness's digest and board fakes, `live-plugins.cjs`, `live-rules.cjs`, `live-boards.cjs`, and the lead-ins in `src/boards/router.ts`.
+
 ## Where `12-app-backend.md` is behind this backend
 
 `12-app-backend.md` is the app branch's page and is changed there, so a merge stays clean.
