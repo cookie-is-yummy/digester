@@ -9,6 +9,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HANDLE="${1:-${MVP_APP_HANDLE:-}}"
 [ -n "$HANDLE" ] || { echo "usage: scripts/dev.sh <handle>"; exit 2; }
 export MVP_APP_API=1 MVP_APP_HANDLE="$HANDLE" MVP_BRAIN="${MVP_BRAIN:-1}" MVP_SMART="${MVP_SMART:-1}"
+export MVP_BRAIN_PEOPLE="${MVP_BRAIN_PEOPLE:-$HANDLE}"   # the chat core answers this person
 export MVP_DIGESTS="${MVP_DIGESTS:-1}"            # a session's digest, on request (A-042)
 export MVP_SESSIONS_LIVE="${MVP_SESSIONS_LIVE:-1}"  # sessions the app measures (A-043)
 export MVP_BOARD_AGENTS="${MVP_BOARD_AGENTS:-1}"  # the board's three helpers (A-048); founders only: the consent text does not name board notes yet
