@@ -405,6 +405,18 @@ def estimate_usd(lib):
     return round(chars / 4 / 1e6 * _price_per_m() * 1.5 + 0.0005, 4)
 
 
+def _why_failed(error):
+    """mvp100: the server's own log says why a build did not finish. Never the export's content: the engine's
+    message is matched against the two causes a new server meets, and anything else is left unsaid."""
+    e = str(error or "")
+    if "router.npz" in e:
+        return (" (no platform router: a library with both Instagram and YouTube needs r7/router.npz, "
+                "and no library on this server has one)")
+    if "OPENAI_API_KEY" in e:
+        return " (OPENAI_API_KEY is not set, so the items could not be embedded)"
+    return ""
+
+
 def library_spend(lib):
     return round(sum(r.get("cost_usd") or 0.0 for r in _jsonl(os.path.join(lib, "ai_runs.jsonl"))), 6)
 
@@ -662,7 +674,8 @@ class Refresher:
             shutil.rmtree(work, ignore_errors=True)
             if message is not None:
                 bot.send(handle, message)
-            print(f"import: {status}, {row.get('n_new', 0)} new items, {row['seconds']} s", file=sys.stderr)
+            why = _why_failed(error) if status == "failed" else ""
+            print(f"import: {status}{why}, {row.get('n_new', 0)} new items, {row['seconds']} s", file=sys.stderr)
             return row
 
         try:
@@ -793,6 +806,9 @@ class Refresher:
             return finish("too_many", T.import_too_many(len(builds)))
         root = config.LIBRARY_ROOT or os.path.dirname(os.path.abspath(old_lib))
         routers = [old_lib, os.path.join(config.REPO, "data", "all")]
+        # mvp100: a first export with both platforms starts from an empty library, which has no platform router.
+        # The file reads a search's vector only and is the same file in every library, so any listed one serves.
+        routers += [p["library"] for p in store.q("SELECT library FROM people") if p["library"] not in routers]
         try:
             new_lib = ingest.create_library(root, f"{inbox_name(handle)}-{datetime.now().strftime('%Y%m%d')}",
                                             ig, yt, own_names=tuple(own), router_from=routers)

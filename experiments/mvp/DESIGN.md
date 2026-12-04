@@ -12154,3 +12154,12 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 **Tests.** `test_brain_r98_older_export.py` (7, one through a real import), `test_brain_r98_task_recipient.py` (12, two through a task's run).
 
+
+### 37.3z33 Where a first import finds the platform router (mvp100)
+
+A library with both platforms needs `r7/router.npz`. A new person starts from an empty library, which has none.
+The import now also looks in every library listed for this server, after the person's own and `data/all`.
+The file reads a search's vector only and holds nothing of a person's history.
+When a build does not finish, the server's log names the cause when it is one of two: no router, or no OpenAI key.
+`scripts/dev.sh` sets the Claude limit to the $25 the founder set for testing; the code's default stays at $10.
+Tests: `test_brain_r100_router_source.py` (3).
