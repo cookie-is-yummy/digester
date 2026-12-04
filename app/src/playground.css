@@ -21,6 +21,8 @@
   color: var(--sd-ink-muted);
   font-size: 10.98px;
   pointer-events: none;
+  /* A line for whoever builds the app (what was hovered or clicked): not shown. */
+  display: none;
 }
 
 /* Narrow windows: the sidebar keeps its width; the notes area gets less room. */
@@ -44,4 +46,6 @@
   border-top: 1px dashed var(--sd-guide);
   color: var(--sd-ink-muted);
   font-size: 11px;
+  /* A builder's note: not shown. */
+  display: none;
 }
