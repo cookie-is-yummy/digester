@@ -113,3 +113,33 @@ def test_the_digests_the_person_asked_for_come_over(env, tmp_path):
     assert json.load(open(os.path.join(SD.folder(new), "imp_bbbb.json")))["fingerprint"] == "newer"
     assert sorted(os.listdir(SD.folder(new))) == ["imp_aaaa.json", "imp_bbbb.json"]
     assert SD.carry(None, new) == 0 and SD.carry(new, new) == 0
+
+
+# ---------- through a real import (the Refresher), not only carry_over ----------
+from mvp.tests.test_slice2 import H  # noqa: E402
+from mvp.tests.test_slice5 import drop, fresh  # noqa: E402,F401
+
+
+def test_a_takeout_sent_to_a_library_that_holds_older_youtube_items_keeps_them(fresh):
+    from mvp import sessiondigest as SD
+    bot, lib = fresh["bot"], fresh["lib"]
+    with open(lib / "corpus" / "items.jsonl", "a") as f:
+        f.write(json.dumps(_yt("old_only", "A video only the older export held")) + "\n")
+    with open(lib / "corpus" / "interactions.jsonl", "a") as f:
+        f.write(json.dumps(_row("old_only", "watch", "2025-01-01T00:00:00+00:00", 0.1)) + "\n")
+    os.makedirs(SD.folder(str(lib)))
+    with open(os.path.join(SD.folder(str(lib)), "imp_aaaa.json"), "w") as f:
+        json.dump({"sessionId": "imp_aaaa"}, f)
+    before = {json.loads(x)["id"] for x in open(lib / "corpus" / "items.jsonl")}
+    drop(fresh, fresh["yt_zip"])
+    bot.refresher.poll(force=True)
+    new = bot.store.person(H)["library"]
+    assert new != str(lib)
+    items, inter = _read(new)
+    assert "old_only" in items
+    assert before - set(items) == {"itm_d"}          # all the old library held, but the friend's post (never kept)
+    assert len(items) > len(before)                                  # and the export's own videos are in
+    assert [r["at"][:4] for r in inter if r["item_id"] == "old_only"] == ["2025"]
+    man = json.load(open(os.path.join(new, "library.json")))
+    assert man["carried_over"]["older_items"] >= 1 and man["counts"]["items"] == len(items)
+    assert os.path.isfile(os.path.join(SD.folder(new), "imp_aaaa.json"))     # the digest they asked for came too

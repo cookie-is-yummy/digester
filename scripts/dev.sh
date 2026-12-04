@@ -11,8 +11,8 @@ HANDLE="${1:-${MVP_APP_HANDLE:-}}"
 export MVP_APP_API=1 MVP_APP_HANDLE="$HANDLE" MVP_BRAIN="${MVP_BRAIN:-1}" MVP_SMART="${MVP_SMART:-1}"
 export MVP_DIGESTS="${MVP_DIGESTS:-1}"            # a session's digest, on request (A-042)
 export MVP_SESSIONS_LIVE="${MVP_SESSIONS_LIVE:-1}"  # sessions the app measures (A-043)
-export MVP_BOARD_AGENTS="${MVP_BOARD_AGENTS:-1}"  # the board's three helpers (A-048)
-export MVP_TASKS="${MVP_TASKS:-1}"                # scheduled tasks that read and answer (A-049)
+export MVP_BOARD_AGENTS="${MVP_BOARD_AGENTS:-1}"  # the board's three helpers (A-048); founders only: the consent text does not name board notes yet
+export MVP_TASKS="${MVP_TASKS:-1}"                # scheduled tasks that read and answer (A-045)
 export MVP_MEMORY_TIDY="${MVP_MEMORY_TIDY:-1}"    # "tidy" on the context page
 # Left off: MVP_TASK_ACTIONS (a task that waits for a yes before it acts): one eval row still fails.
 [ -d "$ROOT/app/node_modules" ] || ( cd "$ROOT/app" && npm ci )

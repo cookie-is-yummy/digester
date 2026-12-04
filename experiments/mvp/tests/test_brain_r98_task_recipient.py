@@ -40,3 +40,30 @@ def test_no_prompt_that_should_ask_is_held_back_and_the_one_to_a_sister_is():
 def test_who_the_email_is_for(text, held):
     from mvp.brain.tools import names_another_recipient as other
     assert other(text) is held
+
+
+# ---------- wired: through the task's run, with the ask switched on ----------
+from mvp.tests.test_mvp import compose_picks, env  # noqa: E402,F401  (fixtures)
+from mvp.tests.test_brain_tools import brain, built, no_real_keys  # noqa: E402,F401
+from mvp.tests.test_brain_r36_wire import wired  # noqa: E402,F401
+from mvp.tests.test_brain_r41_doc import smart  # noqa: E402,F401
+from mvp.tests.test_brain_r61_app_api import LEAD, SAVES_Q, app, chat, ga, script, tu  # noqa: E402,F401
+from mvp.tests.test_brain_r62_appstore import req  # noqa: E402
+from mvp.tests.test_brain_r86_tasks import AT, js, rules, task, wait_run  # noqa: E402
+from mvp.tests.test_slice2 import H  # noqa: E402
+from mvp.tests.test_brain_r89_task_ask import asks, emails, fire  # noqa: E402,F401
+
+
+def test_a_run_whose_prompt_sends_mail_to_someone_else_never_waits_with_an_ask(asks):
+    text = SAVES_Q + " Email it to my sister."
+    steps = [[tu("search", {"query": "watercolor ideas"})], [tu("propose_email", {"quote": "email it to my sister"})],
+             [ga(LEAD)]]
+    run = fire(asks, steps=steps, text=text)
+    assert run["status"] == "succeeded" and "request" not in run and emails(asks) == []
+    back = json.dumps(asks["bot"].brain_provider.sent[-1][2])
+    assert "only ever emails the person themselves" in back          # the model was told why
+
+
+def test_the_same_run_asking_for_itself_still_waits(asks):
+    run = fire(asks)
+    assert run["status"] == "waiting" and run["request"]["action"] == "email.send"

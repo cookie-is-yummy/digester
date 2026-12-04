@@ -63,14 +63,14 @@ export function createHttpRouter({ url, headers }: { url: string; headers?: Reco
   };
 }
 
-const CHANGE = /^(please\s+)?(add|put|make|group|tie|link|connect|arrange|tidy|move|label|create|organi[sz]e|sort|remove|delete|collect|draw|frame|place|lay out|line up|turn)\b/i;
+const CHANGE = /^(please\s+)?((help me|can you|could you|would you|let'?s|i want to|i'd like to)\s+(please\s+)?)?(add|put|make|group|tie|link|connect|arrange|tidy|move|label|create|organi[sz]e|sort|remove|delete|collect|draw|frame|place|lay out|line up|turn)\b/i;
 const ASK = /^(what|why|how|which|who|where|when|is|are|does|do|did|can|could|should|would|summari[sz]e|explain|describe|compare|tell me)\b/i;
 const SEARCH_LEAD = /^(please\s+)?(find( me)?|search( for)?|show me|look for|get me|more like|anything like|something like)\s+/i;
 
 /**
  * Stands in for the router: a few rules on the prompt's first words. A
  * change starts with a verb that acts on the board ("group these", "tie the
- * reels to the note"); a question ends with "?" or starts as one; anything
+ * reels to the note"), or asks for one ("help me tie these together"); a question ends with "?" or starts as one; anything
  * else is something to find ("neon at night", "find more like this").
  */
 export function routeByRules(prompt: string): BoardRoute {
