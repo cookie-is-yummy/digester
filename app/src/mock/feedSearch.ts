@@ -9,6 +9,29 @@ function countFor(query: string): number {
   return 40 + (h % 1400);
 }
 
+/** What a stand-in item is found by: its words, and a demo item's caption, creator and keywords. */
+const wordsOf = (item: EmbedItem) => {
+  const more = item as EmbedItem & { caption?: string; creator?: string; keywords?: string };
+  return [item.title, item.source, item.excerpt, more.caption, more.creator, more.keywords].filter(Boolean).join(' ').toLowerCase();
+};
+
+/**
+ * The items in the order a search would put them: those holding more of the query's words first (each word matched
+ * at its start, so "paint" finds "painting"), then the rest as they were. Unranked, as they were.
+ */
+function rankedFor(query: string, items: readonly EmbedItem[], rank: boolean): readonly EmbedItem[] {
+  const terms = query.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+  if (!rank || !terms.length) return items;
+  const score = (item: EmbedItem) => {
+    const text = wordsOf(item);
+    return terms.filter((t) => new RegExp(`(^|[^\\p{L}])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u').test(text)).length;
+  };
+  return items
+    .map((item, i) => ({ item, i, s: score(item) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map((x) => x.item);
+}
+
 /** In a scroll session, a search's first page holds this many; each further page, PAGE. */
 const FIRST_PAGE = 7;
 const PAGE = 5;
@@ -31,12 +54,21 @@ export function createMockFeedSearch({
   moreMs = 2200,
   items = FEED_RESULTS,
   outside = OUTSIDE_RESULTS,
-}: { minMs?: number; maxMs?: number; moreMs?: number; items?: readonly EmbedItem[]; outside?: readonly EmbedItem[] } = {}): FeedSearchRunner {
+  rank = false,
+}: {
+  minMs?: number;
+  maxMs?: number;
+  moreMs?: number;
+  items?: readonly EmbedItem[];
+  outside?: readonly EmbedItem[];
+  /** Put what the query's words find first (a demo account's library is large enough for it to matter). */
+  rank?: boolean;
+} = {}): FeedSearchRunner {
   /** How far each paged search has got, by its id. */
   const pages = new Map<string, { list: readonly EmbedItem[]; at: number }>();
   return (query, options, shown, context = {}) =>
     new Promise((resolve, reject) => {
-      const all = options.includeOutside ? [...items, ...outside] : items;
+      const all = rankedFor(query, options.includeOutside ? [...items, ...outside] : items, rank);
       const have = new Set(shown?.map((item) => item.id));
       const found = all.filter((item) => !have.has(item.id));
       const ms = shown || context.more ? moreMs : minMs + Math.random() * (maxMs - minMs);

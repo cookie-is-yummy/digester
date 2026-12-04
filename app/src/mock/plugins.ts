@@ -10,7 +10,7 @@ import type { PluginCatalog, PluginRecord } from '../plugins/types';
 
 const US = 'Scroll Digest';
 
-const plugin = (p: Omit<PluginRecord, 'verified' | 'included' | 'publisher'> & Partial<Pick<PluginRecord, 'verified' | 'included' | 'publisher'>>): PluginRecord => ({
+export const plugin = (p: Omit<PluginRecord, 'verified' | 'included' | 'publisher'> & Partial<Pick<PluginRecord, 'verified' | 'included' | 'publisher'>>): PluginRecord => ({
   publisher: US,
   verified: true,
   included: false,

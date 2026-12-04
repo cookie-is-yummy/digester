@@ -24,6 +24,7 @@ export type SettingsSectionId =
   | 'plugins'
   | 'shortcuts'
   | 'apps'
+  | 'demo'
   | 'developer';
 
 /** What a button in Settings asks the app to do. */
@@ -49,7 +50,7 @@ export type SettingsRow = Base &
     | { kind: 'select'; setting: TextSettingName; options: readonly { value: string; label: string; soon?: boolean }[]; look?: 'menu' | 'segments' }
     | { kind: 'button'; button: string; action?: SettingsAction; danger?: boolean }
     | { kind: 'value'; value: string }
-    | { kind: 'custom'; render: 'photo' | 'devices' | 'shortcuts' }
+    | { kind: 'custom'; render: 'photo' | 'devices' | 'shortcuts' | 'accounts' }
   );
 
 export type SettingsGroup = { id: string; title?: string; rows: readonly SettingsRow[] };
@@ -345,6 +346,25 @@ export const SETTINGS_SECTIONS: readonly (readonly SettingsSection[])[] = [
             { id: 'desktop', kind: 'button', button: 'Download', label: 'Desktop app', description: 'For Mac and Windows.', soon: true, waits: 'the desktop app' },
             { id: 'extension', kind: 'button', button: 'Add', label: 'Browser extension', description: 'Save what you find as you browse.', soon: true },
             { id: 'phone', kind: 'button', button: 'Get it', label: 'Phone app', soon: true },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'demo',
+      label: 'Demo',
+      intro: 'Try the app as someone else. Each demo is a whole account, with its own history, chats, scroll sessions, boards, personal context and rules.',
+      groups: [
+        {
+          id: 'accounts',
+          rows: [
+            {
+              id: 'accounts',
+              kind: 'custom',
+              render: 'accounts',
+              label: 'Accounts',
+              keywords: 'demo example sample switch persona art student investor researcher economics streamer twitch',
+            },
           ],
         },
       ],

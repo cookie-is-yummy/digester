@@ -9,7 +9,7 @@
 
 /** The shape of card a link gets. */
 export type EmbedShape =
-  /** A landscape video (16:9): YouTube, Vimeo. */
+  /** A landscape video (16:9): YouTube, Vimeo, Twitch. */
   | 'landscape'
   /** Short vertical video (9:16): Reels, TikToks, Shorts. */
   | 'portrait'
@@ -43,6 +43,7 @@ export type EmbedPlayer = {
 export type PlatformId =
   | 'youtube'
   | 'vimeo'
+  | 'twitch'
   | 'tiktok'
   | 'instagram'
   | 'x'
@@ -68,6 +69,7 @@ export type EmbedTarget = {
 export const PLATFORM_NAMES: Record<PlatformId, string> = {
   youtube: 'YouTube',
   vimeo: 'Vimeo',
+  twitch: 'Twitch',
   tiktok: 'TikTok',
   instagram: 'Instagram',
   x: 'X',
@@ -134,6 +136,22 @@ const MATCHERS: Matcher[] = [
     if (!id) return null;
     const src = `https://player.vimeo.com/video/${id}?dnt=1&title=0&byline=0&portrait=0`;
     return { platform: 'vimeo', shape: 'landscape', player: { src, autoplay: `${src}&autoplay=1`, aspect: 16 / 9 } };
+  },
+  // Twitch: a clip (clips.twitch.tv/{slug}, twitch.tv/{channel}/clip/{slug}) or a past broadcast (twitch.tv/videos/{id}).
+  // Twitch's players only play inside the site they're told they're on (`parent`), which is this page's.
+  (url) => {
+    const host = hostOf(url);
+    if (host !== 'twitch.tv' && host !== 'clips.twitch.tv' && host !== 'm.twitch.tv') return null;
+    const parent = `parent=${enc(typeof window === 'undefined' ? 'localhost' : window.location.hostname)}`;
+    const clip = host === 'clips.twitch.tv' ? url.pathname.match(/^\/([^/?#]+)/)?.[1] : url.pathname.match(/^\/[^/]+\/clip\/([^/?#]+)/)?.[1];
+    if (clip && clip !== 'embed') {
+      const src = `https://clips.twitch.tv/embed?clip=${enc(clip)}&${parent}`;
+      return { platform: 'twitch', shape: 'landscape', player: { src: `${src}&autoplay=false`, autoplay: `${src}&autoplay=true`, aspect: 16 / 9 } };
+    }
+    const video = url.pathname.match(/^\/videos\/(\d+)/)?.[1];
+    if (!video) return null;
+    const src = `https://player.twitch.tv/?video=v${video}&${parent}`;
+    return { platform: 'twitch', shape: 'landscape', player: { src: `${src}&autoplay=false`, autoplay: `${src}&autoplay=true`, aspect: 16 / 9 } };
   },
   // TikTok: the embed player (developers.tiktok.com/doc/embed-player), with the caption and sound name.
   (url) => {

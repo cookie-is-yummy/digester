@@ -13,9 +13,9 @@ import pastaReel from './media/pasta-reel.svg';
 
 const AT = new Date(2026, 10, 28, 18, 30).toISOString();
 
-type Draft = Omit<BoardElement, 'order' | 'createdBy' | 'createdAt' | 'updatedAt' | 'rotation' | 'parentId'> & { rotation?: number; parentId?: string | null };
+export type Draft = Omit<BoardElement, 'order' | 'createdBy' | 'createdAt' | 'updatedAt' | 'rotation' | 'parentId'> & { rotation?: number; parentId?: string | null };
 
-function board(id: string, drafts: Draft[], links: (Omit<BoardLink, 'createdBy' | 'createdAt' | 'arrow'> & { arrow?: BoardLink['arrow'] })[]): BoardDoc {
+export function board(id: string, drafts: Draft[], links: (Omit<BoardLink, 'createdBy' | 'createdAt' | 'arrow'> & { arrow?: BoardLink['arrow'] })[]): BoardDoc {
   const orders = generateNKeysBetween(null, null, drafts.length);
   const elements = drafts.map((d, i) => ({ rotation: 0, parentId: null, ...d, order: orders[i], createdBy: 'user', createdAt: AT, updatedAt: AT }) as BoardElement);
   return {
@@ -27,13 +27,13 @@ function board(id: string, drafts: Draft[], links: (Omit<BoardLink, 'createdBy' 
   };
 }
 
-const media = (id: string, x: number, y: number, w: number, h: number, m: BoardMedia, more: Partial<Draft> = {}): Draft => ({ id, kind: 'media', x, y, w, h, media: m, ...more }) as Draft;
-const text = (id: string, x: number, y: number, w: number, h: number, body: string, style: BoardStyle = {}, more: Partial<Draft> = {}): Draft =>
+export const media = (id: string, x: number, y: number, w: number, h: number, m: BoardMedia, more: Partial<Draft> = {}): Draft => ({ id, kind: 'media', x, y, w, h, media: m, ...more }) as Draft;
+export const text = (id: string, x: number, y: number, w: number, h: number, body: string, style: BoardStyle = {}, more: Partial<Draft> = {}): Draft =>
   ({ id, kind: 'text', x, y, w, h, text: body, style, ...more }) as Draft;
-const shape = (id: string, s: ShapeKind, x: number, y: number, w: number, h: number, style: BoardStyle, more: Partial<Draft> & { text?: string } = {}): Draft =>
+export const shape = (id: string, s: ShapeKind, x: number, y: number, w: number, h: number, style: BoardStyle, more: Partial<Draft> & { text?: string } = {}): Draft =>
   ({ id, kind: 'shape', shape: s, x, y, w, h, style, ...more }) as Draft;
 
-const NOTE: BoardStyle = { font: 'serif', fontSize: 17, stroke: '#d6ccc6' };
+export const NOTE: BoardStyle = { font: 'serif', fontSize: 17, stroke: '#d6ccc6' };
 
 export const BOARD_SEED: BoardDoc[] = [
   board(

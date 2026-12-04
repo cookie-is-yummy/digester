@@ -11,30 +11,28 @@ import { FEED_RESULTS, OUTSIDE_RESULTS } from './feedResults';
  * (history/types.ts). Nobody's watch history; the chats that aren't in the
  * workspace seed (mock/workspace.ts) are made up too.
  */
-const BY_ID = new Map([...FEED_RESULTS, ...OUTSIDE_RESULTS].map((item) => [item.id, item]));
-
-/** The items with these ids, each given an id of its own within the session (one item can be watched in several sessions). */
-function pick(session: string, ids: readonly string[]): EmbedItem[] {
+/** The items with these ids from `byId`, each given an id of its own within the session (one item can be watched in several sessions). */
+function pick(byId: ReadonlyMap<string, EmbedItem>, session: string, ids: readonly string[]): EmbedItem[] {
   return ids.flatMap((id, k) => {
-    const item = BY_ID.get(id);
+    const item = byId.get(id);
     return item ? [{ ...item, id: `${session}-${k}-${id}` }] : [];
   });
 }
 
-const text = (t: string): DigestInline => ({ type: 'text', text: t });
-const cite = (t: string, ref: DigestRef): DigestInline => ({ type: 'cite', text: t, ref });
-const chip = (label: string, ref: DigestRef): DigestInline => ({ type: 'chip', label, ref });
-const chat = (chatId: string): DigestRef => ({ kind: 'chat', chatId });
-const PERSONAL: DigestRef = { kind: 'personal' };
-const para = (...inlines: (string | DigestInline)[]) => ({ inlines: inlines.map((i) => (typeof i === 'string' ? text(i) : i)) });
+export const text = (t: string): DigestInline => ({ type: 'text', text: t });
+export const cite = (t: string, ref: DigestRef): DigestInline => ({ type: 'cite', text: t, ref });
+export const chip = (label: string, ref: DigestRef): DigestInline => ({ type: 'chip', label, ref });
+export const chat = (chatId: string): DigestRef => ({ kind: 'chat', chatId });
+export const PERSONAL: DigestRef = { kind: 'personal' };
+export const para = (...inlines: (string | DigestInline)[]) => ({ inlines: inlines.map((i) => (typeof i === 'string' ? text(i) : i)) });
 
 /** Points to the first time the stand-in result `id` was watched in the session. */
-type ItemRef = (id: string) => DigestRef;
+export type ItemRef = (id: string) => DigestRef;
 
 /** What the stand-in processor wrote. */
-type MockDigest = { title: string; sections: DigestSection[] };
+export type MockDigest = { title: string; sections: DigestSection[] };
 
-type Plan = {
+export type HistoryPlan = {
   daysAgo: number;
   hour: number;
   minute: number;
@@ -45,13 +43,13 @@ type Plan = {
 };
 
 /** Estimated sessions say what they were worked out from. */
-const FROM_EXPORT = 'Estimated from the times in your watch history export';
+export const FROM_EXPORT = 'Estimated from the times in your watch history export';
 
 /** A long, late session: fifty things, round and round the same few. */
 const LONG_RUN: readonly string[] = Array.from({ length: 50 }, (_, k) => ['r2', 'r6', 'r9', 'r3', 'r1', 'r7', 'o2', 'r2', 'r6', 'r12', 'r8', 'r13'][k % 12]);
 
 /** Newest first. */
-const PLAN: readonly Plan[] = [
+const PLAN: readonly HistoryPlan[] = [
   {
     daysAgo: 0,
     hour: 9,
@@ -254,21 +252,33 @@ const PLAN: readonly Plan[] = [
   },
 ];
 
-/** The stand-in sessions, dated back from `now`, and their digests. */
-export function mockHistory(now: Date = new Date()): { sessions: ScrollSessionRecord[]; digests: SessionDigestRecord[] } {
+/**
+ * Sessions from `plan` (newest first), dated back from `now`, with their digests; the items are `pool`'s, by id.
+ * The second has no digest yet, so "Write a digest" can be tried (digests on request, search-loop A-042), and also
+ * held what isn't listed: counts only (rule 8).
+ */
+export function makeHistory(
+  plan: readonly HistoryPlan[],
+  pool: readonly EmbedItem[],
+  now: Date = new Date(),
+): { sessions: ScrollSessionRecord[]; digests: SessionDigestRecord[] } {
+  const byId = new Map(pool.map((item) => [item.id, item]));
   const sessions: ScrollSessionRecord[] = [];
   const digests: SessionDigestRecord[] = [];
-  PLAN.forEach(({ daysAgo, hour, minute, ids, duration, chats, digest }, i) => {
+  plan.forEach(({ daysAgo, hour, minute, ids, duration, chats, digest }, i) => {
     const startedAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, hour, minute);
     // Today's session can't have started later than now.
     if (startedAt > now) startedAt.setTime(now.getTime() - 40 * 60 * 1000);
     const id = `s${i + 1}`;
-    const items = pick(id, ids);
+    const items = pick(byId, id, ids);
     const item: ItemRef = (base) => ({ kind: 'item', itemId: items.find((it) => it.id.endsWith(`-${base}`))?.id ?? base });
-    // The second also held what isn't listed: counts only (rule 8).
     sessions.push({ id, startedAt: startedAt.toISOString(), duration, items, ...(chats ? { chats } : {}), ...(i === 1 ? { notListed: { private: 1, friends: 2 } } : {}) });
-    // The second session has none yet, so "Write a digest" can be tried (digests on request, search-loop A-042).
     if (i !== 1) digests.push({ sessionId: id, ...digest(item), processorVersion: 'mock', createdAt: new Date(startedAt.getTime() + 60 * 60 * 1000).toISOString() });
   });
   return { sessions, digests };
+}
+
+/** The stand-in sessions, dated back from `now`, and their digests. */
+export function mockHistory(now: Date = new Date()): { sessions: ScrollSessionRecord[]; digests: SessionDigestRecord[] } {
+  return makeHistory(PLAN, [...FEED_RESULTS, ...OUTSIDE_RESULTS], now);
 }

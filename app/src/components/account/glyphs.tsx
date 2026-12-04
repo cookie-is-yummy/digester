@@ -138,6 +138,20 @@ export function AppsGlyph(p: GlyphProps = {}) {
   );
 }
 
+/** Demo: two people, the one in front stepping aside. */
+export function DemoGlyph(p: GlyphProps = {}) {
+  return (
+    <Glyph {...p}>
+      <circle cx="9" cy="8.5" r="3.25" />
+      <path d="M3.5 19.5c.6-3.1 2.8-5 5.5-5s4.9 1.9 5.5 5" />
+      <motion.g variants={move({ x: 0.9 })}>
+        <path d="M15.5 5.6a3.25 3.25 0 0 1 0 5.8" />
+        <path d="M17 14.8c1.9.6 3.2 2.3 3.5 4.7" />
+      </motion.g>
+    </Glyph>
+  );
+}
+
 /** Log out: a door with an arrow that steps out. */
 export function LogOutGlyph(p: GlyphProps = {}) {
   return (

@@ -1,4 +1,4 @@
-import { instagramPost as instagramLink, parseUrl, youTubeVideo } from '../embed/platforms';
+import { embedTarget, instagramPost as instagramLink, parseUrl, youTubeVideo } from '../embed/platforms';
 import type { MediaPreview } from './types';
 
 /** An Instagram post's own address. */
@@ -28,6 +28,9 @@ export function embedFor(media: MediaPreview): EmbedInfo | null {
   }
   const ig = instagramPost(url);
   if (ig) return { src: `${ig}embed/`, aspect: 9 / 16 };
+  // Other sites' video players (Vimeo, TikTok, Twitch), as the feed's cards have them.
+  const { shape, player } = embedTarget(media.url);
+  if (player && (shape === 'landscape' || shape === 'portrait')) return { src: player.autoplay ?? player.src, aspect: player.aspect ?? portrait };
   return null;
 }
 
@@ -51,5 +54,8 @@ export function browsableUrl(url: string): string {
   if (yt) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt.id)}?rel=0`;
   const ig = instagramPost(u);
   if (ig) return `${ig}embed/`;
+  // Twitch's pages won't show inside another site either; its player will.
+  const twitch = embedTarget(url);
+  if (twitch.platform === 'twitch' && twitch.player) return twitch.player.src;
   return url;
 }
