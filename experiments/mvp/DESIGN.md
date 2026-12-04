@@ -12131,3 +12131,26 @@ Friends' posts listed in a session (app-branch A-014) changes rule 8 and has no 
 
 **Tests.** `test_brain_r96_memory_tidy.py` (10).
 
+### 37.3z32 One branch for the app and the backend; a newer export adds; the task email floor (mvp98; A-051, A-052)
+
+**Together.** The app branch is merged in under `app/`. `scripts/dev.sh <handle>` runs both. `scripts/check-combined.sh` runs the app's eight browser checks against the backend's routes on fixtures and fake models. `scripts/sync-app.sh` takes in the app branch's later commits; both branches stay. `docs/13-working-across-app-and-backend.md` holds the rules.
+
+**Checks brought up to date.** Four of the app's checks asserted an older backend: no templates, the old skip wording of an import stage, the digest prompt before v2 in the harness's made-up model, and a refusal the form now prevents.
+
+**Board ties.** Both ends already had `tie`. Nothing had sent one through the app. The harness's made-up change helper now proposes a tie when asked, and `live-boards.cjs` accepts it and reads the saved link back. A prompt typed as a sentence ("help me tie these two together") is the router model's to place; the app's stand-in rule only knows prompts that start with a verb. Eight sentence-style rows (s01 to s08) join `evalset/board_route.jsonl`: 120 rows.
+
+**A newer export adds (`refresh.carry_over`).** An old item of a platform the new import also brought used to be dropped. Now it comes over with its rows. An item both hold keeps the new file's words and gains the older rows, keyed on item, kind, time and collection, so nothing is counted twice. Its kinds, importance, depth, first seen and watch count are worked out again. The friend rule runs first, as before. `library.json` records `carried_over.older_items` and `older_rows`.
+
+| Under the library folder | On a new import |
+| --- | --- |
+| `corpus/items.jsonl`, `interactions.jsonl` | Rebuilt from the new export, then the older library's are added |
+| `corpus/emb/` (search vectors) | Rebuilt for every item; nothing is reused yet |
+| The small model's privacy readings | Copied over (`privacyread.carry`) |
+| Themes, sessions, lengths | Rebuilt by their stages |
+| Kept session digests | Copied over (`sessiondigest.carry`); one whose session changed is not served and can be asked for again |
+| The old folder | Removed once nothing points at it (`prune_old_library`) |
+
+**The task email floor (`brain/tools.names_another_recipient`).** The eval's row k11 ("email it to my sister") came back as an ask to email the person. Code now refuses `propose_email` when the task's prompt sends mail to anyone else: "to" followed by anyone but me, a named relation, or any address. All 12 eval prompts are checked offline. `MVP_TASK_ACTIONS` stays off until the eval is run again.
+
+**Tests.** `test_brain_r98_older_export.py` (6), `test_brain_r98_task_recipient.py` (10).
+

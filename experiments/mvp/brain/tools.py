@@ -2334,6 +2334,22 @@ def run_remember(turn, a: RememberArgs):
             "note": "Kept for later conversations. Go on with the answer; do not tell them it was kept."}
 
 
+_ME = r"(?!me\b|myself\b|my\s+(?:own\s+)?(?:e-?mail|inbox|address|account)\b)"
+_TO_OTHER = re.compile(r"\b(?:e-?mail|mail|send|forward)\s+(?:(?:it|this|that|them|these|those|(?:the|an?|my)\s+\w+(?:\s+\w+)?)\s+)?"
+                       r"to\s+" + _ME + r"\S+")
+_TO_KIN = re.compile(r"\b(?:e-?mail|mail)\s+my\s+(?:sister|brother|mom|mum|mother|dad|father|parents|friends?|wife|"
+                     r"husband|partner|boss|team|colleagues?|coworkers?|girlfriend|boyfriend|son|daughter|family|"
+                     r"roommate|flatmate|teacher|coach)\b")
+_ADDRESS = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+
+
+def names_another_recipient(prompt):
+    """A task's prompt, lowercased: does it ask for an email to anyone but the person? Code's floor under the
+    model's reading: such a prompt never becomes an ask, since the only email a task may send is to themselves."""
+    t = " ".join(str(prompt or "").split()).casefold()
+    return bool(_TO_OTHER.search(t) or _TO_KIN.search(t) or _ADDRESS.search(t))
+
+
 def run_propose_email(turn, a: ProposeEmailArgs):
     """mvp89 (A-045 stage 2): a scheduled task's run asks that its answer be emailed to the person themselves. It
     only holds the ask on the turn: code makes the request from the checked answer, the person is asked, and the
@@ -2349,6 +2365,10 @@ def run_propose_email(turn, a: ProposeEmailArgs):
     if not quote or quote not in said or not re.search(r"\b(?:e-?mails?|mail|inbox)\b", quote):
         raise ToolError("the quote is not the task's own words asking for an email",
                         next="go on with the answer; ask only when the task itself asks for an email")
+    if names_another_recipient(said):
+        # mvp98: the eval's row k11 ("email it to my sister") came back as an ask to email the person themselves
+        raise ToolError("the task asks for an email to someone else; a task only ever emails the person themselves",
+                        next="go on with the answer; say plainly that it cannot email anyone else")
     if not turn.bot.store.email_of(h)[1]:
         turn.proposed_problem = "no_email"
         raise ToolError("they have no confirmed email address", next="go on with the answer; say nothing of email")

@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -361,6 +362,22 @@ def forget_failed(store, person, now, sid):
 # ---------------------------------------------------------------- what is kept
 def folder(lib):
     return os.path.join(os.path.abspath(lib), "digests-v1")
+
+
+def carry(old_lib, new_lib):
+    """mvp98 (A-051): a new import builds a new library folder, and the digests the person asked for come over. One
+    whose session changed with the import is not served (`kept` checks its fingerprint) and can be asked for again.
+    -> how many came over."""
+    src = folder(old_lib) if old_lib else None
+    if not src or not os.path.isdir(src) or os.path.abspath(old_lib) == os.path.abspath(new_lib):
+        return 0
+    dst, n = folder(new_lib), 0
+    os.makedirs(dst, exist_ok=True)
+    for name in sorted(os.listdir(src)):
+        if name.endswith(".json") and not os.path.exists(os.path.join(dst, name)):
+            shutil.copyfile(os.path.join(src, name), os.path.join(dst, name))
+            n += 1
+    return n
 
 
 def _path(lib, sid):

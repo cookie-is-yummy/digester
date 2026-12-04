@@ -815,6 +815,11 @@ class Refresher:
             PR.carry(old_lib, new_lib)
         except Exception:  # noqa: BLE001 - then the items are hidden until the job is run again
             pass
+        try:   # mvp98 (A-051): the session digests the person asked for come over too
+            from . import sessiondigest as SD
+            carried["digests"] = SD.carry(old_lib, new_lib)
+        except Exception:  # noqa: BLE001 - then a digest is asked for again; the import goes on
+            pass
         est = self.estimate(new_lib)
         row["estimate_usd"] = est
         n_items = (man.get("counts") or {}).get("items")

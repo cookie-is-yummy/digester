@@ -1,5 +1,21 @@
 # State
 
+## Founders' summary - one version of app and backend, board ties, older exports (4 Dec 2026; mvp98, `mvp/DESIGN.md` 37.3z32, A-051, A-052)
+
+- **One branch:** the app is in `app/` here. The app's own branch is untouched and stays. `scripts/sync-app.sh` brings its later commits in.
+- **Run both:** `scripts/dev.sh <handle>` from the repo's top folder. Backend on 8765, app on 5173.
+- **Check both, no keys:** `scripts/check-combined.sh`. Eight browser checks on a made-up library with fake models.
+- **How to change either end:** `docs/13-working-across-app-and-backend.md`. A change on one end writes the other end's interface in the same commit.
+- **Board ties:** they work end to end with the backend's helpers on. The combined check now proposes a tie, accepts it and reads it back from the server.
+- **Why it failed for you, most likely:** the helpers were off (`MVP_BOARD_AGENTS`), or the app ran alone. Alone, only a prompt that starts with a verb counts as a change.
+- **The small model you asked for exists:** the board's router decides change, question or search. `scripts/dev.sh` turns it on. Eight sentence-style prompts were added to its eval.
+- **Older exports:** they were being lost. A second export of the same platform dropped what only the first held. Fixed: a newer export now adds.
+- **One thing to decide:** something deleted at the platform comes back from the older export. The app has no way to remove one item.
+- **Your eval results:** digests 15 of 15, boards pass, memory tidy no wrong removal, tasks 12 of 12. One task row failed with asks on.
+- **That row is fixed in code:** an email meant for someone else is never turned into an email to you. Run again before turning `MVP_TASK_ACTIONS` on.
+- **Runs to make:** `python3 -m mvp.eval_tasks --asks --out data/mvp/eval_tasks_asks2` and the board router's eval, for its 8 new rows.
+- **Recorded:** the co-founder's yes on A-043, A-045, A-047, A-048. Own accounts rest on the person's word. The board screen capture is tabled.
+
 ## Founders' summary - review fixes, own accounts, a project's memory (3 Dec 2026; mvp94 to mvp96, `mvp/DESIGN.md` 37.3z25, 37.3z26, 37.3z30, 37.3z31)
 
 - **History switch, after review (mvp94):** a kept session digest of a source that is off is not served. The sessions list and the tracker drop that source. A library is found by its full path.

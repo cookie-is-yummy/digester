@@ -13,6 +13,7 @@
 2. **Write raw, then stop.** One `raw_record` per entry with `source`, `kind`, `format_version`, `payload`. Never edit a raw record. Enqueue the IDs on `adapt.raw`.
 3. **Minimum necessary.** Extract only the files and fields listed below. Never read or store DM message text.
 4. **Idempotent.** Re-uploading the same export or receiving the same webhook twice must not create duplicates (hash payloads; the adapter dedups items by `dedup_key`).
+5. **A newer export adds; it never erases** ([A-051](amendments.md)). What only an older export held is kept, with its interactions. An item both hold keeps the newer file's text and the interactions of both. A friend's post is still never kept.
 5. **Measure.** Log counts and timings per upload into `uploads.timings` and `job_runs`.
 
 ## Instagram

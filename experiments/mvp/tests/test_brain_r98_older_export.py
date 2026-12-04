@@ -96,3 +96,20 @@ def test_the_other_platform_still_comes_over_as_before(env, tmp_path):
     got = refresh.carry_over(old, new, {"youtube"})
     assert got == {"items": 1, "shares": 0, "older_items": 1, "older_rows": 1}
     assert sorted(_read(new)[0]) == ["a", "c", "s2"]
+
+
+def test_the_digests_the_person_asked_for_come_over(env, tmp_path):
+    from mvp import sessiondigest as SD
+    old, new = str(tmp_path / "old"), str(tmp_path / "new")
+    os.makedirs(SD.folder(old))
+    os.makedirs(new)
+    for sid in ("imp_aaaa", "imp_bbbb"):
+        with open(os.path.join(SD.folder(old), sid + ".json"), "w") as f:
+            json.dump({"sessionId": sid, "fingerprint": "x"}, f)
+    os.makedirs(SD.folder(new))
+    with open(os.path.join(SD.folder(new), "imp_bbbb.json"), "w") as f:
+        json.dump({"sessionId": "imp_bbbb", "fingerprint": "newer"}, f)
+    assert SD.carry(old, new) == 1                                   # the one already there is not written over
+    assert json.load(open(os.path.join(SD.folder(new), "imp_bbbb.json")))["fingerprint"] == "newer"
+    assert sorted(os.listdir(SD.folder(new))) == ["imp_aaaa.json", "imp_bbbb.json"]
+    assert SD.carry(None, new) == 0 and SD.carry(new, new) == 0

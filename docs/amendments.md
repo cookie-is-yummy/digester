@@ -56,6 +56,79 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ```
 
 ## Log
+
+### A-052 · The app and the backend in one branch, with a guideline for changes that cross them
+- **Date:** 2026-12-04
+- **Requested by:** the founder, on 4 Dec 2026: "let's try to package and integrate everything together", "ensure that it remains simple to make changes to either", and "ensure that the branches remain when merging, since the frontend is still being worked on."
+- **Status:** **Accepted** by the requesting founder on 4 Dec 2026, by asking for it. It changes the repo layout and the "backend only" line of `AGENTS.md`, so the co-founder's yes is to be recorded here.
+- **Conflicts with:** `AGENTS.md`: "Current focus: **the backend only.** The frontend (hub, onboarding screens) is deliberately deferred." And `docs/02-tech-stack.md`, which lists no app.
+
+**What is requested**
+One branch that holds both the app and the backend, runs them together, and checks them together. Both branches stay.
+
+**Why the requester wants it**
+The two were built apart and checked against copies of each other. The founder judges both ready to be one version.
+
+**Why it is better than the current approach**
+- One command runs both (`scripts/dev.sh`), and one checks both with no keys (`scripts/check-combined.sh`).
+- The first combined run found four browser checks written against an older backend. Apart, nothing showed that.
+- A change on one end now has a stated duty to the other end ([13-working-across-app-and-backend.md](13-working-across-app-and-backend.md)).
+
+**Costs and risks**
+- The two branches share no history. The merge keeps this branch's copy of files both have (`.gitattributes`).
+- A change to `app/` made here does not reach the app branch. The same file changed on both sides stops the next merge.
+- The app branch's docs name the founders. They were already public on that branch; nothing new is added here.
+- `node_modules` and a browser are needed for the combined check, beyond what the backend's tests need.
+
+**Agent's assessment**
+Agree. The app stays able to run alone and the backend stays tested alone, so neither end is tied to the other's pace.
+
+**Affected**
+Docs: `AGENTS.md` (focus line, one table row), `docs/13-working-across-app-and-backend.md` (new), `docs/10-decisions.md` · Code: `app/` (merged in), `scripts/`, `.gitattributes` · Contract change: no · Needs both founders: yes
+
+### A-051 · A newer export keeps what only the older export held
+- **Date:** 2026-12-04
+- **Requested by:** the founder, on 4 Dec 2026: "please check that sending a newer export should still keep information from their older export."
+- **Status:** **Accepted** by the requesting founder on 4 Dec 2026, by asking for it. Built (mvp98). No contract change.
+- **Conflicts with:** `docs/10-decisions.md`, 17 Oct: "History export backfills once; ongoing data arrives through shares." The code followed it: an import replaced that platform's library with the new file.
+
+**What was found**
+It did not keep it. A second YouTube export dropped every video the first held and the second lacked. The same held for Instagram, apart from shares.
+Only the other platform's items came over. A-022's research of 26 Nov had named this gap.
+
+**What is requested**
+A newer export adds to the library. Nothing the older export brought is lost by sending another.
+
+**Why it is better than the current approach**
+- A platform's history can shrink. YouTube can delete watch history after 3, 18 or 36 months. An Instagram export can cover a chosen date range.
+- A person who sends a short recent export should not lose years of older history by doing so.
+
+**What is built**
+
+| Case | Before | Now |
+| --- | --- | --- |
+| An item only the older export held | Dropped | Kept, with its rows |
+| An item both hold | The new file's rows only | The new file's words; rows of both, none twice |
+| Its importance, depth, kinds, first seen, watch count | From the new file | Worked out again from all its rows |
+| An Instagram post whose owner now follows back | Dropped | Dropped (a friend's post is never kept) |
+| The other platform's items | Kept | Kept |
+| A session digest the person asked for | Lost with the old folder | Copied over; served while its session is unchanged |
+| The same export sent twice | Same library | Same library |
+
+**Costs and risks**
+- **Something the person deleted at the platform comes back.** If they removed a video from their history there, the older export still holds it. Nothing here can tell a deletion from a shorter export. This is the open question below.
+- The whole library is embedded again on each import, kept items included. A-022 named this; the founder has said the cost is not a problem.
+- The library only grows. Nothing ages out.
+
+**Agent's assessment**
+Agree. Losing history silently is the worse failure. The deletion case needs a decision before testers use it.
+
+**Open question for the founders**
+Should a person be able to remove an item, or a date range, from their library in the app? Without it, the only way to drop something is to delete all their data.
+
+**Affected**
+Docs: `docs/10-decisions.md`, `docs/04-intake.md` · Code: `experiments/mvp/refresh.py` (`carry_over`), tests · Contract change: no · Needs both founders: no
+
 ### A-050 · The entertainment notice: a rule that watches time in the app, and an in-app notice
 
 - **Date:** 2026-12-03
@@ -123,7 +196,7 @@ Agree with the limits, and after H-B5. It needs both founders: rule 8 is one of 
 ### A-048 · The board's three helpers on the server: router, ask and change
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026, of app-branch A-011 against the older sketch: "the newer proposal should be the way to go."
-- **Status:** **Accepted** by the requesting founder on 3 Dec 2026 ("Yes, let's accept it."). It adds three prompts, new JSON shapes and a new place where a model's words reach the person, so the co-founder's yes is still to be recorded. All three helpers are built on `experiments/search-loop` (mvp81, DESIGN 37.3z19) and stay off (`MVP_BOARD_AGENTS=1`) until the co-founder's yes is recorded, the three evals pass and the consent text names what is typed on a board.
+- **Status:** **Accepted** by the requesting founder on 3 Dec 2026 ("Yes, let's accept it."). It adds three prompts, new JSON shapes and a new place where a model's words reach the person. All three helpers are built on `experiments/search-loop` (mvp81, DESIGN 37.3z19) and stay off (`MVP_BOARD_AGENTS=1`) until the co-founder's yes is recorded, the three evals pass and the consent text names what is typed on a board. **The co-founder's yes was recorded on 4 Dec 2026** (the requesting founder: "the co-founder has agreed to all of the latest amendments"). The evals passed on 4 Dec (route 111 of 112, ask 18 of 18, change 24 of 24). The consent text does not yet name what is typed on a board, so the helpers are on only in the founders' own run (`scripts/dev.sh`).
 - **Conflicts with:**
   - `AGENTS.md` rule 6 and `docs/01-architecture.md`: the interpreter gains three forms.
   - `docs/03-data-contract.md`: the reading, the route, the answer and the proposal are new shapes. No table is added.
@@ -205,7 +278,7 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 ### A-047 · One agreed list of plugin and action ids
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "yes, we should create an agreed to list of plugin and action ids."
-- **Status:** **Accepted** by the requesting founder on 3 Dec 2026: "The proposed rules for id naming sound good, same for the currently suggested plugins, current actions and permissions." It replaces the action list in `docs/06-rules-and-actions.md`, so the co-founder's yes is still to be recorded; the app branch asked for this list (P-B6). The seven answers are in the page and below.
+- **Status:** **Accepted** by the requesting founder on 3 Dec 2026: "The proposed rules for id naming sound good, same for the currently suggested plugins, current actions and permissions." It replaces the action list in `docs/06-rules-and-actions.md`; the app branch asked for this list (P-B6). The seven answers are in the page and below. **The co-founder's yes was recorded on 4 Dec 2026** (the requesting founder: "the co-founder has agreed to all of the latest amendments").
 
 **The seven answers, 3 Dec 2026**
 
@@ -299,7 +372,7 @@ The one real change to A-012 is the minutes, and I think it is the right one.
 ### A-045 · Scheduled tasks: a stored prompt run for the person, and when its actions may run without a yes
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "It would mean that any requests, or valid requests to using tools and interacting with integrations should always be permitted as long as the auto-mode checker approves the request as not being malicious."
-- **Status:** **Agreed by the requesting founder** on 3 Dec 2026, with the limits on stage 3 below ("Agreed with the limitations"). It changes rule 6, adds a prompt and adds tables, so the co-founder's yes is still to be recorded. Stages 1 and 2 hold rule 6 as it stands and are being built behind a switch; stage 3 is not switched on before both say yes.
+- **Status:** **Agreed by the requesting founder** on 3 Dec 2026, with the limits on stage 3 below ("Agreed with the limitations"). Stages 1 and 2 hold rule 6 as it stands and are being built behind a switch; stage 3 is not switched on before both say yes. **The co-founder's yes was recorded on 4 Dec 2026** (the requesting founder: "the co-founder has agreed to all of the latest amendments"). Stage 3 is still not built.
 - **No outside search while away (3 Dec):** a task reads the person's history only. Asked whether a task may search outside it while they are away, the founder said "Not for now". `access.outside` stays refused for a task.
 - **Stage 2 is built (mvp89, DESIGN 37.3z25), off unless `MVP_TASK_ACTIONS=1`.** One ask: email this run's answer to the person. A run's row gains two fields the data contract's `rule_runs` lacks: `request` and `summary`. They join the contract when tasks are ported.
 - **Stage 3's limits, as agreed:** the "may never approve" list in the table below stands. A checker never approves a delete, a send to anyone but the person, a spend, a change to a rule, task, permission or the never-mention list, a first use of an integration by the task, or an action whose text came from third-party text. Those always ask. A send to someone else can still run without a yes each time when the person has granted that permission themselves (A-047, answer 7); the checker cannot grant it.
@@ -413,7 +486,7 @@ It is on with no switch, on the founder's sentence about the order of work. The 
 ### A-043 · A session the app measures runs, ends once, and can hold chats; so can an estimated one
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "We can always show running sessions in the history page and only end them once say 30 minutes has passed or something."
-- **Status:** **Accepted** by the requesting founder on 3 Dec 2026 ("A-043: Accepted"), with the three answers below. It adds two tables and fields to a served shape, so the co-founder's yes is still to be recorded here. Built (mvp78, DESIGN 37.3z16); the switch `MVP_SESSIONS_LIVE=1` stays until then.
+- **Status:** **Accepted** by the requesting founder on 3 Dec 2026 ("A-043: Accepted"), with the three answers below. Built (mvp78, DESIGN 37.3z16); the switch `MVP_SESSIONS_LIVE=1` stays until then. **The co-founder's yes was recorded on 4 Dec 2026** (the requesting founder: "the co-founder has agreed to all of the latest amendments"). The switch stays for now; `scripts/dev.sh` turns it on.
 
 **The founder's answers, 3 Dec 2026**
 

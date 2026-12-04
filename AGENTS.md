@@ -8,7 +8,7 @@ Guidance for coding agents (and humans) working in this repository. Read this fi
 
 The paid core is access for the user's own AI agent (MCP). The platform must still be useful on its own without one.
 
-Current focus: **the backend only.** The frontend (hub, onboarding screens) is deliberately deferred. The backend does serve the endpoints the app's draft calls ([A-028](docs/amendments.md)); what the app still lacks for them is listed in A-037.
+Current focus: **the backend, and the app that runs on it** ([A-052](docs/amendments.md)). The app lives in `app/` and is still built on its own branch; this branch takes its commits in. The backend serves the endpoints the app calls ([A-028](docs/amendments.md)); what the app still lacks for them is listed in A-037.
 
 ## Read before coding
 
@@ -22,6 +22,7 @@ Current focus: **the backend only.** The frontend (hub, onboarding screens) is d
 | Natural-language requests, rules, triggers, email, calendar | [docs/06-rules-and-actions.md](docs/06-rules-and-actions.md) |
 | Personal data, third-party text, platform terms | [docs/07-privacy-and-safety.md](docs/07-privacy-and-safety.md) |
 | Tests, eval sets, benchmarks | [docs/08-evals-and-quality.md](docs/08-evals-and-quality.md) |
+| The app, or anything the app calls | [docs/13-working-across-app-and-backend.md](docs/13-working-across-app-and-backend.md), [docs/12-app-backend.md](docs/12-app-backend.md), [docs/11-app-mvp.md](docs/11-app-mvp.md) |
 | What to build next, who owns what | [docs/09-roadmap-and-ownership.md](docs/09-roadmap-and-ownership.md) |
 | Why something is the way it is | [docs/10-decisions.md](docs/10-decisions.md) |
 | A request that conflicts with the docs | [docs/amendments.md](docs/amendments.md) |
@@ -47,6 +48,7 @@ Current focus: **the backend only.** The frontend (hub, onboarding screens) is d
 - New adapter or enricher = new fixtures + tests. New processor stage or prompt = eval run before and after (see `docs/08-evals-and-quality.md`); do not ship a regression.
 - Prefer boring, explicit code over clever abstractions. Config via environment variables loaded with `pydantic-settings`; secrets never in code or logs.
 - When the docs and the code disagree, stop and flag it in the PR rather than guessing which is right.
+- A change to one end of the app and backend pair writes the other end's interface in the same commit, and runs `scripts/check-combined.sh` (docs/13).
 
 ## When a request doesn't fit the docs
 
