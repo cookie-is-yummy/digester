@@ -15,7 +15,7 @@ import { CHAT_TURNS_SEED } from './mock/chatTurns';
 import { CONTEXT_SEED } from './mock/context';
 import { pluginConnection, pluginDetail } from './mock/pluginDetails';
 import { PLUGIN_CATALOG, PLUGINS_SEED } from './mock/plugins';
-import { RECIPE_ANSWER } from './mock/recipeAnswer';
+import { RECIPE_ANSWER, RECIPE_STEPS } from './mock/recipeAnswer';
 import { RULE_RUNS, RULE_TEMPLATES, RULES_SEED, mockRunOutcome } from './mock/rules';
 import { mockHistory } from './mock/scrollSessions';
 import { WORKSPACE_SEED } from './mock/workspace';
@@ -183,7 +183,7 @@ function mockAnswerExtras(request: ChatRequest): ResponseEvent[] {
   return events;
 }
 
-export const TRANSPORT = CHAT_URL ? createHttpTransport({ url: CHAT_URL }) : createMockTransport({ answer: () => RECIPE_ANSWER, extras: mockAnswerExtras });
+export const TRANSPORT = CHAT_URL ? createHttpTransport({ url: CHAT_URL }) : createMockTransport({ answer: () => RECIPE_ANSWER, extras: mockAnswerExtras, steps: RECIPE_STEPS });
 
 // Ratings of answers; else a mock that logs them.
 const FEEDBACK_URL = url(env.VITE_FEEDBACK_URL);

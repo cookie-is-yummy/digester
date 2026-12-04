@@ -135,6 +135,7 @@ Read, not run:
 | C-B11 | **Settings for the app**: the privacy level, the taste record and links-only answers, read and set (A-025, A-026). | The settings pop-up, opened from the profile at the foot of the sidebar (A-013 F5). | Small per setting |
 | C-B12 | **The daily spend cap at $20** while testing and demoing, and **a usage endpoint**: spent today, the cap, and spend by day (search-loop B10). | Keep the one line in the chat when the cap is reached; the usage view goes in settings (A-013 F6). | Small |
 | C-B13 | **A permission request in the stream**: when an agent in a chat wants to perform an action the person hasn't always allowed (YouTube's unsubscribe, an email), a `permission` event with the action's id, what it would do in a line, and an id to answer; the turn waits; `POST …/permissions/{id}` with `allow`, `allow_always` or `deny`. | A-013 F22: an action asked for in a chat is asked there, in the same words as the plugin's Permissions tab. The app builds the card once the shape is agreed. | Medium |
+| C-B14 | **Say what kind of step a line is** (`{"type": "status", "id": "s2", "kind": "draft" \| "source" \| "tool", …}`). | A finished answer folds its steps under "Finished", and leaves out the steps about checking drafts (A-013 F49). The app matches the word "draft" until then. | Small |
 
 ### What the app changed (3 Dec)
 
@@ -224,13 +225,16 @@ The mock (no `VITE_FEED_SEARCH_URL`) still searches, and a session opened again 
 | S-B4 | **A further page under the test fixtures.** The fake model answers a `more` page with 503. | So the harness can check the page's items. | Small (tests only) |
 | S-B5 | **Answer a question about a paused item** (A-013 F10): a chat request that names the item (its url) and the moment it was paused at (seconds), answered from what is in it then. For YouTube, the model can be given the video and the moment (search-loop A-017's YouTube input); other platforms later. The app can't capture a frame of a cross-origin player itself; the desktop app's webview could, later. | The box under the feed ("Ask a question about what's going on") then answers about the paused video. | Large |
 | S-B6 | **Send the search's `query` with a seeded session's first answer.** `_seed` keeps it; `_search_body` leaves it out. | The app shows the chat's last question in the bar, which is what `_seed` uses, but it would rather show what's kept. | Small |
+| S-B7 | **Keep where the person was in a scroll session**: the item last in focus, with the session (`PUT …?sessionId=…` `{"at": "<item id>"}`, read back with the `GET`). | The app keeps it in this browser only (A-013 F47). | Small |
+| S-B8 | **Send `image` for Instagram items** when the backend has the post's picture. | The app asks Instagram for it by the post's address (`/p/{code}/media/`), which tells Instagram which post (A-013 F51). | Small |
 
 ### What the app changed (3 Dec)
 
 | A-037 row | Now |
 | --- | --- |
 | Sessions kept on the server | Each search names its session and search. Opening a session reads it back (`feed.open`) and shows its latest search as left; nothing kept, or no backend: it searches again. The start screen's "Scroll sessions" are the workspace's latest two, not stand-ins |
-| `more` | Asked for at 80% through what's shown (`FEED_MORE_AT`), while the backend says there's another page and a page brings something new; two failures in a row stop it. The end offer waits until there are no more pages |
+| `more` | Asked for when the person scrolls past the last item, into a loading card where the page will be (4 Dec; no longer at 80% through), while the backend says there's another page and a page brings something new; two failures in a row stop it. The loading card offers "Also search the web" (A-013 F45); the end prompt waits until there are no more pages |
+| Earlier searches in a session (4 Dec) | A new search with different words keeps the one before it above, past a break: scrolling up from the new search's first item reaches "That's the end of “…”", then the older search's last item. Opening a session shows its earlier searches the same way, from the `GET`'s `searches`. The place in the session is kept in this browser until S-B7 |
 | A thumb already given (`feedback`) | Shown as given on a reopened session (`useSuggestionFeedback` › `seed`), unless rated again here since |
 | `total` is the links returned | "24+ results" while more may come |
 | A search's step lines | On a reopened running search, the latest step line shows in the bar and in the middle of the page, read every 1.2 s, its time counting from the search's `at` |

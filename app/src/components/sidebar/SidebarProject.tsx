@@ -16,7 +16,7 @@ export type SidebarProjectProps = {
   menuOpenId?: string | null;
   /** "…" clicked on the project or one of its chats. */
   onMore?: (id: string, button: HTMLButtonElement) => void;
-  /** "View all" clicked. Omit to hide the row. */
+  /** "View all" clicked: shown only when the project has more chats than are listed (`more`). Omit to hide the row. */
   onViewAll?: (projectId: string) => void;
   /** Called after the project is expanded or collapsed, e.g. to save it. */
   onExpandedChange?: (projectId: string, expanded: boolean) => void;
@@ -59,7 +59,7 @@ export function SidebarProject({
       />
       {hasChats && (
         <SidebarCollapse open={expanded} id={listId} className="sd-project__chats">
-          <SidebarSubList aria-label={`${name} chats`} onViewAll={onViewAll && (() => onViewAll(id))}>
+          <SidebarSubList aria-label={`${name} chats`} onViewAll={project.more && onViewAll ? () => onViewAll(id) : undefined}>
             {chats.map((chat) => (
               <SidebarChatItem
                 key={chat.id}

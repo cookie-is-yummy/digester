@@ -226,7 +226,7 @@ export function SelfFeedScreen({
     const id = window.setTimeout(() => setRevealed(searchKey), reduce ? 0 : 1060 + summaryHold);
     return () => window.clearTimeout(id);
   }, [done, searchKey, summaryHold]);
-  const shown = done && revealed === searchKey;
+  const shown = done && (revealed === searchKey || !!search?.reopened);
   const loading = !arriving && (status?.state === 'searching' || (done && !shown));
   const summary = status?.state === 'done' ? { results: status.results, seconds: status.seconds, more: search?.more } : null;
   // A backend's step line, while it sends them, says what the search is doing in place of the turns of stock messages.

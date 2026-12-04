@@ -72,3 +72,10 @@ export const RECIPE_ANSWER: ResponseBlock[] = [
     ],
   },
 ];
+
+/** The steps the stand-in shows under "Thinking" before its answer; the one about a draft isn't shown (ThinkingSteps). */
+export const RECIPE_STEPS = [
+  { label: 'Looking through your saves and watches', seconds: 1.2 },
+  { label: 'Reading 14 reels and 6 videos about pasta', seconds: 1.4 },
+  { label: 'Checking the draft against your sources', seconds: 0.8 },
+];

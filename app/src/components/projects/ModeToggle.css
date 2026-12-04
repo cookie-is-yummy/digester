@@ -5,6 +5,8 @@
  * on a white chip, which slides (ModeToggle.tsx).
  */
 .sd-mode-toggle {
+  /* Its own layer, so the chip (z 0) slides under every label (z 1), not over the one it's leaving. */
+  isolation: isolate;
   display: inline-flex;
   gap: 1px;
   height: 25.34px;
@@ -44,6 +46,7 @@
 /* The chip under the chosen one. It's drawn behind the label and icon. */
 .sd-mode-toggle__chip {
   position: absolute;
+  z-index: 0;
   inset: 0;
   border-radius: inherit;
   background: var(--sd-raised);
@@ -52,6 +55,7 @@
 .sd-mode-toggle__icon,
 .sd-mode-toggle__label {
   position: relative;
+  z-index: 1;
 }
 
 .sd-mode-toggle__choice:focus-visible {

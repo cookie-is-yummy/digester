@@ -192,6 +192,11 @@
   cursor: grabbing;
 }
 
+.sd-carousel__card--skeleton {
+  cursor: default;
+  pointer-events: none;
+}
+
 .sd-carousel__placeholder {
   display: block;
   width: 106px;

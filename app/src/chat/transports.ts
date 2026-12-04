@@ -81,6 +81,8 @@ export type MockTransportOptions = {
   answer: (request: ChatRequest) => ResponseBlock[];
   /** A status line over the whole answer: `label` while it runs, `doneLabel` after. */
   run?: { label: string; doneLabel: string };
+  /** Steps under it before the answer, as the backend sends them (`s1`, `s2`…), each closed when the next starts. */
+  steps?: readonly { label: string; seconds: number }[];
   /** Pause before the first word, as if thinking. */
   thinkMs?: number;
   /** Pause between pieces. Text comes in 2-9 character pieces, like model tokens. */
@@ -109,7 +111,7 @@ export function createMockFeedback({ delayMs = 250 }: { delayMs?: number } = {})
 
 /** Answers every request with a fixed response, streamed in token-sized pieces. */
 export function createMockTransport({
-  answer, extras, run = { label: 'Thinking', doneLabel: 'Finished' }, thinkMs = 1800, pieceMs = 45,
+  answer, extras, run = { label: 'Thinking', doneLabel: 'Finished' }, steps = [], thinkMs = 1800, pieceMs = 45,
 }: MockTransportOptions): ChatTransport {
   let chats = 0;
   let responses = 0;
@@ -117,6 +119,12 @@ export function createMockTransport({
     if (!request.chatId) yield { type: 'chat', chatId: `mock-${++chats}` };
     yield { type: 'response', id: `mock-response-${++responses}` };
     yield { type: 'status', id: 'run', label: run.label };
+    for (const [i, step] of steps.entries()) {
+      if (signal.aborted) return;
+      yield { type: 'status', id: `s${i + 1}`, label: step.label };
+      await sleep(step.seconds * 1000, signal);
+      yield { type: 'status', id: `s${i + 1}`, label: step.label, done: true };
+    }
     await sleep(thinkMs, signal);
     let seed = 7;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

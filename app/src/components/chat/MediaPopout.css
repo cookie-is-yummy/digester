@@ -1,10 +1,29 @@
-/* A video or reel's player over the page, on a dimmed backdrop. */
+/*
+ * A video or reel's player over the page, on a dimmed backdrop. The backdrop
+ * scrolls a little either way (--sd-popout-slack, with no scrollbar) while
+ * the player stays in place (sticky): a scroll moves on to the next item.
+ */
 .sd-popout {
   position: fixed;
   z-index: 90;
   inset: 0;
+  overflow: hidden scroll;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.sd-popout::-webkit-scrollbar {
+  display: none;
+}
+.sd-popout__track {
+  height: calc(100% + 2 * var(--sd-popout-slack));
+}
+.sd-popout__stage {
+  position: sticky;
+  top: 0;
   display: grid;
   place-items: center;
+  height: 100vh;
+  height: 100dvh;
   padding: 56px 24px 32px;
 }
 .sd-popout__body {

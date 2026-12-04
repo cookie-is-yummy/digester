@@ -54,4 +54,6 @@ export type FeedSearch = {
   /** The backend has a further page of it; `paging` while fetching that page. */
   more?: boolean;
   paging?: boolean;
+  /** Shown again as it was left (a session gone back into), not just found: its results come in at once. */
+  reopened?: boolean;
 };

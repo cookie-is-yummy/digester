@@ -2,7 +2,8 @@ import { Fragment, type ReactNode } from 'react';
 import { Citation } from './Citation';
 import { MediaCard } from './MediaCard';
 import { StatusLine } from './StatusLine';
-import type { CitationSource, ResponseBlock, ResponseInline } from './types';
+import { isRunLine, shownSteps, ThinkingSteps } from './ThinkingSteps';
+import type { CitationSource, ResponseBlock, ResponseInline, ResponseStatus } from './types';
 import { useWordReveal } from './useWordReveal';
 import './ResponseText.css';
 
@@ -50,7 +51,8 @@ function toUnits(blocks: ResponseBlock[], reveal: Reveal): Unit[][] {
 }
 
 /**
- * The assistant's answer: status lines ("Thinking 3s") on lines of their own,
+ * The assistant's answer: status lines ("Thinking 3s") on lines of their own
+ * (the run's line and its steps folding once it's finished: ThinkingSteps),
  * FS Brabo-style serif paragraphs (Petrona stands in) with citation chips
  * after the sentences they back, and links shown as cards. While it streams,
  * each word, status line and card fades in as it arrives.
@@ -71,12 +73,21 @@ export function ResponseText({ blocks, streaming = false, onCitationOpen, reveal
 
   let index = 0;
   const rendered: ReactNode[] = [];
+  // Status lines one after another go together: the run's line with its steps folds once finished (ThinkingSteps).
+  let group: ResponseStatus[] | null = null;
+  const groups: { at: number; statuses: ResponseStatus[] }[] = [];
   for (let b = 0; b < units.length && index < shown; b++) {
     const block = blocks[b];
     const key = block.id ?? `b${b}`;
+    if (block.type !== 'status') group = null;
     if (block.type === 'status') {
       index++;
-      rendered.push(<StatusLine key={key} status={block} className="sd-response__word sd-response__status" />);
+      if (!group) {
+        group = [];
+        groups.push({ at: rendered.length, statuses: group });
+        rendered.push(null);
+      }
+      group.push(block);
       continue;
     }
     if (block.type === 'media') {
@@ -131,6 +142,18 @@ export function ResponseText({ blocks, streaming = false, onCitationOpen, reveal
       }
     }
     rendered.push(<p key={key} className="sd-response__paragraph">{words}</p>);
+  }
+
+  for (const { at, statuses } of groups) {
+    rendered[at] = statuses.some(isRunLine) ? (
+      <ThinkingSteps key={`thinking-${at}`} statuses={statuses} className="sd-response__word sd-response__status" />
+    ) : (
+      <Fragment key={`statuses-${at}`}>
+        {shownSteps(statuses).map((s) => (
+          <StatusLine key={s.id} status={s} className="sd-response__word sd-response__status" />
+        ))}
+      </Fragment>
+    );
   }
 
   return (
