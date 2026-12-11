@@ -12170,11 +12170,11 @@ Tests: `test_brain_r100_router_source.py` (3).
 ### 37.3z34 Consent taken as given; the YouTube half of a two-file import; a 503 at start (mvp101; A-053, A-054)
 
 - **Consent (A-053):** `MVP_CONSENT_ASSUMED=1` stores each listed person as agreed at start, under a version ending `+assumed` that names Anthropic. Without the switch, those rows are cleared at start. A real agreement is never changed. `scripts/dev.sh` sets it.
-- **Setup questions** are not asked for an assumed agreement. They are onboarding's.
+- **Setup questions** are not asked for an assumed agreement. They are onboarding's. With the switch on, one left open from an earlier typed agreement is closed at start, since it held the chat core back ("open").
 - **Two files, one refused:** an Instagram export without its followers file no longer refuses the YouTube export sent with it. The library is built again from YouTube alone, and the person is told.
 - **The import card** names the refusal (followers file, HTML).
 - **`scripts/dev.sh`** believes a 503 only after 15 seconds. Before, a slow start ended it.
 - **`notes_port.seed_from`** takes a clock. A test fixed to November dates read the real day and failed from December on.
 - **A-054** (Proposed): how much of an older export stays. Not built.
 - **The gaps list:** `docs/14-gaps-and-missing-functionality.md`.
-- Tests: `test_brain_r101_consent_assumed.py` (6), `test_brain_r101_youtube_kept.py` (2).
+- Tests: `test_brain_r101_consent_assumed.py` (8), `test_brain_r101_youtube_kept.py` (2).

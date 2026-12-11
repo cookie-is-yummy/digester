@@ -19,7 +19,7 @@ It is a snapshot. When a row is fixed, take it out. [A-037](amendments.md) stays
 
 | # | Issue | Effect | End | Fix | State |
 | --- | --- | --- | --- | --- | --- |
-| 1 | A library with both Instagram and YouTube needs `r7/router.npz`. The file is in no repo; it exists only in a founder's private data. | On a fresh computer the import fails at "Building the search". Two of three demo accounts fail this way. | Backend | Keep the file in the repo, or build a fallback. A founder decides (section 5). | Open |
+| 1 | A library with both Instagram and YouTube needs `r7/router.npz`. The file is in no repo; it exists only in a founder's private data. | On a fresh computer the import fails at "Building the search". Two of three demo accounts fail this way. | Backend | Keep the file in the repo, or build a fallback. A founder decides (section 5). Until then: a computer imports both platforms only if a library in `people.json` holds the file. | Open |
 | 2 | An Instagram export without its followers file refused a YouTube export sent with it. | Nothing came in from either file. | Backend | The YouTube export is now read; the person is told why Instagram was left out. | Fixed 11 Dec |
 | 3 | The demo accounts' Instagram export had no followers file. | Every demo Instagram import was refused. | App | The demo export now writes two empty files. To carry to the app branch. | Fixed here 11 Dec |
 | 4 | The import card said "not an export this can read" for a missing followers file. | The person could not tell what to do. | Backend | The card names the refusal. | Fixed 11 Dec |
@@ -232,11 +232,13 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 
 | Check | Result | Notes |
 | --- | --- | --- |
-| Backend tests, all 209 files | 7,699 passed, 2 failed, 2 skipped | Run on the commit before this day's changes, in three groups |
+| Backend tests before this day's changes, all 209 files | 7,699 passed, 2 failed, 2 skipped | In three groups |
 | Failure 1: a context test fixed to November dates | Fixed | The code read the real day. It now takes the test's clock. Not a fault a person would meet. |
 | Failure 2: the MCP daily-cap test, only after the board-routes file | Fixed | An eval module left a setting behind for later tests. Known since 4 Dec. |
-| The files this day's changes touch | Passed | Run again after the changes |
+| Backend tests after this day's changes, all 211 files | 7,711 passed, 0 failed, 2 skipped | Two groups ran one small commit before the last; that commit changes start-up only when the consent switch is on |
+| One test that fails now and then | Open | `test_brain_r28_repair.py`, "a quote held by one cited row". It failed twice while other suites ran beside it, and passed 30 of 30 times alone, on old and new code. It tests the check on a number's source, so it is worth finding. |
 | `scripts/check-combined.sh`, with no keys | 147 of 147 passed | Chat 21, scroll 11, workspace 12, plugins 21, history 14, tracker 19, rules 24, boards 25 |
-| Demo accounts through the real importer | 1 of 3 imported | Markets: done, YouTube only. Art and streamer: failed for want of the router (issue 1). |
+| Demo accounts through the real importer, no router on the computer | 1 of 3 imported | Markets: done, YouTube only. Art and streamer hold both platforms and failed (issue 1). |
+| The art demo again, with a blank stand-in router in another listed library | Imported, 22 items | Shows the import works once any listed library has the file. The stand-in was not kept. |
 
 The combined check passes on fixtures with fake models. It does not measure a session, press Stop against a live model, or import an export, which is why issues 1, 7 and 11 were not caught by it.
