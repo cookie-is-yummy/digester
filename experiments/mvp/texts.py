@@ -383,6 +383,9 @@ IMPORT_HTML = ("Your Instagram export is in HTML format, and I can only read JSO
                "JSON. Nothing changed in your library.")
 IMPORT_NO_FOLLOWERS = ("Your Instagram export is missing \"Followers and following\", which I need to leave your "
                        "friends' posts out. Please request it again with that ticked. Nothing changed in your library.")
+IMPORT_NO_FOLLOWERS_REST = ("Your Instagram export is missing \"Followers and following\", which I need to leave your "
+                            "friends' posts out, so I left it out. Please request it again with that ticked. "
+                            "I'm adding your YouTube export now.")
 IMPORT_FAILED = ("Something went wrong while I was adding your new export, so I'm still using your library as it was. "
                  "The founders will look into it.")
 

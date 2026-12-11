@@ -57,6 +57,72 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
+### A-054 · A privacy setting for how much of an older export stays
+- **Date:** 2026-12-11
+- **Requested by:** the founder, on 11 Dec 2026: "we should allow a person to remove items that a newer export no longer holds but that should become another privacy setting where they choose how much data stays".
+- **Status:** **Proposed.** The direction is the founder's. The choices below are the agent's and are not built. It changes what a library keeps, so both founders decide.
+- **Conflicts with:** A-051, which keeps everything an older export held, with no way to take it out. And `docs/04-intake.md` rule 5.
+
+**What is requested**
+A setting, beside the other privacy settings, that says how much of an older export stays after a newer one arrives.
+
+**Why the requester wants it**
+Since A-051 an item the person deleted at the platform comes back from the older export. The person should decide that, not us.
+
+**Proposed choices (one setting, three values)**
+
+| Value | What a newer export does | Notes |
+| --- | --- | --- |
+| Keep everything (default) | Adds. Nothing older is dropped | Today's behaviour (A-051) |
+| Keep only what the newest export holds | Items of that platform missing from the newer export are dropped, with their rows | The behaviour before A-051. A partial export loses history, so the app must warn before the import runs |
+| Keep, but hide what the newest export lacks | Older-only items stay in the library, marked, and are left out of answers and lists until shown again | Nothing is lost and it can be undone |
+
+Beside the setting, two actions on the History page: remove one item, and remove a date range.
+
+**Costs and risks**
+- "Keep only the newest" cannot tell a deleted item from an export that covers a shorter period. It will drop history by mistake.
+- A removed item must stay removed when a later export holds it again. That needs a kept list of removed item ids.
+- The removed list is the person's own data (core), not derived. It is a new field in the data contract.
+- Notes, tags and board cards that point at a removed item need a rule: the agent proposes they go with it.
+
+**Agent's assessment**
+Agree with the direction. Recommend the third value as the one offered first, since it is the only one that cannot lose data by mistake. Build the two History actions before the setting: they answer the real case (one item the person wants gone) directly.
+
+**Affected**
+`docs/03-data-contract.md` (settings, removed-items list), `docs/04-intake.md` rule 5, `docs/07-privacy-and-safety.md`, `experiments/mvp/refresh.py` (`carry_over`), the app's settings and History pages (A-037 row).
+
+### A-053 · Consent is taken as given until the app has onboarding
+- **Date:** 2026-12-11
+- **Requested by:** the founder, on 11 Dec 2026: "I just think that we should remove the consent text for now and assume that consent has been obtained during onboarding." Also: "board helpers should stay on before the consent text names board notes."
+- **Status:** **Accepted** by the requesting founder on 11 Dec 2026, by asking for it. It changes a privacy default (`AGENTS.md` rule 8, `docs/07`), so the co-founder's yes is to be recorded here.
+- **Conflicts with:** `docs/07-privacy-and-safety.md`: a person agrees to a consent text before anything of theirs is read or sent to a provider. A-041 and A-048: the consent text must name a project's texts and board notes before testers use them.
+
+**What is requested**
+No consent text in the chat. Every person the server lists is treated as having agreed, as onboarding will ask them to.
+The board's helpers stay on meanwhile.
+
+**Why the requester wants it**
+The consent step in a chat blocked searches, imports and rules in the app until the person found it and typed the right words. It cost a demo. The agreement belongs in onboarding, which the app does not have yet.
+
+**How it is built**
+- A switch, `MVP_CONSENT_ASSUMED`. Off in the code, on in `scripts/dev.sh`.
+- On: at start, each listed person with no agreement is stored as agreed, with a version that ends in `+assumed`.
+- Off: at start, every `+assumed` agreement is cleared, and the consent text comes back. A real agreement is never touched.
+- With the switch on, the two setup questions (goal, email) are not asked. They are onboarding's to ask.
+- The separate yes to Google for a video's details (`consent_video`) is unchanged.
+
+**Costs and risks**
+- Until onboarding exists, nobody has agreed to anything. The record says `+assumed` so that this is never read as a real yes.
+- With the switch on, a person's captions and questions go to Anthropic and OpenAI with no text shown to them.
+- The switch must stay off for anyone who is not a founder or a made-up demo account. `RUNNING.md` says so.
+- A-041's and A-048's conditions stay open: the text onboarding shows must name project texts and board notes.
+
+**Agent's assessment**
+Agree for founders and demo accounts, which is all this server holds today. Disagree for a tester's real data: that needs the onboarding screen first. The switch keeps both possible.
+
+**Affected**
+`docs/07-privacy-and-safety.md`, `docs/10-decisions.md`, `RUNNING.md`, `scripts/dev.sh`, `experiments/mvp/core.py`, `experiments/mvp/config.py`, A-037 (onboarding row).
+
 ### A-052 · The app and the backend in one branch, with a guideline for changes that cross them
 - **Date:** 2026-12-04
 - **Requested by:** the founder, on 4 Dec 2026: "let's try to package and integrate everything together", "ensure that it remains simple to make changes to either", and "ensure that the branches remain when merging, since the frontend is still being worked on."
@@ -1153,6 +1219,19 @@ Agree. Keep it as the one place, and keep the detail in the entry each row names
 
 **Affected**
 Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
+
+**Added 11 Dec 2026 (mvp101)**
+
+The full dated list of dead controls and missing pages is [14-gaps-and-missing-functionality.md](14-gaps-and-missing-functionality.md). Rows there that the app now has should leave this list too; some rows above are stale.
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| Consent taken as given by a switch (`MVP_CONSENT_ASSUMED`), stored as `+assumed` | An onboarding screen that shows the text and records the yes; then the switch goes off | No consent text is shown. Founders and demo accounts only. | A-053 |
+| No word in `/app/status` on whether the person agreed | To read it there once the server sends it, and open onboarding when not | With the switch off, pages show the server's refusals | A-053 |
+| A YouTube export is read when the Instagram one sent with it lacks its followers file; the import's `sources` then counts the Instagram file as refused | To show that one file was left out, with the server's words | The import card shows the import as done; the reason is in the chat thread only | mvp101 |
+| A refused import's stages carry the reason (followers file, HTML) | Nothing new: the card shows a stage's note | Works | mvp101 |
+| Nothing yet: how much of an older export stays, and removing an item or a date range | A privacy setting with three values, and two actions on History | A newer export adds; nothing can be taken out | A-054 (Proposed) |
+
 
 ### A-036 · A rule can be made on the app's Rules page; a waiting rule keeps one id; an app turn is Manual unless it says auto
 - **Date:** 2026-12-03

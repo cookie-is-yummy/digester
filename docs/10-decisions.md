@@ -4,6 +4,8 @@ Newest first. Don't reopen a decision without new evidence. To change one, propo
 
 | Date (2026) | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 11 Dec | Consent is taken as given until the app has onboarding: a switch, on in `scripts/dev.sh`, off in the code; the agreement is stored as `+assumed` ([A-053](amendments.md)). The board's helpers stay on meanwhile. | The consent step in a chat blocked the app; the agreement belongs in onboarding | Accepted (requesting founder); co-founder's yes to be recorded |
+| 11 Dec | A person will choose how much of an older export stays, as a privacy setting ([A-054](amendments.md)) | A-051 brings back items deleted at the platform | Direction decided (requesting founder); the choices are Proposed |
 | 4 Dec | The app and the backend live in one branch and are run and checked together; both branches stay, and a change on one end writes the other end's interface in the same commit ([A-052](amendments.md), [13](13-working-across-app-and-backend.md)) | The founder judges both ready to be one version | Accepted (requesting founder; co-founder's yes to record) |
 | 4 Dec | A newer export adds to the library: what only the older export held is kept ([A-051](amendments.md)). Supersedes "History export backfills once" of 17 Oct for repeat exports. | A platform's history can shrink, and a short export must not erase years | Accepted (requesting founder) |
 | 4 Dec | The co-founder's yes is recorded for A-043, A-045, A-047 and A-048 | Said by the requesting founder on 4 Dec | Accepted (both founders) |

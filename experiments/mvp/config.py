@@ -150,6 +150,16 @@ def brain_on(handle):
 # ---------- end mvp36 ----------
 
 
+# mvp101 (A-053): until the app has onboarding, the people this server lists are taken to have agreed. Read at each
+# start (core.load_people). Off: the consent text is asked for as before, and an assumed agreement is cleared.
+ASSUMED = "+assumed"
+
+
+def consent_assumed():
+    return (os.environ.get("MVP_CONSENT_ASSUMED") or "").strip() == "1"
+
+
+
 # ---------- round 10, slice K: who the operator is, and the build shown ----------
 def use_page_operator(channel):
     """Called once at start by bot.main: on the test page with MVP_OPERATOR unset, the page's person is the operator."""

@@ -43,7 +43,7 @@ def ported(brain, kept):
     clock = [NOON.timestamp()]
     ctx.clock = lambda: clock[0]
     st = brain["bot"].store
-    ctx.seed = notes_port.seed_from(st)
+    ctx.seed = notes_port.seed_from(st, ctx.clock)   # the test's day, not the real one
     port = notes_port.NotesPort(ctx, lambda h: EV)
     return {"brain": brain, "bot": brain["bot"], "st": st, "ctx": ctx, "port": port, "clock": clock,
             "on": lambda: setattr(st, "context_port", port)}

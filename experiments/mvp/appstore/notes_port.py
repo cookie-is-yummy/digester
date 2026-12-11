@@ -282,11 +282,12 @@ class NotesPort:
         return len(parts)
 
 
-def seed_from(store):
-    """-> (person) -> the app's context made from the document kept the older way (read once), or None."""
+def seed_from(store, clock=None):
+    """-> (person) -> the app's context made from the document kept the older way (read once), or None.
+    `clock` (seconds) is the day it is read on; the real day when none is given (a test gives its own)."""
     def seed(h):
         doc = NT.load_kept(store, h)
-        today = datetime.now(timezone.utc).date()
+        today = (datetime.fromtimestamp(clock(), timezone.utc) if clock else datetime.now(timezone.utc)).date()
         lines = NT.aged(NT.moved_in(doc, today), today)     # what is past its time is not brought over
         if not lines and not doc["never"]:
             return None

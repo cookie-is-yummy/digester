@@ -166,6 +166,24 @@ class Bot(HandlerMixin, FollowupMixin, OnboardingMixin, TodoMixin, OutputsMixin,
             except Exception:  # noqa: BLE001
                 raise SystemExit(f"people.json, person {i}: unknown timezone {p.get('timezone')!r}") from None
             self.store.upsert_person(handle, p.get("name"), lib, p.get("timezone", "America/New_York"))
+        self.assume_consent()
+        return n
+
+    def assume_consent(self):
+        """mvp101 (A-053): with MVP_CONSENT_ASSUMED=1 every listed person who has not agreed is stored as agreed,
+        under a version that ends in "+assumed" (and names Anthropic, as onboarding's text will). Without the
+        switch every such agreement is cleared, so the consent text is asked for again. A real agreement is never
+        changed. -> how many rows changed."""
+        from . import texts as T
+        n = 0
+        for p in self.store.q("SELECT handle, consent_version FROM people"):
+            v = p["consent_version"]
+            if config.consent_assumed() and not v:
+                self.store.set_consent(p["handle"], T.CONSENT_VERSION + "+anthropic" + config.ASSUMED)
+                n += 1
+            elif not config.consent_assumed() and v and str(v).endswith(config.ASSUMED):
+                self.store.x("UPDATE people SET consent_version=NULL, consent_at=NULL WHERE handle=?", (p["handle"],))
+                n += 1
         return n
 
     def view(self, library):

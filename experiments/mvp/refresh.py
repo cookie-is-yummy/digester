@@ -663,7 +663,12 @@ class Refresher:
                 status, message = "deleted", None
             row.update(status=status, error=error, seconds=round(time.time() - t0, 1))
             if status != "done":
-                job.close(IJ_WHY.get(status, "the import did not finish"))
+                why = IJ_WHY.get(status, "the import did not finish")
+                if message == T.IMPORT_NO_FOLLOWERS:   # mvp101: the card says which refusal it was
+                    why = "the Instagram export has no followers and following file"
+                elif message == T.IMPORT_HTML:
+                    why = "the export is in HTML; JSON is needed"
+                job.close(why)
             new_lib = row.get("library")
             if new_lib and status != "done" and os.path.isdir(new_lib) and \
                     os.path.abspath(new_lib) != os.path.abspath(old_lib):
@@ -832,7 +837,23 @@ class Refresher:
         _add_import(store, row)   # recorded now: a stop during the build leaves a folder recover() must remove
         man = LIB.read_json(LIB.p(new_lib, "library.json"), {}) or {}
         if ig and any("followers" in str(w).lower() for w in man.get("warnings") or []):
-            return finish("refused", T.IMPORT_NO_FOLLOWERS)
+            if not yt:
+                return finish("refused", T.IMPORT_NO_FOLLOWERS)
+            # mvp101: the YouTube export sent with it is still read. Before, one Instagram export without its
+            # followers file refused both. The Instagram one is left out whole and the person is told why.
+            shutil.rmtree(new_lib, ignore_errors=True)
+            ig, own, sources = [], [], ["youtube"]
+            fingerprint = fingerprint.split("+own:")[0]
+            row["sources"] = json.dumps({"instagram": 0, "youtube": len(yt), "refused": refused + 1})
+            try:
+                new_lib = ingest.create_library(root, f"{inbox_name(handle)}-{datetime.now().strftime('%Y%m%d')}",
+                                                ig, yt, own_names=(), router_from=routers)
+            except ValueError:
+                return finish("refused", T.IMPORT_NO_FOLLOWERS)
+            row["library"] = new_lib
+            _add_import(store, row)
+            man = LIB.read_json(LIB.p(new_lib, "library.json"), {}) or {}
+            bot.send(handle, T.IMPORT_NO_FOLLOWERS_REST)
         man["mvp_import"] = True   # its build rows are mirrored in the MVP ledger (llm.py counts them once)
         LIB.write_json(LIB.p(new_lib, "library.json"), man)
         graph = social_graph(ig) if ig else None

@@ -84,9 +84,9 @@ cd app && npm run demo:seed -- art
 It sends the demo's Instagram and YouTube exports through the backend's own importer, then its projects, chats, boards, context and rules.
 Expect about 80 lines done and about 20 refused. The refusals are known gaps, listed below.
 
-Step 5. Open `http://localhost:5173`. **First, agree in a chat.** A new person on the backend has agreed to nothing, and until they do, search and chat answers do not run.
-Open a new chat and send `hi`. It shows the consent text. Reply `I agree`. It then asks two setup questions; answer or reply `skip` to each.
-After that, chat, search and scroll sessions work. This is once per person, demo accounts included.
+Step 5. Open `http://localhost:5173`. Chat, search and scroll sessions work at once.
+`scripts/dev.sh` takes every listed person as having agreed (`MVP_CONSENT_ASSUMED`, A-053), so no consent text is shown.
+Use it only for founders and demo accounts. For anyone else, start with `MVP_CONSENT_ASSUMED=0`: the consent text then comes back in the chat.
 
 To change demo, stop `dev.sh` and start it with another handle.
 
@@ -106,9 +106,7 @@ Step 2. Start both ends.
 scripts/dev.sh me
 ```
 
-Step 3. Agree in a chat first, as in step 5 above: send `hi`, reply `I agree`, then answer or `skip` the two questions.
-
-Step 4. In the app, open Plugins, pick YouTube or Instagram, and send your export.
+Step 3. In the app, open Plugins, pick YouTube or Instagram, and send your export.
 For YouTube, ask Google Takeout for history in JSON. For Instagram, ask for a download in JSON and leave Messages out.
 The import shows its stages. Building the search costs a few cents to a few dollars, by library size.
 
@@ -127,6 +125,7 @@ Your data stays under `data/`, which git ignores. Never commit anything from it.
 | `MVP_BOARD_AGENTS` | The board's helpers: ask, change (ties, frames, notes), and the router that tells them apart |
 | `MVP_TASKS` | Scheduled tasks that read your history and answer |
 | `MVP_MEMORY_TIDY` | "Tidy" for a project's memory |
+| `MVP_CONSENT_ASSUMED` | No consent text: every listed person counts as agreed, marked `+assumed`. Founders and demo accounts only |
 
 Off, on purpose: `MVP_TASK_ACTIONS` (a task that emails you after a yes). One eval row is being re-run first.
 
@@ -159,7 +158,7 @@ Then run `scripts/check-combined.sh` again. Neither branch is deleted or rewritt
 | `people.json ... there is no library at ...` | Remove the `library` line for that person, or fix its path |
 | The app shows stand-in data though the backend runs | You started `npm run dev`. Use `scripts/dev.sh`, which runs the app in backend mode |
 | "No backend answers" from `demo:seed` | Start `scripts/dev.sh <handle>` first, and wait for port 8765 |
-| "Search needs your agreement first" or "Search failed" on a scroll session | That person has not agreed yet. Open a new chat, send `hi`, reply `I agree`, and answer or `skip` the setup questions |
+| "Search needs your agreement first" | The backend runs with `MVP_CONSENT_ASSUMED=0`, or was not started by `scripts/dev.sh`. Restart it with `scripts/dev.sh`, or agree in a chat: send `hi`, reply `I agree` |
 | "Something is waiting for your answer in a chat" | A setup question or a card is open in a chat. Answer it or reply `skip` |
 | A chat answers without the model | No Claude key is set; the backend's start-up lines say so |
 | "This server's spending limit is used up", or `claude_cap` in the backend's lines | All Claude spend on this computer has reached the limit, evals included. `scripts/dev.sh` sets it to $25 and prints the spend so far when it starts. Set the limit above that number: `MVP_CLAUDE_CAP_USD=60 scripts/dev.sh <handle>` |

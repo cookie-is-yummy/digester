@@ -90,6 +90,10 @@ export function instagramExport(data: DemoData, now = Date.now()): Record<string
   for (const i of items) for (const c of i.collections ?? []) collections.set(c, [...(collections.get(c) ?? []), i.url]);
   const json = (v: unknown) => JSON.stringify(v, null, 2);
   return {
+    // The backend refuses an Instagram export without these two (it needs them to leave friends' posts out).
+    // A demo account follows nobody and has no followers, so both are empty.
+    'connections/followers_and_following/followers_1.json': json([]),
+    'connections/followers_and_following/following.json': json({ relationships_following: [] }),
     'your_instagram_activity/saved/saved_posts.json': json({ saved_saved_media: rows((i) => i.saved, true) }),
     'your_instagram_activity/likes/liked_posts.json': json({ likes_media_likes: rows((i) => i.liked, true) }),
     'ads_information/ads_and_topics/posts_viewed.json': json({ impressions_history_posts_seen: rows((i) => i.watched, false) }),
