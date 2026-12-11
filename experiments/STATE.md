@@ -1,5 +1,15 @@
 # State
 
+## Founders' summary - after the rush: tests, imports, consent, and the list of what is missing (11 Dec 2026; mvp101, `mvp/DESIGN.md` 37.3z34, A-053, A-054)
+
+- **The list you asked for:** `docs/14-gaps-and-missing-functionality.md`. What stops things working, every control that does nothing, onboarding, and five decisions for you.
+- **Tests:** 7,699 of 7,701 backend tests passed. Both failures were faults of the tests and are fixed. The browser check passed 147 of 147.
+- **Imports:** a fresh computer cannot import a library with both platforms. The router file is in no repo. This is the top open issue.
+- **Imports, fixed:** a YouTube export is no longer refused with a bad Instagram one; the demo Instagram export now has its followers files; the card names the refusal.
+- **Consent:** no consent text under `scripts/dev.sh` (A-053). It is a switch, marked `+assumed`, for founders and demo accounts only.
+- **How much of an older export stays:** recorded as A-054, Proposed, with three choices. Not built.
+- **`scripts/dev.sh`** no longer gives up on a slow start.
+
 ## Founders' summary - running the demos: what stops a search or an import, and how the log says it (4 Dec 2026; mvp99, mvp100, `mvp/DESIGN.md` 37.3z33)
 
 - **A person with no library** in `people.json` now starts from an empty one (mvp99). The demo accounts need this.

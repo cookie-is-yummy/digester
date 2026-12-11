@@ -230,4 +230,13 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 
 ## Test results (11 Dec 2026)
 
-TESTRESULTS
+| Check | Result | Notes |
+| --- | --- | --- |
+| Backend tests, all 209 files | 7,699 passed, 2 failed, 2 skipped | Run on the commit before this day's changes, in three groups |
+| Failure 1: a context test fixed to November dates | Fixed | The code read the real day. It now takes the test's clock. Not a fault a person would meet. |
+| Failure 2: the MCP daily-cap test, only after the board-routes file | Fixed | An eval module left a setting behind for later tests. Known since 4 Dec. |
+| The files this day's changes touch | Passed | Run again after the changes |
+| `scripts/check-combined.sh`, with no keys | 147 of 147 passed | Chat 21, scroll 11, workspace 12, plugins 21, history 14, tracker 19, rules 24, boards 25 |
+| Demo accounts through the real importer | 1 of 3 imported | Markets: done, YouTube only. Art and streamer: failed for want of the router (issue 1). |
+
+The combined check passes on fixtures with fake models. It does not measure a session, press Stop against a live model, or import an export, which is why issues 1, 7 and 11 were not caught by it.
