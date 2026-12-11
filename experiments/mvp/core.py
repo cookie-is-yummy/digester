@@ -173,7 +173,7 @@ class Bot(HandlerMixin, FollowupMixin, OnboardingMixin, TodoMixin, OutputsMixin,
         """mvp101 (A-053): with MVP_CONSENT_ASSUMED=1 every listed person who has not agreed is stored as agreed,
         under a version that ends in "+assumed" (and names Anthropic, as onboarding's text will). Without the
         switch every such agreement is cleared, so the consent text is asked for again. A real agreement is never
-        changed. -> how many rows changed."""
+        changed. With the switch, a setup question still open is closed too. -> how many things changed."""
         from . import texts as T
         n = 0
         for p in self.store.q("SELECT handle, consent_version FROM people"):
@@ -184,6 +184,13 @@ class Bot(HandlerMixin, FollowupMixin, OnboardingMixin, TodoMixin, OutputsMixin,
             elif not config.consent_assumed() and v and str(v).endswith(config.ASSUMED):
                 self.store.x("UPDATE people SET consent_version=NULL, consent_at=NULL WHERE handle=?", (p["handle"],))
                 n += 1
+            if config.consent_assumed():
+                # a setup question left open from an agreement typed earlier would hold the chat core back ("open"):
+                # with the switch on the questions are onboarding's, so it ends quietly, as an unanswered one does
+                st = self.store.get_state(f"onboard:{p['handle']}")
+                if isinstance(st, dict) and st.get("step") not in (None, "done"):
+                    self._set_onboard(p["handle"], "done", self.clock())
+                    n += 1
         return n
 
     def view(self, library):

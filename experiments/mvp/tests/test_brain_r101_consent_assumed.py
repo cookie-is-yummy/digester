@@ -75,3 +75,39 @@ def test_turning_the_switch_off_brings_the_gate_back_and_keeps_a_real_yes(env, m
     assert bot.assume_consent() == 1
     assert bot.store.person(H)["consent_version"] is None and bot.store.person(H)["consent_at"] is None
     assert bot.store.person("+15550002")["consent_version"] == "mvp-consent-v1+anthropic"
+
+
+# ---------- the gate the founder met: the chat core's own check (brainwire.not_eligible) ----------
+from mvp.tests.test_brain_tools import brain, built, no_real_keys  # noqa: E402,F401
+from mvp.tests.test_brain_r36_wire import H as WH, wired  # noqa: E402,F401
+
+
+def test_the_chat_core_is_not_held_back_for_consent_or_an_open_setup(wired, monkeypatch):
+    from mvp import brainwire
+    bot = wired["bot"]
+    bot.brain_provider = object()
+    bot.store.x("UPDATE people SET consent_version=NULL, consent_at=NULL")
+    now = bot.clock()
+    assert brainwire.not_eligible(bot, bot.store.person(WH), now) == "consent"      # the default: it is asked for
+    monkeypatch.setenv("MVP_CONSENT_ASSUMED", "1")
+    bot._set_onboard(WH, "read", now)             # a setup question left open from an agreement typed before
+    assert bot.assume_consent() == 2
+    assert bot._onboard(WH)["step"] == "done"
+    assert brainwire.not_eligible(bot, bot.store.person(WH), now) is None
+    monkeypatch.delenv("MVP_CONSENT_ASSUMED")
+    bot.assume_consent()
+    assert brainwire.not_eligible(bot, bot.store.person(WH), now) == "consent"      # and it comes back
+
+
+def test_a_real_agreement_with_an_open_setup_has_it_closed_only_with_the_switch(wired, monkeypatch):
+    from mvp import brainwire
+    bot = wired["bot"]
+    bot.brain_provider = object()
+    now = bot.clock()
+    bot._set_onboard(WH, "contact", now)
+    monkeypatch.delenv("MVP_CONSENT_ASSUMED", raising=False)
+    assert bot.assume_consent() == 0 and brainwire.not_eligible(bot, bot.store.person(WH), now) == "open"
+    monkeypatch.setenv("MVP_CONSENT_ASSUMED", "1")
+    v = bot.store.person(WH)["consent_version"]
+    assert bot.assume_consent() == 1 and bot.store.person(WH)["consent_version"] == v
+    assert brainwire.not_eligible(bot, bot.store.person(WH), now) is None
