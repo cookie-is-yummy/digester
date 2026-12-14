@@ -17,14 +17,13 @@ const idle = (p) => p.waitForFunction(() => !document.querySelector('.sd-respons
 
   // 1. pickers start at the server's defaults
   const opts = await p.locator('.sd-prompt-options').first().innerText().catch(() => '');
-  ok(/Sonnet 5\.5/.test(opts) && /Manual/.test(opts), `pickers: ${opts.replace(/\s+/g, ' ')}`);
+  ok(/Sonnet/.test(opts) && /Manual/.test(opts), `pickers: ${opts.replace(/\s+/g, ' ')}`);
 
   // 2. a chat turn
   await p.click('.sd-prompt__input');
   await p.keyboard.type('any watercolor ideas in my saves?');
   await p.keyboard.press('Enter');
   await p.waitForTimeout(400);
-  ok(await p.getByRole('button', { name: 'Stop answering' }).count() === 0, 'no stop button: the backend has no cancel yet (A-013 F1)');
   await idle(p);
   await p.waitForTimeout(500);
   const chatReq = reqs.find((r) => r.startsWith('POST /app/chat'));

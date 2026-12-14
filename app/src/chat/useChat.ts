@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ResponseBlock, ResponseFeedback } from '../components/chat/types';
 import { applyResponseEvent, responseText, settleStatuses, type ChatOptions, type ChatTransport, type ContextNote, type FeedbackTransport, type RuleConfirm } from './protocol';
+import { STOPPED_BY_PERSON } from './transports';
 
 export type ChatTurn = {
   id: string;
@@ -79,14 +80,16 @@ export function useChat(transport: ChatTransport, { feedback: sendFeedback }: Us
   const update = (id: string, change: (turn: ChatTurn) => ChatTurn) =>
     setTurns((all) => all.map((t) => (t.id === id ? change(t) : t)));
 
-  const stop = useCallback(() => {
-    abortRef.current?.abort();
+  /** Drops the stream. Only `byPerson` (the Stop button) also asks the backend to stop writing the answer. */
+  const halt = useCallback((byPerson = false) => {
+    abortRef.current?.abort(byPerson ? STOPPED_BY_PERSON : undefined);
     abortRef.current = null;
   }, []);
+  const stop = useCallback(() => halt(true), [halt]);
 
   const send = useCallback(
     (prompt: string, options: ChatOptions) => {
-      stop(); // a new prompt replaces an answer still arriving
+      halt(); // a new prompt replaces an answer still arriving
       const controller = new AbortController();
       abortRef.current = controller;
       const id = newTurnId();
@@ -129,19 +132,19 @@ export function useChat(transport: ChatTransport, { feedback: sendFeedback }: Us
         }
       })();
     },
-    [transport, stop],
+    [transport, halt],
   );
 
   const open = useCallback(
     (id: string | null, kept: ChatTurn[] = []) => {
-      stop();
+      halt();
       // So a prompt sent straight after (a new chat in a project) goes to this chat.
       stateRef.current = { chatId: id, turns: kept };
       setChatId(id);
       setTitle(null);
       setTurns(kept);
     },
-    [stop],
+    [halt],
   );
   const reset = useCallback(() => open(null), [open]);
 
@@ -176,7 +179,7 @@ export function useChat(transport: ChatTransport, { feedback: sendFeedback }: Us
     });
   }, []);
 
-  useEffect(() => stop, [stop]); // stop streaming when the chat goes away
+  useEffect(() => () => halt(), [halt]); // stop streaming when the chat goes away
 
   const last = turns[turns.length - 1];
   // A turn the server is still answering doesn't hold the box: a new prompt waits behind it there.

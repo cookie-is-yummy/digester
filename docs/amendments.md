@@ -1225,6 +1225,15 @@ Agree. Keep it as the one place, and keep the detail in the entry each row names
 **Affected**
 Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
 
+**Added 14 Dec 2026 (mvp102)**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| `POST /app/feed-search/cancel` takes `{"sessionId": id}` in its body | A control that stops a search, aborting with `STOPPED_BY_PERSON` | A search runs to its end | mvp102 |
+| `GET /app/settings/models` gives `maxEffort` per model | To read the list and the top effort from the route, not from `main.tsx` | The app's own list matches by hand | mvp102 |
+
+The chat's Stop now calls `POST /app/chat/{id}/cancel` on this branch. That row is done once carried to the app branch.
+
 **Added 11 Dec 2026 (mvp101)**
 
 The full dated list of dead controls and missing pages is [14-gaps-and-missing-functionality.md](14-gaps-and-missing-functionality.md). Rows there that the app now has should leave this list too; some rows above are stale.

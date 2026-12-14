@@ -1,3 +1,4 @@
+import { STOPPED_BY_PERSON } from '../chat/transports';
 import { ensureOk } from '../http';
 import type { EmbedFeedback } from '../components/embed/types';
 import type { FeedSearchAnswer, FeedSearchRunner, FeedSessionLoader, KeptFeedSearch } from '../components/selffeed/useFeedSearch';
@@ -55,10 +56,25 @@ export function createHttpFeedSearch({ url, headers, enrich = false }: HttpFeedS
       ...(shown ? { exclude: shown.map((item) => item.url) } : {}),
       ...(sessionId ? { sessionId, ...(searchId ? { searchId } : {}), ...(more ? { more: true } : {}) } : {}),
     };
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), signal });
-    await ensureOk(res);
-    const raw: unknown = await res.json();
-    return answerOf(raw, enrich);
+    // A search stopped by the person (the abort reason says so) also tells the backend: POST <url>/cancel, naming
+    // the session. No control of the app stops a search yet; one that does aborts with STOPPED_BY_PERSON.
+    const tellServer = () => {
+      if (signal?.reason !== STOPPED_BY_PERSON) return; // a search that was only left goes on there
+      void fetch(`${url}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify(sessionId ? { sessionId } : {}),
+      }).catch(() => undefined);
+    };
+    signal?.addEventListener('abort', tellServer, { once: true });
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), signal });
+      await ensureOk(res);
+      const raw: unknown = await res.json();
+      return answerOf(raw, enrich);
+    } finally {
+      signal?.removeEventListener('abort', tellServer);
+    }
   };
 }
 

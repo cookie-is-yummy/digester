@@ -11,6 +11,12 @@ export type HttpTransportOptions = {
 };
 
 /**
+ * The reason an AbortController is given when the person pressed Stop. Only then is the backend told to stop: a
+ * stream dropped for any other reason (the chat was left, the page closed) leaves the answer to finish there.
+ */
+export const STOPPED_BY_PERSON = 'stopped-by-person';
+
+/**
  * Posts the request as JSON and reads the answer as it streams. The backend
  * may send either Server-Sent Events (`Content-Type: text/event-stream`, one
  * event as JSON per `data:` line) or newline-delimited JSON (one event per
@@ -18,6 +24,25 @@ export type HttpTransportOptions = {
  */
 export function createHttpTransport({ url, headers }: HttpTransportOptions): ChatTransport {
   return async function* send(request, signal) {
+    // Stopping also tells the backend (POST <url>/{chatId}/cancel), so the turn ends there too instead of running
+    // on, unseen and paid for. A new chat's id is only known once the stream names it (the `chat` event).
+    let chatId = request.chatId;
+    const tellServer = () => {
+      if (!chatId || signal.reason !== STOPPED_BY_PERSON) return; // leaving a chat lets the answer finish there
+      void fetch(`${url}/${encodeURIComponent(chatId)}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: '{}',
+      }).catch(() => undefined);
+    };
+    signal.addEventListener('abort', tellServer, { once: true });
+    try {
+      yield* stream();
+    } finally {
+      signal.removeEventListener('abort', tellServer);
+    }
+
+    async function* stream(): AsyncGenerator<ResponseEvent> {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream, application/x-ndjson', ...headers },
@@ -34,7 +59,10 @@ export function createHttpTransport({ url, headers }: HttpTransportOptions): Cha
       const json = sse ? (line.startsWith('data:') ? line.slice(5).trim() : '') : line.trim();
       if (!json) continue;
       if (json === '[DONE]') return;
-      yield JSON.parse(json) as ResponseEvent;
+      const event = JSON.parse(json) as ResponseEvent;
+      if (event.type === 'chat') chatId = event.chatId;
+      yield event;
+    }
     }
   };
 }

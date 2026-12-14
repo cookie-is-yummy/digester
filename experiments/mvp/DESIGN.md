@@ -12178,3 +12178,13 @@ Tests: `test_brain_r100_router_source.py` (3).
 - **A-054** (Proposed): how much of an older export stays. Not built.
 - **The gaps list:** `docs/14-gaps-and-missing-functionality.md`.
 - Tests: `test_brain_r101_consent_assumed.py` (8), `test_brain_r101_youtube_kept.py` (2).
+
+### 37.3z35 Pickers, projects on, the router's place, and Stop reaching the server (mvp102)
+
+- **Pickers:** `brainwire.PICK_MAX_EFFORT` caps Opus at medium in `pick_of`; `appsettings.models()` gives `maxEffort`. The app lists Opus, Sonnet and Haiku.
+- **`scripts/dev.sh`** sets `MVP_APP_PROJECTS=1` and `MVP_APP_PICKERS=1`.
+- **Router:** an import also looks in `experiments/demo/assets` (`refresh.ROUTER_ASSETS`). The file is not committed; its README states its real-data lineage.
+- **Stop:** the app's chat transport posts to `/app/chat/{id}/cancel` when the abort reason is `STOPPED_BY_PERSON`. Any other abort (a chat left, a new prompt) tells the server nothing.
+- **Search cancel** reads `sessionId` from the body. The app has no control that stops a search yet.
+- **Checked by:** `test_brain_r102_pickers.py`, `test_brain_r102_cancel_session.py`, `app/e2e/backend/live-stop.cjs`.
+- **Not measured:** answers on Opus or Haiku.

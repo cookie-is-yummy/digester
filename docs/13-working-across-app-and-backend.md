@@ -111,6 +111,8 @@ Two things the plugins check now passes over are for the app branch to settle:
 | An import's stages arrive as five, then nine | The import card, first second | Draw the stages the job has planned so far; do not expect nine at once |
 
 A demo account's Instagram export had no followers and following file, so the backend refused it (docs/04).
+On 14 Dec (mvp102) these were changed here, to carry to the app branch: `src/chat/transports.ts`, `src/chat/useChat.ts` and `src/selffeed/search.ts` (Stop tells the server; leaving a chat does not), `src/main.tsx` (the model and effort lists), `e2e/backend/live-chat.cjs`, and the new `e2e/backend/live-stop.cjs`.
+
 On 11 Dec the demo export was changed here to write two empty ones (`app/src/demo/backendData.ts`). Carry that to the app branch.
 A demo with both platforms then needs the platform router ([14](14-gaps-and-missing-functionality.md), issue 1).
 

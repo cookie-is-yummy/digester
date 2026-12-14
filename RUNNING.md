@@ -125,6 +125,8 @@ Your data stays under `data/`, which git ignores. Never commit anything from it.
 | `MVP_BOARD_AGENTS` | The board's helpers: ask, change (ties, frames, notes), and the router that tells them apart |
 | `MVP_TASKS` | Scheduled tasks that read your history and answer |
 | `MVP_MEMORY_TIDY` | "Tidy" for a project's memory |
+| `MVP_APP_PROJECTS` | Projects in the app. On under `scripts/dev.sh` |
+| `MVP_APP_PICKERS` | The model and effort pickers: Opus (up to Medium), Sonnet, Haiku. On under `scripts/dev.sh` |
 | `MVP_CONSENT_ASSUMED` | No consent text: every listed person counts as agreed, marked `+assumed`. Founders and demo accounts only |
 
 Off, on purpose: `MVP_TASK_ACTIONS` (a task that emails you after a yes). One eval row is being re-run first.

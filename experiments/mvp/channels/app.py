@@ -1572,9 +1572,16 @@ class AppChannel(WebChannel):
                     if name.startswith(("imports", "history", "plugin")):
                         return self._step6(name, method, ids, origin, person)
                     if (name, method) in (("cancel", "POST"), ("cancel-search", "POST")):
-                        if self._app_body(origin, 2000) is None:   # a body is allowed and not read
+                        got = self._app_body(origin, 2000)
+                        if got is None:
                             return
-                        return self._app_json(200, {"cancelled": ch.app_cancel(h, ids[0] if ids else None)}, origin)
+                        ident = ids[0] if ids else None
+                        # mvp102: a search inside a scroll session names it in the body ({"sessionId": id}), since
+                        # the search's own address carries no id. No body, or none named: a search with no session.
+                        if name == "cancel-search" and isinstance(got, dict) and isinstance(got.get("sessionId"), str) \
+                                and re.fullmatch(_ID, got["sessionId"]):
+                            ident = got["sessionId"]
+                        return self._app_json(200, {"cancelled": ch.app_cancel(h, ident)}, origin)
                     if name in ("settings", "usage"):
                         from .. import appsettings as AS
                         try:

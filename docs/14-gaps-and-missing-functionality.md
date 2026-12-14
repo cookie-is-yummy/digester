@@ -25,7 +25,7 @@ It is a snapshot. When a row is fixed, take it out. [A-037](amendments.md) stays
 | 4 | The import card said "not an export this can read" for a missing followers file. | The person could not tell what to do. | Backend | The card names the refusal. | Fixed 11 Dec |
 | 5 | `scripts/dev.sh` gave up when the backend answered 503 in its first seconds. | On a busy computer the app never started. | Scripts | It now waits 15 seconds before believing a 503. | Fixed 11 Dec |
 | 6 | Consent had to be typed in a chat before search, imports and rules worked. | A new person saw errors on every page. | Both | `MVP_CONSENT_ASSUMED` ([A-053](amendments.md)). The real fix is onboarding (section 3). | Worked around 11 Dec |
-| 7 | The stop button ends the browser's request only. Nothing calls `POST /app/chat/{id}/cancel`. *(read)* | The turn keeps running and is paid for. The next message can wait behind it. | App | Call the cancel route from the chat and the scroll-session search. | Open |
+| 7 | The stop button ends the browser's request only. Nothing calls `POST /app/chat/{id}/cancel`. *(read)* | The turn keeps running and is paid for. The next message can wait behind it. | App | Call the cancel route from the chat and the scroll-session search. | Chat: fixed 14 Dec (mvp102). Search: the app has no stop control yet; the wiring waits for one |
 | 8 | "New task" makes a rule on the backend. `RULES_TASKS` is off whenever a rules address is set (`app/src/backend.ts`). | Scheduled tasks cannot be made from the app, though the server has them (`MVP_TASKS`). | App | Lift the gate and send `kind: task`. | Open |
 | 9 | A project's instructions and files are saved but not read by its chats. `scripts/dev.sh` does not set `MVP_APP_PROJECTS`. | A project changes nothing about an answer. | Scripts | The switch is on in `scripts/dev.sh`, on A-053's terms. | Fixed 14 Dec |
 | 10 | The model and effort pickers were shown and ignored. | A choice in the picker did nothing. | Both | On in `scripts/dev.sh`: Opus (Medium at most), Sonnet, Haiku. The two stand-in older models are gone. | Fixed 14 Dec |
@@ -65,7 +65,7 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 
 | Control | Status | Needed |
 | --- | --- | --- |
-| Stop | Ends the browser's request only | Issue 7 |
+| Stop | Also stops the turn on the server (14 Dec) | Issue 7 |
 | "+" (add files, plugins and more) | no-op | An attach menu and an upload route for a chat |
 | Dictation, Voice mode | no-op | Speech in the browser, then a route if it is ours |
 | Answer "More" | no-op | A menu |
