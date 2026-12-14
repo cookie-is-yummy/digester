@@ -130,6 +130,7 @@ WS_ROUTES = (("snapshot", re.compile(r"^/app/workspace$")),
              ("history-session-end", re.compile(rf"^/app/history/sessions/{_ID}/end$")),
              ("history-session-chat", re.compile(rf"^/app/history/sessions/{_ID}/chats/{_ID}$")),
              ("history-digests", re.compile(r"^/app/history/digests$")),
+             ("history-delete", re.compile(r"^/app/history/delete(-count)?$")),   # mvp103 (A-054)
              # mvp95 (app-branch H-B5, H-B9): the accounts the person says are their own
              ("history-own-accounts", re.compile(r"^/app/history/own-accounts$")),
              ("history-own-account", re.compile(rf"^/app/history/own-accounts/{_ID}$")),
@@ -1695,6 +1696,24 @@ class AppChannel(WebChannel):
                         return self._app_json(404, {"error": "No digest is written for that session."}, origin)
                     code, body = ch.digest_ask(person, ids[0])
                     return self._app_json(code, body, origin)
+                if (name, method) == ("history-delete", "POST"):
+                    # mvp103 (A-054; off unless MVP_HISTORY_DELETE=1): the count first, numbers only; then the delete,
+                    # which carries the count the person was shown
+                    from .. import historydelete as HD
+                    if not HD.on():
+                        return self._app_json(404, {"error": "Deleting by date is not switched on."}, origin)
+                    body = self._app_body(origin, 2000)
+                    if body is None:
+                        return
+                    try:
+                        if ids and ids[0]:
+                            return self._app_json(200, HD.count(ch.bot, person, body.get("from"), body.get("to")), origin)
+                        with ch.app_lock(person["handle"]):     # never under a turn of theirs still being answered
+                            got = HD.delete(ch.bot, person, body.get("from"), body.get("to"), body.get("count"))
+                        __import__("mvp.tracker", fromlist=["x"]).forget()
+                        return self._app_json(200, got, origin)
+                    except HD.Refused as e:
+                        return self._app_json(e.status, {"error": e.text}, origin)
                 if (name, method) == ("history-digests", "GET"):
                     return self._app_json(200, ch.digest_view(person), origin)
                 if (name, method) == ("history-session", "PUT"):

@@ -11,7 +11,8 @@
 - **Scheduled tasks** can be made from the app's Rules page. A task runs on the model picked for it.
 - **History:** a chat linked to a session opens from it. A session from an export has nothing to reopen, and says so. Reopening a measured session is wired but unverified: none exists until sessions are tracked.
 - **Settings › Usage** shows today's spend on answers against the day's limit. Digest and board counts are not shown yet.
-- **Next:** delete by date (A-054), the other settings rows, then boards.
+- **Delete by date (A-054)** is built on the server and switched off. It needs the co-founder's yes and a control in the app. Limits are listed in A-054.
+- **Next:** the app's control for it, the other settings rows, then boards.
 
 ## Founders' summary - after the rush: tests, imports, consent, and the list of what is missing (11 Dec 2026; mvp101, `mvp/DESIGN.md` 37.3z34, A-053, A-054)
 

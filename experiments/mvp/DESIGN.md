@@ -12189,3 +12189,13 @@ Tests: `test_brain_r100_router_source.py` (3).
 - **Tasks from the app:** a task keeps `model` when the pickers are on and the model is in `PICK_MODELS`. `_task_run` puts `pick_of({model})` in the run's scope, so Opus is held to medium there too.
 - **Checked by:** `test_brain_r102_pickers.py`, `test_brain_r102_cancel_session.py`, `test_brain_r102_task_model.py`, `app/e2e/backend/live-stop.cjs`, `live-rules.cjs`.
 - **Not measured:** answers on Opus or Haiku.
+
+### 37.3z36 Delete by date (mvp103; A-054, off unless `MVP_HISTORY_DELETE=1`)
+
+- **Module:** `historydelete.py`. `count` reads; `delete` writes a new library folder without the rows and switches the person to it.
+- **Why a new folder:** every cache is keyed on the library's path (`bot.views`, the engine pool, facts). A switch resets them all, as an import does.
+- **No paid request,** except the themes build, which names themes again in the background.
+- **Imports:** the delete marks the person busy in the `Refresher`, so no import starts beside it. It clears `importhash:<handle>`.
+- **Record:** an `imports` row with status `trimmed`, so "delete my data" still finds the folder and the next import may remove it. The app's import list leaves it out.
+- **Left on disk:** a founder-set first library (`imported_from`). The answer's `olderCopyKept` says so.
+

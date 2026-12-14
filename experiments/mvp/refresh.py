@@ -501,7 +501,7 @@ def prune_old_library(store, old_lib, new_lib):
         return False
     # only a library this store's own imports built (the test page and the real bot share the library folder's root)
     if not any(os.path.abspath(r["library"] or "") == os.path.abspath(old_lib)
-               for r in store.q("SELECT library FROM imports WHERE status='done'")):
+               for r in store.q("SELECT library FROM imports WHERE status IN ('done', 'trimmed')")):   # mvp103: or a delete by date
         return False
     used ={os.path.abspath(p["library"]) for p in store.q("SELECT library FROM people") if p.get("library")}
     used |= {os.path.abspath(p["imported_from"]) for p in store.q("SELECT imported_from FROM people")

@@ -60,7 +60,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-054 · A person can delete their history by date
 - **Date:** 2026-12-11, rewritten 2026-12-14 to the founder's choice
 - **Requested by:** the founder. On 11 Dec: "we should allow a person to remove items that a newer export no longer holds but that should become another privacy setting where they choose how much data stays". On 14 Dec: "keep everything by default but allow them to choose what to delete by date (warn that this means it will be permanently gone from their context until they reimport it if they have the old export file, otherwise, then not)."
-- **Status:** **Accepted** by the requesting founder on 14 Dec 2026. It adds a way to remove kept items, which touches what a library holds, so the co-founder's yes is still to be recorded here. Not built yet.
+- **Status:** **Accepted** by the requesting founder on 14 Dec 2026. It adds a way to remove kept items, which touches what a library holds, so the co-founder's yes is still to be recorded here. Built on 14 Dec behind a switch that is off (below).
 - **Conflicts with:** A-051, which keeps everything an older export held, with no way to take it out. And `docs/04-intake.md` rule 5.
 
 **What is requested**
@@ -92,6 +92,35 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 **Agent's assessment**
 Agree. It is simpler and safer than the three-value setting first proposed, and it answers the real case. One caution: "gone until they reimport" means the privacy promise is weaker than "deleted for good", since their own later export undoes it. A switch that also keeps a deleted range out of later imports could follow if testers ask.
+
+**Built on 14 Dec 2026 (mvp103), switched off**
+
+It runs only with `MVP_HISTORY_DELETE=1`. `scripts/dev.sh` does not set it. It waits for the co-founder's yes.
+
+This bends rule 2 of `AGENTS.md`: raw rows are append-only. Here a person removes their own raw rows. The rule should name this one exception when the amendment is accepted by both.
+
+| Point | As built |
+| --- | --- |
+| Days | Two days as `YYYY-MM-DD`, in the person's time zone, both included. |
+| A row | Goes when its day is inside the range. |
+| An item | Goes when it had a dated row and none is left. Its undated rows go with it. |
+| An item with no date at all | Never touched. Counted apart as `undated`. |
+| The count | `POST /app/history/delete-count` with `{from, to}` gives `{from, to, items, rows, undated}`. Numbers only. |
+| The delete | `POST /app/history/delete` with `{from, to, count: {items, rows}}`. A count that no longer matches is refused (409). |
+| How | A copy of the library is written without those rows, and the person is switched to it. The old folder is removed. |
+| Derived data | Vectors and the small model's readings are cut, not built again. Sessions are worked out again. A digest of a changed session is removed. The themes build is removed and written again in the background (a paid naming step). |
+| An import | A delete is refused while an import runs (409), and no import starts during one. |
+| Coming back | The mark that refuses a file sent twice is cleared. The same export, or a newer one that holds the items, brings them back. |
+| Module | `experiments/mvp/historydelete.py`; tests in `test_brain_r103_history_delete.py`. |
+
+**Not done yet**
+
+- No control in the app. The route is there; the History page has no button (A-037 row).
+- A card in an old chat turn, a board note or a kept search still shows a deleted item's title and link. It is not marked "no longer in the library".
+- The first library a founder set up by hand is never removed, so it still holds the items. The answer says so (`olderCopyKept`).
+- Text fetched for a public video is kept by video id, shared across people. It is not removed.
+- A digest of a session the app measured is not touched.
+- The warning text is the app's to show. Its words are above.
 
 **Affected**
 `docs/03-data-contract.md` (the delete request and its count), `docs/04-intake.md` rule 5, `docs/07-privacy-and-safety.md`, a new module beside `experiments/mvp/refresh.py`, the app's History page (A-037 row).
@@ -1247,7 +1276,7 @@ The full dated list of dead controls and missing pages is [14-gaps-and-missing-f
 | No word in `/app/status` on whether the person agreed | To read it there once the server sends it, and open onboarding when not | With the switch off, pages show the server's refusals | A-053 |
 | A YouTube export is read when the Instagram one sent with it lacks its followers file; the import's `sources` then counts the Instagram file as refused | To show that one file was left out, with the server's words | The import card shows the import as done; the reason is in the chat thread only | mvp101 |
 | A refused import's stages carry the reason (followers file, HTML) | Nothing new: the card shows a stage's note | Works | mvp101 |
-| Nothing yet: deleting kept history between two dates, with a count first | A control on History: two dates, the count, the warning, a confirm | A newer export adds; nothing can be taken out | A-054 (accepted, not built) |
+| `POST /app/history/delete-count` and `POST /app/history/delete` (off unless `MVP_HISTORY_DELETE=1`) | A control on History: two dates, the count, the warning, a confirm | A newer export adds; nothing can be taken out | A-054 (mvp103; co-founder's yes owed) |
 
 
 ### A-036 · A rule can be made on the app's Rules page; a waiting rule keeps one id; an app turn is Manual unless it says auto

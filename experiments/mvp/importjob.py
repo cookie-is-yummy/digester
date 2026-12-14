@@ -325,6 +325,8 @@ def view(store, handle, limit=5):
     import json
     out = []
     for r in store.imports_of(handle, limit):
+        if r["status"] == "trimmed":      # mvp103: a delete by date wrote that library; it is no import
+            continue
         rows = store.stages(r["id"])
         stages = []
         for name, label in STAGES:
