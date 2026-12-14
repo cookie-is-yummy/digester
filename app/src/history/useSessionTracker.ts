@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useRef } from 'react';
+import type { EmbedItem } from '../components/embed/types';
+import type { ScrollSessionRecord } from './types';
+
+/*
+ * Measures a scroll session as the person scrolls it, and sends it to History
+ * (search-loop A-043: PUT {history}/sessions/{id}, under the scroll session's
+ * own id, so History can open it again).
+ *
+ * What is measured: which item is in focus, when it first came into focus, and
+ * for how many seconds in all. Nothing else: no pointer, no keys, no page
+ * outside the feed. Time stops while the tab is hidden. An item passed in under
+ * a second is not counted as seen.
+ *
+ * The backend ends a session after its own gap with nothing new; after that it
+ * refuses changes (409), and this hook stops sending for that session.
+ */
+
+/** An item counts as seen once it has been in focus this long (seconds). */
+export const SEEN_AFTER_S = 1;
+/** How long after the last change the session is sent (ms). */
+export const SEND_AFTER_MS = 4000;
+
+type Seen = { item: EmbedItem; seenAt: string; seconds: number };
+type Run = { id: string; startedAt: string; seen: Map<string, Seen>; order: string[]; now: { id: string; since: number } | null; closed: boolean; sent: string };
+
+/** An item of a measured session, as it is sent: the card, when it was first seen, and for how long. */
+export type MeasuredItem = EmbedItem & { seenAt: string; seconds: number };
+
+/** The record of what has been measured so far (items seen for long enough, in the order first seen). */
+export function measuredRecord(run: Pick<Run, 'id' | 'startedAt' | 'seen' | 'order'>, nowMs: number): ScrollSessionRecord | null {
+  const items: MeasuredItem[] = run.order
+    .map((id) => run.seen.get(id)!)
+    .filter((s) => s.seconds >= SEEN_AFTER_S)
+    .map((s) => ({ ...s.item, seenAt: s.seenAt, seconds: Math.round(s.seconds) }));
+  if (items.length === 0) return null;
+  const minutes = Math.max(0, (nowMs - Date.parse(run.startedAt)) / 60000);
+  return { id: run.id, startedAt: run.startedAt, duration: { minutes: Math.round(minutes * 10) / 10 }, items, source: 'app' };
+}
+
+/**
+ * `sessionId`: the scroll session on screen, or null when none is. `save`: the history store's `saveSession`;
+ * without one nothing is measured. Returns what FeedViewer's `onFocusChange` should call.
+ */
+export function useSessionTracker(sessionId: string | null, save: ((session: ScrollSessionRecord) => Promise<void>) | undefined) {
+  const runs = useRef(new Map<string, Run>());
+  const current = useRef<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
+  /** Adds the time the item in focus has had since it was last counted. */
+  const settle = (run: Run, nowMs: number, keep: boolean) => {
+    if (!run.now) return;
+    const seen = run.seen.get(run.now.id);
+    if (seen) seen.seconds += Math.max(0, nowMs - run.now.since) / 1000;
+    run.now = keep ? { id: run.now.id, since: nowMs } : null;
+  };
+
+  const send = useCallback((id: string | null) => {
+    const run = id ? runs.current.get(id) : undefined;
+    if (!run || run.closed || !saveRef.current) return;
+    const nowMs = Date.now();
+    settle(run, nowMs, !document.hidden);
+    const record = measuredRecord(run, nowMs);
+    if (!record) return;
+    const body = JSON.stringify(record.items);
+    if (body === run.sent) return; // nothing new since the last send
+    run.sent = body;
+    saveRef.current(record).catch((e: unknown) => {
+      // Ended on the backend (its gap passed): its items stay as they were, so nothing more is sent for it.
+      if (e instanceof Error && /ended|409/i.test(e.message)) run.closed = true;
+      else run.sent = ''; // any other failure: the next change sends it again
+    });
+  }, []);
+
+  const later = useCallback(() => {
+    window.clearTimeout(timer.current);
+    const id = current.current;
+    timer.current = window.setTimeout(() => send(id), SEND_AFTER_MS);
+  }, [send]);
+
+  // The session on screen changes, or the page goes: what was measured is sent, and its clock stops.
+  useEffect(() => {
+    current.current = save ? sessionId : null;
+    return () => {
+      window.clearTimeout(timer.current);
+      const run = sessionId ? runs.current.get(sessionId) : undefined;
+      if (run) settle(run, Date.now(), false);
+      send(sessionId);
+    };
+  }, [sessionId, save, send]);
+
+  // A hidden tab is not being watched: the clock stops, and what there is is sent (the tab may never come back).
+  useEffect(() => {
+    const onVisibility = () => {
+      const run = current.current ? runs.current.get(current.current) : undefined;
+      if (!run) return;
+      if (document.hidden) {
+        settle(run, Date.now(), true);
+        send(current.current);
+      } else if (run.now) run.now.since = Date.now();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [send]);
+
+  /** The item now in focus in the feed (null: none). */
+  return useCallback(
+    (item: EmbedItem | null) => {
+      const id = current.current;
+      if (!id) return;
+      const nowMs = Date.now();
+      let run = runs.current.get(id);
+      if (!run) {
+        if (!item) return;
+        run = { id, startedAt: new Date(nowMs).toISOString(), seen: new Map(), order: [], now: null, closed: false, sent: '' };
+        runs.current.set(id, run);
+      }
+      if (run.closed) return;
+      if (run.now?.id === item?.id) return;
+      settle(run, nowMs, false);
+      if (item) {
+        if (!run.seen.has(item.id)) {
+          run.seen.set(item.id, { item, seenAt: new Date(nowMs).toISOString(), seconds: 0 });
+          run.order.push(item.id);
+        }
+        run.now = { id: item.id, since: nowMs };
+      }
+      later();
+    },
+    [later],
+  );
+}

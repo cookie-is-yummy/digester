@@ -99,7 +99,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.locator('.sd-row', { hasText: 'History' }).first().click();
   await p.waitForSelector('.sd-wheel__item', { state: 'attached', timeout: 10000 });
   await p.waitForTimeout(600);
-  await p.keyboard.press('Enter');
+  await p.locator('.sd-wheel__item[aria-current]').evaluate((el) => el.click());
   await p.waitForTimeout(500);
   ok(await p.locator('.sd-wheel__item').count() >= 10, 'opening a session from an export stays on History: it has no scroll session');
 

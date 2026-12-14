@@ -1,0 +1,51 @@
+// A scroll session is measured as it's scrolled and sent to History (search-loop A-043; mvp103), against the real
+// backend with MVP_SESSIONS_LIVE=1 and the app built with VITE_SESSIONS_TRACK=1.
+const { chromium } = require('playwright');
+const APP = process.env.APP_URL ?? 'http://localhost:4173/';
+const API = 'http://127.0.0.1:8765/app';
+const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
+(async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 1440, height: 950 } });
+  const puts = [];
+  p.on('request', (r) => r.method() === 'PUT' && /\/app\/history\/sessions\/[^/]+$/.test(new URL(r.url()).pathname) && puts.push({ path: new URL(r.url()).pathname, body: JSON.parse(r.postData() || '{}') }));
+  await p.goto(APP);
+  await p.waitForTimeout(800);
+
+  // 1. a scroll session; its first card stays in focus, then the next one
+  await p.locator('.sd-row', { hasText: 'New' }).first().click();
+  await p.waitForTimeout(600);
+  await p.getByRole('radio', { name: 'Scroll session', exact: true }).click();
+  await p.click('.sd-prompt__input');
+  await p.keyboard.type('cooking videos');
+  await p.keyboard.press('Enter');
+  await p.waitForSelector('.sd-embed', { timeout: 30000 });
+  ok(puts.length === 0, 'nothing is sent before anything has been watched');
+  await p.waitForTimeout(3500);
+  for (let i = 0; i < 2; i++) {
+    await p.mouse.move(720, 500);
+    await p.mouse.wheel(0, 900);
+    await p.waitForTimeout(500);
+  }
+  await p.waitForTimeout(7500); // the second card in focus, then the send (4 s after the last change)
+  const last = puts[puts.length - 1];
+  ok(!!last && /^\/app\/history\/sessions\/scroll_/.test(last.path), `the session is sent under the scroll session's own id (${puts.length} sent)`);
+  const items = last ? last.body.items : [];
+  ok(items.length >= 1 && items.every((i) => i.seconds >= 1 && !Number.isNaN(Date.parse(i.seenAt)) && /^https?:/.test(i.url)), `each item says when it was seen and for how long (${items.map((i) => i.seconds).join(', ')} s)`);
+  ok(last && Object.keys(last.body).sort().join() === 'duration,id,items,source,startedAt', 'only the session is sent: its id, start, length and items');
+
+  // 2. the backend keeps it as a session the app measured, still running
+  const sid = last ? last.path.split('/').pop() : '';
+  const kept = await p.evaluate(async ([api, id]) => (await (await fetch(`${api}/history/sessions?limit=5`)).json()).sessions.find((s) => s.id === id), [API, sid]);
+  ok(kept && kept.source === 'app' && kept.items.length === items.length, `History holds it (${kept ? `${kept.source}, ${kept.status ?? 'no status'}` : 'not kept'})`);
+
+  // 3. History lists it first, and opening it goes back to the scroll session as it was left
+  await p.locator('.sd-row', { hasText: 'History' }).first().click();
+  await p.waitForSelector('.sd-wheel__item', { state: 'attached', timeout: 10000 });
+  await p.waitForTimeout(800);
+  ok((await p.locator('.sd-digest__fact--plain').allInnerTexts()).every((t) => t !== 'Imported'), 'the session in focus is not an imported one');
+  await p.locator('.sd-wheel__item[aria-current]').evaluate((el) => el.click());
+  await p.waitForSelector('.sd-embed', { timeout: 15000 }).catch(() => undefined);
+  ok(await p.locator('.sd-embed').count() >= 1 && await p.locator('.sd-wheel__item').count() === 0, 'opening it from History shows the scroll session again');
+  await b.close();
+})();

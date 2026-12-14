@@ -7,13 +7,15 @@
 - **`scripts/dev.sh`** turns projects and the pickers on.
 - **The router file** has a place in the repo (`experiments/demo/assets/`), but the file is not in it yet. It was trained from a real library at two removes: your call to commit it.
 - **A-054** is rewritten: keep everything; a person deletes by date, with a warning. Not built.
-- **Checks:** the browser check has a new Stop check; 167 of 167 pass. Opus and Haiku answers are not measured.
+- **Checks:** the browser check has a new Stop check; 174 of 174 pass. Opus and Haiku answers are not measured.
 - **Scheduled tasks** can be made from the app's Rules page. A task runs on the model picked for it.
-- **History:** a chat linked to a session opens from it. A session from an export has nothing to reopen, and says so. Reopening a measured session is wired but unverified: none exists until sessions are tracked.
+- **History:** a chat linked to a session opens from it. A session from an export has nothing to reopen, and says so.
 - **Settings › Usage** shows today's spend on answers against the day's limit. Digest and board counts are not shown yet.
 - **Delete by date (A-054)** is built on the server and switched off. The app has its control (Settings › Privacy and data), also off. It needs the co-founder's yes. Limits are listed in A-054.
 - **To try it:** start the backend with `MVP_HISTORY_DELETE=1` and the app with `VITE_HISTORY_DELETE=1`.
-- **Next:** the other settings rows, then boards.
+- **Sessions are tracked** as a person scrolls a feed in the app: which item was in focus, when, and for how long. History lists them, and opens one again as it was left.
+- **Not tracked:** anything outside the app's own feed. A desktop app or browser extension would need its own measuring and its own consent text.
+- **Next:** boards (one failing request is needed from you), then plugins and their templates.
 
 ## Founders' summary - after the rush: tests, imports, consent, and the list of what is missing (11 Dec 2026; mvp101, `mvp/DESIGN.md` 37.3z34, A-053, A-054)
 

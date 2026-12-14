@@ -1264,6 +1264,8 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 | A task keeps `model` (one of the chat's list) while `MVP_APP_PICKERS=1`; its runs follow it | To leave `model` out of a task when the pickers are off (`GET /app/settings/models`) | With `MVP_APP_PICKERS=0` every task made in the app is refused in words; `scripts/dev.sh` turns both on | mvp102 |
 | A task refuses a trigger on a save (422, in words) | To offer a task only set, repeating and random times on the backend | The refusal is shown | mvp86 |
 
+| `PUT /app/history/sessions/{id}` with `seenAt` and `seconds` on each item (A-043) | Built on this branch: `useSessionTracker` measures the feed and sends it under the scroll session's id. Carry it to the app branch | - | mvp103 |
+
 Tasks are made from the app on this branch (`VITE_RULES_TASKS=1`). The chat's Stop now calls `POST /app/chat/{id}/cancel` on this branch. That row is done once carried to the app branch.
 
 **Added 11 Dec 2026 (mvp101)**

@@ -89,7 +89,7 @@ import { BoardCard, BoardPicture } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, DEMO, ON_BACKEND, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, USAGE_TODAY, HISTORY_DELETE, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, DEMO, ON_BACKEND, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SESSIONS_TRACK, USAGE_TODAY, HISTORY_DELETE, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -123,6 +123,7 @@ import { ResizeHandle } from './components/resize/ResizeHandle';
 import { SearchDialog, type SearchGroupData, type SearchRowData } from './components/search/SearchDialog';
 import { RenameDialog } from './components/dialog/RenameDialog';
 import { DeleteByDateDialog } from './components/history/DeleteByDateDialog';
+import { useSessionTracker } from './history/useSessionTracker';
 import { DeleteSessionDialog } from './components/sessions/DeleteSessionDialog';
 import { Menu, MenuDivider, MenuItem, MenuOption, MenuSubmenu } from './components/menu/Menu';
 import { contextLineEntries, projectEntries, ruleEntries, sessionEntries, suggestions as searchSuggestions } from './search/entries';
@@ -584,6 +585,17 @@ function Playground() {
   const [setup, setSetup] = useState<{ templateId: string; step: 1 | 2; projectId?: string } | null>(null);
   const openProject = workspace.snapshot?.projects.find((p) => p.id === active);
   const activeSession = workspace.snapshot?.chats.find((c) => c.id === active);
+  // A scroll session is measured while it's on screen: what was in focus and for how long, sent to History (A-043).
+  const trackFocus = useSessionTracker(SESSIONS_TRACK && activeSession?.kind === 'scroll' ? activeSession.id : null, HISTORY.saveSession);
+  // The feed says which item is in focus only once it has been moved; the one it opens on is in focus from the start.
+  const feedKey = feedFlow.key;
+  const feedStart = feedFlow.viewer.items.find((item) => item.id === feedFlow.viewer.startAt) ?? feedFlow.viewer.items[0];
+  const feedStartRef = useRef(feedStart);
+  feedStartRef.current = feedStart;
+  const hasFeed = feedFlow.viewer.items.length > 0;
+  useEffect(() => {
+    if (hasFeed && feedStartRef.current) trackFocus(feedStartRef.current);
+  }, [feedKey, hasFeed, trackFocus, active]);
   useEffect(() => {
     setProjectSearch('');
     setNameFocusFor((id) => (id === active ? id : null));
@@ -2140,6 +2152,10 @@ function Playground() {
                   <FeedViewer
                     key={feedFlow.key}
                     {...feedFlow.viewer}
+                    onFocusChange={(item) => {
+                      feedFlow.viewer.onFocusChange?.(item);
+                      trackFocus(item);
+                    }}
                     feedback={suggestions.ratings}
                     onFeedback={(item, value) => suggestions.rate(item, value, feed.current?.query)}
                     autoplay={autoplay}

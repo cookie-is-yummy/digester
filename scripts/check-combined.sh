@@ -2,14 +2,14 @@
 # The app and the backend together, with no keys and no real data: the backend's app routes with its own test
 # fixtures (a made-up library, fake models), the app built against them, and the app's browser checks.
 #   scripts/check-combined.sh              every check
-#   scripts/check-combined.sh boards chat  only these (boards chat delete history plugins rules scroll stop tracker workspace; delete runs last: it removes part of the library)
+#   scripts/check-combined.sh boards chat  only these (boards chat delete history plugins rules scroll stop track tracker workspace; delete runs last: it removes part of the library)
 # Needs: python with experiments/mvp/requirements.txt, experiments/demo/requirements.txt and pytest; node;
 # `npm ci` run once in app/; Playwright with a Chromium. The browser may reach this computer only (offline.cjs).
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${CHECK_OUT:-$(mktemp -d)}"
 PORT=8765
-CHECKS=("$@"); [ ${#CHECKS[@]} -eq 0 ] && CHECKS=(chat stop scroll workspace plugins history tracker rules boards delete)
+CHECKS=("$@"); [ ${#CHECKS[@]} -eq 0 ] && CHECKS=(history chat stop scroll workspace plugins tracker rules boards track delete)   # history first: it reads the imported sessions before any is measured
 mkdir -p "$OUT/shots" "$OUT/files/folder"
 rm -f "$OUT/port" "$OUT/stop"
 cleanup() { touch "$OUT/stop"; [ -n "${PREVIEW:-}" ] && kill "$PREVIEW" 2>/dev/null; wait 2>/dev/null; }

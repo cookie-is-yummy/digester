@@ -12199,3 +12199,13 @@ Tests: `test_brain_r100_router_source.py` (3).
 - **Record:** an `imports` row with status `trimmed`, so "delete my data" still finds the folder and the next import may remove it. The app's import list leaves it out.
 - **Left on disk:** a founder-set first library (`imported_from`). The answer's `olderCopyKept` says so.
 
+### 37.3z37 The app measures its own scroll sessions (mvp103; A-043)
+
+- **Where:** `app/src/history/useSessionTracker.ts`. The backend was ready (`sessions.put_live`); nothing changed there.
+- **What is measured:** the item in focus in the feed, when it first came into focus, and its seconds in all. Nothing else.
+- **Rules:** under a second is not seen. A hidden tab stops the clock. The session is sent four seconds after a change, and on leaving.
+- **Id:** the scroll session's own workspace id, so History reopens it (`openSession`).
+- **Ended:** the backend ends a session after its gap and then refuses changes (409). The hook stops sending for that session; scrolling it again is not recorded.
+- **Checked by:** `app/e2e/backend/live-track.cjs` (7 assertions).
+- **Not built:** measuring outside the app's feed (other sites, a desktop app).
+

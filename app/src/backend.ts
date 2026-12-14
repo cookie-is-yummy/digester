@@ -259,6 +259,9 @@ export const HISTORY_DELETE =
       }
     : undefined;
 
+/** A scroll session is measured as it's scrolled and sent to History (search-loop A-043; `MVP_SESSIONS_LIVE=1` there). */
+export const SESSIONS_TRACK = Boolean(HISTORY_URL) && env.VITE_SESSIONS_TRACK === '1';
+
 /** What today's answers and searches cost against the day's cap (search-loop `GET /app/usage`); undefined with no backend. */
 const USAGE_URL = url(env.VITE_USAGE_URL);
 export type UsageToday = { usd: number; capUsd: number; reached: boolean };

@@ -29,7 +29,7 @@ It is a snapshot. When a row is fixed, take it out. [A-037](amendments.md) stays
 | 8 | "New task" makes a rule on the backend. `RULES_TASKS` is off whenever a rules address is set (`app/src/backend.ts`). | Scheduled tasks cannot be made from the app, though the server has them (`MVP_TASKS`). | App | Lift the gate and send `kind: task`. | Fixed 14 Dec (mvp102): `VITE_RULES_TASKS=1`. A task keeps its model. A task set to run on a save is still refused in words |
 | 9 | A project's instructions and files are saved but not read by its chats. `scripts/dev.sh` does not set `MVP_APP_PROJECTS`. | A project changes nothing about an answer. | Scripts | The switch is on in `scripts/dev.sh`, on A-053's terms. | Fixed 14 Dec |
 | 10 | The model and effort pickers were shown and ignored. | A choice in the picker did nothing. | Both | On in `scripts/dev.sh`: Opus (Medium at most), Sonnet, Haiku. The two stand-in older models are gone. | Fixed 14 Dec |
-| 11 | The app never measures a scroll session. `saveSession` is called only by the preview page. *(read)* | History shows only sessions worked out from an import. | App | Measure in the feed, then `PUT /app/history/sessions/{id}`. | Open |
+| 11 | The app never measures a scroll session. `saveSession` is called only by the preview page. *(read)* | History shows only sessions worked out from an import. | App | Measure in the feed, then `PUT /app/history/sessions/{id}`. | Fixed 14 Dec (mvp103) for the app's own feed: `useSessionTracker`, `VITE_SESSIONS_TRACK=1`. Other sites and the desktop app are not measured |
 | 12 | With no Claude key the older bot answers every chat. | Answers are far weaker and no page says why. | Config | Set the key. `/app/status` could say which model answers. | Open |
 | 13 | Without mail settings an email is written to a folder on the server. *(read)* | The app reads as "sent" and no mail arrives. | Backend | Say "not sent: mail is not set up" on the run. | Open |
 | 14 | Five live streams stay open on HTTP/1.1. *(per docs/12)* | One browser connection is left for everything else; pages can stall. | Both | One `/app/events` stream, or HTTP/2. | Open |
@@ -104,8 +104,8 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 
 | Control | Status | Needed |
 | --- | --- | --- |
-| Sessions the app measures | Never sent | Issue 11 |
-| Click the focused session to reopen it | Wired 14 Dec for a session whose id is a scroll session's; unverified, since no measured session exists yet. One from an export has no scroll session, and the page says so | Session tracking (issue 11), which makes such sessions |
+| Sessions the app measures | Sent as they are scrolled (14 Dec) | - |
+| Click the focused session to reopen it | Opens a measured session as it was left (14 Dec, checked). One from an export has no scroll session, and the page says so | - |
 | A linked or cited chat | Opens the chat (14 Dec) | - |
 | "Write a digest" on a measured session | hidden | Show it, and turn on `MVP_DIGESTS_MEASURED` after its eval |
 | Link a chat to a session; end a session | no screen (routes exist) | Controls on the session |
