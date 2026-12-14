@@ -25,7 +25,7 @@ It is a snapshot. When a row is fixed, take it out. [A-037](amendments.md) stays
 | 4 | The import card said "not an export this can read" for a missing followers file. | The person could not tell what to do. | Backend | The card names the refusal. | Fixed 11 Dec |
 | 5 | `scripts/dev.sh` gave up when the backend answered 503 in its first seconds. | On a busy computer the app never started. | Scripts | It now waits 15 seconds before believing a 503. | Fixed 11 Dec |
 | 6 | Consent had to be typed in a chat before search, imports and rules worked. | A new person saw errors on every page. | Both | `MVP_CONSENT_ASSUMED` ([A-053](amendments.md)). The real fix is onboarding (section 3). | Worked around 11 Dec |
-| 7 | The stop button ends the browser's request only. Nothing calls `POST /app/chat/{id}/cancel`. *(read)* | The turn keeps running and is paid for. The next message can wait behind it. | App | Call the cancel route from the chat and the scroll-session search. | Chat: fixed 14 Dec (mvp102). Search: the app has no stop control yet; the wiring waits for one |
+| 7 | The stop button ends the browser's request only. Nothing calls `POST /app/chat/{id}/cancel`. *(read)* | The turn keeps running and is paid for. The next message can wait behind it. | App | Call the cancel route from the chat and the scroll-session search. | Chat: fixed 14 Dec (mvp102). Search: the app has no stop control yet; the wiring waits for one. A new prompt sent over a running answer still does not stop the old turn on the server |
 | 8 | "New task" makes a rule on the backend. `RULES_TASKS` is off whenever a rules address is set (`app/src/backend.ts`). | Scheduled tasks cannot be made from the app, though the server has them (`MVP_TASKS`). | App | Lift the gate and send `kind: task`. | Fixed 14 Dec (mvp102): `VITE_RULES_TASKS=1`. A task keeps its model. A task set to run on a save is still refused in words |
 | 9 | A project's instructions and files are saved but not read by its chats. `scripts/dev.sh` does not set `MVP_APP_PROJECTS`. | A project changes nothing about an answer. | Scripts | The switch is on in `scripts/dev.sh`, on A-053's terms. | Fixed 14 Dec |
 | 10 | The model and effort pickers were shown and ignored. | A choice in the picker did nothing. | Both | On in `scripts/dev.sh`: Opus (Medium at most), Sonnet, Haiku. The two stand-in older models are gone. | Fixed 14 Dec |
@@ -105,7 +105,7 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 | Control | Status | Needed |
 | --- | --- | --- |
 | Sessions the app measures | Never sent | Issue 11 |
-| Click the focused session to reopen it | Opens a session the app measured (14 Dec). One from an export has no scroll session, and the page says so | Session tracking (issue 11), which makes such sessions |
+| Click the focused session to reopen it | Wired 14 Dec for a session whose id is a scroll session's; unverified, since no measured session exists yet. One from an export has no scroll session, and the page says so | Session tracking (issue 11), which makes such sessions |
 | A linked or cited chat | Opens the chat (14 Dec) | - |
 | "Write a digest" on a measured session | hidden | Show it, and turn on `MVP_DIGESTS_MEASURED` after its eval |
 | Link a chat to a session; end a session | no screen (routes exist) | Controls on the session |

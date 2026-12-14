@@ -1232,7 +1232,7 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 | `POST /app/feed-search/cancel` takes `{"sessionId": id}` in its body | A control that stops a search, aborting with `STOPPED_BY_PERSON` | A search runs to its end | mvp102 |
 | `GET /app/settings/models` gives `maxEffort` per model | To read the list and the top effort from the route, not from `main.tsx` | The app's own list matches by hand | mvp102 |
 
-| A task keeps `model` (one of the chat's list) while `MVP_APP_PICKERS=1`; its runs follow it | Nothing new: the task form already sends it | - | mvp102 |
+| A task keeps `model` (one of the chat's list) while `MVP_APP_PICKERS=1`; its runs follow it | To leave `model` out of a task when the pickers are off (`GET /app/settings/models`) | With `MVP_APP_PICKERS=0` every task made in the app is refused in words; `scripts/dev.sh` turns both on | mvp102 |
 | A task refuses a trigger on a save (422, in words) | To offer a task only set, repeating and random times on the backend | The refusal is shown | mvp86 |
 
 Tasks are made from the app on this branch (`VITE_RULES_TASKS=1`). The chat's Stop now calls `POST /app/chat/{id}/cancel` on this branch. That row is done once carried to the app branch.
