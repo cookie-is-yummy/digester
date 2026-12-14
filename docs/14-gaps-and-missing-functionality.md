@@ -164,7 +164,7 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 | Theme, autoplay, show costs, demo switch | Work, in this browser only | Nothing, or save to the server |
 | Name; "What should answers call you?"; "What best describes your work?" | Stored, never used | Send to the server; onboarding asks them |
 | Web lookup, privacy level | "Soon", though `PATCH /app/settings` exists | Wire the rows |
-| Usage | Fixed text, though `GET /app/usage` exists | Wire the row |
+| Usage | Answers and searches: today's figure from `GET /app/usage` (14 Dec). Digests and board helpers: fixed text | Counts for those two |
 | Export everything; delete everything | "Soon". The server has both as chat commands only. | Two routes, two confirms |
 | Notifications (every switch) | "Soon" | Notices on the server first |
 | Connect your agent (MCP) | "Soon". The server's MCP runs by hand for one person, with no network address. | A hosted MCP endpoint and a token screen. This is the paid core. |
@@ -218,7 +218,7 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 | Step | What | State |
 | --- | --- | --- |
 | 1 | The router (issue 1) | A place in the repo is ready; the file is to come from a founder |
-| 2 | App wiring for routes that already exist: cancel, tasks, settings, usage, tidy, own accounts, session end, link and remove | Started 14 Dec |
+| 2 | App wiring for routes that already exist: cancel, tasks, settings, usage, tidy, own accounts, session end, link and remove | Cancel, tasks and usage done 14 Dec; the rest open |
 | 3 | History: reopen a session, open a linked chat, delete by date (A-054) | Reopen and linked chats done 14 Dec; delete by date next |
 | 4 | Boards: asking for a change on the board | The check passes on canned proposals, so it cannot see the fault. Needs one failing prompt from the founder and a run of the board eval. |
 | 5 | Plugins, and templates for making new ones | After boards |

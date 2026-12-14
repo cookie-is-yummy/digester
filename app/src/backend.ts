@@ -238,4 +238,15 @@ export const FEEDBACK = FEEDBACK_URL ? createHttpFeedback({ url: FEEDBACK_URL })
 export const SUGGESTION_FEEDBACK_URL = url(env.VITE_SUGGESTION_FEEDBACK_URL);
 
 /** Whether the app reads from a backend at all (Settings › Demo says what a demo does then). */
+/** What today's answers and searches cost against the day's cap (search-loop `GET /app/usage`); undefined with no backend. */
+const USAGE_URL = url(env.VITE_USAGE_URL);
+export type UsageToday = { usd: number; capUsd: number; reached: boolean };
+export const USAGE_TODAY: (() => Promise<UsageToday>) | undefined = USAGE_URL
+  ? async () => {
+      const res = await fetch(USAGE_URL);
+      if (!res.ok) throw new Error(`usage: ${res.status}`);
+      return ((await res.json()) as { today: UsageToday }).today;
+    }
+  : undefined;
+
 export const ON_BACKEND = Boolean(CHAT_URL || WORKSPACE_URL || FEED_SEARCH_URL || CONTEXT_URL);

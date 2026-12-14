@@ -89,7 +89,7 @@ import { BoardCard, BoardPicture } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, DEMO, ON_BACKEND, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, DEMO, ON_BACKEND, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, USAGE_TODAY, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -814,6 +814,20 @@ function Playground() {
   // The account menu (from the sidebar's account row) and Settings.
   const accountAnchor = useRef<HTMLButtonElement | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Settings › Usage on the backend: today's spend on answers and searches against the day's cap, read as Settings opens.
+  const [usageValues, setUsageValues] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!settingsOpen || !USAGE_TODAY) return;
+    let live = true;
+    const money = (n: number) => `$${n.toFixed(2)}`;
+    USAGE_TODAY().then(
+      (t) => live && setUsageValues({ answers: `${money(t.usd)} of ${money(t.capUsd)} today${t.reached ? ' (the day’s limit is reached)' : ''}` }),
+      () => live && setUsageValues({ answers: 'Could not be read just now' }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [settingsOpen]);
   const [settingsSection, setSettingsSection] = useState<SettingsSectionId>('account');
   const [fullName] = useStoredText('fullName');
   useTheme();
@@ -2339,6 +2353,7 @@ function Playground() {
               onReset: resetDemo,
               backend: ON_BACKEND,
             }}
+            values={usageValues}
           />
           <Menu
             open={sidebarMenu !== null}

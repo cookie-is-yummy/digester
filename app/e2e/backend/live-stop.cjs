@@ -37,5 +37,11 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.waitForFunction(() => !document.querySelector('.sd-response[aria-busy]'), null, { timeout: 30000 });
   await p.waitForTimeout(600);
   ok((await p.locator('.sd-turn').last().innerText()).includes('Watercolor'), 'the next question is answered');
+  // 3. Settings › Usage shows today's spend against the day's cap, read from the backend (GET /app/usage; mvp102)
+  await p.keyboard.press('Control+,');
+  await p.locator('.sd-settings__nav-item', { hasText: 'Usage' }).click();
+  const row = p.locator('.sd-settings__row', { hasText: 'Answers and searches' }).locator('.sd-settings__value');
+  await p.waitForFunction(() => [...document.querySelectorAll('.sd-settings__value')].some((e) => /of \$/.test(e.textContent)), null, { timeout: 8000 }).catch(() => undefined);
+  ok(/^\$\d+\.\d\d of \$\d+\.\d\d today/.test(await row.innerText()), `Settings › Usage shows today's figure (${await row.innerText()})`);
   await b.close();
 })();
