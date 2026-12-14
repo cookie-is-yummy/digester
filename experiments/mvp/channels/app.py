@@ -915,8 +915,11 @@ class AppChannel(WebChannel):
                     if over:
                         return tasks.finish(person, ident, run["id"], "failed", why="many")
                     BW.chat_scope(self.bot, h, TASK_CHAT, fresh=True)   # no chat's thread, window or opened topic
+                    # mvp102: the model picked for the task goes with its run (followed while the pickers are on)
+                    picked = (tasks.row(h, ident) or {}).get("model")
                     BW.turn_scope(self.bot, h, {"task": True, "links": False, "outside": False,
-                                                "permission": "manual"})
+                                                "permission": "manual",
+                                                **({"pick": BW.pick_of({"model": picked})} if picked else {})})
                     BW.cancel_arm(self.bot, h)
                     tl = self.bot._tl   # what the handler sets for a message it takes (this thread: the scheduler's)
                     tl.received, tl.sens_said, tl.norm_of = None, False, None

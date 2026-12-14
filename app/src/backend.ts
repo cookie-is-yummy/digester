@@ -117,8 +117,8 @@ export const RULES = RULES_URL
   : DEMO
     ? createLocalRulesStore({ key: kept('rules.v1'), seed: DEMO.rules.seed, runs: DEMO.rules.runs, templates: RULE_TEMPLATES, outcome: DEMO.rules.outcome })
     : createLocalRulesStore({ key: kept('rules.v1'), seed: RULES_SEED, runs: RULE_RUNS, templates: RULE_TEMPLATES, outcome: mockRunOutcome });
-/** Scheduled tasks can be made: not yet on the backend, which has no task runner (A-045 on search-loop is Proposed; A-013 F33). */
-export const RULES_TASKS = !RULES_URL;
+/** Scheduled tasks can be made: on the backend when it runs them (search-loop A-045, `MVP_TASKS=1`), said with VITE_RULES_TASKS=1. */
+export const RULES_TASKS = !RULES_URL || env.VITE_RULES_TASKS === '1';
 /**
  * The triggers a rule can have: on the backend, set times, random times and a
  * save (A-037's Rules rows; plan B8 serves the rest). Undefined: all of them.

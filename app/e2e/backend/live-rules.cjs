@@ -36,8 +36,21 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.locator('.sd-row', { hasText: 'Rules' }).first().click();
   await p.waitForTimeout(800);
 
-  // 1. tasks can't be made on the backend yet (A-013 F33): the button makes a rule
-  ok((await p.locator('.sd-rules-actions__new').innerText()).trim() === 'New rule', 'the main button is “New rule”, with no task on offer');
+  // 1. scheduled tasks can be made on the backend (search-loop A-045; mvp102): the button offers one, and it's kept as a task
+  ok((await p.locator('.sd-rules-actions__new').innerText()).trim() === 'New task', 'the main button is “New task”');
+  await p.locator('.sd-rules-actions__new').click();
+  await p.getByRole('menuitem', { name: /^Scheduled task/ }).first().click();
+  await p.locator('[data-field="name"]').fill('Morning watercolor');
+  await p.locator('[data-field="instructions"]').fill('list three watercolor ideas from my saves');
+  await p.getByRole('button', { name: 'Create', exact: true }).click();
+  await toast().waitFor({ timeout: 15000 });
+  const task = reqs.find((r) => r.method === 'POST' && r.path === '/app/rules' && r.body.kind === 'task');
+  ok(!!task, 'a task is sent as one (POST /app/rules, kind task)');
+  const keptTask = task && (await one(task.body.id));
+  ok(keptTask && keptTask.kind === 'task' && keptTask.status === 'active' && !!keptTask.nextRunAt, `the backend keeps it, active, with its next run (${keptTask ? keptTask.status : 'not kept'})`);
+  ok(/created/.test(await toast().innerText()) && !/couldn|refus|can.t/i.test(await toast().innerText()), `and says so (“${(await toast().innerText()).split('\n')[0]}”)`);
+  await p.locator('.sd-row', { hasText: 'Rules' }).first().click();
+  await p.waitForTimeout(600);
   ok((await p.getByRole('tab').allInnerTexts()).join('|') === 'Yours|Templates', 'the backend’s templates have their tab');
 
   // 2. a new rule: said once the backend has it, waiting for its YES. Its editor offers only the triggers the backend serves.
@@ -53,7 +66,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   ok(!/deadline/.test(runs_) && /Random times/.test(runs_), 'no “Before a deadline” on offer');
   ok(/save/i.test(events) && !/email|calendar|scroll session/i.test(events), `the one event served: a save (${events.split('\n')[0]})`);
   await toast().waitFor({ timeout: 15000 });
-  const created = reqs.find((r) => r.method === 'POST' && r.path === '/app/rules');
+  const created = reqs.find((r) => r.method === 'POST' && r.path === '/app/rules' && r.body.kind !== 'task');
   ok(created && created.body.text === 'send me watercolor ideas', 'it’s sent (POST /app/rules)');
   ok(/created/.test(await toast().innerText()), `the toast comes after the answer (“${(await toast().innerText()).split('\n')[0]}”)`);
   const rule = await one(created.body.id);

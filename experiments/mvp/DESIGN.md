@@ -12186,5 +12186,6 @@ Tests: `test_brain_r100_router_source.py` (3).
 - **Router:** an import also looks in `experiments/demo/assets` (`refresh.ROUTER_ASSETS`). The file is not committed; its README states its real-data lineage.
 - **Stop:** the app's chat transport posts to `/app/chat/{id}/cancel` when the abort reason is `STOPPED_BY_PERSON`. Any other abort (a chat left, a new prompt) tells the server nothing.
 - **Search cancel** reads `sessionId` from the body. The app has no control that stops a search yet.
-- **Checked by:** `test_brain_r102_pickers.py`, `test_brain_r102_cancel_session.py`, `app/e2e/backend/live-stop.cjs`.
+- **Tasks from the app:** a task keeps `model` when the pickers are on and the model is in `PICK_MODELS`. `_task_run` puts `pick_of({model})` in the run's scope, so Opus is held to medium there too.
+- **Checked by:** `test_brain_r102_pickers.py`, `test_brain_r102_cancel_session.py`, `test_brain_r102_task_model.py`, `app/e2e/backend/live-stop.cjs`, `live-rules.cjs`.
 - **Not measured:** answers on Opus or Haiku.

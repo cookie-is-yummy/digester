@@ -132,6 +132,8 @@ class Tasks:
                "createdAt": row["createdAt"], "updatedAt": row.get("updatedAt") or row["createdAt"]}
         if row.get("runsChatId"):
             out["runsChatId"] = row["runsChatId"]
+        if row.get("model"):
+            out["model"] = row["model"]
         if row["status"] == "completed":
             out["statusNote"] = "It has run"
         if row.get("lastRunAt"):
@@ -200,7 +202,19 @@ class Tasks:
             out["projectId"] = p
         if "when" in body:
             out["engineWhen"] = self._when(person, body["when"])
-        for k in ("model", "allowed", "connectors"):
+        if "model" in body:
+            # mvp102: a task runs on the model picked for it, from the chat's own list, while the pickers are on
+            from .. import brainwire as BW
+            m = body["model"]
+            if not m:
+                out.pop("model", None)
+            elif not BW.pickers_on():
+                raise RP.Refused(NOT_YET["model"], 422)
+            elif not isinstance(m, str) or m not in BW.PICK_MODELS:
+                raise RP.Refused("A task cannot run on that model.", 422)
+            else:
+                out["model"] = m
+        for k in ("allowed", "connectors"):
             if body.get(k):
                 raise RP.Refused(NOT_YET[k], 422)
         if body.get("permission") not in (None, "manual"):
