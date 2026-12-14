@@ -57,44 +57,49 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
-### A-054 · A privacy setting for how much of an older export stays
-- **Date:** 2026-12-11
-- **Requested by:** the founder, on 11 Dec 2026: "we should allow a person to remove items that a newer export no longer holds but that should become another privacy setting where they choose how much data stays".
-- **Status:** **Proposed.** The direction is the founder's. The choices below are the agent's and are not built. It changes what a library keeps, so both founders decide.
+### A-054 · A person can delete their history by date
+- **Date:** 2026-12-11, rewritten 2026-12-14 to the founder's choice
+- **Requested by:** the founder. On 11 Dec: "we should allow a person to remove items that a newer export no longer holds but that should become another privacy setting where they choose how much data stays". On 14 Dec: "keep everything by default but allow them to choose what to delete by date (warn that this means it will be permanently gone from their context until they reimport it if they have the old export file, otherwise, then not)."
+- **Status:** **Accepted** by the requesting founder on 14 Dec 2026. It adds a way to remove kept items, which touches what a library holds, so the co-founder's yes is still to be recorded here. Not built yet.
 - **Conflicts with:** A-051, which keeps everything an older export held, with no way to take it out. And `docs/04-intake.md` rule 5.
 
 **What is requested**
-A setting, beside the other privacy settings, that says how much of an older export stays after a newer one arrives.
+- A newer export keeps adding. Nothing is dropped by default (A-051 stays).
+- A person can delete what they kept between two dates.
+- Before it runs, they are warned in plain words.
 
-**Why the requester wants it**
-Since A-051 an item the person deleted at the platform comes back from the older export. The person should decide that, not us.
+**The warning must say**
+- The items in that range leave their library and everything made from them.
+- They come back only if the person sends an export that holds them again. With no such file, they are gone for good.
+- A full export asked from the platform later will hold them again, if the platform still does. Sending it brings them back.
 
-**Proposed choices (one setting, three values)**
+**How it is to be built**
 
-| Value | What a newer export does | Notes |
-| --- | --- | --- |
-| Keep everything (default) | Adds. Nothing older is dropped | Today's behaviour (A-051) |
-| Keep only what the newest export holds | Items of that platform missing from the newer export are dropped, with their rows | The behaviour before A-051. A partial export loses history, so the app must warn before the import runs |
-| Keep, but hide what the newest export lacks | Older-only items stay in the library, marked, and are left out of answers and lists until shown again | Nothing is lost and it can be undone |
-
-Beside the setting, two actions on the History page: remove one item, and remove a date range.
+| Part | What |
+| --- | --- |
+| The range | Two dates in the person's time zone. An item goes when all its rows fall inside. An item with rows outside too keeps the item and loses only the rows inside. |
+| What goes | The item, its rows, and every derived row about it: vectors, the small model's readings, theme membership, session digests that only held such items. |
+| What stays | The person's own notes and boards. A card that points at a deleted item stays as a link, marked as no longer in the library. |
+| No kept list | Nothing remembers what was deleted. A later import of the same items brings them back, as the founder chose. |
+| A count first | The request answers with how many items and rows would go, before anything is deleted. The delete is a second request. |
+| Where | A route under `/app/history`, and a control on the History page (A-037 row). Not a chat command at first. |
 
 **Costs and risks**
-- "Keep only the newest" cannot tell a deleted item from an export that covers a shorter period. It will drop history by mistake.
-- A removed item must stay removed when a later export holds it again. That needs a kept list of removed item ids.
-- The removed list is the person's own data (core), not derived. It is a new field in the data contract.
-- Notes, tags and board cards that point at a removed item need a rule: the agent proposes they go with it.
+- A deleted range comes back with the next full export. The warning says so; a person may still be surprised.
+- Derived data must be rebuilt for the items that stay near the range (themes, sessions that lost items).
+- The delete cannot be undone from the app. Only an export brings the items back.
+- It is the first place the app removes kept data. It needs its own tests on every derived store.
 
 **Agent's assessment**
-Agree with the direction. Recommend the third value as the one offered first, since it is the only one that cannot lose data by mistake. Build the two History actions before the setting: they answer the real case (one item the person wants gone) directly.
+Agree. It is simpler and safer than the three-value setting first proposed, and it answers the real case. One caution: "gone until they reimport" means the privacy promise is weaker than "deleted for good", since their own later export undoes it. A switch that also keeps a deleted range out of later imports could follow if testers ask.
 
 **Affected**
-`docs/03-data-contract.md` (settings, removed-items list), `docs/04-intake.md` rule 5, `docs/07-privacy-and-safety.md`, `experiments/mvp/refresh.py` (`carry_over`), the app's settings and History pages (A-037 row).
+`docs/03-data-contract.md` (the delete request and its count), `docs/04-intake.md` rule 5, `docs/07-privacy-and-safety.md`, a new module beside `experiments/mvp/refresh.py`, the app's History page (A-037 row).
 
 ### A-053 · Consent is taken as given until the app has onboarding
 - **Date:** 2026-12-11
 - **Requested by:** the founder, on 11 Dec 2026: "I just think that we should remove the consent text for now and assume that consent has been obtained during onboarding." Also: "board helpers should stay on before the consent text names board notes."
-- **Status:** **Accepted** by the requesting founder on 11 Dec 2026, by asking for it. It changes a privacy default (`AGENTS.md` rule 8, `docs/07`), so the co-founder's yes is to be recorded here.
+- **Status:** **Accepted** by the requesting founder on 11 Dec 2026, by asking for it. The co-founder's yes was recorded on 14 Dec 2026, as said by the requesting founder: accepted by both.
 - **Conflicts with:** `docs/07-privacy-and-safety.md`: a person agrees to a consent text before anything of theirs is read or sent to a provider. A-041 and A-048: the consent text must name a project's texts and board notes before testers use them.
 
 **What is requested**
@@ -126,7 +131,7 @@ Agree for founders and demo accounts, which is all this server holds today. Disa
 ### A-052 · The app and the backend in one branch, with a guideline for changes that cross them
 - **Date:** 2026-12-04
 - **Requested by:** the founder, on 4 Dec 2026: "let's try to package and integrate everything together", "ensure that it remains simple to make changes to either", and "ensure that the branches remain when merging, since the frontend is still being worked on."
-- **Status:** **Accepted** by the requesting founder on 4 Dec 2026, by asking for it. It changes the repo layout and the "backend only" line of `AGENTS.md`, so the co-founder's yes is to be recorded here.
+- **Status:** **Accepted** by the requesting founder on 4 Dec 2026, by asking for it. The co-founder's yes was recorded on 14 Dec 2026, as said by the requesting founder: accepted by both.
 - **Conflicts with:** `AGENTS.md`: "Current focus: **the backend only.** The frontend (hub, onboarding screens) is deliberately deferred." And `docs/02-tech-stack.md`, which lists no app.
 
 **What is requested**
@@ -1230,7 +1235,7 @@ The full dated list of dead controls and missing pages is [14-gaps-and-missing-f
 | No word in `/app/status` on whether the person agreed | To read it there once the server sends it, and open onboarding when not | With the switch off, pages show the server's refusals | A-053 |
 | A YouTube export is read when the Instagram one sent with it lacks its followers file; the import's `sources` then counts the Instagram file as refused | To show that one file was left out, with the server's words | The import card shows the import as done; the reason is in the chat thread only | mvp101 |
 | A refused import's stages carry the reason (followers file, HTML) | Nothing new: the card shows a stage's note | Works | mvp101 |
-| Nothing yet: how much of an older export stays, and removing an item or a date range | A privacy setting with three values, and two actions on History | A newer export adds; nothing can be taken out | A-054 (Proposed) |
+| Nothing yet: deleting kept history between two dates, with a count first | A control on History: two dates, the count, the warning, a confirm | A newer export adds; nothing can be taken out | A-054 (accepted, not built) |
 
 
 ### A-036 · A rule can be made on the app's Rules page; a waiting rule keeps one id; an app turn is Manual unless it says auto

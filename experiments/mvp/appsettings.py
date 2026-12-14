@@ -56,7 +56,8 @@ def view(bot, person):
 def models():
     """C-B2: what the pickers may offer, so the app shows only what this server runs."""
     from . import brainwire as BW
-    return {"on": BW.pickers_on(), "models": list(BW.PICK_MODELS), "efforts": list(BW.PICK_EFFORTS)}
+    return {"on": BW.pickers_on(), "models": list(BW.PICK_MODELS), "efforts": list(BW.PICK_EFFORTS),
+            "maxEffort": dict(BW.PICK_MAX_EFFORT)}   # mvp102: a model's top effort; a higher pick is lowered
 
 
 def _bool(v, name):

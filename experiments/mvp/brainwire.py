@@ -361,6 +361,11 @@ PICK_EFFORTS = ("low", "medium", "high", "max")
 PICK_TOKENS = {"high": 8000, "max": 16000}
 
 
+# mvp102 (the founder, 14 Dec): Opus runs at Medium at most. A higher pick is lowered here, on the server, whatever
+# the app's menu offers; the turn's record keeps what was asked.
+PICK_MAX_EFFORT = {"opus-5.5": "medium"}
+
+
 def pickers_on(environ=None):
     """Off unless MVP_APP_PICKERS=1. The app starts every chat on its smallest model at low effort, so following
     its pickers changes what every plain turn of the app runs on: that is the founders' call, not a default."""
@@ -375,6 +380,12 @@ def pick_of(options):
     asked = {k: v[:40] for k, v in (("model", m), ("effort", e)) if isinstance(v, str) and v}
     model = PICK_MODELS.get(m) if isinstance(m, str) else None
     effort = e if isinstance(e, str) and e in PICK_EFFORTS else None
+    top = PICK_MAX_EFFORT.get(m) if model else None
+    if top is not None:
+        # with no effort picked the configured one would run, which may be above the model's top too
+        want = effort or EFFORT
+        if PICK_EFFORTS.index(want) > PICK_EFFORTS.index(top):
+            effort = top
     return {"asked": asked, "model": model, "effort": effort}
 
 

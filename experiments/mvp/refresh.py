@@ -450,6 +450,9 @@ def prepare_library(lib, cap_usd, timeout=3600):
     return {"ok": ok, "message": "" if ok else str(st.get("message") or f"prepare ended ({code})")[:200]}
 
 
+ROUTER_ASSETS = os.path.join(config.REPO, "experiments", "demo", "assets")   # holds r7/router.npz, if kept in git
+
+
 PART = re.compile(r"^(.+?)-(\d{3})\.zip$", re.I)
 
 
@@ -828,6 +831,9 @@ class Refresher:
         # mvp100: a first export with both platforms starts from an empty library, which has no platform router.
         # The file reads a search's vector only and is the same file in every library, so any listed one serves.
         routers += [p["library"] for p in store.q("SELECT library FROM people") if p["library"] not in routers]
+        # mvp102: last, the copy kept in the repo (experiments/demo/assets/r7/router.npz), when a founder has put it
+        # there: with it a new computer imports both platforms with no private file at hand
+        routers.append(ROUTER_ASSETS)
         try:
             new_lib = ingest.create_library(root, f"{inbox_name(handle)}-{datetime.now().strftime('%Y%m%d')}",
                                             ig, yt, own_names=tuple(own), router_from=routers)

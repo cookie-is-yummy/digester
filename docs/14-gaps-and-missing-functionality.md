@@ -27,8 +27,8 @@ It is a snapshot. When a row is fixed, take it out. [A-037](amendments.md) stays
 | 6 | Consent had to be typed in a chat before search, imports and rules worked. | A new person saw errors on every page. | Both | `MVP_CONSENT_ASSUMED` ([A-053](amendments.md)). The real fix is onboarding (section 3). | Worked around 11 Dec |
 | 7 | The stop button ends the browser's request only. Nothing calls `POST /app/chat/{id}/cancel`. *(read)* | The turn keeps running and is paid for. The next message can wait behind it. | App | Call the cancel route from the chat and the scroll-session search. | Open |
 | 8 | "New task" makes a rule on the backend. `RULES_TASKS` is off whenever a rules address is set (`app/src/backend.ts`). | Scheduled tasks cannot be made from the app, though the server has them (`MVP_TASKS`). | App | Lift the gate and send `kind: task`. | Open |
-| 9 | A project's instructions and files are saved but not read by its chats. `scripts/dev.sh` does not set `MVP_APP_PROJECTS`. | A project changes nothing about an answer. | Scripts | Turn the switch on. It waited on the consent text (A-041). A founder decides (section 5). | Open |
-| 10 | The model and effort pickers are shown and ignored (`MVP_APP_PICKERS` is off, as the founder chose). | A choice in the picker does nothing. | Both | Hide the pickers while the switch is off, or turn it on. | Open |
+| 9 | A project's instructions and files are saved but not read by its chats. `scripts/dev.sh` does not set `MVP_APP_PROJECTS`. | A project changes nothing about an answer. | Scripts | The switch is on in `scripts/dev.sh`, on A-053's terms. | Fixed 14 Dec |
+| 10 | The model and effort pickers were shown and ignored. | A choice in the picker did nothing. | Both | On in `scripts/dev.sh`: Opus (Medium at most), Sonnet, Haiku. The two stand-in older models are gone. | Fixed 14 Dec |
 | 11 | The app never measures a scroll session. `saveSession` is called only by the preview page. *(read)* | History shows only sessions worked out from an import. | App | Measure in the feed, then `PUT /app/history/sessions/{id}`. | Open |
 | 12 | With no Claude key the older bot answers every chat. | Answers are far weaker and no page says why. | Config | Set the key. `/app/status` could say which model answers. | Open |
 | 13 | Without mail settings an email is written to a folder on the server. *(read)* | The app reads as "sent" and no mail arrives. | Backend | Say "not sent: mail is not set up" on the run. | Open |
@@ -69,8 +69,7 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 | "+" (add files, plugins and more) | no-op | An attach menu and an upload route for a chat |
 | Dictation, Voice mode | no-op | Speech in the browser, then a route if it is ours |
 | Answer "More" | no-op | A menu |
-| "More models" | Two older names that quietly run the default | A model list from the server |
-| Model, effort, permission pickers | Shown, ignored | Issue 10 |
+| Permission picker | Manual and Auto are read by the server | Nothing |
 | Project picker: "Add folder", "Filter projects" | no-op | A desktop shell; a filter |
 | A permission question inside a chat | Not built on either end | A permission event in the chat stream (docs/12 C-B13) |
 
@@ -204,29 +203,27 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 | Accepted, not built | A-049 (friends' posts as links), A-050 (entertainment notice), A-045 stage 3 | As each says |
 | Proposed | A-054 (how much of an older export stays) | Both founders' decision |
 
-## 5. Decisions a founder needs to make
+## 5. Decisions (answered 14 Dec 2026)
 
-| # | Question | Agent's recommendation |
+| # | Question | Answer | State |
+| --- | --- | --- | --- |
+| 1 | May the router file live in the repo? | Yes. But the yes was given before this was known: its training searches were written by a model shown items from a founder's own library. The file holds numbers only. To be confirmed. | The repo now has a place for it and the import looks there last (`experiments/demo/assets/`). The file itself is on no computer but a founder's. |
+| 2 | Project instructions on in `scripts/dev.sh`? | Yes | Done 14 Dec |
+| 3 | Pickers | On. Opus, Sonnet and Haiku. Opus at Medium at most. | Done 14 Dec, enforced on the server. Opus and Haiku answers are not measured. |
+| 4 | A-054 | Keep everything by default. A person can delete by date, with a warning. | Accepted; not built |
+| 5 | The co-founder's yes for A-052 and A-053 | Given | Recorded. Still owed for A-054. |
+
+## 6. The order of work (the founder's, 14 Dec)
+
+| Step | What | State |
 | --- | --- | --- |
-| 1 | May the router file live in the repo? The code says it is trained only on made-up searches and holds weights, no text. The repo is public. | Yes, after a look at how the made-up searches were written. Otherwise each new computer needs the file copied by hand. |
-| 2 | Turn `MVP_APP_PROJECTS` on in `scripts/dev.sh`, as with the board's helpers? | Yes, under A-053's terms: founders and demo accounts only. |
-| 3 | Pickers: hide them, or turn `MVP_APP_PICKERS` on? | Hide them until the choice does something. |
-| 4 | A-054: which of the three values, and which is the default? | "Keep, but hide" first; default "keep everything". |
-| 5 | The co-founder's yes for A-052 and A-053. | To be recorded in `amendments.md`. |
-
-## 6. A suggested order
-
-| Step | What | Why first |
-| --- | --- | --- |
-| 1 | The router decision (issue 1) | Without it no new computer can import both platforms |
-| 2 | App wiring for routes that already exist: cancel, tasks, settings, usage, tidy, own accounts, session end, link and remove | Small, and each turns a dead control into a working one |
-| 3 | History: measure sessions, reopen a session, open a linked chat | The page the founder named |
-| 4 | Onboarding: sign-in, the consent screen, first questions, first export | Needed before any tester; ends A-053 |
-| 5 | Remove an item and a date range, then the A-054 setting | Privacy, and the founder's decision of 11 Dec |
-| 6 | A router and addresses in the app; remove or hide what stays a no-op | So nothing on screen does nothing |
-| 7 | Notices, more triggers, task actions | The rules page's refusals |
-| 8 | Real connections (mail, calendar), chunked uploads, more importers | Larger pieces |
-| 9 | Hosted MCP, tokens and billing | The paid core |
+| 1 | The router (issue 1) | A place in the repo is ready; the file is to come from a founder |
+| 2 | App wiring for routes that already exist: cancel, tasks, settings, usage, tidy, own accounts, session end, link and remove | Started 14 Dec |
+| 3 | History: reopen a session, open a linked chat, delete by date (A-054) | Next |
+| 4 | Boards: asking for a change on the board | The check passes on canned proposals, so it cannot see the fault. Needs one failing prompt from the founder and a run of the board eval. |
+| 5 | Plugins, and templates for making new ones | After boards |
+| 6 | Tracking sessions as a person scrolls in the app (issue 11), towards a desktop app | After plugins |
+| Later | Onboarding and sign-in; a router and addresses in the app; notices, triggers and task actions; real connections; hosted MCP and billing | Not ordered yet |
 
 ## Test results (11 Dec 2026)
 

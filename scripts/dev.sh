@@ -15,6 +15,8 @@ export MVP_SESSIONS_LIVE="${MVP_SESSIONS_LIVE:-1}"  # sessions the app measures 
 export MVP_BOARD_AGENTS="${MVP_BOARD_AGENTS:-1}"  # the board's three helpers (A-048); founders only: the consent text does not name board notes yet
 export MVP_TASKS="${MVP_TASKS:-1}"                # scheduled tasks that read and answer (A-045)
 export MVP_MEMORY_TIDY="${MVP_MEMORY_TIDY:-1}"    # "tidy" on the context page
+export MVP_APP_PROJECTS="${MVP_APP_PROJECTS:-1}"  # a project's instructions and plain texts reach its chats (A-041); on the terms of A-053
+export MVP_APP_PICKERS="${MVP_APP_PICKERS:-1}"    # the model and effort pickers are followed: Opus (Medium at most), Sonnet, Haiku
 export MVP_CONSENT_ASSUMED="${MVP_CONSENT_ASSUMED:-1}"  # no consent text: onboarding will ask (A-053). Founders and demo accounts only; set 0 for anyone else
 export MVP_CLAUDE_CAP_USD="${MVP_CLAUDE_CAP_USD:-25}"  # all Claude spend on this computer, evals included; the code's own default is 10
 # Left off: MVP_TASK_ACTIONS (a task that waits for a yes before it acts): one eval row still fails.

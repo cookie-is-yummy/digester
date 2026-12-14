@@ -42,3 +42,26 @@ def test_the_log_says_why_a_build_did_not_finish_and_nothing_else(env):
     assert refresh._why_failed("ModuleNotFoundError") == " (ModuleNotFoundError)"       # a crash: its type only
     assert refresh._why_failed("prepare ended (1)") == " (prepare ended (1))" and refresh._why_failed("HTTP 500") == " (HTTP 500)"
     assert refresh._why_failed("a caption someone wrote") == "" and refresh._why_failed(None) == ""
+
+
+def test_the_copy_kept_in_the_repo_is_the_last_place_looked(fresh, tmp_path, monkeypatch):
+    """mvp102: with no router in the person's library or any listed one, the repo's own copy is used."""
+    from mvp import refresh
+    bot, lib = fresh["bot"], fresh["lib"]
+    os.remove(lib / "r7" / "router.npz")
+    assets = tmp_path / "assets"
+    (assets / "r7").mkdir(parents=True)
+    (assets / "r7" / "router.npz").write_bytes(b"synthetic-repo")
+    monkeypatch.setattr(refresh, "ROUTER_ASSETS", str(assets))
+    seen = {}
+    real = refresh.ingest.create_library
+
+    def spy(root, name, ig_zips=(), yt_zips=(), own_names=(), router_from=()):
+        seen["from"] = list(router_from)
+        return real(root, name, ig_zips, yt_zips, own_names, router_from)
+    monkeypatch.setattr(refresh.ingest, "create_library", spy)
+    drop(fresh, fresh["ig_zip"], fresh["yt_zip"])
+    assert bot.refresher.poll(force=True) == 1
+    assert seen["from"][-1] == str(assets) and seen["from"][0] == str(lib)
+    with open(os.path.join(bot.store.person(H)["library"], "r7", "router.npz"), "rb") as f:
+        assert f.read() == b"synthetic-repo"

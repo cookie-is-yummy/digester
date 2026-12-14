@@ -269,23 +269,27 @@ const RULES_TABS = [
 // As in the design: Recents lists chats not under a pinned project (those in unpinned ones too, so every chat can be reached), and the first project starts folded.
 const SIDEBAR_OPTIONS: SidebarDataOptions = { recents: 'unpinned', collapsed: new Set(['life']) };
 
+// The three the backend runs (brainwire.PICK_MODELS). Opus stops at Medium: the backend lowers a higher pick too.
 const MODELS: ModelChoice[] = [
-  { id: 'fable-5.2', name: 'Fable 5.2', description: 'For your toughest challenges' },
-  { id: 'opus-5.5', name: 'Opus 5.5', description: 'For complex work and everyday tasks' },
-  { id: 'sonnet-5.5', name: 'Sonnet 5.5', description: 'Most efficient for simpler tasks' },
-  { id: 'haiku-5.5', name: 'Haiku 5.5', description: 'Fastest for quick answers' },
+  { id: 'opus-5.5', name: 'Opus', description: 'For complex work. Effort up to Medium' },
+  { id: 'sonnet-5.5', name: 'Sonnet', description: 'For everyday questions' },
+  { id: 'haiku-5.5', name: 'Haiku', description: 'Fastest for quick answers' },
 ];
-// Placeholder entries so the "More models" flyout has something to show.
-const MORE_MODELS: ModelChoice[] = [
-  { id: 'opus-5', name: 'Opus 5', description: 'Previous generation' },
-  { id: 'sonnet-5', name: 'Sonnet 5', description: 'Previous generation' },
-];
+const MORE_MODELS: ModelChoice[] = [];
+const MAX_EFFORT: Record<string, string> = { 'opus-5.5': 'medium' };
 const EFFORTS: EffortChoice[] = [
   { id: 'low', label: 'Low' },
   { id: 'medium', label: 'Medium' },
   { id: 'high', label: 'High' },
   { id: 'max', label: 'Max' },
 ];
+/** The efforts a model offers, and the effort to use when the one chosen is above its top. */
+const effortsFor = (model: string): EffortChoice[] => {
+  const top = MAX_EFFORT[model];
+  return top ? EFFORTS.slice(0, EFFORTS.findIndex((e) => e.id === top) + 1) : EFFORTS;
+};
+const effortWithin = (model: string, effort: string): string =>
+  effortsFor(model).some((e) => e.id === effort) ? effort : (MAX_EFFORT[model] ?? effort);
 const PERMISSION_MODES: PermissionModeChoice[] = [
   // What the backend does with them (docs/12-app-backend.md › Chat): Manual holds a rule the chat sets up until you say yes.
   { id: 'manual', name: 'Manual', description: 'Asks before starting a rule this chat sets up.' },
@@ -321,7 +325,8 @@ function Playground() {
   // The backend's defaults (docs/12-app-backend.md › Chat): no project yet, Sonnet 5.5 at medium effort, Manual.
   const [project, setProject] = useState<string | null>(null);
   const [model, setModel] = useState('sonnet-5.5');
-  const [effort, setEffort] = useState('medium');
+  const [chosenEffort, setEffort] = useState('medium');
+  const effort = effortWithin(model, chosenEffort);
   const [permission, setPermission] = useState('manual');
   const mod = modKey();
   // A chat's first message waits for its record (and project) to reach the workspace (docs/12 › Workspace).
@@ -1175,7 +1180,7 @@ function Playground() {
                 moreModels={MORE_MODELS}
                 value={model}
                 onChange={setModel}
-                efforts={EFFORTS}
+                efforts={effortsFor(model)}
                 effort={effort}
                 onEffortChange={setEffort}
               />
@@ -1950,7 +1955,7 @@ function Playground() {
                         <>
                           {/* A scroll session's search doesn't read the model yet (A-013 F11): both fold away for one. */}
                           <Reveal show={projectMode === 'chat'}>
-                            <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={EFFORTS} effort={effort} onEffortChange={setEffort} />
+                            <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={effortsFor(model)} effort={effort} onEffortChange={setEffort} />
                             <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
                           </Reveal>
                         </>
@@ -2054,7 +2059,7 @@ function Playground() {
                         <PromptOptions
                           end={
                             <>
-                              <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={EFFORTS} effort={effort} onEffortChange={setEffort} />
+                              <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={effortsFor(model)} effort={effort} onEffortChange={setEffort} />
                               <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
                             </>
                           }

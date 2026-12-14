@@ -219,8 +219,9 @@ def test_the_apps_pickers_are_mapped_by_a_table_and_only_to_what_has_a_price():
     assert set(BW.PICK_MODELS) == {"haiku-5.5", "sonnet-5.5", "opus-5.5"}
     assert all(m in prices for m in BW.PICK_MODELS.values())
     assert all(len(BW.limits_of(m)) == 4 for m in BW.PICK_MODELS.values())
-    assert BW.pick_of({"model": "opus-5.5", "effort": "high", "permission": "auto"}) == {
-        "asked": {"model": "opus-5.5", "effort": "high"}, "model": "claude-opus-5-5", "effort": "high"}
+    # mvp102: Opus runs at Medium at most (test_brain_r102_pickers.py), so the plain mapping is shown on Sonnet
+    assert BW.pick_of({"model": "sonnet-5.5", "effort": "high", "permission": "auto"}) == {
+        "asked": {"model": "sonnet-5.5", "effort": "high"}, "model": "claude-sonnet-5-5", "effort": "high"}
     # a model with no price here, a placeholder, a made-up value: the default runs, and what was asked is kept short
     for m in ("fable-5.2", "opus-5", "sonnet-5", "claude-opus-5-5", "x" * 300):
         got = BW.pick_of({"model": m, "effort": "xhigh"})
@@ -239,14 +240,15 @@ def test_a_pick_goes_with_one_turn_and_never_with_the_small_models(smart, monkey
     monkeypatch.setattr(BW, "_PROV", {"p": None})
     warmed = []
     monkeypatch.setattr(BW, "_warm", warmed.append)
-    BW.turn_scope(bot, H, {"links": None, "outside": None, "pick": BW.pick_of({"model": "opus-5.5",
+    BW.turn_scope(bot, H, {"links": None, "outside": None, "pick": BW.pick_of({"model": "sonnet-5.5",
                                                                               "effort": "max"})})
     try:
         bot.brain_provider = None
-        assert (BW.turn_model(bot, H), BW.turn_effort(bot, H)) == ("claude-opus-5-5", "max")
+        # mvp102: on Sonnet, since Opus runs at Medium at most (test_brain_r102_pickers.py)
+        assert (BW.turn_model(bot, H), BW.turn_effort(bot, H)) == ("claude-sonnet-5-5", "max")
         BW.provider(bot, H)
         BW.provider(bot, H)
-        assert made == [("claude-opus-5-5", "max")]                       # made once for the pair
+        assert made == [("claude-sonnet-5-5", "max")]                       # made once for the pair
         assert len(warmed) == 1                                           # and warmed beside the turn
         assert BW.current_model(bot) != "claude-opus-5-5"                  # the bot's own model is not changed
         assert BW.turn_model(bot, "someone_else") == BW.current_model(bot)
