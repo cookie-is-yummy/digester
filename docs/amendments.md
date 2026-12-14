@@ -115,7 +115,7 @@ This bends rule 2 of `AGENTS.md`: raw rows are append-only. Here a person remove
 
 **Not done yet**
 
-- No control in the app. The route is there; the History page has no button (A-037 row).
+- The app's control is on this branch only (Settings › Privacy and data › Delete history by date, with `VITE_HISTORY_DELETE=1`). It is to be carried to the app branch.
 - A card in an old chat turn, a board note or a kept search still shows a deleted item's title and link. It is not marked "no longer in the library".
 - The first library a founder set up by hand is never removed, so it still holds the items. The answer says so (`olderCopyKept`).
 - Text fetched for a public video is kept by video id, shared across people. It is not removed.
@@ -1276,7 +1276,7 @@ The full dated list of dead controls and missing pages is [14-gaps-and-missing-f
 | No word in `/app/status` on whether the person agreed | To read it there once the server sends it, and open onboarding when not | With the switch off, pages show the server's refusals | A-053 |
 | A YouTube export is read when the Instagram one sent with it lacks its followers file; the import's `sources` then counts the Instagram file as refused | To show that one file was left out, with the server's words | The import card shows the import as done; the reason is in the chat thread only | mvp101 |
 | A refused import's stages carry the reason (followers file, HTML) | Nothing new: the card shows a stage's note | Works | mvp101 |
-| `POST /app/history/delete-count` and `POST /app/history/delete` (off unless `MVP_HISTORY_DELETE=1`) | A control on History: two dates, the count, the warning, a confirm | A newer export adds; nothing can be taken out | A-054 (mvp103; co-founder's yes owed) |
+| `POST /app/history/delete-count` and `POST /app/history/delete` (off unless `MVP_HISTORY_DELETE=1`) | The control, built on this branch in Settings › Privacy and data (`DeleteByDateDialog`), carried to the app branch; a mark on cards whose item is gone | Off: the row reads "Soon" | A-054 (mvp103; co-founder's yes owed) |
 
 
 ### A-036 · A rule can be made on the app's Rules page; a waiting rule keeps one id; an app turn is Manual unless it says auto

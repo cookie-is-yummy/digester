@@ -219,7 +219,7 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 | --- | --- | --- |
 | 1 | The router (issue 1) | A place in the repo is ready; the file is to come from a founder |
 | 2 | App wiring for routes that already exist: cancel, tasks, settings, usage, tidy, own accounts, session end, link and remove | Cancel, tasks and usage done 14 Dec; the rest open |
-| 3 | History: reopen a session, open a linked chat, delete by date (A-054) | Reopen and linked chats done 14 Dec. Delete by date: built on the server, switched off; the app's control is next |
+| 3 | History: reopen a session, open a linked chat, delete by date (A-054) | Reopen and linked chats done 14 Dec. Delete by date: built on both ends, switched off until the co-founder's yes |
 | 4 | Boards: asking for a change on the board | The check passes on canned proposals, so it cannot see the fault. Needs one failing prompt from the founder and a run of the board eval. |
 | 5 | Plugins, and templates for making new ones | After boards |
 | 6 | Tracking sessions as a person scrolls in the app (issue 11), towards a desktop app | After plugins |

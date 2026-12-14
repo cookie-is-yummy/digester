@@ -1,3 +1,4 @@
+import type { DeleteCount, DeleteDone } from './components/history/DeleteByDateDialog';
 import { createHttpAsker, createMockAsker } from './boards/answers';
 import { createHttpChanger, createMockChanger } from './boards/proposals';
 import { createHttpRouter, createMockRouter } from './boards/router';
@@ -238,6 +239,26 @@ export const FEEDBACK = FEEDBACK_URL ? createHttpFeedback({ url: FEEDBACK_URL })
 export const SUGGESTION_FEEDBACK_URL = url(env.VITE_SUGGESTION_FEEDBACK_URL);
 
 /** Whether the app reads from a backend at all (Settings › Demo says what a demo does then). */
+/**
+ * Deleting what was kept between two days (search-loop A-054): the count, then the delete. Offered only with
+ * VITE_HISTORY_DELETE=1, as the backend serves it only with MVP_HISTORY_DELETE=1.
+ */
+const post = async <T,>(at: string, body: unknown): Promise<T> => {
+  const res = await fetch(at, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) {
+    const said = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(said?.error ?? `The server said ${res.status}.`);
+  }
+  return (await res.json()) as T;
+};
+export const HISTORY_DELETE =
+  HISTORY_URL && env.VITE_HISTORY_DELETE === '1'
+    ? {
+        count: (from: string, to: string) => post<DeleteCount>(`${HISTORY_URL}/delete-count`, { from, to }),
+        run: (shown: DeleteCount) => post<DeleteDone>(`${HISTORY_URL}/delete`, { from: shown.from, to: shown.to, count: { items: shown.items, rows: shown.rows } }),
+      }
+    : undefined;
+
 /** What today's answers and searches cost against the day's cap (search-loop `GET /app/usage`); undefined with no backend. */
 const USAGE_URL = url(env.VITE_USAGE_URL);
 export type UsageToday = { usd: number; capUsd: number; reached: boolean };

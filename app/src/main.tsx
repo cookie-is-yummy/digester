@@ -89,7 +89,7 @@ import { BoardCard, BoardPicture } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, DEMO, ON_BACKEND, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, USAGE_TODAY, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, DEMO, ON_BACKEND, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, USAGE_TODAY, HISTORY_DELETE, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -122,6 +122,7 @@ import { ModeToggle } from './components/projects/ModeToggle';
 import { ResizeHandle } from './components/resize/ResizeHandle';
 import { SearchDialog, type SearchGroupData, type SearchRowData } from './components/search/SearchDialog';
 import { RenameDialog } from './components/dialog/RenameDialog';
+import { DeleteByDateDialog } from './components/history/DeleteByDateDialog';
 import { DeleteSessionDialog } from './components/sessions/DeleteSessionDialog';
 import { Menu, MenuDivider, MenuItem, MenuOption, MenuSubmenu } from './components/menu/Menu';
 import { contextLineEntries, projectEntries, ruleEntries, sessionEntries, suggestions as searchSuggestions } from './search/entries';
@@ -315,6 +316,9 @@ const recentBoardsOf = (snapshot: WorkspaceSnapshot | null, docs: ReadonlyMap<st
   queryBoards(snapshot, docs, DEFAULT_BOARDS_QUERY)
     .slice(0, SCROLL_SESSION_CARDS)
     .map(({ board, editedAt }) => ({ id: board.id, title: board.title, updatedAt: new Date(editedAt), flags: ['board'] }));
+
+/** Settings rows that wait when the backend has no delete by date (search-loop A-054). */
+const NO_DELETE_BY_DATE: ReadonlySet<string> = new Set(['delete-by-date']);
 
 /** Component playground. Not the app shell; just somewhere to see the parts. */
 function Playground() {
@@ -814,6 +818,7 @@ function Playground() {
   // The account menu (from the sidebar's account row) and Settings.
   const accountAnchor = useRef<HTMLButtonElement | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   // Settings › Usage on the backend: today's spend on answers and searches against the day's cap, read as Settings opens.
   const [usageValues, setUsageValues] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -2344,8 +2349,10 @@ function Playground() {
             onSection={setSettingsSection}
             onAction={(action) => {
               setSettingsOpen(false);
-              goTo(action === 'open-plugins' ? 'plugins' : 'context');
+              if (action === 'delete-history') setDeleteOpen(true);
+              else goTo(action === 'open-plugins' ? 'plugins' : 'context');
             }}
+            waiting={HISTORY_DELETE ? undefined : NO_DELETE_BY_DATE}
             accounts={{
               demos: DEMO_ACCOUNTS.map(({ id, label, blurb }) => ({ id, label, blurb })),
               current: DEMO?.id ?? null,
@@ -2366,6 +2373,20 @@ function Playground() {
           >
             {sidebarMenu && itemMenu(sidebarMenu.kind, sidebarMenu.id)}
           </Menu>
+          {HISTORY_DELETE && (
+            <DeleteByDateDialog
+              open={deleteOpen}
+              onClose={() => setDeleteOpen(false)}
+              count={HISTORY_DELETE.count}
+              run={HISTORY_DELETE.run}
+              onDeleted={(done) => {
+                setDeleteOpen(false);
+                history.reload();
+                toasts.show(done.deleted ? `Deleted ${done.items.toLocaleString()} ${done.items === 1 ? 'item' : 'items'} from your history` : 'Nothing was in those days');
+                setLog(`Deleted what was kept from ${done.from} to ${done.to}.${done.olderCopyKept ? ' An older copy of the library set up by hand is still on this computer.' : ''}`);
+              }}
+            />
+          )}
           <RenameDialog
             open={renameOpen && !!renaming}
             onClose={() => setRenameOpen(false)}

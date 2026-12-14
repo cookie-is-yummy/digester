@@ -2,14 +2,14 @@
 # The app and the backend together, with no keys and no real data: the backend's app routes with its own test
 # fixtures (a made-up library, fake models), the app built against them, and the app's browser checks.
 #   scripts/check-combined.sh              every check
-#   scripts/check-combined.sh boards chat  only these (boards chat history plugins rules scroll stop tracker workspace)
+#   scripts/check-combined.sh boards chat  only these (boards chat delete history plugins rules scroll stop tracker workspace; delete runs last: it removes part of the library)
 # Needs: python with experiments/mvp/requirements.txt, experiments/demo/requirements.txt and pytest; node;
 # `npm ci` run once in app/; Playwright with a Chromium. The browser may reach this computer only (offline.cjs).
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${CHECK_OUT:-$(mktemp -d)}"
 PORT=8765
-CHECKS=("$@"); [ ${#CHECKS[@]} -eq 0 ] && CHECKS=(chat stop scroll workspace plugins history tracker rules boards)
+CHECKS=("$@"); [ ${#CHECKS[@]} -eq 0 ] && CHECKS=(chat stop scroll workspace plugins history tracker rules boards delete)
 mkdir -p "$OUT/shots" "$OUT/files/folder"
 rm -f "$OUT/port" "$OUT/stop"
 cleanup() { touch "$OUT/stop"; [ -n "${PREVIEW:-}" ] && kill "$PREVIEW" 2>/dev/null; wait 2>/dev/null; }
@@ -28,7 +28,8 @@ for _ in $(seq 1 120); do [ -s "$OUT/port" ] && break; sleep 1; done
 [ -s "$OUT/port" ] || { echo "the backend did not start: $OUT/backend.log"; exit 1; }
 
 echo "== app build (mode backend) and preview on 4173"
-( cd "$ROOT/app" && npx vite build --mode backend --outDir dist-live > "$OUT/build.log" 2>&1 ) \
+# VITE_HISTORY_DELETE: the harness serves delete by date (A-054), which .env.backend leaves off
+( cd "$ROOT/app" && VITE_HISTORY_DELETE=1 npx vite build --mode backend --outDir dist-live > "$OUT/build.log" 2>&1 ) \
   || { echo "the app did not build: $OUT/build.log"; exit 1; }
 ( cd "$ROOT/app" && exec npx vite preview --mode backend --outDir dist-live --port 4173 --strictPort > "$OUT/preview.log" 2>&1 ) &
 PREVIEW=$!

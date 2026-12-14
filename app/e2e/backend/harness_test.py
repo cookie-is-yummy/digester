@@ -194,6 +194,7 @@ def test_live(smart, monkeypatch):
     monkeypatch.setenv("MVP_SESSIONS_LIVE", "1")
     monkeypatch.setenv("MVP_BOARD_AGENTS", "1")
     monkeypatch.setenv("MVP_APP_PICKERS", "1")    # as scripts/dev.sh: a task keeps the model picked for it
+    monkeypatch.setenv("MVP_HISTORY_DELETE", "1")  # A-054, off under scripts/dev.sh: live-delete.cjs, run last
     monkeypatch.setenv("MVP_TASKS", "1")      # scheduled tasks can be made from the Rules page (A-045)
     bot = smart["bot"]
     bot.brain_board_route = P().FakeProvider(Forever(board_route_step))

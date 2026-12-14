@@ -28,7 +28,7 @@ export type SettingsSectionId =
   | 'developer';
 
 /** What a button in Settings asks the app to do. */
-export type SettingsAction = 'open-plugins' | 'open-context';
+export type SettingsAction = 'open-plugins' | 'open-context' | 'delete-history';
 
 type Base = {
   id: string;
@@ -290,6 +290,17 @@ export const SETTINGS_SECTIONS: readonly (readonly SettingsSection[])[] = [
               description: 'Your history, chats, boards and rules, as files.',
               soon: true,
               waits: 'an export route',
+            },
+            {
+              id: 'delete-by-date',
+              kind: 'button',
+              button: 'Choose days',
+              danger: true,
+              action: 'delete-history',
+              label: 'Delete history by date',
+              description: 'What you kept between two days. It comes back only if you send an export that still holds it.',
+              keywords: 'remove erase range',
+              waits: 'search-loop A-054 (MVP_HISTORY_DELETE)',
             },
             { id: 'delete-all', kind: 'button', button: 'Delete', danger: true, label: 'Delete everything', soon: true, waits: 'a delete route' },
           ],

@@ -54,6 +54,8 @@ export type SettingsDialogProps = {
   accounts?: AccountChoice;
   /** What a `value` row shows in place of its stand-in words, by row id (figures read from the backend). */
   values?: Readonly<Record<string, string>>;
+  /** Rows this backend can't serve yet, by id: shown as "Soon". */
+  waiting?: ReadonlySet<string>;
 };
 
 /** The person's own account and the demo accounts, which one this page shows, and what switching does. */
@@ -76,7 +78,7 @@ export type AccountChoice = {
  * section, each one usable where it's found. Everything shown is drawn from
  * settings/sections.ts.
  */
-export function SettingsDialog({ open, onClose, section, onSection, onAction, accounts, values }: SettingsDialogProps) {
+export function SettingsDialog({ open, onClose, section, onSection, onAction, accounts, values, waiting }: SettingsDialogProps) {
   const [query, setQuery] = useState('');
   const pane = useRef<HTMLDivElement>(null);
   const found = useMemo(() => findSettings(query), [query]);
@@ -154,7 +156,7 @@ export function SettingsDialog({ open, onClose, section, onSection, onAction, ac
                     {s.label}
                   </button>
                   {rows.map((row) => (
-                    <Row key={row.id} row={row.kind === 'value' && values?.[row.id] ? { ...row, value: values[row.id] } : row} onAction={onAction} accounts={accounts} />
+                    <Row key={row.id} row={row.kind === 'value' && values?.[row.id] ? { ...row, value: values[row.id] } : waiting?.has(row.id) ? { ...row, soon: true } : row} onAction={onAction} accounts={accounts} />
                   ))}
                 </section>
               ))
@@ -169,7 +171,7 @@ export function SettingsDialog({ open, onClose, section, onSection, onAction, ac
                 <section key={g.id} className="sd-settings__group" aria-label={g.title}>
                   {g.title && <h4 className="sd-settings__group-title">{g.title}</h4>}
                   {g.rows.map((row) => (
-                    <Row key={row.id} row={row.kind === 'value' && values?.[row.id] ? { ...row, value: values[row.id] } : row} onAction={onAction} accounts={accounts} />
+                    <Row key={row.id} row={row.kind === 'value' && values?.[row.id] ? { ...row, value: values[row.id] } : waiting?.has(row.id) ? { ...row, soon: true } : row} onAction={onAction} accounts={accounts} />
                   ))}
                 </section>
               ))}
