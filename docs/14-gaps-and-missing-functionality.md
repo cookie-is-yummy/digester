@@ -239,3 +239,14 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 | The art demo again, with a blank stand-in router in another listed library | Imported, 22 items | Shows the import works once any listed library has the file. The stand-in was not kept. |
 
 The combined check passes on fixtures with fake models. It does not measure a session, press Stop against a live model, or import an export, which is why issues 1, 7 and 11 were not caught by it.
+
+### After the 14 Dec work (mvp102 and mvp103)
+
+| Check | Result |
+| --- | --- |
+| Backend tests (`experiments/mvp/tests`, keys unset) | 7,725 passed, 0 failed, 2 skipped |
+| Browser check (`scripts/check-combined.sh`) | 174 of 174, in 11 checks |
+| Not checked | A live model; Opus and Haiku answers; a real export; delete by date on a real library |
+
+The board finding is in [A-055](amendments.md): the change helper only adds, so "change this" is refused by design.
+
