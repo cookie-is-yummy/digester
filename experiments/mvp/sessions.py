@@ -475,6 +475,42 @@ def _same(a, b):
     return [(i["id"], i["url"]) for i in a] == [(i["id"], i["url"]) for i in b]
 
 
+def grown(was, rec):
+    """A running session only grows. The app measures in the page, so a reload or a second tab sends a record
+    that starts again: what was kept before stays, the earlier start stands, and an item seen on both sides keeps
+    its first time and its longer count."""
+    had = {i["url"].rstrip("/"): i for i in was.get("items") or []}
+    now = {i["url"].rstrip("/") for i in rec["items"]}
+    items = [i for i in was.get("items") or [] if i["url"].rstrip("/") not in now]
+    for one in rec["items"]:
+        old = had.get(one["url"].rstrip("/"))
+        if old:
+            one = dict(one)
+            for k in ("seconds", "progress", "replays"):
+                if k in old or k in one:
+                    one[k] = max(old.get(k) or 0, one.get(k) or 0)
+            if old.get("seenAt") and (not one.get("seenAt") or old["seenAt"] < one["seenAt"]):
+                one["seenAt"] = old["seenAt"]
+        items.append(one)
+    out = dict(rec, items=items[-ITEMS_MOST * 2:])
+    a, b = _when(was.get("startedAt")), _when(rec["startedAt"])
+    if a is not None and b is not None and a < b:
+        out["startedAt"] = was["startedAt"]
+        d = rec.get("duration")
+        if d and not d.get("estimated"):
+            mins = round(d["minutes"] + (b - a).total_seconds() / 60, 1)
+            out["duration"] = dict(d, minutes=max(mins, ((was.get("duration") or {}).get("minutes") or 0)))
+    return out
+
+
+def _when(text):
+    try:
+        t = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
 def put_live(store, kept, handle, ident, body):
     """A session the app measured, sent for the first time or again as it grows. Refused once it has ended and the
     items differ. The chats it names are tied where they are the person's own."""
@@ -492,6 +528,8 @@ def put_live(store, kept, handle, ident, body):
         if rec["startedAt"] != was["startedAt"] or not _same(rec["items"], was["items"]):
             raise Refused("That session has ended. Its items stay as they were.", 409)
     else:
+        if was is not None:
+            rec = grown(was, rec)
         rec["items"], known = _resolve(kept, handle, ident, rec["items"])
         moved = was is None or rec["items"] != was.get("items")
         if moved or st is None:                     # the row and this server's notes on it, in one step

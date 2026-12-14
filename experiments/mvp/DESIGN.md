@@ -12201,11 +12201,13 @@ Tests: `test_brain_r100_router_source.py` (3).
 
 ### 37.3z37 The app measures its own scroll sessions (mvp103; A-043)
 
-- **Where:** `app/src/history/useSessionTracker.ts`. The backend was ready (`sessions.put_live`); nothing changed there.
+- **Where:** `app/src/history/useSessionTracker.ts`, and `sessions.grown` on the backend (mvp104).
+- **A running session only grows (mvp104):** the app measures in the page, so a reload or a second tab sends a record that starts again. `put_live` keeps the earlier start and the items kept before. An item on both sides keeps its first time and its longer count.
+- **On a switch:** nothing is measured until the feed on screen is the new session's own.
 - **What is measured:** the item in focus in the feed, when it first came into focus, and its seconds in all. Nothing else.
 - **Rules:** under a second is not seen. A hidden tab stops the clock. The session is sent four seconds after a change, and on leaving.
 - **Id:** the scroll session's own workspace id, so History reopens it (`openSession`).
 - **Ended:** the backend ends a session after its gap and then refuses changes (409). The hook stops sending for that session; scrolling it again is not recorded.
-- **Checked by:** `app/e2e/backend/live-track.cjs` (7 assertions).
+- **Checked by:** `app/e2e/backend/live-track.cjs` (10 assertions, a reload among them) and `tests/test_brain_r104_session_grows.py`.
 - **Not built:** measuring outside the app's feed (other sites, a desktop app).
 

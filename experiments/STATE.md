@@ -6,9 +6,11 @@
 - **Model list:** Opus, Sonnet and Haiku. Opus stops at Medium, on the server as well as in the app.
 - **`scripts/dev.sh`** turns projects and the pickers on.
 - **The router file** has a place in the repo (`experiments/demo/assets/`), but the file is not in it yet. It was trained from a real library at two removes: your call to commit it.
-- **A-054** is rewritten: keep everything; a person deletes by date, with a warning. Not built.
+- **A-054** is rewritten: keep everything; a person deletes by date, with a warning.
 - **Checks:** 7,725 backend tests pass, none fail (2 skipped). The browser check passes 174 of 174, with new checks for Stop, tracking and delete by date. Opus and Haiku answers are not measured.
-- **Boards:** the change helper only adds, by design, which is why "change this" fails. A-055 proposes rewrite, rename, move and remove. It waits for your yes.
+- **Boards:** the change helper only adds, by design. That is the likely reason "change this" fails; your failing request was not reproduced. A-055 proposes rewrite, rename, move and remove. It waits for your yes.
+- **Plugins and plugin templates** are not started. Sources and integrations are still fixed lists in `mvp/appstore/plugins_port.py`.
+- **Session tracking** covers the app's own feed. A reload or a second tab adds to a running session (mvp104). Other sites and a desktop app are not built.
 - **Scheduled tasks** can be made from the app's Rules page. A task runs on the model picked for it.
 - **History:** a chat linked to a session opens from it. A session from an export has nothing to reopen, and says so.
 - **Settings › Usage** shows today's spend on answers against the day's limit. Digest and board counts are not shown yet.

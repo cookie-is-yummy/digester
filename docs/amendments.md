@@ -64,7 +64,9 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 - **Conflicts with:** A-048, where the change helper only adds. Its prompt says: "You cannot remove, delete, hide, move by hand, resize, recolour or rewrite anything."
 
 **What was found**
-The helper works as designed. It can add a note, a tie, a frame, a collection and a label, and it can tidy. Any other request is answered with "That is not a change it can make." So "change this note", "move these", "delete that" and "rename the frame" all fail by design. The 25 browser checks pass because they only ask for additions.
+The helper can add a note, a tie, a frame, a collection and a label, and it can tidy. Any other request is answered with "That is not a change it can make." So "change this note", "move these", "delete that" and "rename the frame" all fail by design. The 25 browser checks pass because they only ask for additions.
+
+This is the likely cause, read from the code. The founder's failing request was not reproduced: no failing prompt is on record. An addition that failed at routing, at the spending cap or at the provider would look the same from the app. One failing prompt would settle it.
 
 **What is proposed**
 
@@ -148,6 +150,9 @@ This bends rule 2 of `AGENTS.md`: raw rows are append-only. Here a person remove
 | Coming back | The mark that refuses a file sent twice is cleared. The same export, or a newer one that holds the items, brings them back. |
 | Module | `experiments/mvp/historydelete.py`; tests in `test_brain_r103_history_delete.py`. |
 
+**Checked before the switch (mvp104)**
+The new library is read back before the person is moved to it. No file of it may name a deleted item, and each vector set must have one row for each id. Other per-item files in the folder lose those items too. If the check fails, nothing changes: the person stays on the old library, themes included.
+
 **Not done yet**
 
 - The app's control is on this branch only (Settings › Privacy and data › Delete history by date, with `VITE_HISTORY_DELETE=1`). It is to be carried to the app branch.
@@ -155,6 +160,8 @@ This bends rule 2 of `AGENTS.md`: raw rows are append-only. Here a person remove
 - The first library a founder set up by hand is never removed, so it still holds the items. The answer says so (`olderCopyKept`).
 - Text fetched for a public video is kept by video id, shared across people. It is not removed.
 - A digest of a session the app measured is not touched.
+- Rows the bot keeps outside the library still name a deleted item: a to-do made from it, the last answer, and the picks of earlier answers.
+- A measured session the app sent keeps a deleted item it showed.
 - The warning text is the app's to show. Its words are above.
 
 **Affected**
@@ -1299,7 +1306,7 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 | A task keeps `model` (one of the chat's list) while `MVP_APP_PICKERS=1`; its runs follow it | To leave `model` out of a task when the pickers are off (`GET /app/settings/models`) | With `MVP_APP_PICKERS=0` every task made in the app is refused in words; `scripts/dev.sh` turns both on | mvp102 |
 | A task refuses a trigger on a save (422, in words) | To offer a task only set, repeating and random times on the backend | The refusal is shown | mvp86 |
 
-| `PUT /app/history/sessions/{id}` with `seenAt` and `seconds` on each item (A-043) | Built on this branch: `useSessionTracker` measures the feed and sends it under the scroll session's id. Carry it to the app branch | - | mvp103 |
+| `PUT /app/history/sessions/{id}` with `seenAt` and `seconds` on each item (A-043) | Built on this branch: `useSessionTracker` measures the feed and sends it under the scroll session's id. A running session only grows on the server (mvp104), so the app may send what one page load measured. Carry it to the app branch | - | mvp103 |
 
 Tasks are made from the app on this branch (`VITE_RULES_TASKS=1`). The chat's Stop now calls `POST /app/chat/{id}/cancel` on this branch. That row is done once carried to the app branch.
 

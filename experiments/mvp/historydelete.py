@@ -16,6 +16,7 @@ How it works, and why it is built this way:
 """
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -214,7 +215,11 @@ def build(old_lib, tz, p):
             if it.get("id") in p["items"]:
                 continue
             if it.get("id") in p["touched"]:
-                refresh._resum(it, {}, by_item.get(it.get("id"), []))   # what the importers work out from its rows
+                left = by_item.get(it.get("id"), [])
+                refresh._resum(it, {}, left)        # what the importers work out from its rows
+                dated = sorted(str(r["at"]) for r in left if r.get("at"))
+                if dated and it.get("first_seen_at") and str(it["first_seen_at"]) < dated[0]:
+                    it["first_seen_at"] = dated[0]  # its first time was in the range that went
             items.append(it)
         _write_jsonl(os.path.join(new_lib, "corpus", "items.jsonl"), items)
         _cut_vectors(new_lib, p["items"])
@@ -232,10 +237,79 @@ def build(old_lib, tz, p):
         man["mvp_import"] = True          # a library this server wrote: the next import may remove it
         man.pop("carried_over", None)
         LIB.write_json(LIB.p(new_lib, "library.json"), man)
+        _sweep(new_lib, p["items"])
+        _verify(new_lib, p["items"], {str(i.get("id")) for i in items})
         return new_lib, totals
     except Exception:
         shutil.rmtree(new_lib, ignore_errors=True)
         raise
+
+
+_QUOTED = re.compile(r'"((?:[^"\\]|\\.){1,300})"')
+
+
+def _names(text, gone):
+    return any(m in gone for m in _QUOTED.findall(text))
+
+
+def _files(lib):
+    for root, _dirs, names in os.walk(lib):
+        for n in sorted(names):
+            yield os.path.join(root, n)
+
+
+def _sweep(lib, gone):
+    """Any other store the copied folder holds, a row an item (a founder-set library's enrichments, say): the lines
+    that name an item that went are dropped, and a keyed file loses those keys."""
+    for path in _files(lib):
+        if path.endswith(".jsonl"):
+            with open(path, encoding="utf-8", errors="replace") as f:
+                lines = f.readlines()
+            keep = [ln for ln in lines if not _names(ln, gone)]
+            if len(keep) != len(lines):
+                with open(path + ".tmp", "w", encoding="utf-8") as f:
+                    f.writelines(keep)
+                os.replace(path + ".tmp", path)
+        elif path.endswith(".json") and os.path.basename(path) != "ids.json":
+            try:
+                with open(path, encoding="utf-8") as f:
+                    data = json.load(f)
+            except (OSError, ValueError):
+                continue
+            if isinstance(data, dict) and any(k in gone for k in data):
+                with open(path + ".tmp", "w", encoding="utf-8") as f:
+                    json.dump({k: v for k, v in data.items() if k not in gone}, f)
+                os.replace(path + ".tmp", path)
+
+
+def _verify(lib, gone, kept):
+    """The new library is read back before anyone is switched to it: no file names an item that went, and every
+    vector set still has one row an id, each id an item that is kept. Otherwise nothing is changed."""
+    import numpy as np
+    bad = None
+    for path in _files(lib):
+        if path.endswith((".jsonl", ".json")):
+            with open(path, encoding="utf-8", errors="replace") as f:
+                if _names(f.read(), gone):
+                    bad = os.path.relpath(path, lib)
+                    break
+    root = os.path.join(lib, "corpus", "emb")
+    for name in sorted(os.listdir(root)) if bad is None and os.path.isdir(root) else []:
+        d = os.path.join(root, name)
+        if not os.path.isfile(os.path.join(d, "ids.json")):
+            continue
+        with open(os.path.join(d, "ids.json"), encoding="utf-8") as f:
+            ids = json.load(f)
+        if any(str(i) not in kept for i in ids):
+            bad = f"corpus/emb/{name}/ids.json"
+        for fn in sorted(os.listdir(d)):
+            if fn.endswith(".npy") and fn != "scale.npy":
+                m = np.load(os.path.join(d, fn), mmap_mode="r")
+                if m.ndim >= 1 and m.shape[0] != len(ids):
+                    bad = f"corpus/emb/{name}/{fn}"
+    if bad:
+        print(f"history delete: the new library did not check out ({bad})", file=sys.stderr)
+        raise Refused("That part of your history could not be removed cleanly. Nothing was changed.", 500)
 
 
 def _drop_themes(lib):
@@ -286,10 +360,10 @@ def delete(bot, person, start, end, expect, themes=True):
                 raise Refused("Your library changed since the count. Count again.", 409)
             if not p["rows"]:
                 return dict(out, deleted=False, olderCopyKept=False)
-            had_themes = _drop_themes(old_lib)
             new_lib, totals = build(old_lib, person.get("timezone"), p)
             store = bot.store
             store.switch_library(h, new_lib)
+            had_themes = _drop_themes(old_lib)             # only once the person is on the new library
             # recorded as the imports are: the only record of a library this server wrote for them
             refresh._add_import(store, {"handle": h, "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                                         "status": "trimmed", "sources": "{}", "library": new_lib,

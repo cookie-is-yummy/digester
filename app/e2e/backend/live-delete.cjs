@@ -62,5 +62,22 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.waitForSelector('[data-delete-count]', { timeout: 10000 });
   ok(/Nothing you kept/.test(await p.locator('[data-delete-count]').innerText()), 'counted again, those days hold nothing');
   ok(await p.getByRole('button', { name: 'Delete for good' }).count() === 0, 'and there is nothing to delete');
+
+  // 4. the library that is left still answers: a chat turn searches it
+  const bad = [];
+  p.on('response', (r) => r.status() >= 500 && bad.push(`${r.status()} ${new URL(r.url()).pathname}`));
+  await p.keyboard.press('Escape');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(400);
+  await p.locator('.sd-row', { hasText: 'New' }).first().click();
+  await p.waitForTimeout(600);
+  await p.click('.sd-prompt__input');
+  await p.keyboard.type('any watercolor ideas in my saves?');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(400);
+  await p.waitForFunction(() => !document.querySelector('.sd-response[aria-busy]'), null, { timeout: 60000 });
+  await p.waitForTimeout(500);
+  const answered = await p.locator('.sd-response').first().innerText().catch(() => '');
+  ok(answered.trim().length > 20 && bad.length === 0, `a chat over what is left answers (${answered.trim().length} characters${bad.length ? `, ${bad.join(' ')}` : ''})`);
   await b.close();
 })();

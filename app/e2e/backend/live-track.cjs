@@ -39,7 +39,10 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   const kept = await p.evaluate(async ([api, id]) => (await (await fetch(`${api}/history/sessions?limit=5`)).json()).sessions.find((s) => s.id === id), [API, sid]);
   ok(kept && kept.source === 'app' && kept.items.length === items.length, `History holds it (${kept ? `${kept.source}, ${kept.status ?? 'no status'}` : 'not kept'})`);
 
-  // 3. History lists it first, and opening it goes back to the scroll session as it was left
+  // 3. the page is loaded again (what was measured in the page is gone); History lists the session first, and
+  //    opening it goes back to the scroll session as it was left
+  await p.reload();
+  await p.waitForTimeout(1200);
   await p.locator('.sd-row', { hasText: 'History' }).first().click();
   await p.waitForSelector('.sd-wheel__item', { state: 'attached', timeout: 10000 });
   await p.waitForTimeout(800);
@@ -47,5 +50,17 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.locator('.sd-wheel__item[aria-current]').evaluate((el) => el.click());
   await p.waitForSelector('.sd-embed', { timeout: 15000 }).catch(() => undefined);
   ok(await p.locator('.sd-embed').count() >= 1 && await p.locator('.sd-wheel__item').count() === 0, 'opening it from History shows the scroll session again');
+
+  // 4. scrolled on after the reload: the session grows; what was kept before stays, under the first start
+  const before = puts.length;
+  await p.waitForTimeout(2500);
+  await p.mouse.move(720, 500);
+  await p.mouse.wheel(0, 900);
+  await p.waitForTimeout(8000);
+  ok(puts.length > before, `it is sent again after the reload (${puts.length - before} more)`);
+  const after = await p.evaluate(async ([api, id]) => (await (await fetch(`${api}/history/sessions?limit=5`)).json()).sessions.find((s) => s.id === id), [API, sid]);
+  const urls = new Set((after ? after.items : []).map((i) => i.url));
+  ok(!!after && kept.items.every((i) => urls.has(i.url)) && after.items.length >= kept.items.length, `what was measured before the reload is still there (${kept.items.length} then, ${after ? after.items.length : 0} now)`);
+  ok(!!after && after.startedAt === kept.startedAt, 'and it still starts when it first did');
   await b.close();
 })();

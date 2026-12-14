@@ -586,7 +586,9 @@ function Playground() {
   const openProject = workspace.snapshot?.projects.find((p) => p.id === active);
   const activeSession = workspace.snapshot?.chats.find((c) => c.id === active);
   // A scroll session is measured while it's on screen: what was in focus and for how long, sent to History (A-043).
-  const trackFocus = useSessionTracker(SESSIONS_TRACK && activeSession?.kind === 'scroll' ? activeSession.id : null, HISTORY.saveSession);
+  // Only while the feed on screen is that session's own: on a switch the old feed is still there for a moment.
+  const tracked = SESSIONS_TRACK && activeSession?.kind === 'scroll' && feed.current?.sessionId === activeSession.id ? activeSession.id : null;
+  const trackFocus = useSessionTracker(tracked, HISTORY.saveSession);
   // The feed says which item is in focus only once it has been moved; the one it opens on is in focus from the start.
   const feedKey = feedFlow.key;
   const feedStart = feedFlow.viewer.items.find((item) => item.id === feedFlow.viewer.startAt) ?? feedFlow.viewer.items[0];
@@ -595,7 +597,7 @@ function Playground() {
   const hasFeed = feedFlow.viewer.items.length > 0;
   useEffect(() => {
     if (hasFeed && feedStartRef.current) trackFocus(feedStartRef.current);
-  }, [feedKey, hasFeed, trackFocus, active]);
+  }, [feedKey, hasFeed, trackFocus, tracked]);
   useEffect(() => {
     setProjectSearch('');
     setNameFocusFor((id) => (id === active ? id : null));

@@ -248,5 +248,5 @@ The combined check passes on fixtures with fake models. It does not measure a se
 | Browser check (`scripts/check-combined.sh`) | 174 of 174, in 11 checks |
 | Not checked | A live model; Opus and Haiku answers; a real export; delete by date on a real library |
 
-The board finding is in [A-055](amendments.md): the change helper only adds, so "change this" is refused by design.
+The board finding is in [A-055](amendments.md): the change helper only adds, so "change this" is refused by design. That is the likely cause; the failing request was not reproduced.
 

@@ -22,7 +22,7 @@ export const SEEN_AFTER_S = 1;
 export const SEND_AFTER_MS = 4000;
 
 type Seen = { item: EmbedItem; seenAt: string; seconds: number };
-type Run = { id: string; startedAt: string; seen: Map<string, Seen>; order: string[]; now: { id: string; since: number } | null; closed: boolean; sent: string };
+type Run = { id: string; startedAt: string; seen: Map<string, Seen>; order: string[]; now: { id: string; since: number } | null; closed: boolean; sent: string; frozen: boolean };
 
 /** An item of a measured session, as it is sent: the card, when it was first seen, and for how long. */
 export type MeasuredItem = EmbedItem & { seenAt: string; seconds: number };
@@ -53,7 +53,7 @@ export function useSessionTracker(sessionId: string | null, save: ((session: Scr
   const settle = (run: Run, nowMs: number, keep: boolean) => {
     if (!run.now) return;
     const seen = run.seen.get(run.now.id);
-    if (seen) seen.seconds += Math.max(0, nowMs - run.now.since) / 1000;
+    if (seen && !run.frozen) seen.seconds += Math.max(0, nowMs - run.now.since) / 1000; // a hidden tab adds no time
     run.now = keep ? { id: run.now.id, since: nowMs } : null;
   };
 
@@ -61,7 +61,7 @@ export function useSessionTracker(sessionId: string | null, save: ((session: Scr
     const run = id ? runs.current.get(id) : undefined;
     if (!run || run.closed || !saveRef.current) return;
     const nowMs = Date.now();
-    settle(run, nowMs, !document.hidden);
+    settle(run, nowMs, true);
     const record = measuredRecord(run, nowMs);
     if (!record) return;
     const body = JSON.stringify(record.items);
@@ -98,8 +98,13 @@ export function useSessionTracker(sessionId: string | null, save: ((session: Scr
       if (!run) return;
       if (document.hidden) {
         settle(run, Date.now(), true);
+        run.frozen = true;
         send(current.current);
-      } else if (run.now) run.now.since = Date.now();
+      } else {
+        // Back on screen: the card still in focus counts again from now.
+        if (run.now) run.now.since = Date.now();
+        run.frozen = false;
+      }
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
@@ -114,7 +119,7 @@ export function useSessionTracker(sessionId: string | null, save: ((session: Scr
       let run = runs.current.get(id);
       if (!run) {
         if (!item) return;
-        run = { id, startedAt: new Date(nowMs).toISOString(), seen: new Map(), order: [], now: null, closed: false, sent: '' };
+        run = { id, startedAt: new Date(nowMs).toISOString(), seen: new Map(), order: [], now: null, closed: false, sent: '', frozen: document.hidden };
         runs.current.set(id, run);
       }
       if (run.closed) return;

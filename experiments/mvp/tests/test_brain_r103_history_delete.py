@@ -186,3 +186,45 @@ def test_over_http_it_is_off_unless_switched_on_and_the_count_holds_numbers_only
     lib = app["bot"].store.person(H)["library"]
     code, _h, raw = req(app, "POST", "/app/history/delete", dict(body, count={"items": got["items"] + 1, "rows": 0}))
     assert code == 409 and app["bot"].store.person(H)["library"] == lib
+
+
+def test_other_stores_in_the_folder_lose_the_items_too_and_a_bad_copy_changes_nothing(lib, monkeypatch):
+    """A founder-set library holds stores this server did not write (enrichments, a row an item). The copy is read
+    back before the switch: no file of it names an item that went."""
+    from mvp import historydelete as HD
+    from mvp import themes as TH
+    bot, path = lib["bot"], lib["path"]
+    day = busiest_day(path)
+    os.makedirs(os.path.join(path, "enrich"), exist_ok=True)
+    with open(os.path.join(path, "enrich", "made_up.jsonl"), "w") as f:
+        for i in lib["ids"]:
+            f.write(json.dumps({"id": i, "summary": "x"}) + "\n")
+    with open(os.path.join(path, "enrich", "text_made_up.json"), "w") as f:
+        json.dump({i: "x" for i in lib["ids"]}, f)
+    build = TH._path_folder(path)
+    os.makedirs(build)
+    with open(os.path.join(build, "build.json"), "w") as f:
+        json.dump({"items_fingerprint": TH.fingerprint(path)}, f)
+    person = bot.store.person(H)
+    shown = HD.count(bot, person, day, day)
+    # a copy that does not check out: refused, the person stays where they were, themes and all
+    real = HD._cut_vectors
+    monkeypatch.setattr(HD, "_cut_vectors", lambda *a: None)
+    with pytest.raises(HD.Refused) as e:
+        HD.delete(bot, person, day, day, shown, themes=False)
+    assert e.value.status == 500 and bot.store.person(H)["library"] == path and os.path.isdir(build)
+    assert [n for n in os.listdir(os.path.dirname(path)) if "-cut" in n] == []
+    monkeypatch.setattr(HD, "_cut_vectors", real)
+    assert HD.delete(bot, person, day, day, shown, themes=False)["deleted"] is True
+    new = bot.store.person(H)["library"]
+    ids = {it["id"] for it in rows_of(new, "items.jsonl")}
+    gone = set(lib["ids"]) - ids
+    assert gone
+    assert {r["id"] for r in rows_of(new, os.path.join("..", "enrich", "made_up.jsonl"))} == ids
+    assert set(json.load(open(os.path.join(new, "enrich", "text_made_up.json")))) == ids
+    for root, _d, names in os.walk(new):
+        for n in names:
+            if n.endswith((".json", ".jsonl")):
+                with open(os.path.join(root, n), encoding="utf-8") as f:
+                    text = f.read()
+                assert not any(f'"{g}"' in text for g in gone), n
