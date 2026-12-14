@@ -57,6 +57,41 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
+### A-055 · The board's change helper may rewrite, move and remove, after a yes
+- **Date:** 2026-12-14
+- **Requested by:** the founder: "asking it to change something on the board still doesn't really work".
+- **Status:** **Proposed.** It changes A-048, which both founders accepted. Not built.
+- **Conflicts with:** A-048, where the change helper only adds. Its prompt says: "You cannot remove, delete, hide, move by hand, resize, recolour or rewrite anything."
+
+**What was found**
+The helper works as designed. It can add a note, a tie, a frame, a collection and a label, and it can tidy. Any other request is answered with "That is not a change it can make." So "change this note", "move these", "delete that" and "rename the frame" all fail by design. The 25 browser checks pass because they only ask for additions.
+
+**What is proposed**
+
+| New step | What it does | Limit |
+| --- | --- | --- |
+| `rewrite` | New text for one note | A note only. The old text is shown beside the new on the card. |
+| `rename` | A new name for a frame, a collection or a label | One item a step. |
+| `move` | Puts items beside another item, or into a frame | No free coordinates from the model. |
+| `remove` | Takes items or ties off the board | Listed one by one on the card. Never "everything". At most 10 a proposal. |
+| `recolour` | A colour from the board's own list | Only if the board has colours to pick. |
+
+- Every step is still a proposal. Nothing changes before the person's yes (rule 6).
+- Every applied proposal is one undo step, as today (`app/src/boards/changes.ts`).
+- Code checks every ref against the board's reading, as it does now.
+
+**Costs and risks**
+- A model can now propose to delete a person's own notes. The card must show exactly what goes, and undo must bring it back.
+- A rewritten note replaces the person's words. The card must show both.
+- The prompt, the form, the server check and the app's `proposals.ts` all change together. The board eval needs new lines for each step, run before and after.
+- The eval cannot be run here: there is no Claude key in this container.
+
+**Agent's assessment**
+Agree, with `remove` built last. Rewrite, rename and move cover most of "change something". Remove is the one that can lose work, so it should wait until undo is checked in the browser for it.
+
+**Affected**
+`experiments/mvp/boardagents.py` (prompt, form, `to_proposal`), `app/src/boards/proposals.ts` and `changes.ts`, `experiments/mvp/eval_boards.py`, `docs/06-rules-and-actions.md`, A-048.
+
 ### A-054 · A person can delete their history by date
 - **Date:** 2026-12-11, rewritten 2026-12-14 to the founder's choice
 - **Requested by:** the founder. On 11 Dec: "we should allow a person to remove items that a newer export no longer holds but that should become another privacy setting where they choose how much data stays". On 14 Dec: "keep everything by default but allow them to choose what to delete by date (warn that this means it will be permanently gone from their context until they reimport it if they have the old export file, otherwise, then not)."
