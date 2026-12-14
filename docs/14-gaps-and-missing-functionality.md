@@ -105,8 +105,8 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 | Control | Status | Needed |
 | --- | --- | --- |
 | Sessions the app measures | Never sent | Issue 11 |
-| Click the focused session to reopen it | no-op | Open the scroll session from History |
-| A linked or cited chat | no-op | Open that chat |
+| Click the focused session to reopen it | Opens a session the app measured (14 Dec). One from an export has no scroll session, and the page says so | Session tracking (issue 11), which makes such sessions |
+| A linked or cited chat | Opens the chat (14 Dec) | - |
 | "Write a digest" on a measured session | hidden | Show it, and turn on `MVP_DIGESTS_MEASURED` after its eval |
 | Link a chat to a session; end a session | no screen (routes exist) | Controls on the session |
 | Remove a session | no screen (route exists) | A control, with a confirm |
@@ -219,7 +219,7 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 | --- | --- | --- |
 | 1 | The router (issue 1) | A place in the repo is ready; the file is to come from a founder |
 | 2 | App wiring for routes that already exist: cancel, tasks, settings, usage, tidy, own accounts, session end, link and remove | Started 14 Dec |
-| 3 | History: reopen a session, open a linked chat, delete by date (A-054) | Next |
+| 3 | History: reopen a session, open a linked chat, delete by date (A-054) | Reopen and linked chats done 14 Dec; delete by date next |
 | 4 | Boards: asking for a change on the board | The check passes on canned proposals, so it cannot see the fault. Needs one failing prompt from the founder and a run of the board eval. |
 | 5 | Plugins, and templates for making new ones | After boards |
 | 6 | Tracking sessions as a person scrolls in the app (issue 11), towards a desktop app | After plugins |

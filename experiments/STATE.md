@@ -9,7 +9,8 @@
 - **A-054** is rewritten: keep everything; a person deletes by date, with a warning. Not built.
 - **Checks:** the browser check has a new Stop check; 154 of 154 pass. Opus and Haiku answers are not measured.
 - **Scheduled tasks** can be made from the app's Rules page. A task runs on the model picked for it.
-- **Next:** settings and usage rows, then History.
+- **History:** a chat linked to a session opens from it. A session from an export has nothing to reopen, and says so.
+- **Next:** delete by date (A-054), settings and usage rows, then boards.
 
 ## Founders' summary - after the rush: tests, imports, consent, and the list of what is missing (11 Dec 2026; mvp101, `mvp/DESIGN.md` 37.3z34, A-053, A-054)
 

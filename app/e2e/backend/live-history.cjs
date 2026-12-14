@@ -73,6 +73,36 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   ok(await p.getByRole('button', { name: 'Write a digest' }).isDisabled(), '"Write a digest" waits for tomorrow');
   await p.screenshot({ path: `${S}/live-history-none-left.png` });
 
+  // 4. a chat linked to a session opens from its digest (mvp102); a session from an export has nothing to reopen
+  const API = 'http://127.0.0.1:8765/app';
+  await p.locator('.sd-row', { hasText: 'New' }).first().click();
+  await p.click('.sd-prompt__input');
+  await p.keyboard.type('any watercolor ideas in my saves?');
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.querySelector('.sd-turn') && !document.querySelector('.sd-response[aria-busy]'), null, { timeout: 30000 });
+  await p.waitForTimeout(1200);
+  const tied = await p.evaluate(async ([api]) => {
+    const chats = (await (await fetch(`${api}/workspace`)).json()).chats.filter((c) => c.kind !== 'scroll' && c.kind !== 'board');
+    const chat = chats.find((c) => /watercolor/i.test(c.title)) ?? chats[0];
+    const first = (await (await fetch(`${api}/history/sessions`)).json()).sessions[0];
+    const r = await fetch(`${api}/history/sessions/${first.id}/chats/${chat.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    return { status: r.status, title: chat.title };
+  }, [API]);
+  ok(tied.status === 200, `a chat is tied to the newest session (PUT …/chats/{id}: ${tied.status})`);
+  await p.reload();
+  await p.waitForTimeout(800);
+  await p.locator('.sd-row', { hasText: 'History' }).first().click();
+  await p.waitForSelector('.sd-digest__chat', { timeout: 10000 });
+  await p.locator('.sd-digest__chat').first().click();
+  await p.waitForSelector('.sd-turn', { timeout: 10000 });
+  ok((await p.locator('.sd-turn').first().innerText()).includes('watercolor'), 'the linked chat opens with its turns');
+  await p.locator('.sd-row', { hasText: 'History' }).first().click();
+  await p.waitForSelector('.sd-wheel__item', { state: 'attached', timeout: 10000 });
+  await p.waitForTimeout(600);
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(500);
+  ok(await p.locator('.sd-wheel__item').count() >= 10, 'opening a session from an export stays on History: it has no scroll session');
+
   console.log('errors', JSON.stringify(errs));
   await b.close();
 })();

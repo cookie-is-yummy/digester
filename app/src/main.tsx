@@ -2008,12 +2008,20 @@ function Playground() {
                   : undefined
               }
               onNearEnd={history.loadMore}
-              onReopen={(session) => setLog(`Reopen the scroll session of ${session.startedAt.toLocaleString()} (reopening comes later).`)}
+              // A session the app measured is a scroll session of the workspace, under the same id: it opens as it was left.
+              // One worked out from an export never was one, so there is nothing to open again.
+              onReopen={(session) => {
+                if (workspace.snapshot?.chats.some((c) => c.id === session.id)) openSession(session.id);
+                else setLog(`The session of ${session.startedAt.toLocaleString()} came from an export, so it has no scroll session to reopen. Its items open from the list.`);
+              }}
               onOpenItem={(item) => {
                 window.open(item.url, '_blank', 'noopener,noreferrer');
                 setLog(`Opened ${item.title}`);
               }}
-              onOpenChat={(chat) => setLog(`Open the chat “${chat.title}” (opening chats from here comes later).`)}
+              onOpenChat={(chat) => {
+                if (workspace.snapshot?.chats.some((c) => c.id === chat.id)) openSession(chat.id);
+                else setLog(`The chat “${chat.title}” is no longer kept.`);
+              }}
             />
           ) : activeSession?.kind === 'board' ? (() => {
             const b = activeSession;
