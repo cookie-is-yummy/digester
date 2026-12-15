@@ -27,6 +27,8 @@ export type ScrollSessionRecord = {
   items: EmbedItem[];
   /** Chats started during it, or tied to it afterwards. */
   chats?: LinkedChat[];
+  /** Which page load measured it (search-loop A-057): the backend adds the loads of one session together. Sent, never served. */
+  run?: string;
   /** Where it comes from: worked out from an export (`imported`), or measured by the app (`app`). */
   source?: 'imported' | 'app';
   /** What was in it but isn't listed: private items and friends' posts, as counts only (rule 8). */

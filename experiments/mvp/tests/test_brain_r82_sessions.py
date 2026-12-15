@@ -42,11 +42,14 @@ def test_a_video_seen_twice_is_one_item_marked_as_replayed(live):
 
 
 def test_the_minutes_of_a_scrolled_session_are_the_flat_figure_a_kind_and_say_so(live):
-    code, got = put(live, dict(session(
+    # a session whose items were not timed (A-057: one the app timed says its own minutes, test_brain_r106)
+    b = session(
         item(0, "https://www.youtube.com/watch?v=aaaaaaaaaaa"), item(1, "https://www.youtube.com/shorts/bbbbbbbbbbb"),
         item(2, "https://www.instagram.com/reel/Cxyz/"), item(3, "https://www.instagram.com/p/Cabc/"),
-        item(4, "https://example.com/read"), item(5, "https://www.youtube.com/watch?v=aaaaaaaaaaa")),
-        duration={"minutes": 999, "estimated": False}))
+        item(4, "https://example.com/read"), item(5, "https://www.youtube.com/watch?v=aaaaaaaaaaa"))
+    for i in b["items"]:
+        del i["seconds"]
+    code, got = put(live, dict(b, duration={"minutes": 999, "estimated": False}))
     d = got["session"]["duration"]
     # video 7 twice (a replay counts again), two reels of 0.4, a post of 0.15, an article of 4
     assert code == 200 and d["minutes"] == round(7 * 2 + 0.4 * 2 + 0.15 + 4, 1) and d["estimated"] is True

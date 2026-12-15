@@ -57,6 +57,59 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
+### A-057 · A session scrolled in the app says the time it measured
+- **Date:** 2026-12-15
+- **Requested by:** the founder: "the time should not be estimated when the session comes from our own website. we should be able to track their actual duration, including whether we (or the scroll session) is in focus or not so we know when to stop or pause the timer."
+- **Status:** **Accepted** by the requesting founder, 15 Dec 2026. Built (mvp106). The co-founder has not seen it. It changes what `duration` means for one kind of session.
+- **Conflicts with:** A-046, answer 1 of 3 Dec: a session scrolled in the app counts its minutes by a flat figure for each kind. This reverses that for a session the app timed.
+
+**What changes**
+
+| | Before (A-046) | Now |
+| --- | --- | --- |
+| A session the app timed | A flat figure a kind, `estimated: true`, with `figures` | The seconds each thing was on screen, added up. `estimated: false`, with a `basis` in plain words |
+| A session whose items carry no `seconds` | The flat figure | The flat figure, unchanged |
+| A session worked out from an export | Estimated | Estimated, unchanged |
+| The Tracker | Estimated sessions only | Unchanged. It does not read timed sessions yet |
+
+**When the clock runs**
+
+| Case | The clock |
+| --- | --- |
+| The scroll session is on screen, its tab is showing and its window is in front | Runs |
+| The tab is hidden | Stops |
+| The window is behind another window or another program | Stops |
+| Another screen of the app is up (a chat, History, a board) | Stops |
+| The person clicks into an embedded player | Runs. The page still has focus |
+| A thing is passed in under a second | Not counted as seen |
+
+**How it works**
+
+| Part | What it does |
+| --- | --- |
+| The app | Counts seconds for the thing in focus. It sends them 4 seconds after a change, every 30 seconds while one thing stays up, and at once when the page is left. |
+| The request | `PUT /app/history/sessions/{id}` may carry `run`: a random name for the page load that measured it. |
+| The server | Keeps each item's seconds for each page load, and serves their sum. A reload or a second tab adds; the same load sent again does not. |
+| What is served | `duration: {minutes, estimated: false, basis}`. `run` and the per-load counts are never served. |
+
+**Costs and risks**
+- The time is of a thing in focus on our page. A video playing while the person looks away still counts.
+- A window that is in view but not in front does not count. That undercounts someone watching beside another program.
+- At most 12 page loads are told apart for one item. A later load is folded into the smallest.
+- The History page and the Tracker no longer use one way to count minutes for these sessions. The Tracker must say so when it reads them.
+- A digest of a timed session is told the timed minutes (`MVP_DIGESTS_MEASURED`, still off).
+
+**Agent's assessment**
+Agree. The flat figure was chosen so two pages would add up, while the app had no trusted clock. The app now has one.
+
+**Not done yet**
+- The desktop app will need its own signal for "in front". The rule above is the browser's.
+- The Tracker does not read timed sessions.
+- The session's screen does not show the seconds of each thing.
+
+**Affected**
+`experiments/mvp/sessions.py` (`measured_duration`, `duration_of`, `grown`, `clean`), `experiments/mvp/sessiondigest.py`, `app/src/history/useSessionTracker.ts`, `app/src/history/types.ts`, `app/e2e/backend/live-track.cjs`, `experiments/mvp/tests/test_brain_r106_session_timed.py`. Contract change: `duration` of a timed session, and one optional field sent. Needs both founders: to be confirmed.
+
 ### A-056 · A proposal on a board can be adjusted before it is accepted
 - **Date:** 2026-12-15
 - **Requested by:** the founder: "if a change has been requested, allow the 'Add follow up option' ... say they asked for a frame to be added but they wanna ask the agent to keep that frame, but just rename it."
@@ -524,7 +577,7 @@ The app sets each address on its own: `VITE_BOARD_ROUTER_URL`, `VITE_BOARD_ASK_U
 ### A-046 · The tracker's three read-only ops, served from the estimated sessions
 - **Date:** 2026-12-03
 - **Requested by:** the founder, on 3 Dec 2026: "yeah, i can give a go ahead for the tracker."
-- **Status:** **Built** on `experiments/search-loop` (mvp80, DESIGN 37.3z18), on with no switch: it only reads, asks no model and writes nothing. The page itself is app-branch A-012, which that branch records as accepted by both founders. **This entry is Proposed** for the points where the server differs from A-012's text, below.
+- **Status:** **Built** on `experiments/search-loop` (mvp80, DESIGN 37.3z18), on with no switch: it only reads, asks no model and writes nothing. The page itself is app-branch A-012, which that branch records as accepted by both founders. **This entry is Proposed** for the points where the server differs from A-012's text, below. Answer 1 (the flat figure for a session scrolled in the app) is superseded for timed sessions by A-057, 15 Dec 2026.
 - **The founder's answers, 3 Dec 2026:** (1) "If we are talking about the scroll sessions that happen on the app, the minutes should also use the app's flat figure to estimate the session time, and the app's flat figure should be put somewhere on that session screen." (2) "YouTube is 'streaming' for now since that's what it's been classified as." The second closes the open question below; the first is in DESIGN 37.3z20.
 - **Conflicts with:**
   - `docs/05-processor.md`, query API: three ops are added. `docs/03-data-contract.md` has none of A-012's history tables on this branch.
@@ -1275,7 +1328,7 @@ A row leaves the list when the app has it. The entry that made the row is named,
 | A digest attempt that fails on our side is given back to the quota; a ceiling on failures answers 429 in words | To show that line. | Shown as any refusal. | A-042; app-branch H-B2 |
 | `replays` on an item of a session the app sent: the same link again folds into the first | To draw "replayed" on the item, and to expect fewer items back than it sent. | The count of items reads lower than the app's own. | A-043 |
 | `POST /app/history/sessions/{id}/end` | To call it when the person closes the scroll. | A session ends 30 minutes after its last change. | A-043 |
-| `duration` of a session the app sent is the server's: a flat figure a kind, `estimated: true`, with `basis` and `figures` | To show the figures on the session's screen, as the founder asked. Whatever `duration` the app sends is not kept. | The "~" and the hover text show; the figures do not. | A-046 |
+| `duration` of a session the app sent without timed items is the server's: a flat figure a kind, `estimated: true`, with `basis` and `figures`. A timed session says its measured minutes instead (A-057, row of 15 Dec) | To show the figures on the session's screen, as the founder asked. Whatever `duration` the app sends is not kept. | The "~" and the hover text show; the figures do not. | A-046 |
 | `private: true` on a listed item, in a session and on a Tracker day, when the person's setting lists private items | To mark such an item. The setting is `history.listPrivate` at `/app/settings`. | Listed like any other. | app-branch H-B6, F31 |
 
 **Across the app**
@@ -1359,6 +1412,14 @@ Agree. Keep it as the one place, and keep the detail in the entry each row names
 
 **Affected**
 Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
+
+**Added 15 Dec 2026 (mvp106)**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| `duration` of a timed session is `{minutes, estimated: false, basis}`: the items' seconds added up (A-057) | Built on this branch: no "~" shows. To show `basis` on hover for a measured time too | The time shows with no note of how it was counted | A-057 |
+| `PUT /app/history/sessions/{id}` takes `run`, the page load that measured it; seconds of different loads add up | Built on this branch: the tracker names each page load. Carry it to the app branch | A reload keeps only the longer count of each item | A-057 |
+| The clock is the app's: it must stop when the scroll is not being watched | Built on this branch for the browser (hidden tab, window not in front, another screen). The desktop app needs its own signal | - | A-057 |
 
 **Added 15 Dec 2026 (mvp105)**
 

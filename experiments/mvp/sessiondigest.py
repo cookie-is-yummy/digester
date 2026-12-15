@@ -74,7 +74,7 @@ def measured_row(bot, person, sid):
         item = view.items[iid]
         events.append([iid, 0, "view", item.platform, item.media])
     return {"id": sid, "startedAt": rec["startedAt"], "events": events, "measured": True, "outside": outside,
-            "minutes": SES.flat_duration(rec.get("items") or [])["minutes"]}
+            "minutes": SES.duration_of(rec.get("items") or [])["minutes"]}
 
 
 def find(person, sid, off=None):
@@ -107,7 +107,7 @@ def session_result(turn, row, meta, after=None):
         return L.length_of(it, lengths)[0] if it is not None else None
 
     measured = bool(row.get("measured"))
-    if measured:      # the app's flat figure (A-046); a row keeps its video's own length
+    if measured:      # the app's timed minutes (A-057) or its flat figure (A-046); a row keeps its video's own length
         est = {"minutes": row["minutes"], "per": [(None, length_of(e[0]), None) for e in row["events"]]}
     else:
         est = SES.estimate(row, length_of, meta["act_rate"], after)

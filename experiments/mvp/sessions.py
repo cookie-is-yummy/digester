@@ -26,6 +26,7 @@ How the minutes are worked out (PARAMS below; the app's Tracker uses the same ga
 """
 import hashlib
 import json
+import re
 import os
 import threading
 import time
@@ -349,6 +350,8 @@ def clean(ident, body, timed=False):
             if isinstance(secs, (int, float)) and not isinstance(secs, bool) and 0 <= secs <= 86_400:
                 one["seconds"] = secs
         out["items"].append(one)
+    if timed and isinstance(body.get("run"), str) and RUN_OK.match(body["run"]):
+        out["run"] = body["run"]                     # which page load measured it (A-057)
     d = body.get("duration")
     if isinstance(d, dict) and isinstance(d.get("minutes"), (int, float)) and not isinstance(d.get("minutes"), bool) \
             and 0 <= d["minutes"] < 100_000:
@@ -464,6 +467,24 @@ def flat_duration(items):
     return {"minutes": round(mins, 1), "estimated": True, "basis": FLAT_BASIS, "figures": dict(km)}
 
 
+MEASURED_BASIS = ("Measured in the app: the time each thing was on screen while the app was in front. "
+                  "Time away from the scroll, in another tab or in another window is not counted.")
+RUN_OK = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+RUNS_MOST = 12
+
+
+def measured_duration(items):
+    """The minutes of a session the app timed (A-057): the seconds each item was on screen and in focus, added
+    up. None when an item has no seconds of its own: that session is counted by the flat figure instead."""
+    if not items or any(not isinstance(i.get("seconds"), (int, float)) for i in items):
+        return None
+    return {"minutes": round(sum(i["seconds"] for i in items) / 60, 1), "estimated": False, "basis": MEASURED_BASIS}
+
+
+def duration_of(items):
+    return measured_duration(items) or flat_duration(items)
+
+
 def end_now(store, handle, sid):
     """The app ends a session itself (the person closed the scroll). Once: a second call changes nothing."""
     if not ID_OK.match(sid or "") or sid.startswith("imp_") or store.app_session(handle, sid) is None:
@@ -486,9 +507,17 @@ def grown(was, rec):
         old = had.get(one["url"].rstrip("/"))
         if old:
             one = dict(one)
-            for k in ("seconds", "progress", "replays"):
+            for k in ("progress", "replays"):
                 if k in old or k in one:
                     one[k] = max(old.get(k) or 0, one.get(k) or 0)
+            if "seconds" in old or "seconds" in one:
+                # each page load counts from nothing: the longest count of each load, added up (A-057)
+                by = dict(old.get("by") or {"": old.get("seconds") or 0})
+                run = rec.get("run") or ""
+                if run not in by and len(by) >= RUNS_MOST:
+                    run = min(by, key=by.get)
+                by[run] = max(by.get(run) or 0, one.get("seconds") or 0)
+                one["by"], one["seconds"] = by, min(86_400, round(sum(by.values()), 1))
             if old.get("seenAt") and (not one.get("seenAt") or old["seenAt"] < one["seenAt"]):
                 one["seenAt"] = old["seenAt"]
         items.append(one)
@@ -517,7 +546,8 @@ def put_live(store, kept, handle, ident, body):
     if kept is not None and kept.is_chat(handle, ident):
         raise Refused("That id is a chat's, not a scroll session's.")
     rec = clean(ident, body, timed=True)
-    rec["items"] = fold_replays(rec["items"])
+    rec["items"] = [dict(i, by={rec.get("run") or "": i["seconds"]}) if "seconds" in i else i
+                    for i in fold_replays(rec["items"])]          # the seconds of this page load (A-057)
     asked = rec.pop("chats", [])
     end_due(store, handle)
     old, st = store.app_session(handle, ident), store.app_session_state(handle, ident)
@@ -606,7 +636,9 @@ def chats_of(store, kept, handle, rows=()):
 def _measured(rec, st, chats):
     out = dict(rec, source="app")
     out.pop("chats", None)
-    out["duration"] = flat_duration(out.get("items") or [])
+    out.pop("run", None)
+    out["items"] = [{k: v for k, v in i.items() if k != "by"} for i in out.get("items") or []]
+    out["duration"] = duration_of(out["items"])     # timed by the app (A-057), or the flat figure a kind (A-046)
     if st is not None and st["ended_at"] is not None:
         out["status"], out["endedAt"] = "ended", _iso(st["ended_at"])
     else:
