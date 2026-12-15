@@ -127,7 +127,7 @@ Your data stays under `data/`, which git ignores. Never commit anything from it.
 | `MVP_MEMORY_TIDY` | "Tidy" for a project's memory |
 | `MVP_APP_PROJECTS` | Projects in the app. On under `scripts/dev.sh` |
 | `MVP_APP_PICKERS` | The model and effort pickers: Opus (up to Medium), Sonnet, Haiku. On under `scripts/dev.sh` |
-| `MVP_HISTORY_DELETE` | Delete history by date (A-054). Off, also under `scripts/dev.sh`. The app needs `VITE_HISTORY_DELETE=1` with it |
+| `MVP_HISTORY_DELETE` | Delete history by date (A-054). On under `scripts/dev.sh`, off otherwise. The app needs `VITE_HISTORY_DELETE=1` with it, which `app/.env.backend` sets |
 | `MVP_CONSENT_ASSUMED` | No consent text: every listed person counts as agreed, marked `+assumed`. Founders and demo accounts only |
 
 Off, on purpose: `MVP_TASK_ACTIONS` (a task that emails you after a yes). One eval row is being re-run first.

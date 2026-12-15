@@ -18,7 +18,7 @@ The shared shapes that intake, the processor, rules, actions and (later) the hub
 
 | Layer | Holds | Rebuildable? |
 | --- | --- | --- |
-| **Raw** (append-only) | Payloads exactly as received: export entries, webhook bodies, extracted DM share objects, API responses, enricher responses | No. Deleted only on user deletion or retention rules |
+| **Raw** (append-only) | Payloads exactly as received: export entries, webhook bodies, extracted DM share objects, API responses, enricher responses | No. Deleted only on user deletion, retention rules, or when the person deletes a range of dates themselves ([A-054](amendments.md)) |
 | **Core** | Items, interactions, uploads, own accounts, goals, answers, notes, confirmed theme labels, rules, actions, placements, deliveries | Partly. User-created rows are never regenerated |
 | **Derived** | Item cards, facets, embeddings, filter scores, themes (unconfirmed parts), trends, reports, digests, profiles | Yes, by re-running the processor |
 

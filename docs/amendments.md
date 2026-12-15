@@ -214,7 +214,7 @@ Agree, with `remove` built last. Rewrite, rename and move cover most of "change 
 ### A-054 · A person can delete their history by date
 - **Date:** 2026-12-11, rewritten 2026-12-14 to the founder's choice
 - **Requested by:** the founder. On 11 Dec: "we should allow a person to remove items that a newer export no longer holds but that should become another privacy setting where they choose how much data stays". On 14 Dec: "keep everything by default but allow them to choose what to delete by date (warn that this means it will be permanently gone from their context until they reimport it if they have the old export file, otherwise, then not)."
-- **Status:** **Accepted** by the requesting founder on 14 Dec 2026. It adds a way to remove kept items, which touches what a library holds, so the co-founder's yes is still to be recorded here. Built on 14 Dec behind a switch that is off (below).
+- **Status:** **Accepted** by both founders (the co-founder's yes said by the requesting founder, 15 Dec 2026). Built on 14 Dec behind `MVP_HISTORY_DELETE`, which `scripts/dev.sh` sets since 15 Dec.
 - **Conflicts with:** A-051, which keeps everything an older export held, with no way to take it out. And `docs/04-intake.md` rule 5.
 
 **What is requested**
@@ -247,9 +247,9 @@ Agree, with `remove` built last. Rewrite, rename and move cover most of "change 
 **Agent's assessment**
 Agree. It is simpler and safer than the three-value setting first proposed, and it answers the real case. One caution: "gone until they reimport" means the privacy promise is weaker than "deleted for good", since their own later export undoes it. A switch that also keeps a deleted range out of later imports could follow if testers ask.
 
-**Built on 14 Dec 2026 (mvp103), switched off**
+**Built on 14 Dec 2026 (mvp103); switched on under `scripts/dev.sh` on 15 Dec**
 
-It runs only with `MVP_HISTORY_DELETE=1`. `scripts/dev.sh` does not set it. It waits for the co-founder's yes.
+It runs only with `MVP_HISTORY_DELETE=1`. `scripts/dev.sh` sets it since both founders accepted. Any other start leaves it off.
 
 This bends rule 2 of `AGENTS.md`: raw rows are append-only. Here a person removes their own raw rows. The rule should name this one exception when the amendment is accepted by both.
 

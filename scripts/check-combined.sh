@@ -28,7 +28,7 @@ for _ in $(seq 1 120); do [ -s "$OUT/port" ] && break; sleep 1; done
 [ -s "$OUT/port" ] || { echo "the backend did not start: $OUT/backend.log"; exit 1; }
 
 echo "== app build (mode backend) and preview on 4173"
-# VITE_HISTORY_DELETE: the harness serves delete by date (A-054), which .env.backend leaves off
+# VITE_HISTORY_DELETE: the harness serves delete by date (A-054); .env.backend sets it too
 ( cd "$ROOT/app" && VITE_HISTORY_DELETE=1 npx vite build --mode backend --outDir dist-live > "$OUT/build.log" 2>&1 ) \
   || { echo "the app did not build: $OUT/build.log"; exit 1; }
 ( cd "$ROOT/app" && exec npx vite preview --mode backend --outDir dist-live --port 4173 --strictPort > "$OUT/preview.log" 2>&1 ) &
