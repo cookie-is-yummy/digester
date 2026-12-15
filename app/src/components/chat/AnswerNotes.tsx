@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ContextNote, RuleConfirm } from '../../chat/protocol';
+import type { ContextNote, RuleConfirm, TaskOffer } from '../../chat/protocol';
 import { PersonGlyph } from './glyphs';
 import '../rules/buttons.css';
 import './AnswerNotes.css';
@@ -9,6 +9,10 @@ export type AnswerNotesProps = {
   notes?: readonly ContextNote[];
   /** A rule it set up that waits for a YES (A-013 F2). */
   confirm?: RuleConfirm;
+  /** A task the answer offers (search-loop A-058). */
+  offer?: TaskOffer;
+  /** "Set it up": opens the task editor with the offer's draft. Nothing is made until it's saved there. */
+  onSetUpOffer?: (offer: TaskOffer) => void;
   /** A note was clicked: show the line on the Context page. */
   onOpenContext?: (note: ContextNote) => void;
   /** Takes back a line the answer added. Resolves once it's gone; rejects if it couldn't be. */
@@ -109,17 +113,48 @@ function RuleCard({ rule, onStart, onLater }: { rule: RuleConfirm; onStart?: () 
   );
 }
 
+/** A task the answer offers: the question, "Not now" and "Set it up" (which opens the editor; saving there is the yes). */
+function OfferCard({ offer, onSetUp }: { offer: TaskOffer; onSetUp?: () => void }) {
+  const [state, setState] = useState<'asking' | 'opened' | 'later'>('asking');
+  return (
+    <div className="sd-answer-rule sd-answer-offer" role="group" aria-label={offer.label} data-settled={state !== 'asking' || undefined}>
+      <div className="sd-answer-rule__body">
+        <span className="sd-answer-rule__title">{offer.label}</span>
+        <span className="sd-answer-rule__preview">Nothing is set up until you save it. A task only reads your history.</span>
+        {state === 'later' && (
+          <span className="sd-answer-rule__said" role="status">
+            Left as it is.
+          </span>
+        )}
+      </div>
+      {state !== 'later' && (
+        <div className="sd-answer-rule__actions">
+          {state === 'asking' && (
+            <button type="button" className="sd-rule-btn sd-rule-btn--plain" onClick={() => setState('later')}>
+              Not now
+            </button>
+          )}
+          <button type="button" className="sd-rule-btn sd-rule-btn--strong" disabled={!onSetUp} onClick={() => (setState('opened'), onSetUp?.())}>
+            Set it up
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Under a finished answer, before its footer: what it changed in the
  * person's context, one muted line each, and a card for a rule it set up
  * that waits for their YES. Always after the answer's own words and status
  * lines, whatever order the stream sent them in.
  */
-export function AnswerNotes({ notes = [], confirm, onOpenContext, onUndo, onStartRule, onLaterRule }: AnswerNotesProps) {
-  if (!notes.length && !confirm) return null;
+export function AnswerNotes({ notes = [], confirm, offer, onSetUpOffer, onOpenContext, onUndo, onStartRule, onLaterRule }: AnswerNotesProps) {
+  if (!notes.length && !confirm && !offer) return null;
   return (
     <div className="sd-answer-notes">
       {confirm && <RuleCard rule={confirm} onStart={onStartRule && (() => onStartRule(confirm))} onLater={onLaterRule && (() => onLaterRule(confirm))} />}
+      {offer && !confirm && <OfferCard offer={offer} onSetUp={onSetUpOffer && (() => onSetUpOffer(offer))} />}
       {notes.map((note, i) => (
         <Note key={`${note.lineId ?? ''}${i}`} note={note} onOpen={onOpenContext && (() => onOpenContext(note))} onUndo={onUndo && (() => onUndo(note))} />
       ))}

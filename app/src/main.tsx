@@ -2270,6 +2270,26 @@ function Playground() {
                               setLog(`Started “${rule.title}”.`);
                             },
                             onLaterRule: (rule) => setLog(`“${rule.title}” waits on the Rules page.`),
+                            // A task the answer offered (A-058): the editor opens with its draft; saving there is the yes.
+                            onSetUpOffer: RULES_TASKS
+                              ? (offer) => {
+                                  setNewRule({
+                                    kind: 'task',
+                                    draft: {
+                                      title: offer.draft.title,
+                                      text: offer.draft.text,
+                                      when: offer.draft.when,
+                                      permission: 'manual',
+                                      model,
+                                      access: DEFAULT_ACCESS,
+                                      notify: DEFAULT_NOTIFY,
+                                      projectId: null,
+                                      until: offer.draft.until ?? null,
+                                    },
+                                  });
+                                  setNewRuleOpen(true);
+                                }
+                              : undefined,
                           }}
                           onScroll={(turnId) => {
                             const last = [...chat.turns].reverse().find((t) => t.prompt.trim());
@@ -2576,6 +2596,7 @@ function Playground() {
                     when: draft.when,
                     permission: draft.permission as RulePermission,
                     ...(kind === 'task' && draft.model ? { model: draft.model } : {}),
+                    ...(kind === 'task' && draft.until && draft.when.type !== 'once' ? { until: draft.until } : {}),
                     access: draft.access,
                     notify: draft.notify,
                     projectId: draft.projectId,

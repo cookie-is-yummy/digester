@@ -30,6 +30,9 @@ def step(messages):
     if isinstance(content, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
         if "slow" in text:
             time.sleep(float(os.environ.get("HARNESS_SLOW_S", "8")))
+        if "final essay" in text:   # A-058: a goal stated, nothing asked for: the made-up model fills `suggest`
+            return [ga(LEAD, suggest={"kind": "repeat", "about": "inspiration for my upcoming final essay",
+                                      "every": "day", "on": None, "until": "2026-12-18"})]
         return [ga(LEAD)]
     return [tu("search", {"query": "watercolor ideas"})]
 
@@ -219,7 +222,8 @@ def test_live(smart, monkeypatch):
     monkeypatch.setenv("MVP_SESSIONS_LIVE", "1")
     monkeypatch.setenv("MVP_BOARD_AGENTS", "1")
     monkeypatch.setenv("MVP_APP_PICKERS", "1")    # as scripts/dev.sh: a task keeps the model picked for it
-    monkeypatch.setenv("MVP_HISTORY_DELETE", "1")  # A-054, off under scripts/dev.sh: live-delete.cjs, run last
+    monkeypatch.setenv("MVP_HISTORY_DELETE", "1")  # A-054, as scripts/dev.sh: live-delete.cjs, run last
+    monkeypatch.setenv("MVP_BRAIN_SUGGEST", "1")  # A-058 (Proposed), off under scripts/dev.sh: live-offer.cjs
     monkeypatch.setenv("MVP_TASKS", "1")      # scheduled tasks can be made from the Rules page (A-045)
     bot = smart["bot"]
     bot.brain_board_route = P().FakeProvider(Forever(board_route_step))

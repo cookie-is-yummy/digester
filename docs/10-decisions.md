@@ -4,6 +4,7 @@ Newest first. Don't reopen a decision without new evidence. To change one, propo
 
 | Date (2026) | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 15 Dec | The chat may offer a task nobody asked for, as a draft the person opens and saves ([A-058](amendments.md)) | The founder, 15 Dec: tasks can be more proactive | Proposed; prototype behind a switch that is off; not measured |
 | 15 Dec | A session scrolled in the app says the time it measured, stopped while the scroll is not being watched ([A-057](amendments.md)). Supersedes the flat figure for those sessions (A-046, 3 Dec). | The founder, 15 Dec: time from our own site should not be estimated | Accepted (requesting founder); built |
 | 15 Dec | The board's change helper may rewrite, rename, move, recolour and remove, each after a yes, within limits code keeps ([A-055](amendments.md)). Supersedes "the change helper only adds" (A-048). | "Asking it to change something on the board still doesn't really work" | Accepted (both founders); built; the new prompt is not measured |
 | 15 Dec | A proposal on a board can be adjusted by a follow-up before it is accepted ([A-056](amendments.md)) | The founder, 15 Dec | Accepted (requesting founder); built |

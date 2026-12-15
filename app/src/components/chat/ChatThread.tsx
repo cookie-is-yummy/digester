@@ -23,7 +23,7 @@ export type ChatThreadProps = {
   /** "Scroll through these" under an answer with cards: a scroll session of them. */
   onScroll?: (turnId: string) => void;
   /** What a note or rule card under an answer does (AnswerNotes). */
-  noteActions?: Pick<AnswerNotesProps, 'onOpenContext' | 'onUndo' | 'onStartRule' | 'onLaterRule'>;
+  noteActions?: Pick<AnswerNotesProps, 'onOpenContext' | 'onUndo' | 'onStartRule' | 'onLaterRule' | 'onSetUpOffer'>;
   /** How answers appear as they arrive: a word or a paragraph at a time (ResponseText). */
   reveal?: Reveal;
 };
@@ -138,7 +138,7 @@ export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0, onFe
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.3, ease: 'easeOut', delay: 0.15 }}
                       >
-                        <AnswerNotes notes={turn.notes} confirm={turn.confirm} {...noteActions} />
+                        <AnswerNotes notes={turn.notes} confirm={turn.confirm} offer={turn.offer} {...noteActions} />
                         <ResponseFooter
                           blocks={turn.blocks}
                           feedback={turn.feedback}

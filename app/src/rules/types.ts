@@ -160,6 +160,8 @@ export type RuleChange = Partial<
  */
 export type NewRule = Pick<RuleRecord, 'id' | 'kind' | 'title' | 'text' | 'when' | 'permission' | 'access' | 'notify' | 'projectId'> & {
   model?: string;
+  /** A task's last day, as 2026-12-31 (search-loop A-058): it's completed after it. */
+  until?: string;
   /** The template it was started from. */
   templateId?: string;
 };

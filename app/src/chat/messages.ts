@@ -1,7 +1,7 @@
 import { ensureOk } from '../http';
 import type { ResponseBlock, ResponseFeedback } from '../components/chat/types';
 import { browserStorage, type KeyValueStorage } from '../storage';
-import type { ContextNote, RuleConfirm } from './protocol';
+import type { ContextNote, RuleConfirm, TaskOffer } from './protocol';
 import type { ChatTurn } from './useChat';
 
 /*
@@ -38,6 +38,8 @@ export type StoredTurn = {
   notes?: ContextNote[];
   /** A rule it set up that waits for a YES (protocol.ts RuleConfirm). */
   confirm?: RuleConfirm;
+  /** A task it offered (protocol.ts TaskOffer). */
+  offer?: TaskOffer;
 };
 
 /**
@@ -81,6 +83,7 @@ export function toStoredTurn(turn: ChatTurn): StoredTurn | null {
     ...(turn.feedback !== undefined ? { feedback: turn.feedback } : {}),
     ...(turn.notes?.length ? { notes: turn.notes } : {}),
     ...(turn.confirm ? { confirm: turn.confirm } : {}),
+    ...(turn.offer ? { offer: turn.offer } : {}),
     at: turn.sentAt ?? new Date().toISOString(),
   };
 }

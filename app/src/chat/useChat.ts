@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ResponseBlock, ResponseFeedback } from '../components/chat/types';
-import { applyResponseEvent, responseText, settleStatuses, type ChatOptions, type ChatTransport, type ContextNote, type FeedbackTransport, type RuleConfirm } from './protocol';
+import { applyResponseEvent, responseText, settleStatuses, type ChatOptions, type ChatTransport, type ContextNote, type FeedbackTransport, type RuleConfirm, type TaskOffer } from './protocol';
 import { STOPPED_BY_PERSON } from './transports';
 
 export type ChatTurn = {
@@ -21,6 +21,8 @@ export type ChatTurn = {
   notes?: ContextNote[];
   /** A rule set up in the answer, waiting for a YES: a card under it (A-013 F2). */
   confirm?: RuleConfirm;
+  /** A task the answer offered (A-058). */
+  offer?: TaskOffer;
   /**
    * Still being answered on the server, as its record of the chat says (a
    * chat reopened while its answer is on the way): drawn from its step lines,
@@ -114,6 +116,16 @@ export function useChat(transport: ChatTransport, { feedback: sendFeedback }: Us
             } else if (event.type === 'rule.confirm') {
               const r = event.rule as Partial<RuleConfirm> | undefined;
               if (r && typeof r.id === 'string' && typeof r.title === 'string') update(id, (t) => ({ ...t, confirm: { id: r.id!, title: r.title!, preview: typeof r.preview === 'string' ? r.preview : '' } }));
+            } else if (event.type === 'task.offer') {
+              // From the wire: only a whole offer is drawn.
+              const o = event.offer as Partial<TaskOffer> | undefined;
+              const d = o?.draft;
+              const when = d?.when as { type?: string; at?: unknown; cron?: unknown } | undefined;
+              if (
+                o && d && (o.kind === 'remind' || o.kind === 'repeat') && typeof o.label === 'string' && o.label.trim() &&
+                typeof d.title === 'string' && typeof d.text === 'string' &&
+                ((when?.type === 'once' && typeof when.at === 'string') || (when?.type === 'schedule' && typeof when.cron === 'string'))
+              ) update(id, (t) => ({ ...t, offer: o as TaskOffer }));
             } else if (event.type === 'done') {
               break;
             } else if (event.type === 'error') {

@@ -26,6 +26,8 @@ export type RuleDraft = {
   notify: RuleNotify;
   /** The project its output is filed under, or null. */
   projectId: string | null;
+  /** A task's last day, as 2026-12-31 (search-loop A-058). Shown only for a draft that carries one. */
+  until?: string | null;
 };
 
 export type RuleEditorProps = {
@@ -244,6 +246,12 @@ export function RuleEditor({
         <span className="sd-rule-form__label" id={`${ids}-when`}>Runs</span>
         <div role="group" aria-labelledby={`${ids}-when`}>
           <TriggerField value={draft.when} onChange={(when) => set({ when })} noun={noun} offered={triggers} />
+          {draft.until !== undefined && draft.when.type !== 'once' && (
+            <label className="sd-rule-editor__until">
+              <span>Last day it runs</span>
+              <input type="date" value={draft.until ?? ''} onChange={(e) => set({ until: e.target.value || null })} />
+            </label>
+          )}
         </div>
 
         <button

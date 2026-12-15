@@ -111,6 +111,8 @@ Two things the plugins check now passes over are for the app branch to settle:
 | An import's stages arrive as five, then nine | The import card, first second | Draw the stages the job has planned so far; do not expect nine at once |
 
 A demo account's Instagram export had no followers and following file, so the backend refused it (docs/04).
+On 15 Dec (mvp107) these were changed here, to carry to the app branch only if A-058 is accepted: `src/chat/protocol.ts`, `src/chat/messages.ts`, `src/chat/useChat.ts`, `src/components/chat/AnswerNotes.tsx`, `ChatThread.tsx`, `src/components/rules/RuleEditor.tsx` and `.css`, `src/rules/types.ts`, `src/main.tsx` (the offer's "Set it up"), `e2e/backend/harness_test.py`, and the new `e2e/backend/live-offer.cjs`.
+
 On 15 Dec (mvp106) these were changed here, to carry to the app branch, for measured time (A-057): `src/history/useSessionTracker.ts`, `src/history/types.ts` (`run`) and `e2e/backend/live-track.cjs`.
 
 On 15 Dec (mvp105) these were changed here, to carry to the app branch. For board changes (A-055, A-056): `src/boards/proposals.ts`, `src/components/boards/useBoardAgent.ts`, `BoardAgentPanel.tsx`, `BoardAgentPanel.css`, `BoardCanvas.tsx`, `BoardPrompt.tsx`, `e2e/backend/harness_test.py` and `e2e/backend/live-boards.cjs`.

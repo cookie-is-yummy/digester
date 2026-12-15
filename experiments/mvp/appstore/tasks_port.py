@@ -72,6 +72,26 @@ def actions_on():
     return on() and os.environ.get("MVP_TASK_ACTIONS", "").strip() == "1"
 
 
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _bad_day(text):
+    try:
+        datetime.strptime(text, "%Y-%m-%d")
+    except ValueError:
+        return True
+    return False
+
+
+def _local_day(when, tz):
+    """The person's own calendar day at `when`, as 2026-12-31."""
+    try:
+        from zoneinfo import ZoneInfo
+        return when.astimezone(ZoneInfo(tz or "UTC")).date().isoformat()
+    except Exception:  # noqa: BLE001 - an unknown zone: the clock's own day
+        return when.date().isoformat()
+
+
 def _now_iso(now):
     return RP._iso(now.isoformat())
 
@@ -110,6 +130,8 @@ class Tasks:
             anchor = after
         nxt = next_run(When.model_validate(row["engineWhen"]), person["timezone"], after, anchor=anchor,
                        seed=zlib.crc32(row["id"].encode()), quiet=self.bot.store.quiet(h))
+        if nxt and row.get("until") and _local_day(nxt, person["timezone"]) > row["until"]:
+            return None                                  # A-058: past its last day; the task is completed
         return _now_iso(nxt) if nxt else None
 
     def _when(self, person, trigger):
@@ -134,6 +156,8 @@ class Tasks:
             out["runsChatId"] = row["runsChatId"]
         if row.get("model"):
             out["model"] = row["model"]
+        if row.get("until"):
+            out["until"] = row["until"]
         if row["status"] == "completed":
             out["statusNote"] = "It has run"
         if row.get("lastRunAt"):
@@ -202,6 +226,17 @@ class Tasks:
             out["projectId"] = p
         if "when" in body:
             out["engineWhen"] = self._when(person, body["when"])
+        if "until" in body:
+            # A-058 (Proposed): the last day it runs, in their own calendar; null takes the end away
+            u = body["until"]
+            if u is None:
+                out.pop("until", None)
+            elif not isinstance(u, str) or not _DAY.match(u) or _bad_day(u):
+                raise RP.Refused("The last day is a date, as 2026-12-31.", 400)
+            elif u < _local_day(self.bot.clock(), person["timezone"]):
+                raise RP.Refused("That last day has passed. Pick a later one.", 422)
+            else:
+                out["until"] = u
         if "model" in body:
             # mvp102: a task runs on the model picked for it, from the chat's own list, while the pickers are on
             from .. import brainwire as BW
@@ -253,7 +288,7 @@ class Tasks:
     def change(self, person, ident, body):
         h = person["handle"]
         known = ("title", "text", "when", "status", "permission", "model", "allowed", "connectors", "access",
-                 "notify", "projectId", "previewSeen")
+                 "notify", "projectId", "previewSeen", "until")
         if not isinstance(body, dict) or not body or any(k not in known for k in body):
             raise RP.Refused("That is not something a task has.", 400)
         with self.bot.lock_for(h):                      # not beside a run of it
@@ -265,7 +300,7 @@ class Tasks:
                 raise RP.Refused("A task can be paused or set going again here.", 422)
             if status:
                 row["status"] = status
-            if row["status"] == "active" and ("when" in body or old["status"] != "active"):
+            if row["status"] == "active" and ("when" in body or "until" in body or old["status"] != "active"):
                 row["nextRunAt"] = self._next(person, row, now)
                 if row["nextRunAt"] is None:
                     if "when" in body:

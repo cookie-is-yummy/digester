@@ -57,6 +57,74 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
+### A-058 · The chat may offer a task nobody asked for
+- **Date:** 2026-12-15
+- **Requested by:** the founder: "as for tasks, they can be more proactive. so if something doesnt explicitly mention tool creation or rule creation but it seems like it could use it ... they could pop a 'want me to set you a reminder for that' or 'want me to send you some inspiration daily until your final essay deadline'".
+- **Status:** **Proposed.** The requesting founder asked for it on 15 Dec 2026. A prototype is built behind `MVP_BRAIN_SUGGEST=1`, which nothing sets. It is not measured. It adds a field to the chat's form, an event to the stream and a field to a task, so it needs both founders.
+- **Conflicts with:**
+  - A-021 and rule 6: the chat proposes something only when the person asked, and `propose_rule` needs their words for it, verbatim.
+  - The chat's check of a model's sentences, which refuses "want me to ..." and "I can set up ..." as promises.
+  - `docs/03-data-contract.md`: a task has no last day.
+
+**What is requested**
+When a message states a goal and asks for nothing, the answer may carry one offer: a reminder, or a look through their history that repeats until a day.
+
+**How the prototype works**
+
+| Step | Who | What |
+| --- | --- | --- |
+| 1 | The model | Answers the message as before. It may fill one new field, `suggest`: which of the person's words name the goal, how often, and a day if they named one. |
+| 2 | Code | Checks the field. The words must be in this message, as written. A message that already asks for a reminder or a schedule gets no offer. |
+| 3 | Code | Writes the offer's question and the task's prompt, from fixed words around the person's own. No sentence of the model's is kept. |
+| 4 | The app | Shows the offer under the answer, with "Not now" and "Set it up". |
+| 5 | The person | "Set it up" opens the task editor with the draft. They can change anything. "Create" is their yes. |
+
+- Nothing is written on the server for an offer. The task is made by the app's own request, as any task is.
+- An offer is never made for a task's own run, beside a rule that waits for a yes, or where tasks are off.
+- A reminder needs a day the person named. A repeat with no day is offered without an end.
+- A day the model gives is used only if the message has a date word, and the day is ahead and within a year.
+
+**What it does not do, and says so**
+
+| The founder's example | The prototype | Why |
+| --- | --- | --- |
+| "send you some inspiration daily" | "a look through your history each day" | A task only reads. `MVP_TASK_ACTIONS` is off, and nothing is sent. |
+| "set you a reminder" | "a reminder in the app" | A task cannot notify yet. Its run shows as unseen on the Rules page. |
+| Inspiration from anywhere | From their own history | A task may not search outside the history while the person is away. |
+
+**A task's last day**
+A task may carry `until`, a date in the person's own calendar. After that day it has no next run and is completed. `POST` and `PATCH /app/rules` take it; `null` takes it away.
+
+**Costs and risks**
+- Slop. A bad offer under a good answer is worse than none. The prompt says most answers have none, and the eval has bait lines.
+- A new prompt (`brain_v11`) and one more form field for every turn. Answers may shift. It needs the before and after run below.
+- The date check is loose. The person sees the day in the editor before they save.
+- A daily look may repeat itself. The draft asks the run to leave out earlier picks, and nothing checks that yet.
+- The offer words are code's, which goes against "the model words every sentence". They are a question on a card, not a sentence of the answer.
+
+**Agent's assessment**
+Worth trying, in this shape. The offer must stay a draft the person opens, so rule 6 holds with no new way to write. I would not let the model word the offer: its sentences are checked for promises, and that check should stay strict. Do not switch it on before the eval shows no offers on the bait lines.
+
+**To measure it** (from `experiments/`, made-up library and messages only)
+
+```bash
+python3 -m mvp.eval_suggest --before --out data/mvp/eval_suggest_before
+```
+
+```bash
+python3 -m mvp.eval_suggest --out data/mvp/eval_suggest
+```
+
+**Not done yet**
+- A live run. `evalset/suggest_prompts.jsonl` has 16 lines: 6 goals, 9 baits, 1 either way.
+- Notifying. A reminder that nobody sees is weak.
+- Sending. It waits on `MVP_TASK_ACTIONS`.
+- The editor shows the last day only for a draft from an offer. A kept task's last day cannot be edited in the app.
+- An offer after a yes in words ("yes please") is not read. Only the button works.
+
+**Affected**
+`experiments/mvp/brain/suggest.py` (new), `brain/switches.py`, `brain/loop.py`, `brainwire.py`, `channels/app.py`, `appstore/tasks_port.py`, `prompts/brain_v11.md` (new), `eval_suggest.py` and `evalset/suggest_prompts.jsonl` (new), `tests/test_brain_r107_suggest.py`. App: `src/chat/protocol.ts`, `messages.ts`, `useChat.ts`, `components/chat/AnswerNotes.tsx`, `ChatThread.tsx`, `components/rules/RuleEditor.tsx`, `rules/types.ts`, `main.tsx`, `e2e/backend/live-offer.cjs` (new). Contract change: yes. Needs both founders.
+
 ### A-057 · A session scrolled in the app says the time it measured
 - **Date:** 2026-12-15
 - **Requested by:** the founder: "the time should not be estimated when the session comes from our own website. we should be able to track their actual duration, including whether we (or the scroll session) is in focus or not so we know when to stop or pause the timer."
@@ -1413,6 +1481,14 @@ Agree. Keep it as the one place, and keep the detail in the entry each row names
 
 **Affected**
 Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
+
+**Added 15 Dec 2026 (mvp107; A-058 is Proposed, so these wait on it)**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| A `task.offer` event after an answer: `{kind, label, about, draft: {kind, title, text, when, until?}}`, also kept on the turn as `offer` | Built on this branch: a card under the answer whose "Set it up" opens the task editor with the draft. Carry it to the app branch | No offer shows | A-058 |
+| A task may carry `until` (a date); it is completed after it. `POST` and `PATCH /app/rules` take it | Built for a draft from an offer. To show and edit it on a kept task's page | A kept task's last day cannot be seen or changed | A-058 |
+| The offer is only made with `MVP_BRAIN_SUGGEST=1` and `MVP_TASKS=1` | Nothing: with it off no event is sent | - | A-058 |
 
 **Added 15 Dec 2026 (mvp106)**
 

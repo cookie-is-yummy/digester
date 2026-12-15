@@ -28,6 +28,7 @@ import time
 from . import answer as A
 from . import fallback as FB
 from . import results as R
+from . import switches as SW
 from . import tools as TL
 from . import verify as V
 
@@ -71,7 +72,12 @@ def system_text():
 
 
 def give_answer_schema():
-    return TL._sorted(TL._strict(V.AnswerForm.model_json_schema(by_alias=True)))
+    schema = TL._sorted(TL._strict(V.AnswerForm.model_json_schema(by_alias=True)))
+    if SW.suggest():   # A-058 (Proposed): one more field, read by code alone (brain/suggest.py); never in the form
+        from . import suggest as SG
+        schema = dict(schema, properties=dict(schema["properties"], suggest=SG.SCHEMA),
+                      required=sorted(set(schema.get("required") or []) | {"suggest"}))
+    return schema
 
 
 def tool_list():
@@ -372,7 +378,12 @@ def clean_form(form):
 
 def _take_form(use, rec):
     """The give_answer input of a tool_use, cleaned (clean_form); dropped keys are recorded, never their values."""
-    form, extra = clean_form(use.get("input") or {})
+    raw = use.get("input") or {}
+    if SW.suggest() and isinstance(raw, dict) and "suggest" in raw:
+        # A-058: taken out before the form is checked; code reads it once the answer is out (brainwire)
+        raw = dict(raw)
+        rec["suggest_raw"] = raw.pop("suggest")
+    form, extra = clean_form(raw)
     if extra:
         rec["events"].append("form_keys_dropped")
         rec.setdefault("dropped_keys", []).append(extra[:12])

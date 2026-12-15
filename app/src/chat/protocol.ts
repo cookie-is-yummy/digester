@@ -47,6 +47,19 @@ export type ContextNote = { action: 'added' | 'changed' | 'removed' | 'suggested
  */
 export type RuleConfirm = { id: string; title: string; preview: string };
 
+/**
+ * A task the answer offers without being asked (search-loop A-058, Proposed):
+ * the question, in the backend's own words, and the draft that "Set it up"
+ * opens in the task editor. Nothing exists until the person saves it there.
+ */
+export type TaskOffer = {
+  kind: 'remind' | 'repeat';
+  label: string;
+  /** The person's own words the offer is about. */
+  about: string;
+  draft: { title: string; text: string; when: { type: 'once'; at: string } | { type: 'schedule'; cron: string }; until?: string };
+};
+
 export type ResponseEvent =
   /** The chat's id (and a title, for a new chat). */
   | { type: 'chat'; chatId: string; title?: string }
@@ -72,6 +85,8 @@ export type ResponseEvent =
   | { type: 'context'; changes: ContextNote[] }
   /** A rule set up in this answer, waiting for a YES: a card under the answer (C-B6). */
   | { type: 'rule.confirm'; rule: RuleConfirm }
+  /** A task the answer offers: a card under the answer whose "Set it up" opens the editor (A-058). */
+  | { type: 'task.offer'; offer: TaskOffer }
   | { type: 'done' }
   | { type: 'error'; message: string };
 

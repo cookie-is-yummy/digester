@@ -420,3 +420,13 @@
 .sd-rule-count[data-over] {
   color: var(--sd-danger);
 }
+
+/* A task's last day (search-loop A-058): one line under the trigger. */
+.sd-rule-editor__until {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--sd-text-secondary, inherit);
+}

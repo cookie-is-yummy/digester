@@ -61,6 +61,8 @@ PROMPT_TEN = SW.NEXT10             # mvp67: v9 without the remembering duty; mvp
 
 
 def prompt_version():
+    if SW.suggest() and SW.next10():
+        return SW.NEXT11               # A-058 (Proposed): v10 plus the offer of a task; not measured
     if SW.next10():
         return PROMPT_TEN
     if SW.on("context") or SW.on("web"):
@@ -2480,6 +2482,22 @@ def settle(bot, person, rec, turn, reason):
     return (reply, ids) if reply.parts else None
 
 
+def suggest_of(bot, rec, person, now):
+    """A-058 (Proposed): the task this answer may offer, checked by code (brain/suggest.py), or None. Never for a
+    task's own run, a message that asked for something to be done, or a turn that opened a private topic."""
+    raw = rec.pop("suggest_raw", None)
+    if raw is None or not SW.suggest():
+        return None
+    from .brain import suggest as SG
+    if task_scoped(bot, person["handle"]) or "hand_back" in " ".join(rec.get("events") or []) \
+            or any(isinstance(f, dict) and f.get("hand_back") for f in rec.get("forms") or []):
+        rec.setdefault("events", []).append("suggest_dropped_asked")
+        return None
+    offer, why = SG.offer_of(raw, rec.get("message") or "", NT.day_of(person, now))
+    rec.setdefault("events", []).append("suggest_offered" if offer else f"suggest_dropped_{why}")
+    return offer
+
+
 def say_line(bot, person, words, decision):
     """Code's own line for a message the chat core took and could not answer. Nothing else is written."""
     from .render import Reply
@@ -2704,6 +2722,7 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
     changes = NT.ai_apply(bot.store, h, getattr(turn, "context_edits", None) or [],
                           NT.day_of(person, now)) if SW.on("context") else []
     rec["context_changes"] = changes
+    offer = suggest_of(bot, rec, person, now)
     try:   # mvp41: an outside find that went out in this answer is not handed to them again (outsideweb.shown)
         shown = [s.get("video_id") for s in (rec.get("sources") or {}).get("sources") or []
                  if s.get("kind") == "web" and s.get("video_id")]
@@ -2722,6 +2741,7 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
                                  steps=[STEP_WORDS.get(n, "Working") for n in shapes(rec)["tools"]
                                         if n not in QUIET_TOOLS] + timing_lines(rec),
                                  context_changes=rec.get("context_changes") or [],
+                                 **({"suggest": offer} if offer else {}),
                                  outside_notes=[OUTSIDE_WHY.get(x.get("status"), OUTSIDE_WHY["none"])
                                                 for x in getattr(turn, "outside_notes", None) or []][:2],
                                  blocks=answer_blocks(rec),

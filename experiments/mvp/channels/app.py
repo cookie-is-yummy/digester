@@ -848,6 +848,11 @@ class AppChannel(WebChannel):
                     BW.cancel_arm(self.bot, h)
 
     # ---------- mvp86 (A-045 stage 1; app-branch R-B5): a scheduled task's run ----------
+    @staticmethod
+    def tasks_on():
+        from ..appstore import tasks_port as TP
+        return TP.on()
+
     def tasks_tick(self, now):
         """Called by the scheduler: every task whose time has come runs once. Nothing here waits for a person: when
         a request of theirs is in hand, or a message of theirs is being handled, the run is put off and tried at a
@@ -2138,6 +2143,9 @@ class AppChannel(WebChannel):
                 # waiting for its YES, after the answer's blocks; both are kept with the turn
                 notes = context_notes((_meta or {}).get("context_changes"))
                 confirm = ch.rule_confirm(person, chat, waiting, got["rows"])
+                # A-058 (Proposed): a task the answer offers, as a draft the app opens in its editor. Only where
+                # the app can make a task, and never beside a rule that already waits for a yes
+                offer = (_meta or {}).get("suggest") if ch.rules is not None and ch.tasks_on() and not confirm else None
                 tail.append({"type": "status", "id": "run", "label": "Finished", "done": True,
                              "seconds": round(time.monotonic() - t0)})
                 for ev in tail:
@@ -2147,7 +2155,7 @@ class AppChannel(WebChannel):
                 turn = {"id": "srv_" + secrets.token_hex(12), "prompt": prompt,
                         "blocks": BL.settle(drawn[0], time.time() * 1000), "status": "done", "at": at,
                         "responseId": rid, **({"notes": notes} if notes else {}),
-                        **({"confirm": confirm} if confirm else {})}
+                        **({"confirm": confirm} if confirm else {}), **({"offer": offer} if offer else {})}
                 ch.kept.turn_close(h, key, turn, response)
                 for ev in tail:
                     send(ev)
@@ -2155,6 +2163,8 @@ class AppChannel(WebChannel):
                     send({"type": "context", "changes": notes})
                 if confirm:
                     send({"type": "rule.confirm", "rule": confirm})
+                if offer:
+                    send({"type": "task.offer", "offer": offer})
                 send({"type": "done"})
 
             # ----- a self-feed search: the links-only mode's cards

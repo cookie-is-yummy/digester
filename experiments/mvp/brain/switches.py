@@ -44,6 +44,7 @@ def smart(environ=None):
     return (os.environ if environ is None else environ).get("MVP_SMART", "0") == "1"
 
 
+NEXT11 = "brain_v11"
 NEXT10 = "brain_v10"
 BEFORE10 = "brain_v9"
 
@@ -54,3 +55,11 @@ def next10(environ=None):
     before it runs when it is asked for by name."""
     env = os.environ if environ is None else environ
     return env.get("MVP_BRAIN_PROMPT") != BEFORE10 and on("context", env)
+
+
+def suggest(environ=None):
+    """A-058 (Proposed): the chat may offer a task nobody asked for, as a draft the person opens and saves
+    themselves (brain/suggest.py). Only by its own name; not measured. Where brain_v10 would run, the prompt is
+    prompts/brain_v11.md, which is the only one that tells the model of the field (brainwire.prompt_version)."""
+    env = os.environ if environ is None else environ
+    return env.get("MVP_BRAIN_SUGGEST", "0") == "1"
