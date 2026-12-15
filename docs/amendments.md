@@ -57,6 +57,57 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
+### A-059 · Which media a question is about: from a two-way router to sources that describe themselves
+- **Date:** 2026-12-15
+- **Requested by:** the founder: "for the router i think that just determines whether a query is really looking for instagram or youtube. however, as we expand to include more media that will become very 'static'. so we have to find a better way of identifying which media the user is really looking for to provide the best answers."
+- **Status:** **Proposed.** Nothing is built. It changes how search reads a query, so it needs both founders and an eval before and after.
+- **Conflicts with:** `docs/05-processor.md`, where search uses a platform prior from a trained file (`r7/router.npz`), and a library with two platforms cannot be searched without it.
+
+**What is wrong today**
+
+| Fact | Why it will not scale |
+| --- | --- |
+| The router is a trained file that reads a search as Instagram or YouTube | A third source needs labelled searches and a new file. So does a fourth. |
+| A library with both platforms cannot be imported without the file | Every new source adds a file a fresh computer must have. |
+| It answers "which platform" | People mostly mean a kind of thing: a short clip, a long video, a post, an article, something to listen to. |
+| Past rounds: it helps when it reads the platform right and hurts when it reads it wrong | A wrong hard guess costs more as sources multiply. |
+
+**Options**
+
+| | What | For | Against |
+| --- | --- | --- | --- |
+| A | Retrain the file for each new source | Smallest change | The "static" problem, exactly. Needs labels for each source. |
+| B | No routing. Search everything and rank together | Nothing to maintain | Scores from different sources do not compare well. Short clips drown long videos, or the other way. |
+| C | Each source describes itself; the query is read against those descriptions | A new source is one descriptor, no training | Needs a new eval set, and care that a guess stays soft. |
+
+**Recommendation: C, in three layers**
+
+| Layer | Who | What it does |
+| --- | --- | --- |
+| 1. The descriptor | Each adapter | Declares its names and nicknames ("reel", "short", "pin"), its media kinds (short video, long video, post, article, audio), and what a person does there (saved, liked, watched, shared). Code owns the list. |
+| 2. Said outright | Code | "on YouTube", "that reel", "the article I read" are matched against the descriptors. This is a filter, and the answer says where it looked. |
+| 3. Not said | The chat model, then the results | The model already plans each search. It is shown the list of sources and kinds and may name some. With none named, all sources are searched, and the mix of the person's own library and of the first results sets a soft prior. Never a hard cut. |
+
+- Route on the kind of media first and the brand second. A new platform of short clips then works from its first day.
+- Rule 4 holds: only the adapter knows the platform. The rest reads descriptors.
+- The trained file stays as the prior for the two platforms until C matches it on the search eval sets.
+
+**How to measure it**
+- A new eval set: searches labelled with the source or kind the person meant, and "none meant".
+- Before: today's router. After: C. On the two platforms C must not do worse, on the existing sets and the new one.
+- A third, made-up source with no training data shows whether a descriptor alone is enough.
+
+**Costs and risks**
+- The model's guess can be wrong, as the file's can. Keeping it soft limits the cost.
+- One more thing in the chat's tool schema. Its prompt would need a new version and its own before and after run.
+- Search outside the chat (the scroll session, a rule's run) has no model in the loop. It would use layers 1 and 2 and the soft prior.
+
+**Agent's assessment**
+Agree with the founder. I would do C, and not start before the search eval can score "which source was meant". The router file question from 14 Dec stays as it is: the file is still needed today, and is still in no repo.
+
+**Affected**
+`docs/05-processor.md` (search), the adapters' interface, `experiments/demo/engine.py` and `ingest.py` (the prior), the chat's search tool. Contract change: a descriptor for each source. Needs both founders.
+
 ### A-058 · The chat may offer a task nobody asked for
 - **Date:** 2026-12-15
 - **Requested by:** the founder: "as for tasks, they can be more proactive. so if something doesnt explicitly mention tool creation or rule creation but it seems like it could use it ... they could pop a 'want me to set you a reminder for that' or 'want me to send you some inspiration daily until your final essay deadline'".
