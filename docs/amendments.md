@@ -68,8 +68,8 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 | | Before | Now |
 | --- | --- | --- |
 | A session left on screen with nothing done | Counted on, for as long as the page stayed in front | Ends after 5 minutes with nothing done and nothing known to be playing |
-| When it ended | The last time the app sent anything | The moment it went still. The 5 still minutes are not counted |
-| Scrolling on afterwards | Refused: the session had ended | A new session of the same scroll, kept as `<scroll id>_p2`, `_p3` and so on |
+| When it ended | The last time the app sent anything | Where it went still. Of the 5 still minutes, at most 30 seconds count, for the item on screen |
+| Scrolling on afterwards | Refused: the session had ended | A new session of the same scroll, kept as `<scroll id>_p2`, `_p3` and so on. The same after a reload |
 | The backend's 30-minute gap | The only automatic end | Still there, for a page that closed without a word |
 
 **What counts as something done**
@@ -96,8 +96,9 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 - The YouTube signal has not been tried against the real player here: the browser checks reach this computer only. If it never arrives, a long YouTube video watched hands-off ends at 5 minutes too.
 - One scroll can now hold several sessions in History. Each has its own digest and its own count toward the daily quota.
 - Five minutes away in another window also ends the session. Time away was never counted.
+- The 30 seconds are a guess. Something scrolled to and watched hands-off, then left, counts 30 seconds however long it was watched.
 
-**Checks.** `tests/test_brain_r108_session_idle.py` (7 tests). `app/e2e/backend/live-idle.cjs` (11 checks, the five minutes a clock moved forward).
+**Checks.** `tests/test_brain_r108_session_idle.py` (7 tests). `app/e2e/backend/live-idle.cjs` (15 checks, the five minutes a clock moved forward).
 
 ### A-059 · Which media a question is about: from a two-way router to sources that describe themselves
 - **Date:** 2026-12-15

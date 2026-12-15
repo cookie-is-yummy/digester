@@ -41,11 +41,12 @@ export function watchPlayers(doc: Document = document): () => void {
     const info = (data as { info?: { playerState?: unknown } } | null)?.info;
     if (info && typeof info.playerState === 'number') state.set(e.source, info.playerState);
   };
-  // A player answers only once it has loaded, and the feed swaps players as it moves: each is asked until it answers.
+  // A player answers only once it has loaded, and the feed loads another video into the same frame as it moves.
+  // So each is asked again and again: a player that is already listening answers with its state, which is the point.
   const ask = () => {
     for (const f of players(doc)) {
       const w = f.contentWindow;
-      if (!w || state.has(w)) continue;
+      if (!w) continue;
       let origin: string;
       try {
         origin = new URL(f.src).origin;

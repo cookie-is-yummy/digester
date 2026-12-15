@@ -15,8 +15,9 @@ import { somethingPlaying, watchPlayers } from './playerState';
  * not sent or stored.
  *
  * A session ends when it goes still (search-loop A-060): five minutes with
- * nothing done and nothing known to be playing. It ends at the moment it went
- * still, so those minutes are not counted. Only a player that reports its state
+ * nothing done and nothing known to be playing. It ends where it went still,
+ * so those minutes are not counted, but for half a minute of them: something
+ * scrolled to and watched with no hands is not nothing. Only a player that reports its state
  * (YouTube's) can say it is playing; under any other, five minutes untouched is
  * taken as still. Scrolling on afterwards is a new session, kept as
  * `<scroll id>_p2` and so on.
@@ -48,6 +49,11 @@ export const SEND_EVERY_MS = 30000;
 export const WATCH_EVERY_MS = 1000;
 /** With nothing done and nothing playing for this long, the session has ended (ms). */
 export const IDLE_AFTER_MS = 5 * 60 * 1000;
+/**
+ * Of the still time before such an end, how much counts for the item on screen (seconds): something scrolled to
+ * and watched with no hands is not nothing, and nobody can say how long it was watched.
+ */
+export const STILL_COUNTS_S = 30;
 
 type Seen = { item: EmbedItem; seenAt: string; seconds: number };
 type Run = { id: string; run: string; startedAt: string; seen: Map<string, Seen>; order: string[]; now: { id: string; since: number } | null; closed: boolean; sent: string; frozen: boolean;
@@ -114,8 +120,12 @@ export function useSessionTracker(sessionId: string | null, save: ((session: Scr
     if (body === run.sent) return; // nothing new since the last send
     run.sent = body;
     saveRef.current(record).catch((e: unknown) => {
-      // Ended on the backend (its gap passed): its items stay as they were, so nothing more is sent for it.
-      if (e instanceof Error && /ended|409/i.test(e.message)) run.closed = true;
+      // Ended on the backend (its gap passed, or it went still before this page was loaded): its items stay as they
+      // were. What is watched from here is the scroll's next session.
+      if (e instanceof Error && /ended|409/i.test(e.message)) {
+        run.closed = true;
+        run.idled = run.part < 99;
+      }
       else run.sent = ''; // any other failure: the next change sends it again
     });
   }, []);
@@ -166,12 +176,13 @@ export function useSessionTracker(sessionId: string | null, save: ((session: Scr
     if (somethingPlaying()) return mark(run, nowMs);
     const seen = run.now ? run.seen.get(run.now.id) : undefined;
     settle(run, nowMs, false);
-    if (seen) seen.seconds = Math.min(seen.seconds, run.counted);
+    const tail = seen ? Math.min(Math.max(0, seen.seconds - run.counted), STILL_COUNTS_S) : 0;
+    if (seen) seen.seconds = run.counted + tail;
     run.closed = true;
     run.idled = true;
     const record = measuredRecord(run);
     if (record && saveRef.current) {
-      saveRef.current({ ...record, ended: true, endedAt: new Date(run.activeAt).toISOString() }).catch(() => {
+      saveRef.current({ ...record, ended: true, endedAt: new Date(run.activeAt + tail * 1000).toISOString() }).catch(() => {
         // not heard: the backend ends it after its own gap, with what it was last sent
       });
     }

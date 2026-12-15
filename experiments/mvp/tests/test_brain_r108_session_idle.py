@@ -9,6 +9,7 @@ from mvp.tests.test_brain_r41_doc import smart  # noqa: F401
 from mvp.tests.test_brain_r61_app_api import app, call  # noqa: F401
 from mvp.tests.test_brain_r62_appstore import req  # noqa: F401
 from mvp.tests.test_slice2 import H  # noqa: F401
+from mvp.tests.test_brain_r75_events import change  # noqa: F401
 from mvp.tests.test_brain_r78_live import MIN, SES, live, page, put  # noqa: F401
 from mvp.tests.test_brain_r106_session_timed import timed
 
@@ -58,15 +59,23 @@ def test_what_is_watched_after_is_a_new_session_of_the_same_scroll(live):
 
 
 def test_a_later_part_reads_the_searches_of_its_scroll(live):
-    S = SES()
-
-    class Kept:
-        def is_chat(self, h, ident):
-            return ident == "scroll_a"
-    assert S.scroll_of(Kept(), H, "scroll_a_p2") == "scroll_a" and S.scroll_of(Kept(), H, "scroll_a_p12") == "scroll_a"
+    S, kept = SES(), live["ch"].kept
+    assert change(live, type="chat.create", chat={"id": "s1", "title": "Scroll", "kind": "scroll"})[0] == 200
+    assert change(live, type="chat.create", chat={"id": "c9", "title": "A chat"})[0] == 200
+    key = kept.search_open(H, "s1", "q1", "pasta", "2030-03-02T09:00:00.000Z")
+    row = {"id": "q1", "query": "pasta", "options": {}, "at": "2030-03-02T09:00:00.000Z", "total": 1, "more": False,
+           "items": [{"id": "k1", "url": "https://example.com/a0", "title": "The server's title", "source": "Chan"}],
+           "server": {"srcs": {"k1": {"kind": "lib", "item_id": "it_made_up"}}}}
+    assert kept.search_close(H, key, row) is True
+    put(live, timed("r1", 60, ended=True, endedAt="2030-03-02T09:01:00Z"))
+    got = put(live, dict(timed("r1", 20, start="2030-03-02T09:30:00Z"), id="s1_p2"))[1]["session"]
+    assert got["items"][0]["title"] == "The server's title" and got["items"][0]["source"] == "Chan"
+    assert json.loads(live["store"].app_session_state(H, "s1_p2")["known"]) == {"i0": "it_made_up"}
+    assert S.scroll_of(kept, H, "s1_p2") == "s1" and S.scroll_of(kept, H, "s1_p12") == "s1"
     # not a part of a scroll of theirs: the id stands as it is
-    assert S.scroll_of(Kept(), H, "other_p2") == "other_p2" and S.scroll_of(Kept(), H, "scroll_a_p1") == "scroll_a_p1"
-    assert S.scroll_of(None, H, "scroll_a_p2") == "scroll_a_p2" and S.IDLE_MINUTES == 5
+    assert S.scroll_of(kept, H, "other_p2") == "other_p2" and S.scroll_of(kept, H, "s1_p1") == "s1_p1"
+    assert S.scroll_of(kept, H, "c9_p2") == "c9_p2" and S.scroll_of(None, H, "s1_p2") == "s1_p2"
+    assert S.IDLE_MINUTES == 5
 
 
 def test_without_the_ending_word_the_backends_own_gap_still_ends_it(live):

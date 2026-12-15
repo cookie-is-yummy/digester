@@ -554,7 +554,10 @@ def scroll_of(kept, handle, ident):
     """The scroll session a record belongs to. A scroll that went idle and was picked up again is kept as a new
     session, `<scroll id>_p2` and so on (A-060); what the server showed in that scroll is still its own."""
     m = PART.match(ident)
-    return m.group(1) if m and kept is not None and kept.is_chat(handle, m.group(1)) else ident
+    if not m or kept is None:
+        return ident
+    rec = kept.store.get(handle, "chat", m.group(1))
+    return m.group(1) if rec is not None and rec.get("kind") == "scroll" else ident
 
 
 def put_live(store, kept, handle, ident, body):
