@@ -175,6 +175,31 @@ def board_ask_step(messages):
 def board_change_step(messages):
     refs = _refs(messages)
     said = json.dumps(messages, default=str).lower()
+    board = _tagged(messages, "board") or {}
+    asked = str(_tagged(messages, "request") or "").lower()
+    frames = [i["ref"] for i in board.get("items") or [] if i.get("kind") == "frame"]
+    notes = [i["ref"] for i in board.get("items") or [] if i.get("kind") == "text"]
+    earlier = _tagged(messages, "proposed")
+    if earlier:                               # a follow-up (A-056): the proposal on screen comes back, adjusted
+        steps = [dict(st, name="Night") if "name" in st else st for st in earlier["steps"]]
+        return [P().tool_use("propose", {"summary": "The same, called Night.", "steps": steps})]
+    if "rename" in asked and frames:          # A-055: the steps that change what is there
+        return [P().tool_use("propose", {"summary": "Renames the frame.",
+                                         "steps": [{"do": "rename", "item": frames[0], "name": "Later"}]})]
+    if "rewrite" in asked and notes:
+        return [P().tool_use("propose", {"summary": "Rewrites the note.", "steps": [
+            {"do": "rewrite", "item": notes[0], "text": "Try this on Sunday"},
+            {"do": "recolour", "items": notes[:1], "colour": "mint"}]})]
+    if "untie" in asked and board.get("ties"):
+        t = board["ties"][0]
+        return [P().tool_use("propose", {"summary": "Undoes the tie.",
+                                         "steps": [{"do": "remove", "ties": [{"from": t["from"], "to": t["to"]}]}]})]
+    if "delete the frame" in asked and frames:
+        return [P().tool_use("propose", {"summary": "Removes the frame and what is in it.",
+                                         "steps": [{"do": "remove", "items": frames[:1]}]})]
+    if "delete the note" in asked and notes:
+        return [P().tool_use("propose", {"summary": "Removes the note.",
+                                         "steps": [{"do": "remove", "items": notes[:1]}]})]
     if " tie " in said.split("<board>")[0] or "tie these" in said:      # "help me tie these two together"
         return [P().tool_use("propose", {"summary": "Ties the first two together.",
                                          "steps": [{"do": "tie", "from": refs[0], "to": refs[1], "label": "goes with"}]})]

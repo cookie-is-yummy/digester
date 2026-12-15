@@ -1,10 +1,11 @@
 import { ensureOk } from '../http';
 import { PLATFORM_NAMES, type PlatformId } from '../components/embed/platforms';
 import type { AgentOptions } from './answers';
-import { applyOps, newBoardId } from './changes';
+import { applyOps, newBoardId, removeOps, withDescendants } from './changes';
 import { collectOps } from './collections';
 import { makeElement, moveOps, outermost, selectionBox } from './edit';
-import { elementBounds, type Box, type Point } from './geometry';
+import { elementBounds, unionBox, type Box, type Point } from './geometry';
+import { SOFT } from './palette';
 import { nameOf, type BoardReading, type ReadKey } from './reading';
 import { clearOf, tidyOps } from './ties';
 import type { BoardDoc, BoardElement, BoardLink, BoardOp } from './types';
@@ -16,13 +17,21 @@ import type { BoardDoc, BoardElement, BoardLink, BoardOp } from './types';
  * set, naming things by their refs. Here the proposal is checked against
  * the reading (refs it read, kinds each step can take, lengths), turned
  * into the board's own changes by code, and shown on the board for the
- * person to accept or dismiss (AGENTS.md rule 6). Nothing it proposes
- * removes anything; what it adds is marked as the agent's.
+ * person to accept or dismiss (AGENTS.md rule 6). What it adds is marked
+ * as the agent's. Since search-loop A-055 it may also rewrite a note,
+ * rename a frame or collection, move things beside another or into a
+ * frame, recolour notes and shapes, and remove things and ties it names:
+ * at most REMOVE_MOST things a proposal with what they hold, never
+ * everything that was read. Each accepted proposal is one undo step.
  *
  * As a request to the backend:
  *
- *   POST { "request": "…", "reading": { … }, "options": { "model": "…" } }
+ *   POST { "request": "…", "reading": { … }, "options": { "model": "…" }, "earlier": { summary, steps } }
  *   200  { "summary": "…", "steps": [ { "do": "frame", "name": "…", "items": ["e1", "e2"] }, … ] }
+ *
+ * `earlier` (search-loop A-056): the proposal on screen, not yet accepted,
+ * with its refs as they were sent; the request then adjusts it, and the
+ * whole proposal comes back.
  */
 
 export type ProposalStep =
@@ -37,12 +46,26 @@ export type ProposalStep =
   /** A label on one thing. */
   | { do: 'label'; item: string; label: string }
   /** These tidied along their ties. */
-  | { do: 'tidy'; items: string[] };
+  | { do: 'tidy'; items: string[] }
+  /** A note's whole new text. */
+  | { do: 'rewrite'; item: string; text: string }
+  /** A frame's or a collection's new name. */
+  | { do: 'rename'; item: string; name: string }
+  /** These put beside one thing, or into a frame. */
+  | { do: 'move'; items: string[]; beside?: string; into?: string }
+  /** These taken off the board (with what they hold), and these ties undone. */
+  | { do: 'remove'; items?: string[]; ties?: { from: string; to: string }[] }
+  /** Notes and shapes given one of the board's soft colours, by name. */
+  | { do: 'recolour'; items: string[]; colour: string };
 
 /** What an agent proposes: steps that name things by refs (as it sends them) or, once checked, by ids. */
 export type ProposalForm = { summary: string; steps: ProposalStep[] };
 
-export type BoardChanger = (request: string, reading: BoardReading, options?: AgentOptions) => Promise<ProposalForm>;
+export type BoardChanger = (request: string, reading: BoardReading, options?: AgentOptions, earlier?: ProposalForm) => Promise<ProposalForm>;
+
+/** How many things one proposal may take off a board, what they hold counted (A-055). */
+export const REMOVE_MOST = 10;
+const COLOURS = new Map(SOFT.map((c) => [c.name.toLowerCase(), c.value]));
 
 const MAX_STEPS = 20;
 const MAX_ITEMS = 60;
@@ -60,6 +83,7 @@ export function toProposalForm(input: unknown, reading: BoardReading): ProposalF
   if (!input || typeof input !== 'object') throw new Error('The agent proposed nothing.');
   const o = input as Record<string, unknown>;
   const kinds = new Map(reading.items.map((i) => [i.ref, i.kind]));
+  const tied = new Set(reading.ties.flatMap((t) => [`${t.from}>${t.to}`, `${t.to}>${t.from}`]));
   const ref = (v: unknown) => (typeof v === 'string' && kinds.has(v) ? v : undefined);
   const refs = (v: unknown, ok: (kind: string) => boolean = () => true) =>
     [...new Set((Array.isArray(v) ? v : []).map(ref).filter((r): r is string => !!r && ok(kinds.get(r)!)))].slice(0, MAX_ITEMS);
@@ -103,6 +127,41 @@ export function toProposalForm(input: unknown, reading: BoardReading): ProposalF
         if (items.length > 1) steps.push({ do: 'tidy', items });
         break;
       }
+      case 'rewrite': {
+        const item = ref(s.item);
+        const t = text(s.text, LIMITS.note);
+        if (item && t && kinds.get(item) === 'text') steps.push({ do: 'rewrite', item, text: t });
+        break;
+      }
+      case 'rename': {
+        const item = ref(s.item);
+        const name = text(s.name, LIMITS.name);
+        if (item && name && (kinds.get(item) === 'frame' || kinds.get(item) === 'collection')) steps.push({ do: 'rename', item, name });
+        break;
+      }
+      case 'move': {
+        const into = ref(s.into);
+        const beside = ref(s.beside);
+        const where = into && kinds.get(into) === 'frame' ? into : !into ? beside : undefined;
+        const items = refs(s.items).filter((r) => r !== where);
+        if (items.length && where) steps.push(where === into ? { do: 'move', items, into: where } : { do: 'move', items, beside: where });
+        break;
+      }
+      case 'remove': {
+        const items = refs(s.items);
+        const ties = (Array.isArray(s.ties) ? s.ties : []).flatMap((t) => {
+          const o = t && typeof t === 'object' ? (t as Record<string, unknown>) : {};
+          return typeof o.from === 'string' && typeof o.to === 'string' && tied.has(`${o.from}>${o.to}`) ? [{ from: o.from, to: o.to }] : [];
+        });
+        if (items.length || ties.length) steps.push({ do: 'remove', ...(items.length ? { items } : {}), ...(ties.length ? { ties: ties.slice(0, REMOVE_MOST) } : {}) });
+        break;
+      }
+      case 'recolour': {
+        const items = refs(s.items, (k) => k === 'text' || k === 'shape');
+        const colour = typeof s.colour === 'string' ? s.colour.trim().toLowerCase() : '';
+        if (items.length && COLOURS.has(colour)) steps.push({ do: 'recolour', items, colour });
+        break;
+      }
       default:
         break;
     }
@@ -125,7 +184,13 @@ export function withIds(form: ProposalForm, key: ReadKey): ProposalForm {
         case 'tie':
           return { ...s, from: id(s.from), to: id(s.to) };
         case 'label':
+        case 'rewrite':
+        case 'rename':
           return { ...s, item: id(s.item) };
+        case 'move':
+          return { ...s, items: ids(s.items), beside: s.beside && id(s.beside), into: s.into && id(s.into) };
+        case 'remove':
+          return { ...s, items: s.items && ids(s.items), ties: s.ties?.map((t) => ({ from: id(t.from), to: id(t.to) })) };
         default:
           return { ...s, items: ids(s.items) };
       }
@@ -134,8 +199,8 @@ export function withIds(form: ProposalForm, key: ReadKey): ProposalForm {
 }
 
 export function createHttpChanger({ url, headers }: { url: string; headers?: Record<string, string> }): BoardChanger {
-  return async (request, reading, options) => {
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ request, reading, options }) });
+  return async (request, reading, options, earlier) => {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify({ request, reading, options, ...(earlier ? { earlier } : {}) }) });
     await ensureOk(res);
     return toProposalForm(await res.json(), reading);
   };
@@ -143,12 +208,14 @@ export function createHttpChanger({ url, headers }: { url: string; headers?: Rec
 
 // ——— Turning a proposal into changes ———
 
-export type ProposalMark = 'added' | 'moved' | 'changed';
+export type ProposalMark = 'added' | 'moved' | 'changed' | 'removed';
 
 export type CompiledProposal = {
   ops: BoardOp[];
   /** The board as it would be. */
   after: BoardDoc;
+  /** The board as it's shown until then: as it would be, with what would go still there (marked). */
+  shown: BoardDoc;
   /** What each step would do to what's there now. */
   marks: Map<string, ProposalMark>;
   /** Ties it would add. */
@@ -208,8 +275,115 @@ export function compileProposal(doc: BoardDoc, form: ProposalForm, { inView }: {
       return !p || el(p)?.kind !== 'collection';
     });
 
+  let removed = 0;
+  const said = (t: string, max = 40) => `“${t.length > max ? `${t.slice(0, max - 1)}…` : t}”`;
   for (const s of form.steps) {
     switch (s.do) {
+      case 'rewrite': {
+        const e = has(s.item) ? el(s.item) : null;
+        if (!e || e.kind !== 'text') {
+          steps.push({ text: `Rewrite a note as ${said(s.text)} (it’s gone)`, ok: false });
+          break;
+        }
+        if (e.text === s.text) {
+          steps.push({ text: `Rewrite ${said(e.text)} (it already says that)`, ok: false });
+          break;
+        }
+        steps.push({ text: `Rewrite ${said(e.text)} as ${said(s.text, 80)}`, ok: true });
+        add([{ op: 'patch', elements: [{ id: s.item, set: { text: s.text, h: Math.max(e.h, noteHeight(s.text)) } }] }]);
+        break;
+      }
+      case 'rename': {
+        const e = has(s.item) ? el(s.item) : null;
+        if (!e || (e.kind !== 'frame' && e.kind !== 'collection')) {
+          steps.push({ text: `Rename something to “${s.name}” (it’s gone)`, ok: false });
+          break;
+        }
+        if (e.name === s.name) {
+          steps.push({ text: `Rename ${said(e.name)} (it’s already called that)`, ok: false });
+          break;
+        }
+        steps.push({ text: `Rename ${e.kind === 'frame' ? 'the frame' : 'the collection'} ${said(e.name)} to “${s.name}”`, ok: true });
+        add([{ op: 'patch', elements: [{ id: s.item, set: { name: s.name } }] }]);
+        break;
+      }
+      case 'move': {
+        const where = s.into ?? s.beside;
+        const items = movable(s.items).filter((id) => id !== where && !withDescendants(d, [id]).has(where ?? ''));
+        if (!has(where) || !items.length) {
+          steps.push({ text: `Move ${s.items.length === 1 ? 'something' : `${s.items.length} things`} (${has(where) ? 'nothing left to move' : 'where to is gone'})`, ok: false });
+          break;
+        }
+        const target = el(where);
+        const what = items.length === 1 ? name(items[0]) : `${items.length} things`;
+        const into = !!s.into && target.kind === 'frame';
+        if (!into && target.parentId && el(target.parentId)?.kind === 'collection') {
+          steps.push({ text: `Move ${what} beside ${name(where)} (it’s inside a collection)`, ok: false });
+          break;
+        }
+        if (into && items.every((id) => el(id).parentId === where)) {
+          steps.push({ text: `Move ${what} into ${name(where)} (already there)`, ok: false });
+          break;
+        }
+        steps.push({ text: into ? `Move ${what} into the frame ${name(where)}` : `Move ${what} beside ${name(where)}`, ok: true });
+        const box = elementBounds(d, target);
+        // A column: inside the frame from its top-left, or to the right of what they go beside.
+        let y = into ? box.y + FRAME_PAD : box.y;
+        const x = into ? box.x + FRAME_PAD : box.x + box.w + NOTE_GAP;
+        const container = into ? where : (target.parentId ?? null);
+        for (const id of items) {
+          const b = elementBounds(d, el(id));
+          add(moveOps(d, [id], x - b.x, y - b.y));
+          y += b.h + GRID_GAP;
+        }
+        add([{ op: 'patch', elements: items.map((id) => ({ id, set: { parentId: container } })) }]);
+        add(clearOf(d, items, container));
+        if (into) {
+          // The frame grows to hold what it was given.
+          const kids = d.elements.filter((e) => e.parentId === where && e.kind !== 'comment').map((e) => elementBounds(d, e));
+          const all = unionBox([{ x: box.x, y: box.y, w: box.w, h: box.h }, ...kids.map((k) => ({ x: k.x - FRAME_PAD, y: k.y - FRAME_PAD, w: k.w + FRAME_PAD * 2, h: k.h + FRAME_PAD * 2 }))]);
+          if (all.x !== box.x || all.y !== box.y || all.w !== box.w || all.h !== box.h) add([{ op: 'patch', elements: [{ id: where, set: { x: all.x, y: all.y, w: all.w, h: all.h } }] }]);
+        }
+        break;
+      }
+      case 'remove': {
+        const items = outermost(d, (s.items ?? []).filter(has));
+        const ties = (s.ties ?? []).flatMap((t) => d.links.filter((l) => (l.from === t.from && l.to === t.to) || (l.from === t.to && l.to === t.from)).map((l) => l.id));
+        if (!items.length && !ties.length) {
+          steps.push({ text: 'Remove something (already gone)', ok: false });
+          break;
+        }
+        const going = withDescendants(d, items);
+        const inside = going.size - items.length;
+        const names = items.map(name).join(', ');
+        const words = [items.length ? `Remove ${names}${inside ? ` (with ${inside === 1 ? '1 thing' : `${inside} things`} inside)` : ''}` : '', ties.length ? `${items.length ? 'undo' : 'Undo'} ${ties.length === 1 ? '1 tie' : `${ties.length} ties`}` : '']
+          .filter(Boolean)
+          .join(', and ');
+        const left = d.elements.filter((e) => e.kind !== 'comment' && !going.has(e.id)).length;
+        if (removed + going.size + ties.length > REMOVE_MOST) {
+          steps.push({ text: `${words} (more than ${REMOVE_MOST} things at once)`, ok: false });
+          break;
+        }
+        if (items.length && left === 0) {
+          steps.push({ text: `${words} (that would clear the board)`, ok: false });
+          break;
+        }
+        removed += going.size + ties.length;
+        steps.push({ text: words, ok: true });
+        add(removeOps(d, items, ties));
+        break;
+      }
+      case 'recolour': {
+        const value = COLOURS.get(s.colour);
+        const items = s.items.filter(has).filter((id) => ['text', 'shape'].includes(el(id).kind) && el(id).style?.fill !== value);
+        if (!value || !items.length) {
+          steps.push({ text: `Colour ${s.items.length === 1 ? 'something' : `${s.items.length} things`} ${s.colour} (nothing to change)`, ok: false });
+          break;
+        }
+        steps.push({ text: `Colour ${items.length === 1 ? name(items[0]) : `${items.length} things`} ${s.colour}`, ok: true });
+        add([{ op: 'patch', elements: items.map((id) => ({ id, set: { style: { ...el(id).style, fill: value } } })) }]);
+        break;
+      }
       case 'note': {
         const near = has(s.near) ? elementBounds(d, el(s.near)) : null;
         const h = noteHeight(s.text);
@@ -219,9 +393,9 @@ export function compileProposal(doc: BoardDoc, form: ProposalForm, { inView }: {
         add(clearOf(d, [note.id], null));
         const ties = (s.tieTo ?? []).filter(has);
         if (ties.length) add([{ op: 'put', links: ties.map((t) => tieLink(note.id, t)) }]);
-        const said = s.text.length > 60 ? `${s.text.slice(0, 59)}…` : s.text;
+        const noted = s.text.length > 60 ? `${s.text.slice(0, 59)}…` : s.text;
         steps.push({
-          text: `Add a note, “${said}”${near ? `, beside ${name(s.near!)}` : ''}${ties.length > 1 ? `, tied to ${ties.length} things` : ties.length && ties[0] !== s.near ? `, tied to ${name(ties[0])}` : ties.length ? ', tied to it' : ''}`,
+          text: `Add a note, “${noted}”${near ? `, beside ${name(s.near!)}` : ''}${ties.length > 1 ? `, tied to ${ties.length} things` : ties.length && ties[0] !== s.near ? `, tied to ${name(ties[0])}` : ties.length ? ', tied to it' : ''}`,
           ok: true,
         });
         break;
@@ -335,17 +509,28 @@ export function compileProposal(doc: BoardDoc, form: ProposalForm, { inView }: {
     const old = was.get(e.id);
     if (!old) marks.set(e.id, 'added');
     else if (old.x !== e.x || old.y !== e.y || old.w !== e.w || old.h !== e.h || old.parentId !== e.parentId) marks.set(e.id, 'moved');
-    else if (old.label !== e.label) marks.set(e.id, 'changed');
+    else if (old.label !== e.label || textOf(old) !== textOf(e) || old.style?.fill !== e.style?.fill) marks.set(e.id, 'changed');
   }
+  // What would go stays on the board until it's accepted, marked: the outermost of each thing removed.
+  const stays = new Set(after.elements.map((e) => e.id));
+  const going = doc.elements.filter((e) => !stays.has(e.id));
+  const goingIds = new Set(going.map((e) => e.id));
+  for (const e of going) if (!e.parentId || !goingIds.has(e.parentId)) marks.set(e.id, 'removed');
+  const linksAfter = new Set(after.links.map((l) => l.id));
+  const goingLinks = doc.links.filter((l) => !linksAfter.has(l.id));
+  const shown: BoardDoc = going.length || goingLinks.length ? { ...after, elements: [...after.elements, ...going], links: [...after.links, ...goingLinks] } : after;
   // Only the outermost thing is marked: what moves inside something marked (or into something new) goes with it.
   const parentOf = new Map(after.elements.map((e) => [e.id, e.parentId]));
   for (const [id, m] of [...marks]) {
     const p = parentOf.get(id);
     if (m === 'moved' && p && marks.has(p)) marks.delete(id);
   }
-  const links = new Set(after.links.filter((l) => !linksBefore.has(l.id)).map((l) => l.id));
-  return { ops: owned, after, marks, links, steps };
+  const links = new Set([...after.links.filter((l) => !linksBefore.has(l.id)), ...goingLinks].map((l) => l.id));
+  return { ops: owned, after, shown, marks, links, steps };
 }
+
+/** The words on a thing that a proposal can change. */
+const textOf = (e: BoardElement) => (e.kind === 'text' ? e.text : e.kind === 'frame' || e.kind === 'collection' ? e.name : undefined);
 
 /** Where the board's things are, for the stand-in to place what it adds. */
 export const boardBox = (doc: BoardDoc): Box | null =>
@@ -392,6 +577,13 @@ export function proposeByRules(request: string, reading: BoardReading): unknown 
     const name = named(r) ?? 'Grouped';
     return { summary: `Put what you picked in a frame called “${name}”.`, steps: [{ do: 'frame', name, items: focus }] };
   }
+  if (/\b(remove|delete)\b/i.test(r) && focus.length) {
+    return { summary: `Remove what you picked (${focus.length}).`, steps: [{ do: 'remove', items: focus }] };
+  }
+  if (/\brename\b/i.test(r) && focus.length === 1) {
+    const name = named(r) ?? r.replace(/^.*\bto\b\s*/i, '').slice(0, 60);
+    return { summary: `Rename what you picked to “${name}”.`, steps: [{ do: 'rename', item: focus[0], name }] };
+  }
   if (/\b(tidy|clean up|neaten|lay out)\b/i.test(r)) {
     const items = focus.length ? focus : [...new Set(reading.groups.flat())];
     return { summary: 'Tidy what’s tied together.', steps: [{ do: 'tidy', items }] };
@@ -421,7 +613,7 @@ export function proposeByRules(request: string, reading: BoardReading): unknown 
     const to = focus.length === 2 && !b.trim() ? focus[1] : best(b, from);
     if (from && to) return { summary: 'Tie two things together.', steps: [{ do: 'tie', from, to }] };
   }
-  throw new Error('The stand-in agent couldn’t turn that into changes. Try “group by source”, “frame these called …”, “collect these”, “add a note …”, “tie … to …” or “tidy”.');
+  throw new Error('The stand-in agent couldn’t turn that into changes. Try “group by source”, “frame these called …”, “collect these”, “add a note …”, “tie … to …”, “rename this to …”, “remove these” or “tidy”.');
 }
 
 export function createMockChanger({ ms = 1100 }: { ms?: number } = {}): BoardChanger {

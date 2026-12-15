@@ -4,6 +4,8 @@ Newest first. Don't reopen a decision without new evidence. To change one, propo
 
 | Date (2026) | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 15 Dec | The board's change helper may rewrite, rename, move, recolour and remove, each after a yes, within limits code keeps ([A-055](amendments.md)). Supersedes "the change helper only adds" (A-048). | "Asking it to change something on the board still doesn't really work" | Accepted (both founders); built; the new prompt is not measured |
+| 15 Dec | A proposal on a board can be adjusted by a follow-up before it is accepted ([A-056](amendments.md)) | The founder, 15 Dec | Accepted (requesting founder); built |
 | 14 Dec | The pickers are followed (`MVP_APP_PICKERS` on in `scripts/dev.sh`): Opus, Sonnet and Haiku, with Opus at Medium effort at most, lowered on the server. Supersedes "pickers off by default". | The founder, 14 Dec. A picker that does nothing misleads. Opus and Haiku answers are not measured yet. | Decided (requesting founder) |
 | 14 Dec | A project's instructions and texts reach its chats under `scripts/dev.sh` (`MVP_APP_PROJECTS`), on A-053's terms | The founder, 14 Dec | Decided (requesting founder) |
 | 14 Dec | A person can delete their history by date; everything is kept by default; a later import brings a deleted range back ([A-054](amendments.md)) | The founder, 14 Dec | Accepted (requesting founder); co-founder's yes to be recorded; not built |

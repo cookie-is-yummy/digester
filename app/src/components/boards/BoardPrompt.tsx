@@ -65,7 +65,7 @@ export function BoardPrompt({ shown, composer, state, onDismiss, dock, panel }: 
         status={{
           type: 'status',
           id: state.agent,
-          label: state.agent === 'ask' ? `Reading ${state.read === 1 ? '1 thing' : `${state.read} things`} on the board` : `Working out changes to ${state.read === 1 ? '1 thing' : `${state.read} things`}`,
+          label: state.agent === 'ask' ? `Reading ${state.read === 1 ? '1 thing' : `${state.read} things`} on the board` : state.adjusting ? 'Adjusting the proposal' : `Working out changes to ${state.read === 1 ? '1 thing' : `${state.read} things`}`,
           done: false,
           startedAt: since,
         }}

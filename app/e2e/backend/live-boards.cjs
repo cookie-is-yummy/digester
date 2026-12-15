@@ -97,6 +97,91 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.waitForSelector('.sd-board-agent[data-kind="proposal"]', { state: 'detached' });
   await p.screenshot({ path: `${S}/live-boards-tie.png` });
 
+  // 4c. A-055 and A-056: a change to what is there, adjusted by a follow-up before it's accepted
+  const proposed = p.locator('.sd-board-agent[data-kind="proposal"]');
+  const accept = async () => {
+    await proposed.locator('.sd-board-agent__button[data-primary]').click();
+    await proposed.waitFor({ state: 'detached' });
+  };
+  const local = () => p.evaluate((bid) => {
+    for (let i = 0; i < localStorage.length; i++) {
+      const v = localStorage.getItem(localStorage.key(i));
+      if (!v || !v.includes(bid)) continue;
+      try {
+        const o = JSON.parse(v);
+        const doc = o[bid] ?? (o.boards && o.boards[bid]) ?? (o.id === bid ? o : null);
+        if (doc && Array.isArray(doc.elements)) return doc;
+      } catch {}
+    }
+    return null;
+  }, id);
+  n = reqs.length;
+  await prompt('rename the frame to Later');
+  await proposed.locator('.sd-board-agent__steps').waitFor({ timeout: 15000 });
+  ok(/Rename the frame “Together” to “Later”/.test(await proposed.innerText()), 'a rename is proposed, old name beside new');
+  ok(await proposed.getByRole('button', { name: 'Add a follow-up' }).count() === 1, 'the proposal offers a follow-up');
+  await proposed.getByRole('button', { name: 'Add a follow-up' }).click();
+  await p.keyboard.type('keep that but call it Night');
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => /to “Night”/.test(document.querySelector('.sd-board-agent[data-kind="proposal"]')?.textContent ?? ''), null, { timeout: 15000 });
+  const follow = since(n, /\/board-agents\/propose$/);
+  ok(follow.length === 2 && since(n, /\/board-agents\/route$/).length === 1, 'the follow-up goes straight to the change helper (no router)');
+  const sent = JSON.parse(follow[1].body);
+  ok(sent.earlier && sent.earlier.steps[0].do === 'rename' && sent.earlier.steps[0].name === 'Later' && /^e\d+$/.test(sent.earlier.steps[0].item), 'with the proposal on screen, by its refs');
+  await accept();
+  let doc = await local();
+  ok(doc && doc.elements.some((e) => e.kind === 'frame' && e.name === 'Night'), `accepted, the frame is called Night on the board (${doc ? doc.elements.filter((e) => e.kind === 'frame').map((e) => e.name) : 'no copy read'})`);
+
+  // 4d. a note rewritten and recoloured; undone in one step
+  await prompt('rewrite the note');
+  await proposed.locator('.sd-board-agent__steps').waitFor({ timeout: 15000 });
+  ok(/Rewrite “Try this at the weekend” as “Try this on Sunday”/.test(await proposed.innerText()), 'a rewrite shows the old words beside the new');
+  await accept();
+  doc = await local();
+  const note = doc && doc.elements.find((e) => e.kind === 'text');
+  ok(note && note.text === 'Try this on Sunday' && note.style && note.style.fill === '#d5eddf', `accepted, the note says the new words in the new colour (${note ? note.text : '-'})`);
+  await p.keyboard.press('Control+z');
+  await p.waitForTimeout(300);
+  doc = await local();
+  ok(doc && doc.elements.find((e) => e.kind === 'text').text === 'Try this at the weekend', 'one undo takes the whole proposal back');
+
+  // 4e. a tie undone, and a frame removed with what it holds: shown first, gone once accepted, back on undo
+  await prompt('untie these');
+  await proposed.locator('.sd-board-agent__steps').waitFor({ timeout: 15000 });
+  ok(/Undo 1 tie/.test(await proposed.innerText()), 'undoing a tie is proposed');
+  await accept();
+  doc = await local();
+  ok(doc && doc.links.length === 0, 'accepted, the tie is gone');
+  await p.keyboard.press('Control+z');
+  await p.waitForTimeout(300);
+  doc = await local();
+  ok(doc && doc.links.length === 1, 'and back on undo');
+  await prompt('delete the frame');
+  const no = p.locator('.sd-board-prompt [role="alert"]');
+  await no.waitFor({ timeout: 15000 });
+  ok(/does not clear a board/.test(await no.innerText()), 'a removal that would take everything is refused in the server’s words');
+  await p.keyboard.press('Escape');
+  await prompt('delete the note');
+  await proposed.locator('.sd-board-agent__steps').waitFor({ timeout: 15000 });
+  ok(/Remove “Try this at the weekend”/.test(await proposed.innerText()), 'a removal names what goes');
+  ok(await p.locator('.sd-board-proposed[data-mark="removed"]').count() === 1 && await p.locator('.sd-board-el').count() === 3, 'what would go is still on the board, marked');
+  doc = await local();
+  ok(doc && doc.elements.length === 3, 'nothing is removed before the yes');
+  await p.screenshot({ path: `${S}/live-boards-remove.png` });
+  await proposed.getByRole('button', { name: 'Dismiss', exact: true }).click();
+  await proposed.waitFor({ state: 'detached' });
+  doc = await local();
+  ok(doc && doc.elements.length === 3, 'dismissed, nothing changed');
+  await prompt('delete the note');
+  await proposed.locator('.sd-board-agent__steps').waitFor({ timeout: 15000 });
+  await accept();
+  doc = await local();
+  ok(doc && doc.elements.length === 2 && !doc.elements.some((e) => e.kind === 'text') && doc.links.length === 0, `accepted, the note and its tie are gone (${doc ? doc.elements.length : '-'} things left)`);
+  await p.keyboard.press('Control+z');
+  await p.waitForTimeout(300);
+  doc = await local();
+  ok(doc && doc.elements.length === 3 && doc.links.length === 1, 'and back, tie and all, on undo');
+
   // 5. a search from the board goes where the feed's searches go
   n = reqs.length;
   await prompt('find watercolor');

@@ -197,6 +197,15 @@
   background: none;
 }
 
+.sd-board-proposed[data-mark='removed'] {
+  border-color: var(--sd-danger);
+  background: color-mix(in srgb, var(--sd-danger) 10%, transparent);
+}
+
+.sd-board-proposed[data-mark='removed'] .sd-board-proposed__tag {
+  background: var(--sd-danger);
+}
+
 .sd-board-proposed__tag {
   position: absolute;
   top: -10px;

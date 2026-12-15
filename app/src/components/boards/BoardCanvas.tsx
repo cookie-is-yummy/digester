@@ -175,7 +175,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
   const proposing = agent.state.status === 'proposal' ? agent.state : null;
   // An agent's proposal, shown on the board (marked) until it's accepted or dismissed; nothing can be edited meanwhile.
   const proposal = useMemo(() => (proposing && board.doc ? compileProposal(board.doc, proposing.form, { inView: promptAt.current }) : null), [proposing, board.doc]);
-  const doc = proposal ? proposal.after : board.doc;
+  const doc = proposal ? proposal.shown : board.doc;
   const previewing = !!proposal;
   const root = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 1000, h: 700 });
@@ -1312,8 +1312,8 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
     proposalShown.current = proposal;
     if (!first) return;
     const marked = [...proposal.marks.keys()].flatMap((id) => {
-      const e = proposal.after.elements.find((x) => x.id === id);
-      return e ? [elementBounds(proposal.after, e)] : [];
+      const e = proposal.shown.elements.find((x) => x.id === id);
+      return e ? [elementBounds(proposal.shown, e)] : [];
     });
     if (!marked.length) return;
     const box = unionBox(marked);
@@ -1618,7 +1618,7 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
           const p = toScreen({ x: b.x, y: b.y });
           return (
             <span key={id} className="sd-board-proposed" data-mark={mark} style={{ left: p.x - 6, top: p.y - 6, width: b.w * K + 12, height: b.h * K + 12 }}>
-              <span className="sd-board-proposed__tag">{mark === 'added' ? 'New' : mark === 'moved' ? 'Moved' : 'Changed'}</span>
+              <span className="sd-board-proposed__tag">{mark === 'added' ? 'New' : mark === 'moved' ? 'Moved' : mark === 'removed' ? 'Removed' : 'Changed'}</span>
             </span>
           );
         })}
@@ -1669,7 +1669,14 @@ export function BoardCanvas({ board, title, trail, onRename, onOpenLink, onNotic
                 onClose={agent.dismiss}
               />
             ) : proposal && agent.state.status === 'proposal' ? (
-              <BoardProposalCard summary={agent.state.form.summary} steps={proposal.steps} onAccept={acceptProposal} onDismiss={agent.dismiss} />
+              <BoardProposalCard
+                summary={agent.state.form.summary}
+                steps={proposal.steps}
+                note={agent.state.note}
+                onAccept={acceptProposal}
+                onDismiss={agent.dismiss}
+                onAdjust={() => dock.current?.querySelector<HTMLElement>('textarea, [contenteditable="true"], input[type="text"]')?.focus()}
+              />
             ) : null
           }
           composer={renderComposer((text, options) => {

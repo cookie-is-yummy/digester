@@ -120,13 +120,19 @@ export function BoardAnswerCard({
 export function BoardProposalCard({
   summary,
   steps,
+  note,
   onAccept,
   onDismiss,
+  onAdjust,
 }: {
   summary: string;
   steps: readonly { text: string; ok: boolean }[];
+  /** Why the last try to adjust it didn't work. */
+  note?: string;
   onAccept: () => void;
   onDismiss: () => void;
+  /** Puts the caret in the prompt: what's typed there next adjusts this proposal (search-loop A-056). */
+  onAdjust?: () => void;
 }) {
   const can = steps.some((s) => s.ok);
   return (
@@ -138,8 +144,17 @@ export function BoardProposalCard({
       footer={
         <footer className="sd-board-agent__foot">
           <span className="sd-board-agent__hint">
-            {can ? 'Shown on the board, dashed. Nothing changes until you accept.' : 'None of these can be made on the board as it is now.'}
+            {note
+              ? `It wasn’t adjusted: ${note}`
+              : can
+                ? 'Shown on the board, dashed. Nothing changes until you accept. To adjust it, say how below.'
+                : 'None of these can be made on the board as it is now.'}
           </span>
+          {onAdjust && (
+            <button type="button" className="sd-board-agent__button" onClick={onAdjust} title="Say what to change about this proposal">
+              Add a follow-up
+            </button>
+          )}
           <button type="button" className="sd-board-agent__button" onClick={onDismiss} title="Dismiss (Esc)">
             Dismiss
           </button>

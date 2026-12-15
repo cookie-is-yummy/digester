@@ -122,7 +122,7 @@ Your data stays under `data/`, which git ignores. Never commit anything from it.
 | --- | --- |
 | `MVP_DIGESTS` | A digest of a session, when you ask for one |
 | `MVP_SESSIONS_LIVE` | Sessions the app measures while you scroll |
-| `MVP_BOARD_AGENTS` | The board's helpers: ask, change (ties, frames, notes), and the router that tells them apart |
+| `MVP_BOARD_AGENTS` | The board's helpers: ask, change (add, rewrite, rename, move, recolour, remove; A-055), and the router that tells them apart |
 | `MVP_TASKS` | Scheduled tasks that read your history and answer |
 | `MVP_MEMORY_TIDY` | "Tidy" for a project's memory |
 | `MVP_APP_PROJECTS` | Projects in the app. On under `scripts/dev.sh` |

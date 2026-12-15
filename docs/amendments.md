@@ -57,16 +57,52 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
+### A-056 · A proposal on a board can be adjusted before it is accepted
+- **Date:** 2026-12-15
+- **Requested by:** the founder: "if a change has been requested, allow the 'Add follow up option' ... say they asked for a frame to be added but they wanna ask the agent to keep that frame, but just rename it."
+- **Status:** **Accepted** by the requesting founder, 15 Dec 2026. Built (mvp105). The co-founder has not seen it. It adds one optional field to a request of A-048.
+- **Conflicts with:** A-048, where the change helper's request is `{request, reading, options}` and each prompt starts afresh.
+
+**What is requested**
+While a proposal is on the board, what the person types next adjusts that proposal. They do not have to dismiss it and ask again.
+
+**How it works**
+
+| Part | What it does |
+| --- | --- |
+| The app | Keeps the proposal as it was sent (by refs) and the reading those refs are of. A prompt typed while the card is up skips the router. |
+| The request | `POST /app/board-agents/propose` takes `earlier: {summary, steps}` beside `request` and `reading`. |
+| The server | Checks `earlier` as it checks a model's form. Steps that do not fit the reading are dropped; none left is a 409, with no model asked. |
+| The model | Sees the proposal inside `<proposed>` and sends the whole proposal again, adjusted. |
+| A failure | The proposal the person was looking at comes back, with the reason on the card. |
+
+- The card has an "Add a follow-up" button. It puts the caret in the board's prompt.
+- A follow-up counts as one change request against the day's count.
+- Nothing is kept on the server between the two requests.
+
+**Costs and risks**
+- The earlier proposal comes from the app, so it is untrusted. It is checked and scrubbed before a model sees it.
+- The board cannot be edited while a proposal is up, so the reading stays true.
+- The old prompt (`board_change_v1`) ignores `earlier`.
+
+**Agent's assessment**
+Agree. A thing a proposal would add has no ref yet, so "rename that frame" can only be met by changing the step.
+
+**Affected**
+`experiments/mvp/boardagents.py` (`propose`, `propose_of`), `app/src/boards/proposals.ts`, `app/src/components/boards/useBoardAgent.ts`, `BoardAgentPanel.tsx`, `BoardCanvas.tsx`, the board eval set (lines `f01` to `f04`). Contract change: one optional field. Needs both founders: to be confirmed.
+
 ### A-055 · The board's change helper may rewrite, move and remove, after a yes
 - **Date:** 2026-12-14
 - **Requested by:** the founder: "asking it to change something on the board still doesn't really work".
-- **Status:** **Proposed.** It changes A-048, which both founders accepted. Not built.
+- **Status:** **Accepted** by both founders (said by the requesting founder, 15 Dec 2026). Built (mvp105). The new prompt is not measured yet.
 - **Conflicts with:** A-048, where the change helper only adds. Its prompt says: "You cannot remove, delete, hide, move by hand, resize, recolour or rewrite anything."
 
 **What was found**
 The helper can add a note, a tie, a frame, a collection and a label, and it can tidy. Any other request is answered with "That is not a change it can make." So "change this note", "move these", "delete that" and "rename the frame" all fail by design. The 25 browser checks pass because they only ask for additions.
 
-This is the likely cause, read from the code. The founder's failing request was not reproduced: no failing prompt is on record. An addition that failed at routing, at the spending cap or at the provider would look the same from the app. One failing prompt would settle it.
+This is the likely cause, read from the code. The founder's failing request was not reproduced: no failing prompt is on record.
+
+Routing is ruled out for the lines of the eval set. The founder's live run of 15 Dec sorted 120 of 120 prompts to the right helper. "delete the old notes", "rename this frame to Night", "make the note bigger" and "colour the notes yellow" all went to the change helper, which then refused them.
 
 **What is proposed**
 
@@ -91,8 +127,36 @@ This is the likely cause, read from the code. The founder's failing request was 
 **Agent's assessment**
 Agree, with `remove` built last. Rewrite, rename and move cover most of "change something". Remove is the one that can lose work, so it should wait until undo is checked in the browser for it.
 
+**Built on 15 Dec 2026 (mvp105)**
+
+| Step | As built | Limit kept by code, on both ends |
+| --- | --- | --- |
+| `rewrite` | A note's whole new text. The card shows the old words beside the new. | A note only. No link, no barred word. |
+| `rename` | A new name for a frame or a collection. | A label is changed with `label`, as before. |
+| `move` | Items go `beside` one thing or `into` one frame. The frame grows to hold them. | No coordinates. A request that rests on place ("on the right") is refused. |
+| `remove` | Items go with what they hold. A tie is named by its two ends. | At most 10 things a proposal, contents and ties counted. Never everything that was read. A tie must exist. |
+| `recolour` | Notes and shapes take one of the board's seven soft colours, by name. | No other colour. |
+
+- What would go stays on the board, marked "Removed", until the person accepts.
+- Resize is still refused.
+- The old prompt stays selectable: `MVP_BOARD_CHANGE_PROMPT=board_change_v1`.
+- Refusals are in code's words: over the limit, a whole board, or a change it cannot make.
+
+**How a change is verified**
+
+| Question | What answers it |
+| --- | --- |
+| Was the prompt sent to the right helper? | `eval_boards --set route`: 120 of 120 on 15 Dec (live). |
+| Did the helper propose the right steps? | `eval_boards --set change`: valid, right steps, right refs, and now **right effect**. Code applies the steps to the made-up board and compares what is left with the line. Not run live yet for `board_change_v2`. |
+| Does an accepted proposal change the board? | The app's code does that. `app/e2e/backend/live-boards.cjs` accepts each new step in a browser, reads the board back, then undoes it: 43 checks pass with a made-up model. |
+
+**Not done yet**
+- No live run of `board_change_v2`. The commands are in `eval_boards.py`: one for `--prompt board_change_v1` (before), one without (after).
+- The reading carries no positions, sizes or colours. "Move these to the left" cannot be met.
+- A label cannot be taken off, only replaced.
+
 **Affected**
-`experiments/mvp/boardagents.py` (prompt, form, `to_proposal`), `app/src/boards/proposals.ts` and `changes.ts`, `experiments/mvp/eval_boards.py`, `docs/06-rules-and-actions.md`, A-048.
+`experiments/mvp/boardagents.py` (prompt, form, `to_proposal`), `app/src/boards/proposals.ts`, `experiments/mvp/eval_boards.py`, `evalset/board_change.jsonl`, A-048.
 
 ### A-054 · A person can delete their history by date
 - **Date:** 2026-12-11, rewritten 2026-12-14 to the founder's choice
@@ -1295,6 +1359,14 @@ Agree. Keep it as the one place, and keep the detail in the entry each row names
 
 **Affected**
 Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
+
+**Added 15 Dec 2026 (mvp105)**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| `POST /app/board-agents/propose` may answer with `rewrite`, `rename`, `move`, `remove` and `recolour` steps (A-055) | Built on this branch: `proposals.ts` checks, compiles and shows them. Carry it to the app branch | An app without it drops the new steps; a proposal of only those fails | mvp105 |
+| The same route takes `earlier: {summary, steps}` (A-056) | Built on this branch: a prompt typed while a proposal is up adjusts it. Carry it to the app branch | Each prompt starts afresh | mvp105 |
+| Refusals 422 for a removal over 10 things or of a whole board, in words | To show them (it does) | - | mvp105 |
 
 **Added 14 Dec 2026 (mvp102)**
 
