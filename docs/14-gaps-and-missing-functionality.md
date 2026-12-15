@@ -29,7 +29,7 @@ It is a snapshot. When a row is fixed, take it out. [A-037](amendments.md) stays
 | 8 | "New task" makes a rule on the backend. `RULES_TASKS` is off whenever a rules address is set (`app/src/backend.ts`). | Scheduled tasks cannot be made from the app, though the server has them (`MVP_TASKS`). | App | Lift the gate and send `kind: task`. | Fixed 14 Dec (mvp102): `VITE_RULES_TASKS=1`. A task keeps its model. A task set to run on a save is still refused in words |
 | 9 | A project's instructions and files are saved but not read by its chats. `scripts/dev.sh` does not set `MVP_APP_PROJECTS`. | A project changes nothing about an answer. | Scripts | The switch is on in `scripts/dev.sh`, on A-053's terms. | Fixed 14 Dec |
 | 10 | The model and effort pickers were shown and ignored. | A choice in the picker did nothing. | Both | On in `scripts/dev.sh`: Opus (Medium at most), Sonnet, Haiku. The two stand-in older models are gone. | Fixed 14 Dec |
-| 11 | The app never measures a scroll session. `saveSession` is called only by the preview page. *(read)* | History shows only sessions worked out from an import. | App | Measure in the feed, then `PUT /app/history/sessions/{id}`. | Fixed 14 Dec (mvp103) for the app's own feed: `useSessionTracker`, `VITE_SESSIONS_TRACK=1`. Other sites and the desktop app are not measured |
+| 11 | The app never measures a scroll session. `saveSession` is called only by the preview page. *(read)* | History shows only sessions worked out from an import. | App | Measure in the feed, then `PUT /app/history/sessions/{id}`. | Fixed 14 Dec (mvp103) for the app's own feed: `useSessionTracker`, `VITE_SESSIONS_TRACK=1`. Other sites and the desktop app are not measured. Since 15 Dec the time is measured, not estimated, and stops when the scroll is not watched ([A-057](amendments.md)) |
 | 12 | With no Claude key the older bot answers every chat. | Answers are far weaker and no page says why. | Config | Set the key. `/app/status` could say which model answers. | Open |
 | 13 | Without mail settings an email is written to a folder on the server. *(read)* | The app reads as "sent" and no mail arrives. | Backend | Say "not sent: mail is not set up" on the run. | Open |
 | 14 | Five live streams stay open on HTTP/1.1. *(per docs/12)* | One browser connection is left for everything else; pages can stall. | Both | One `/app/events` stream, or HTTP/2. | Open |
@@ -110,8 +110,8 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 | "Write a digest" on a measured session | hidden | Show it, and turn on `MVP_DIGESTS_MEASURED` after its eval |
 | Link a chat to a session; end a session | no screen (routes exist) | Controls on the session |
 | Remove a session | no screen (route exists) | A control, with a confirm |
-| Remove one item, or a date range | Not built on either end | [A-054](amendments.md) |
-| How much of an older export stays | Not built on either end | [A-054](amendments.md) |
+| Remove a date range | Built (Settings › Privacy and data), on under `scripts/dev.sh` since 15 Dec ([A-054](amendments.md)). Removing one item is not built | One item; a mark on old cards whose item is gone |
+| How much of an older export stays | Decided: everything stays, and the person deletes by date ([A-054](amendments.md)) | - |
 | Your own accounts | no screen (four routes exist; Instagram only) | A screen; other platforms on the server |
 | Private items; friends' posts as links ([A-049](amendments.md)) | Not built | A setting, and the server side of A-049 |
 | Filter | no screen | A filter on the list |
@@ -220,7 +220,7 @@ Status: **no-op** does nothing; **hidden** is not shown on the backend; **no scr
 | 1 | The router (issue 1) | A place in the repo is ready; the file is to come from a founder |
 | 2 | App wiring for routes that already exist: cancel, tasks, settings, usage, tidy, own accounts, session end, link and remove | Cancel, tasks and usage done 14 Dec; the rest open |
 | 3 | History: reopen a session, open a linked chat, delete by date (A-054) | Reopen and linked chats done 14 Dec. Delete by date: built on both ends, switched off until the co-founder's yes |
-| 4 | Boards: asking for a change on the board | The check passes on canned proposals, so it cannot see the fault. Needs one failing prompt from the founder and a run of the board eval. |
+| 4 | Boards: asking for a change on the board | Built 15 Dec ([A-055](amendments.md), [A-056](amendments.md)): rewrite, rename, move, recolour, remove, and a follow-up on a proposal. Needs a live run of `eval_boards --set change`, before and after. |
 | 5 | Plugins, and templates for making new ones | After boards |
 | 6 | Tracking sessions as a person scrolls in the app (issue 11), towards a desktop app | After plugins |
 | Later | Onboarding and sign-in; a router and addresses in the app; notices, triggers and task actions; real connections; hosted MCP and billing | Not ordered yet |

@@ -12211,3 +12211,33 @@ Tests: `test_brain_r100_router_source.py` (3).
 - **Checked by:** `app/e2e/backend/live-track.cjs` (10 assertions, a reload among them) and `tests/test_brain_r104_session_grows.py`.
 - **Not built:** measuring outside the app's feed (other sites, a desktop app).
 
+
+### 37.3z38 The board's change helper changes things, and a proposal can be adjusted (mvp105; A-055, A-056)
+
+- **Steps:** `boardagents.NEW_STEPS` adds rewrite, rename, move, remove and recolour to the six that only add.
+- **Limits code keeps:** at most `REMOVE_MOST` (10) things a proposal, a frame's contents counted; never the whole board. Refused with 422, in words.
+- **Prompt:** `board_change_v2` by default. `MVP_BOARD_CHANGE_PROMPT=board_change_v1` picks the one that only adds.
+- **A follow-up (A-056):** the app sends the pending proposal as `earlier`. Code checks it as it checks a model's form, then shows it to the model inside `<proposed>`.
+- **Verified by:** `eval_boards --set change` (the "right effect" row applies the steps to the reading and compares), `tests/test_brain_r105_board_change.py`, and `app/e2e/backend/live-boards.cjs` (accept, read back, undo).
+- **Not measured:** `board_change_v2` on a live model.
+
+### 37.3z39 A session's time is measured, not estimated (mvp106; A-057)
+
+- **Served:** `sessions.duration_of`. Items that all carry `seconds` give `{minutes, estimated: false, basis}`. Otherwise the flat figure of A-046.
+- **The clock:** `useSessionTracker.away()` is true for a hidden tab or a window not in front. It is asked each second, since a click into an embedded player leaves the window with no later blur or focus event.
+- **Page loads:** each load sends `run`. `sessions.grown` keeps each item's seconds for each load in `by` and serves their sum. At most `RUNS_MOST` (12) loads are told apart.
+- **Never served:** `run` and `by` (`sessions.served`).
+- **Heartbeat:** every 30 seconds while one thing stays in focus, so a long video does not end the session.
+- **Checked by:** `tests/test_brain_r106_session_timed.py` and `app/e2e/backend/live-track.cjs` (19 assertions).
+- **Open:** the digest sheet's `estimated_minutes` name; no stop after a long time with no input.
+
+### 37.3z40 A task the chat offers (mvp107; A-058 Proposed, off unless `MVP_BRAIN_SUGGEST=1`)
+
+- **Field:** `give_answer.suggest`, added to the schema by `loop.give_answer_schema` only with the switch. `_take_form` takes it out before the form is checked, so `verify.AnswerForm` is unchanged.
+- **Check:** `brain/suggest.offer_of`. The words are the person's own, of this message; nothing was asked for; a reminder has a day of theirs.
+- **Words:** code's. The label and the task's prompt are fixed words around the person's own. No sentence of the model's is kept.
+- **Out:** `send_meta(suggest=...)`, then a `task.offer` event after the answer, kept on the turn as `offer`. Nothing is written for it.
+- **Prompt:** `brain_v11` (v10 plus the field) where v10 would run. Not measured.
+- **A task's last day:** `tasks_port` takes `until`; `_next` returns none past it, and the task is completed.
+- **Eval:** `eval_suggest.py` on `evalset/suggest_prompts.jsonl` (6 goals, 9 baits, 1 either way), with `--before` for v10.
+- **Checked by:** `tests/test_brain_r107_suggest.py` (18) and `app/e2e/backend/live-offer.cjs` (10 assertions).

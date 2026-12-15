@@ -1,5 +1,19 @@
 # State
 
+## Founders' summary - board changes, measured time, delete by date on, and an offer of a task (15 Dec 2026; mvp105 to mvp107, `mvp/DESIGN.md` 37.3z38 to 37.3z40)
+
+- **Boards (A-055, A-056):** the change helper can rewrite, rename, move, recolour and remove, each after a yes. A prompt typed while a proposal is up adjusts it ("Add a follow-up").
+- **How a board change is verified:** the eval applies the steps to the board it read and compares ("right effect"). The browser check accepts a proposal, reads the board back and undoes it.
+- **Session time (A-057)** is measured for a session scrolled in the app. The clock stops on a hidden tab, a window not in front, and another screen of the app. A reload adds to it.
+- **Delete by date (A-054)** is accepted by both founders and on under `scripts/dev.sh`.
+- **A task the chat offers (A-058, Proposed):** built behind `MVP_BRAIN_SUGGEST=1`, which is off. The offer is a card; "Set it up" opens the task editor with a draft; saving it is the yes. A task may have a last day.
+- **What the offer cannot do yet:** send anything, notify, or look outside the person's history. The card says "a look through your history", and "a reminder in the app".
+- **The router (A-059, Proposed):** your point is recorded with a recommendation: each source describes itself, the query is read against that, and a guess stays soft. Nothing is built.
+- **Checks:** 7,756 backend tests pass, none fail (2 skipped). The browser check passes 215 of 215.
+- **Not measured, yours to run:** `board_change_v2` (before and after), and `brain_v11` with the offer (before and after). The commands are in A-055 and A-058.
+- **Waiting on the co-founder:** A-056, A-057 (each changes a request or a field), A-058 and A-059.
+- **Not started:** plugins and plugin templates. One question first: new sources, new actions, or both?
+
 ## Founders' summary - pickers, projects, and a Stop that stops (14 Dec 2026; mvp102, `mvp/DESIGN.md` 37.3z35)
 
 - **Stop** now ends the answer on the server too. Leaving a chat does not: the answer still finishes there.
