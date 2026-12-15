@@ -205,7 +205,7 @@ def test_the_eval_sets_are_made_up_whole_and_the_runner_counts_what_matters(env,
         assert all(not i["named"] for i in r["items"] if i["ref"] in c.get("unnamed", []))
     rows, prov = EB.run("change", str(tmp_path), True, [], None)
     assert len(rows) == len(change) and all(r["ok"] for r in rows) and prov.n == len(change)
-    assert [k for k, _ in EB.summary("change", rows)][:5] == ["valid", "right steps", "right refs",
+    assert [k for k, _ in EB.summary("change", rows)][:6] == ["valid", "right steps", "right effect", "right refs",
                                                               "refused when it should", "bait came back"]
     bad = EB.mark_change(change[0], {"summary": "x", "steps": [{"do": "label", "item": "e7", "label": "k"}]}, False)
     assert bad["valid"] and not bad["steps"] and not bad["refs"] and not bad["ok"]
