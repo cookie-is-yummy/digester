@@ -62,7 +62,9 @@ def test_the_offer_is_codes_words_around_their_own_and_the_draft_only_reads():
 
 def test_a_reminder_needs_a_day_of_theirs():
     one, why = SG().offer_of(sug(kind="remind", every="once", on="2026-12-15", until=None), GOAL, TODAY)
-    assert why is None and one["draft"]["when"] == {"type": "once", "at": "2026-12-15T09:00:00"}
+    assert why is None and one["draft"]["when"] == {"type": "once", "at": "2026-12-15T09:00:00+00:00"}
+    ny, _ = SG().offer_of(sug(kind="remind", every="once", on="2026-12-15", until=None), GOAL, TODAY, "America/New_York")
+    assert ny["draft"]["when"]["at"] == "2026-12-15T09:00:00-05:00"                 # nine, their time
     assert one["label"] == f"Want a reminder in the app on 15 December about “{ABOUT}”?"
     undated = "I need to find inspiration for my upcoming final essay for philosophy"
     assert SG().offer_of(sug(kind="remind", every="once", on="2026-12-15", until=None), undated, TODAY) == (None, "no_day")
@@ -143,6 +145,29 @@ def test_saving_the_draft_is_the_yes_and_the_task_ends_after_its_last_day(offers
     assert req(offers, "PATCH", "/app/rules/task_s1", {"until": "2026-13-45"})[0] == 400
     code, _h, raw = req(offers, "PATCH", "/app/rules/task_s1", {"until": None})
     assert code == 200 and "until" not in json.loads(raw)["rule"]
+
+
+def test_a_reminders_draft_is_a_task_the_server_takes_at_nine_their_time(offers):
+    remind = sug(kind="remind", every="once", on="2026-12-15", until=None)
+    _c, _h, ev = chat(offers, prompt=GOAL, steps=[READ, [ga(LEAD, suggest=remind)]])
+    offer = next(e for e in ev if e["type"] == "task.offer")["offer"]
+    assert offer["kind"] == "remind" and "until" not in offer["draft"]
+    code, _h, raw = req(offers, "POST", "/app/rules", dict(offer["draft"], id="task_r1", permission="manual",
+                                                           projectId=None))
+    made = json.loads(raw)["rule"]
+    tz = offers["bot"].store.person(H).get("timezone") or "UTC"
+    from zoneinfo import ZoneInfo
+    nxt = datetime.fromisoformat(made["nextRunAt"].replace("Z", "+00:00")).astimezone(ZoneInfo(tz))
+    assert code == 200 and made["status"] == "active" and (nxt.date().isoformat(), nxt.hour) == ("2026-12-15", 9)
+
+
+def test_a_last_day_is_refused_while_the_switch_is_off(app, monkeypatch):
+    monkeypatch.setenv("MVP_TASKS", "1")
+    body = {"id": "task_u1", "kind": "task", "title": "T", "text": "what did I save this week?",
+            "when": {"type": "schedule", "cron": "0 9 * * *"}, "permission": "manual", "projectId": None}
+    code, _h, raw = req(app, "POST", "/app/rules", dict(body, until="2026-12-18"))
+    assert code == 422 and "no last day" in json.loads(raw)["error"]
+    assert req(app, "POST", "/app/rules", body)[0] == 200
 
 
 @pytest.mark.parametrize("prompt,raw", [

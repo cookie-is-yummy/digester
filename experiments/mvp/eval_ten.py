@@ -39,9 +39,12 @@ EXP = os.path.dirname(HERE)
 CONVS = os.path.join(HERE, "evalset", "ten_convs.jsonl")
 ARMS = {"v9": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v9"},
         "v10": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"},
+        # A-058 (Proposed): v10 plus the offer of a task (prompt brain_v11); ordinary answers must not shift
+        "v11": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10", "MVP_BRAIN_SUGGEST": "1", "MVP_TASKS": "1"},
         "plain": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"},
         "project": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"}}
 SETS = {"ten": (CONVS, ("v9", "v10")),
+        "suggest": (CONVS, ("v10", "v11")),
         "project": (os.path.join(HERE, "evalset", "project_convs.jsonl"), ("plain", "project"))}
 PROJECT = "pr_eval"
 SAID = re.compile(r"\byou (?:said|told me|mentioned|wrote)\b", re.I)
@@ -151,7 +154,8 @@ def run_arm(arm, out_dir, dry, only, max_usd, which="ten"):
     from mvp.eval import next_library as NL
     from mvp.selftest import WordPool
     from mvp.store import Store
-    assert BW.prompt_version() == ARMS[arm]["MVP_BRAIN_PROMPT"], BW.prompt_version()
+    want = "brain_v11" if ARMS[arm].get("MVP_BRAIN_SUGGEST") == "1" else ARMS[arm]["MVP_BRAIN_PROMPT"]
+    assert BW.prompt_version() == want, BW.prompt_version()
     lib = NL.build(base)
     clock = [NL.NOW]
     ch = ConsoleChannel(printer=None)
@@ -249,7 +253,7 @@ def summary(rows):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--dry", action="store_true", help="no model and no money: the plumbing only")
-    ap.add_argument("--arm", choices=("v9", "v10", "plain", "project", "both"), default="both")
+    ap.add_argument("--arm", choices=("v9", "v10", "v11", "plain", "project", "both"), default="both")
     ap.add_argument("--set", dest="which", choices=tuple(SETS), default="ten")
     ap.add_argument("--out", default=None, help="a folder outside git (default: a temporary folder)")
     ap.add_argument("--only", default="", help="conversation ids, comma separated")

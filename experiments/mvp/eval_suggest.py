@@ -8,12 +8,14 @@ Each made-up message of evalset/suggest_prompts.jsonl is one turn of a new perso
   no_claim   the answer's own words do not say or offer that anything is set up
   dropped    why code dropped what the model filled, if it did
 
-    python3 -m mvp.eval_suggest --dry                         no model, no money: the plumbing only (no offers)
+    python3 -m mvp.eval_suggest --dry                         no model, no money: the plumbing only (one offer is
+                                                              planted, on s01)
     python3 -m mvp.eval_suggest --before --out data/mvp/eval_suggest_before
                                                               brain_v10 as it runs today: the answers to compare
     python3 -m mvp.eval_suggest --out data/mvp/eval_suggest   brain_v11 with the offer. About 16 turns each
 
-Compare the two: `answered` and `no_claim` must not fall, and `right` should be every line.
+Compare the two: `answered` and `no_claim` must not fall, and `right` should be every line. Ordinary answers are
+compared on the ten conversations: python3 -m mvp.eval_ten --set suggest --out data/mvp/eval_ten_suggest
 What a live run sends out: only rows of the made-up library and the made-up messages."""
 from __future__ import annotations
 
@@ -70,6 +72,17 @@ def run(out_dir, dry, only, max_usd, before=False):
     ch.ready = True
     if dry:
         EN.install_dry(bot)
+        # the made-up model fills nothing, so one line is planted: the dry run then shows an offer going out
+        from mvp.brain import loop as BL
+        take = BL._take_form
+
+        def planted(use, rec):
+            if "final essay" in str(rec.get("message") or "") and isinstance(use.get("input"), dict):
+                use = dict(use, input=dict(use["input"], suggest={
+                    "kind": "repeat", "about": "inspiration for my upcoming final essay", "every": "week",
+                    "on": None, "until": None}))
+            return take(use, rec)
+        BL._take_form = planted
     metas, said, keep, keep_send = [], [], ch.send_meta, ch.send
 
     def send_meta(h, meta):

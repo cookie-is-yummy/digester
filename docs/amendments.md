@@ -131,7 +131,7 @@ When a message states a goal and asks for nothing, the answer may carry one offe
 | 5 | The person | "Set it up" opens the task editor with the draft. They can change anything. "Create" is their yes. |
 
 - Nothing is written on the server for an offer. The task is made by the app's own request, as any task is.
-- An offer is never made for a task's own run, beside a rule that waits for a yes, or where tasks are off.
+- An offer is never made for a task's own run, on a turn that opened a private topic, beside a rule that waits for a yes, or where tasks are off.
 - A reminder needs a day the person named. A repeat with no day is offered without an end.
 - A day the model gives is used only if the message has a date word, and the day is ahead and within a year.
 
@@ -144,7 +144,7 @@ When a message states a goal and asks for nothing, the answer may carry one offe
 | Inspiration from anywhere | From their own history | A task may not search outside the history while the person is away. |
 
 **A task's last day**
-A task may carry `until`, a date in the person's own calendar. After that day it has no next run and is completed. `POST` and `PATCH /app/rules` take it; `null` takes it away.
+A task may carry `until`, a date in the person's own calendar. After that day it has no next run and is completed. `POST` and `PATCH /app/rules` take it; `null` takes it away. It is refused (422) while `MVP_BRAIN_SUGGEST` is off, so nothing of this amendment is live.
 
 **Costs and risks**
 - Slop. A bad offer under a good answer is worse than none. The prompt says most answers have none, and the eval has bait lines.
@@ -164,6 +164,12 @@ python3 -m mvp.eval_suggest --before --out data/mvp/eval_suggest_before
 
 ```bash
 python3 -m mvp.eval_suggest --out data/mvp/eval_suggest
+```
+
+Ordinary answers must not shift under the new prompt. This runs the ten conversations on `brain_v10` and on `brain_v11`:
+
+```bash
+python3 -m mvp.eval_ten --set suggest --out data/mvp/eval_ten_suggest
 ```
 
 **Not done yet**
@@ -1538,7 +1544,7 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 | The backend has | The app needs | Until then | From |
 | --- | --- | --- | --- |
 | A `task.offer` event after an answer: `{kind, label, about, draft: {kind, title, text, when, until?}}`, also kept on the turn as `offer` | Built on this branch: a card under the answer whose "Set it up" opens the task editor with the draft. Carry it to the app branch | No offer shows | A-058 |
-| A task may carry `until` (a date); it is completed after it. `POST` and `PATCH /app/rules` take it | Built for a draft from an offer. To show and edit it on a kept task's page | A kept task's last day cannot be seen or changed | A-058 |
+| A task may carry `until` (a date); it is completed after it. `POST` and `PATCH /app/rules` take it, only with `MVP_BRAIN_SUGGEST=1` | Built for a draft from an offer. To show and edit it on a kept task's page | A kept task's last day cannot be seen or changed | A-058 |
 | The offer is only made with `MVP_BRAIN_SUGGEST=1` and `MVP_TASKS=1` | Nothing: with it off no event is sent | - | A-058 |
 
 **Added 15 Dec 2026 (mvp106)**

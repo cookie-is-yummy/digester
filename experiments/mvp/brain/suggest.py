@@ -11,7 +11,7 @@ model may fill `suggest` on give_answer: which of their own words name the goal,
   - A task only reads their history (A-045 stage 1), so the words say "look through your history", never "send".
 """
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 KINDS = ("remind", "repeat")
 EVERY = ("once", "day", "week")
@@ -54,9 +54,21 @@ def _said(d):
     return f"{d.day} {d.strftime('%B')}"
 
 
-def offer_of(raw, message, today):
+def _at(day, tz):
+    """Nine in the morning of `day` in the person's own zone, as the task editor's `once` wants it (with its
+    offset: a time with none is refused)."""
+    try:
+        from zoneinfo import ZoneInfo
+        zone = ZoneInfo(tz or "UTC")
+    except Exception:  # noqa: BLE001 - an unknown zone: UTC
+        from datetime import timezone
+        zone = timezone.utc
+    return datetime(day.year, day.month, day.day, HOUR, tzinfo=zone).isoformat()
+
+
+def offer_of(raw, message, today, tz="UTC"):
     """The model's `suggest` -> (the offer the app is sent, None) or (None, why it was dropped). `today`: the
-    person's own date. The reasons are code's own names, never a word of the message."""
+    person's own date, `tz` their zone. The reasons are code's own names, never a word of the message."""
     if raw is None:
         return None, None
     if not isinstance(raw, dict) or raw.get("kind") not in KINDS or raw.get("every") not in EVERY:
@@ -79,7 +91,7 @@ def offer_of(raw, message, today):
             return None, "no_day"                            # a reminder with no day of theirs is a guess
         label = f"Want a reminder in the app on {_said(on)} about “{about}”?"
         text = f"Remind me about this: {about}. Then show what in my history could help with it."
-        when = {"type": "once", "at": f"{on.isoformat()}T{HOUR:02d}:00:00"}
+        when = {"type": "once", "at": _at(on, tz)}
         kind, until = "remind", None
     else:
         each = "day" if every == "day" else "week"

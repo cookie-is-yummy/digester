@@ -229,6 +229,9 @@ class Tasks:
         if "until" in body:
             # A-058 (Proposed): the last day it runs, in their own calendar; null takes the end away
             u = body["until"]
+            from ..brain import switches as SW
+            if not SW.suggest() and u is not None:
+                raise RP.Refused("A task on this server has no last day yet.", 422)
             if u is None:
                 out.pop("until", None)
             elif not isinstance(u, str) or not _DAY.match(u) or _bad_day(u):

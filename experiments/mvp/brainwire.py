@@ -2482,18 +2482,22 @@ def settle(bot, person, rec, turn, reason):
     return (reply, ids) if reply.parts else None
 
 
-def suggest_of(bot, rec, person, now):
+def suggest_of(bot, rec, person, now, turn=None):
     """A-058 (Proposed): the task this answer may offer, checked by code (brain/suggest.py), or None. Never for a
     task's own run, a message that asked for something to be done, or a turn that opened a private topic."""
     raw = rec.pop("suggest_raw", None)
     if raw is None or not SW.suggest():
         return None
     from .brain import suggest as SG
+    if getattr(turn, "unlock", None):
+        rec.setdefault("events", []).append("suggest_dropped_private")
+        return None
     if task_scoped(bot, person["handle"]) or "hand_back" in " ".join(rec.get("events") or []) \
             or any(isinstance(f, dict) and f.get("hand_back") for f in rec.get("forms") or []):
         rec.setdefault("events", []).append("suggest_dropped_asked")
         return None
-    offer, why = SG.offer_of(raw, rec.get("message") or "", NT.day_of(person, now))
+    offer, why = SG.offer_of(raw, rec.get("message") or "", NT.day_of(person, now),
+                             (person or {}).get("timezone") or "UTC")
     rec.setdefault("events", []).append("suggest_offered" if offer else f"suggest_dropped_{why}")
     return offer
 
@@ -2722,7 +2726,7 @@ def send(bot, person, rec, turn, last, reply, ids, now, decision, text=""):
     changes = NT.ai_apply(bot.store, h, getattr(turn, "context_edits", None) or [],
                           NT.day_of(person, now)) if SW.on("context") else []
     rec["context_changes"] = changes
-    offer = suggest_of(bot, rec, person, now)
+    offer = suggest_of(bot, rec, person, now, turn)
     try:   # mvp41: an outside find that went out in this answer is not handed to them again (outsideweb.shown)
         shown = [s.get("video_id") for s in (rec.get("sources") or {}).get("sources") or []
                  if s.get("kind") == "web" and s.get("video_id")]
