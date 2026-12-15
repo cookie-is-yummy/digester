@@ -487,7 +487,7 @@ def _history_events(ch, person, before, now):
                 continue
             row = ch.bot.store.app_session(person["handle"], i)
             if row:
-                out.append({"type": "session", "session": dict(json.loads(row["record"]), source="app")})
+                out.append({"type": "session", "session": SES.served(json.loads(row["record"]))})
     if live:
         for i, at in now.get("ended", {}).items():       # a session ended: once, with when its items last changed
             if at is not None and before.get("ended", {}).get(i) is None and i in now["app"]:

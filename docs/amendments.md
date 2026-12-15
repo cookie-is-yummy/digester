@@ -87,7 +87,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 | Part | What it does |
 | --- | --- |
-| The app | Counts seconds for the thing in focus. It sends them 4 seconds after a change, every 30 seconds while one thing stays up, and at once when the page is left. |
+| The app | Counts seconds for the thing in focus. It asks each second whether the page is still in front. It sends the seconds 4 seconds after a change, every 30 seconds while one thing stays up, and at once when the page is left. |
 | The request | `PUT /app/history/sessions/{id}` may carry `run`: a random name for the page load that measured it. |
 | The server | Keeps each item's seconds for each page load, and serves their sum. A reload or a second tab adds; the same load sent again does not. |
 | What is served | `duration: {minutes, estimated: false, basis}`. `run` and the per-load counts are never served. |
@@ -97,7 +97,8 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 - A window that is in view but not in front does not count. That undercounts someone watching beside another program.
 - At most 12 page loads are told apart for one item. A later load is folded into the smallest.
 - The History page and the Tracker no longer use one way to count minutes for these sessions. The Tracker must say so when it reads them.
-- A digest of a timed session is told the timed minutes (`MVP_DIGESTS_MEASURED`, still off).
+- A digest of a timed session is told the timed minutes (`MVP_DIGESTS_MEASURED`, still off). Its sheet still names the figure `estimated_minutes`. Rename it before that switch goes on.
+- A page left in front with one thing up keeps counting, and keeps the session running, up to 24 hours an item. Whether to stop after a time with no input is the founders' call.
 
 **Agent's assessment**
 Agree. The flat figure was chosen so two pages would add up, while the app had no trusted clock. The app now has one.

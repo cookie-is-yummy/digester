@@ -633,11 +633,17 @@ def chats_of(store, kept, handle, rows=()):
     return out
 
 
-def _measured(rec, st, chats):
+def served(rec):
+    """A kept session as the app is sent it: without this server's notes of which page load counted what."""
     out = dict(rec, source="app")
-    out.pop("chats", None)
     out.pop("run", None)
     out["items"] = [{k: v for k, v in i.items() if k != "by"} for i in out.get("items") or []]
+    return out
+
+
+def _measured(rec, st, chats):
+    out = served(rec)
+    out.pop("chats", None)
     out["duration"] = duration_of(out["items"])     # timed by the app (A-057), or the flat figure a kind (A-046)
     if st is not None and st["ended_at"] is not None:
         out["status"], out["endedAt"] = "ended", _iso(st["ended_at"])

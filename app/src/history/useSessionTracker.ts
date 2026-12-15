@@ -14,7 +14,8 @@ import type { ScrollSessionRecord } from './types';
  * The clock runs only while the scroll is being watched (search-loop A-057):
  * it stops while the tab is hidden, while the window is not the one in front,
  * and while another screen of the app is up. Clicking into an embedded player
- * does not stop it: the page still has focus then. The session's duration is
+ * does not stop it: the page still has focus then. The page is asked each second,
+ * since no event tells it when focus leaves from inside a player. The session's duration is
  * that measured time and nothing else, so it is never an estimate.
  *
  * Each page load counts from nothing and names itself (`run`), so the backend
@@ -30,6 +31,11 @@ export const SEEN_AFTER_S = 1;
 export const SEND_AFTER_MS = 4000;
 /** While one thing stays in focus, how often its growing time is sent (ms): a long video is still a session going on. */
 export const SEND_EVERY_MS = 30000;
+/**
+ * How often the page asks whether it is still being watched (ms). The window hears no blur or focus once the
+ * person has clicked into an embedded player, so the events alone would miss them leaving for another program.
+ */
+export const WATCH_EVERY_MS = 1000;
 
 type Seen = { item: EmbedItem; seenAt: string; seconds: number };
 type Run = { id: string; run: string; startedAt: string; seen: Map<string, Seen>; order: string[]; now: { id: string; since: number } | null; closed: boolean; sent: string; frozen: boolean };
@@ -147,7 +153,9 @@ export function useSessionTracker(sessionId: string | null, save: ((session: Scr
     document.addEventListener('visibilitychange', check);
     window.addEventListener('blur', soon);
     window.addEventListener('focus', check);
+    const watch = window.setInterval(check, WATCH_EVERY_MS);
     return () => {
+      window.clearInterval(watch);
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('blur', soon);
       window.removeEventListener('focus', check);

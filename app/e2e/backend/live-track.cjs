@@ -88,6 +88,20 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.waitForTimeout(1500);
   const back = await read();
   ok(total(back) >= still + 3 && total(back) - still <= 7, `and it counts again once the window is back, without the time away (${still} s, then ${total(back)} s)`);
+  // focus leaves from inside an embedded player: the window hears no event, so the page has to ask (A-057)
+  await p.evaluate(() => { delete document.hasFocus; window.dispatchEvent(new Event('focus')); });
+  await p.waitForTimeout(1500);
+  await p.evaluate(() => { document.hasFocus = () => false; }); // no event at all
+  await p.waitForTimeout(3000); // noticed within a second, and sent then
+  const quiet = total(await read());
+  await p.waitForTimeout(5000);
+  ok(total(await read()) === quiet, `leaving with no event still stops the clock (${quiet} s, then ${total(await read())} s)`);
+  await p.evaluate(() => { delete document.hasFocus; });
+  await p.waitForTimeout(4000);
+  await p.evaluate(() => { document.hasFocus = () => false; });
+  await p.waitForTimeout(3000);
+  const again = total(await read());
+  ok(again >= quiet + 2 && again <= quiet + 6, `and coming back with no event starts it again (${quiet} s, then ${again} s)`);
   ok(back.duration.estimated === false && Math.abs(back.duration.minutes - total(back) / 60) < 0.06, `the session's length is still what was measured (${back.duration.minutes} min)`);
   await b.close();
 })();
