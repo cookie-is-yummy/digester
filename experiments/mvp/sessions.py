@@ -352,6 +352,11 @@ def clean(ident, body, timed=False):
         out["items"].append(one)
     if timed and isinstance(body.get("run"), str) and RUN_OK.match(body["run"]):
         out["run"] = body["run"]                     # which page load measured it (A-057)
+    if timed and body.get("ended") is True:          # the app's own idle end (A-060): it says when it went still
+        out["ended"] = True
+        at = _text(body.get("endedAt"), 40)
+        if at and _epoch(at) is not None:
+            out["endedAt"] = at
     d = body.get("duration")
     if isinstance(d, dict) and isinstance(d.get("minutes"), (int, float)) and not isinstance(d.get("minutes"), bool) \
             and 0 <= d["minutes"] < 100_000:
@@ -496,7 +501,7 @@ def _same(a, b):
     return [(i["id"], i["url"]) for i in a] == [(i["id"], i["url"]) for i in b]
 
 
-def grown(was, rec):
+def grown(was, rec, ends=False):
     """A running session only grows. The app measures in the page, so a reload or a second tab sends a record
     that starts again: what was kept before stays, the earlier start stands, and an item seen on both sides keeps
     its first time and its longer count."""
@@ -516,7 +521,8 @@ def grown(was, rec):
                 run = rec.get("run") or ""
                 if run not in by and len(by) >= RUNS_MOST:
                     run = min(by, key=by.get)
-                by[run] = max(by.get(run) or 0, one.get("seconds") or 0)
+                # an ending record says what counted: the idle minutes it had sent before are taken back (A-060)
+                by[run] = (one.get("seconds") or 0) if ends else max(by.get(run) or 0, one.get("seconds") or 0)
                 one["by"], one["seconds"] = by, min(86_400, round(sum(by.values()), 1))
             if old.get("seenAt") and (not one.get("seenAt") or old["seenAt"] < one["seenAt"]):
                 one["seenAt"] = old["seenAt"]
@@ -540,6 +546,17 @@ def _when(text):
     return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
 
 
+IDLE_MINUTES = 5          # A-060: the app ends a session after this long with nothing done and nothing playing
+PART = re.compile(r"^(.+)_p([2-9]|[1-9][0-9])$")
+
+
+def scroll_of(kept, handle, ident):
+    """The scroll session a record belongs to. A scroll that went idle and was picked up again is kept as a new
+    session, `<scroll id>_p2` and so on (A-060); what the server showed in that scroll is still its own."""
+    m = PART.match(ident)
+    return m.group(1) if m and kept is not None and kept.is_chat(handle, m.group(1)) else ident
+
+
 def put_live(store, kept, handle, ident, body):
     """A session the app measured, sent for the first time or again as it grows. Refused once it has ended and the
     items differ. The chats it names are tied where they are the person's own."""
@@ -549,6 +566,7 @@ def put_live(store, kept, handle, ident, body):
     rec["items"] = [dict(i, by={rec.get("run") or "": i["seconds"]}) if "seconds" in i else i
                     for i in fold_replays(rec["items"])]          # the seconds of this page load (A-057)
     asked = rec.pop("chats", [])
+    ends, ends_at = rec.pop("ended", False), rec.pop("endedAt", None)
     end_due(store, handle)
     old, st = store.app_session(handle, ident), store.app_session_state(handle, ident)
     was = json.loads(old["record"]) if old else None
@@ -559,8 +577,8 @@ def put_live(store, kept, handle, ident, body):
             raise Refused("That session has ended. Its items stay as they were.", 409)
     else:
         if was is not None:
-            rec = grown(was, rec)
-        rec["items"], known = _resolve(kept, handle, ident, rec["items"])
+            rec = grown(was, rec, ends)
+        rec["items"], known = _resolve(kept, handle, scroll_of(kept, handle, ident), rec["items"])
         moved = was is None or rec["items"] != was.get("items")
         if moved or st is None:                     # the row and this server's notes on it, in one step
             store.app_session_active(handle, ident, _now(), json.dumps(known), rec["startedAt"], json.dumps(rec))
@@ -571,6 +589,10 @@ def put_live(store, kept, handle, ident, body):
             tie(store, kept, {"handle": handle}, ident, c["id"])
         except Refused:
             pass                                    # a chat that is not theirs is not tied; the session is still kept
+    if ends:
+        # it ended when it went still, not five minutes later: never before it began, never after now
+        at = min(_now(), max(_epoch(rec["startedAt"]), _epoch(ends_at) if ends_at else _now()))
+        store.app_session_end_one(handle, ident, at, exact=True)
     return one(None, {"handle": handle}, ident, kept, store=store)
 
 

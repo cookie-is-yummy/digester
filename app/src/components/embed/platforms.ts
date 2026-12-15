@@ -123,7 +123,8 @@ const MATCHERS: Matcher[] = [
   (url) => {
     const yt = youTubeVideo(url);
     if (!yt) return null;
-    const src = `https://www.youtube-nocookie.com/embed/${enc(yt.id)}?rel=0&playsinline=1`;
+    // enablejsapi: the player then tells the page that holds it whether it is playing (history/playerState.ts)
+    const src = `https://www.youtube-nocookie.com/embed/${enc(yt.id)}?rel=0&playsinline=1&enablejsapi=1`;
     const autoplay = `${src}&autoplay=1`;
     return yt.short
       ? { platform: 'youtube', shape: 'portrait', player: { src, autoplay, aspect: 9 / 16 } }

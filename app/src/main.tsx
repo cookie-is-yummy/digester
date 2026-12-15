@@ -2044,7 +2044,9 @@ function Playground() {
               // A session the app measured is a scroll session of the workspace, under the same id: it opens as it was left.
               // One worked out from an export never was one, so there is nothing to open again.
               onReopen={(session) => {
-                if (workspace.snapshot?.chats.some((c) => c.id === session.id)) openSession(session.id);
+                // A scroll picked up again after it went still is kept as "<scroll id>_p2" and so on (search-loop A-060).
+                const scroll = [session.id, session.id.replace(/_p\d{1,2}$/, '')].find((id) => workspace.snapshot?.chats.some((c) => c.id === id));
+                if (scroll) openSession(scroll);
                 else setLog(`The session of ${session.startedAt.toLocaleString()} came from an export, so it has no scroll session to reopen. Its items open from the list.`);
               }}
               onOpenItem={(item) => {

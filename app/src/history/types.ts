@@ -36,6 +36,8 @@ export type ScrollSessionRecord = {
   /** A session the app measures runs until its items haven't changed for a while (search-loop A-043, Proposed). */
   status?: 'running' | 'ended';
   endedAt?: string;
+  /** Sent with the last record of a session the app ends itself for going still (search-loop A-060), with `endedAt`. Never served. */
+  ended?: boolean;
 };
 
 /** What the agent took from one session. */

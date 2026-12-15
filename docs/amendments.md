@@ -57,6 +57,48 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
+### A-060 · A session scrolled in the app ends when it goes still
+- **Date:** 2026-12-15
+- **Requested by:** the founder: "if no actions are performed and the video is not playing for like 5 minutes, then consider the session to have ended."
+- **Status:** **Accepted** by the requesting founder, 15 Dec 2026. Built (mvp108). The co-founder has not seen it. It adds two fields to a request and a second kind of session id.
+- **Conflicts with:** A-043: a running session ends after the backend's own gap of 30 minutes, or when the app ends it. A-057: the tracker reads "no pointer, no keys".
+
+**What changes**
+
+| | Before | Now |
+| --- | --- | --- |
+| A session left on screen with nothing done | Counted on, for as long as the page stayed in front | Ends after 5 minutes with nothing done and nothing known to be playing |
+| When it ended | The last time the app sent anything | The moment it went still. The 5 still minutes are not counted |
+| Scrolling on afterwards | Refused: the session had ended | A new session of the same scroll, kept as `<scroll id>_p2`, `_p3` and so on |
+| The backend's 30-minute gap | The only automatic end | Still there, for a page that closed without a word |
+
+**What counts as something done**
+
+| Signal | Counts | Note |
+| --- | --- | --- |
+| The feed moves to another item | Yes | |
+| A wheel turn, a press, a key or a touch on the page | Yes | Only the time of the last one is held, in the page's memory. Never what or where |
+| A click into an embedded player | Yes | Seen as the window's focus moving to the frame |
+| A YouTube player playing or buffering | Yes, for as long as it plays | The player reports its state through its documented embed messages |
+| Anything done inside another site's player | No | A page cannot see inside it |
+| Any other player playing | Not known | Five minutes untouched is taken as still |
+
+**The request**
+
+`PUT /app/history/sessions/{id}` may carry `ended: true` and `endedAt`. The backend then ends the session at `endedAt`, held between its start and now. The seconds of that record replace what the same page load sent before, so idle minutes already sent are taken back. Neither field is stored or served.
+
+**Why this is better.** A page left open with one video up no longer counts for hours. The reviewer of 15 Dec saw two sessions "still going" for that reason.
+
+**Costs and risks**
+
+- The page now listens for a wheel turn, a press, a key and a touch. That reverses a line of A-057. Nothing about them is kept or sent, only that the session is not still.
+- Only YouTube's player says it is playing. A long video on any other player ends the session after 5 minutes untouched. Instagram's embeds are short, so the loss there is small.
+- The YouTube signal has not been tried against the real player here: the browser checks reach this computer only. If it never arrives, a long YouTube video watched hands-off ends at 5 minutes too.
+- One scroll can now hold several sessions in History. Each has its own digest and its own count toward the daily quota.
+- Five minutes away in another window also ends the session. Time away was never counted.
+
+**Checks.** `tests/test_brain_r108_session_idle.py` (7 tests). `app/e2e/backend/live-idle.cjs` (11 checks, the five minutes a clock moved forward).
+
 ### A-059 · Which media a question is about: from a two-way router to sources that describe themselves
 - **Date:** 2026-12-15
 - **Requested by:** the founder: "for the router i think that just determines whether a query is really looking for instagram or youtube. however, as we expand to include more media that will become very 'static'. so we have to find a better way of identifying which media the user is really looking for to provide the best answers."
@@ -1554,6 +1596,9 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 | `duration` of a timed session is `{minutes, estimated: false, basis}`: the items' seconds added up (A-057) | Built on this branch: no "~" shows. To show `basis` on hover for a measured time too | The time shows with no note of how it was counted | A-057 |
 | `PUT /app/history/sessions/{id}` takes `run`, the page load that measured it; seconds of different loads add up | Built on this branch: the tracker names each page load. Carry it to the app branch | A reload keeps only the longer count of each item | A-057 |
 | The clock is the app's: it must stop when the scroll is not being watched | Built on this branch for the browser (hidden tab, window not in front, another screen). The desktop app needs its own signal | - | A-057 |
+| `PUT /app/history/sessions/{id}` takes `ended: true` and `endedAt`: the app ends a session that went still, and its idle seconds are taken back (A-060) | Built on this branch: the tracker ends a session after 5 still minutes. Carry it to the app branch | A page left open counts on until the 30-minute gap | A-060 |
+| A session id may be `<scroll id>_p2` and so on: the same scroll picked up again after it went still | Built on this branch: History reopens it as its scroll. To show the parts of one scroll together | Each part is its own row in History | A-060 |
+| Only YouTube's player reports that it is playing | Built on this branch (`history/playerState.ts`, `enablejsapi=1` on the embed). The desktop app can read any player | A long video on another player ends the session after 5 minutes untouched | A-060 |
 
 **Added 15 Dec 2026 (mvp105)**
 

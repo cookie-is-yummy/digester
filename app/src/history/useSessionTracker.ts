@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { EmbedItem } from '../components/embed/types';
 import type { ScrollSessionRecord } from './types';
+import { somethingPlaying, watchPlayers } from './playerState';
 
 /*
  * Measures a scroll session as the person scrolls it, and sends it to History
@@ -8,8 +9,17 @@ import type { ScrollSessionRecord } from './types';
  * own id, so History can open it again).
  *
  * What is measured: which item is in focus, when it first came into focus, and
- * for how many seconds in all. Nothing else: no pointer, no keys, no page
- * outside the feed. An item passed in under a second is not counted as seen.
+ * for how many seconds in all. An item passed in under a second is not counted
+ * as seen. Of the pointer, the wheel and the keys only the time of the last one
+ * is held, in this page's memory: never what was pressed or where, and it is
+ * not sent or stored.
+ *
+ * A session ends when it goes still (search-loop A-060): five minutes with
+ * nothing done and nothing known to be playing. It ends at the moment it went
+ * still, so those minutes are not counted. Only a player that reports its state
+ * (YouTube's) can say it is playing; under any other, five minutes untouched is
+ * taken as still. Scrolling on afterwards is a new session, kept as
+ * `<scroll id>_p2` and so on.
  *
  * The clock runs only while the scroll is being watched (search-loop A-057):
  * it stops while the tab is hidden, while the window is not the one in front,
@@ -36,15 +46,21 @@ export const SEND_EVERY_MS = 30000;
  * person has clicked into an embedded player, so the events alone would miss them leaving for another program.
  */
 export const WATCH_EVERY_MS = 1000;
+/** With nothing done and nothing playing for this long, the session has ended (ms). */
+export const IDLE_AFTER_MS = 5 * 60 * 1000;
 
 type Seen = { item: EmbedItem; seenAt: string; seconds: number };
-type Run = { id: string; run: string; startedAt: string; seen: Map<string, Seen>; order: string[]; now: { id: string; since: number } | null; closed: boolean; sent: string; frozen: boolean };
+type Run = { id: string; run: string; startedAt: string; seen: Map<string, Seen>; order: string[]; now: { id: string; since: number } | null; closed: boolean; sent: string; frozen: boolean;
+  /** When something was last done or seen playing, and what the item in focus had counted by then. */
+  activeAt: number; counted: number;
+  /** Ended for going still, and which session of this scroll it was (1: the first). */
+  idled: boolean; part: number };
 
 /** An item of a measured session, as it is sent: the card, when it was first seen, and for how long. */
 export type MeasuredItem = EmbedItem & { seenAt: string; seconds: number };
 
 /** The record of what has been measured so far (items seen for long enough, in the order first seen). */
-export function measuredRecord(run: Pick<Run, 'id' | 'startedAt' | 'seen' | 'order'> & { run?: string }): ScrollSessionRecord | null {
+export function measuredRecord(run: Pick<Run, 'id' | 'startedAt' | 'seen' | 'order'> & { run?: string; part?: number }): ScrollSessionRecord | null {
   const items: MeasuredItem[] = run.order
     .map((id) => run.seen.get(id)!)
     .filter((s) => s.seconds >= SEEN_AFTER_S)
@@ -53,7 +69,7 @@ export function measuredRecord(run: Pick<Run, 'id' | 'startedAt' | 'seen' | 'ord
   // The duration is the time watched, not the time since the start: time away is not part of it.
   const minutes = items.reduce((sum, i) => sum + i.seconds, 0) / 60;
   return {
-    id: run.id,
+    id: run.part && run.part > 1 ? `${run.id}_p${run.part}` : run.id,
     startedAt: run.startedAt,
     duration: { minutes: Math.round(minutes * 10) / 10, estimated: false },
     items,
@@ -75,6 +91,7 @@ export function useSessionTracker(sessionId: string | null, save: ((session: Scr
   const runs = useRef(new Map<string, Run>());
   const current = useRef<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const inFocus = useRef<EmbedItem | null>(null);
   const saveRef = useRef(save);
   saveRef.current = save;
 
@@ -120,6 +137,79 @@ export function useSessionTracker(sessionId: string | null, save: ((session: Scr
     };
   }, [sessionId, save, send]);
 
+  /** Something was done, or something is playing: the session is not still, and what has counted so far stands. */
+  const mark = (run: Run, nowMs: number) => {
+    settle(run, nowMs, true);
+    run.activeAt = nowMs;
+    run.counted = run.now ? (run.seen.get(run.now.id)?.seconds ?? 0) : 0;
+  };
+
+  /** A scroll's first session, or its next after one ended for going still. */
+  const begin = (id: string, nowMs: number, part: number): Run => {
+    const run: Run = { id, run: Math.random().toString(36).slice(2, 12), startedAt: new Date(nowMs).toISOString(), seen: new Map(), order: [], now: null, closed: false, sent: '', frozen: away(), activeAt: nowMs, counted: 0, idled: false, part };
+    runs.current.set(id, run);
+    return run;
+  };
+
+  const look = (run: Run, item: EmbedItem, nowMs: number) => {
+    if (!run.seen.has(item.id)) {
+      run.seen.set(item.id, { item, seenAt: new Date(nowMs).toISOString(), seconds: 0 });
+      run.order.push(item.id);
+    }
+    run.now = { id: item.id, since: nowMs };
+    run.counted = run.seen.get(item.id)!.seconds;
+  };
+
+  // Still for five minutes: the session ends where it went still, and the minutes since are taken back (A-060).
+  const endIfStill = useCallback((run: Run, nowMs: number) => {
+    if (run.closed || nowMs - run.activeAt < IDLE_AFTER_MS) return;
+    if (somethingPlaying()) return mark(run, nowMs);
+    const seen = run.now ? run.seen.get(run.now.id) : undefined;
+    settle(run, nowMs, false);
+    if (seen) seen.seconds = Math.min(seen.seconds, run.counted);
+    run.closed = true;
+    run.idled = true;
+    const record = measuredRecord(run);
+    if (record && saveRef.current) {
+      saveRef.current({ ...record, ended: true, endedAt: new Date(run.activeAt).toISOString() }).catch(() => {
+        // not heard: the backend ends it after its own gap, with what it was last sent
+      });
+    }
+  }, []);
+
+  // Anything done in the page says the person is here. Only that it happened is noted, never what it was.
+  useEffect(() => {
+    const done = () => {
+      const id = current.current;
+      let run = id ? runs.current.get(id) : undefined;
+      if (!id || !run) return;
+      const nowMs = Date.now();
+      if (run.idled) {
+        if (!inFocus.current || away()) return;
+        run = begin(id, nowMs, run.part + 1); // back after going still: a new session of the same scroll
+        look(run, inFocus.current, nowMs);
+        later();
+        return;
+      }
+      if (!run.closed) {
+        endIfStill(run, nowMs); // back after more than five minutes: the old session ends first
+        if (run.idled) return done();
+        mark(run, nowMs);
+      }
+    };
+    // A click into an embedded player is seen only as the window losing focus to a frame.
+    const intoPlayer = () => window.setTimeout(() => { if (document.activeElement?.tagName === 'IFRAME') done(); }, 0);
+    const kinds = ['wheel', 'pointerdown', 'keydown', 'touchstart'] as const;
+    for (const k of kinds) window.addEventListener(k, done, { capture: true, passive: true });
+    window.addEventListener('blur', intoPlayer);
+    const stop = watchPlayers();
+    return () => {
+      for (const k of kinds) window.removeEventListener(k, done, { capture: true });
+      window.removeEventListener('blur', intoPlayer);
+      stop();
+    };
+  }, [endIfStill, later]);
+
   // One thing watched for a long time changes nothing but its seconds: they are sent as they grow, so the backend
   // does not end the session under a long video, and little is lost if the page goes without warning.
   useEffect(() => {
@@ -136,6 +226,10 @@ export function useSessionTracker(sessionId: string | null, save: ((session: Scr
     const check = () => {
       const run = current.current ? runs.current.get(current.current) : undefined;
       if (!run) return;
+      if (!run.closed) {
+        if (somethingPlaying()) mark(run, Date.now());
+        else endIfStill(run, Date.now());
+      }
       const gone = away();
       if (gone === run.frozen) return;
       if (gone) {
@@ -165,27 +259,28 @@ export function useSessionTracker(sessionId: string | null, save: ((session: Scr
   /** The item now in focus in the feed (null: none). */
   return useCallback(
     (item: EmbedItem | null) => {
+      inFocus.current = item;
       const id = current.current;
       if (!id) return;
       const nowMs = Date.now();
       let run = runs.current.get(id);
       if (!run) {
         if (!item) return;
-        run = { id, run: Math.random().toString(36).slice(2, 12), startedAt: new Date(nowMs).toISOString(), seen: new Map(), order: [], now: null, closed: false, sent: '', frozen: away() };
-        runs.current.set(id, run);
+        run = begin(id, nowMs, 1);
+      }
+      if (!run.closed) endIfStill(run, nowMs); // moved on after more than five minutes: the old session ends first
+      if (run.idled) {
+        if (!item) return;
+        run = begin(id, nowMs, run.part + 1);
       }
       if (run.closed) return;
       if (run.now?.id === item?.id) return;
       settle(run, nowMs, false);
-      if (item) {
-        if (!run.seen.has(item.id)) {
-          run.seen.set(item.id, { item, seenAt: new Date(nowMs).toISOString(), seconds: 0 });
-          run.order.push(item.id);
-        }
-        run.now = { id: item.id, since: nowMs };
-      }
+      run.activeAt = nowMs;
+      run.counted = 0;
+      if (item) look(run, item, nowMs);
       later();
     },
-    [later],
+    [later, endIfStill],
   );
 }

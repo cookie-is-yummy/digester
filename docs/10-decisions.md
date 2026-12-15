@@ -4,6 +4,7 @@ Newest first. Don't reopen a decision without new evidence. To change one, propo
 
 | Date (2026) | Decision | Why | Status |
 | --- | --- | --- | --- |
+| 15 Dec | A session scrolled in the app ends after 5 minutes with nothing done and nothing known to be playing, at the moment it went still ([A-060](amendments.md)). Scrolling on is a new session | The founder, 15 Dec. A page left open counted for hours | Accepted by the requester; built (mvp108). Needs the co-founder: it adds request fields and a session id form |
 | 15 Dec | Which media a question is about should not rest on a two-way trained router; sources describe themselves ([A-059](amendments.md)) | The founder, 15 Dec: the router becomes static as media are added | Proposed; nothing built |
 | 15 Dec | The chat may offer a task nobody asked for, as a draft the person opens and saves ([A-058](amendments.md)) | The founder, 15 Dec: tasks can be more proactive | Proposed; prototype behind a switch that is off; not measured |
 | 15 Dec | A session scrolled in the app says the time it measured, stopped while the scroll is not being watched ([A-057](amendments.md)). Supersedes the flat figure for those sessions (A-046, 3 Dec). | The founder, 15 Dec: time from our own site should not be estimated | Accepted (requesting founder); built |

@@ -307,7 +307,7 @@ Accepted with A-038 (3 Dec 2026):
 | Record | Holds | Never holds | Kept |
 | --- | --- | --- | --- |
 | `import_stages` | One row per stage of an import: status, done, total, estimate, cost, seconds, a note from a fixed list | A title, a caption, a name | With the person; deleted with their data |
-| `app_sessions` | A session the app measured itself, in the app's `ScrollSessionRecord` shape. Beside it, this server's own notes: `run` and each item's `by`, the seconds each page load counted ([A-057](amendments.md)). Never served | Anything else outside that shape | With the person; deleted with their data |
+| `app_sessions` | A session the app measured itself, in the app's `ScrollSessionRecord` shape. Beside it, this server's own notes: `run` and each item's `by`, the seconds each page load counted ([A-057](amendments.md)). Never served. A scroll picked up again after it went still is a row of its own, `<scroll id>_p2` and so on; `ended` and `endedAt` of the request are read and not kept ([A-060](amendments.md)) | Anything else outside that shape | With the person; deleted with their data |
 | Plugin records | Nothing is stored. They are built on each read from the imports. | - | - |
 
 ## The chat core's records (accepted 3 Dec 2026)
