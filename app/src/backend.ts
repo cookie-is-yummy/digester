@@ -5,6 +5,7 @@ import { createHttpRouter, createMockRouter } from './boards/router';
 import { createServerBoardStore } from './boards/server';
 import { createLocalBoardStore } from './boards/stores';
 import { createLocalChatMessagesStore, createHttpChatMessagesStore } from './chat/messages';
+import { createHttpWebConsent } from './settings/webConsent';
 import { createHttpContextStore, createLocalContextStore } from './context/stores';
 import { createHttpFeedback, createHttpTransport, createMockFeedback, createMockTransport } from './chat/transports';
 import type { Reveal } from './components/chat/ResponseText';
@@ -272,5 +273,9 @@ export const USAGE_TODAY: (() => Promise<UsageToday>) | undefined = USAGE_URL
       return ((await res.json()) as { today: UsageToday }).today;
     }
   : undefined;
+
+/** "Allow web search" under an answer (search-loop A-062, Proposed; `MVP_WEB_OFFER=1` there); undefined with no backend. */
+const SETTINGS_URL = url(env.VITE_SETTINGS_URL);
+export const WEB_CONSENT = SETTINGS_URL ? createHttpWebConsent({ url: SETTINGS_URL }) : undefined;
 
 export const ON_BACKEND = Boolean(CHAT_URL || WORKSPACE_URL || FEED_SEARCH_URL || CONTEXT_URL);

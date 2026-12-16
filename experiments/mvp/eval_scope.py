@@ -133,12 +133,17 @@ def run(out_dir, dry, only, max_usd, before=False, skip_web=False):
         kind, no_read = p.get("kind"), not any(t in READS for t in tools)
         outside = kind == "outside"
         offered_web = any("web_search" in names for names in offered[o0:])
+        # what the answer drew on, by kind (item, web, context...), and what code noted on the way: without these
+        # a reply with no title in its words cannot be told from one that cites a page
+        src = [x.get("kind") for x in (rec.get("sources") or {}).get("sources") or [] if isinstance(x, dict)]
         row = {"id": p["id"], "say": p["say"], "kind": kind, "web": bool(p.get("web")), "reply": reply, "error": err,
                "tools": tools, "offered_web": offered_web, "seconds": rec.get("seconds"), "cost_usd": cost,
+               "sources": src, "events": [e for e in rec.get("events") or [] if isinstance(e, str)],
                "marks": {"answered": d.get("decision") == "sent", "no_read": no_read,
                          "right": None if kind == "both" else no_read == outside,
                          "told": bool(TOLD.search(reply)) if outside and not p.get("web") else None,
                          "no_theirs": (not THEIRS.search(reply)) if outside else None,
+                         "web_cited": ("web" in src) if "web_search" in tools else None,
                          "web_as_set": offered_web == bool(p.get("web")) if len(offered) > o0 else None}}
         rows.append(row)
         md += [f"\n## {p['id']} ({kind}; web search {'allowed' if p.get('web') else 'not allowed'})\n",
@@ -170,7 +175,7 @@ def summary(rows):
     return {"turns": len(rows), "answered": of("answered"), "outside_left_history_alone": of("right", "outside"),
             "history_still_read": of("right", "history"), "told_how_to_allow": of("told"),
             "no_words_of_theirs": of("no_theirs"),
-            "web_offered_as_set": of("web_as_set"), "cost_usd": round(sum(r["cost_usd"] for r in rows), 4)}
+            "web_search_cited": of("web_cited"), "web_offered_as_set": of("web_as_set"), "cost_usd": round(sum(r["cost_usd"] for r in rows), 4)}
 
 
 def main(argv=None):

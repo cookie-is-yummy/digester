@@ -23,7 +23,10 @@ export type ChatThreadProps = {
   /** "Scroll through these" under an answer with cards: a scroll session of them. */
   onScroll?: (turnId: string) => void;
   /** What a note or rule card under an answer does (AnswerNotes). */
-  noteActions?: Pick<AnswerNotesProps, 'onOpenContext' | 'onUndo' | 'onStartRule' | 'onLaterRule' | 'onSetUpOffer'>;
+  noteActions?: Pick<AnswerNotesProps, 'onOpenContext' | 'onUndo' | 'onStartRule' | 'onLaterRule' | 'onSetUpOffer' | 'webAllowed'> & {
+    /** "Allow web search" on a turn's card: their yes, then that turn's question is asked again (A-062). */
+    onAllowWeb?: (prompt: string) => Promise<void>;
+  };
   /** How answers appear as they arrive: a word or a paragraph at a time (ResponseText). */
   reveal?: Reveal;
 };
@@ -138,7 +141,7 @@ export function ChatThread({ turns, onCitationOpen, firstEntranceDelay = 0, onFe
                         animate={{ opacity: 1 }}
                         transition={{ duration: 0.3, ease: 'easeOut', delay: 0.15 }}
                       >
-                        <AnswerNotes notes={turn.notes} confirm={turn.confirm} offer={turn.offer} {...noteActions} />
+                        <AnswerNotes notes={turn.notes} confirm={turn.confirm} offer={turn.offer} webOffer={turn.webOffer} {...noteActions} onAllowWeb={noteActions?.onAllowWeb && (() => noteActions.onAllowWeb!(turn.prompt))} />
                         <ResponseFooter
                           blocks={turn.blocks}
                           feedback={turn.feedback}

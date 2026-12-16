@@ -46,6 +46,12 @@ ALLOWED_LINE = ("Okay. When a question calls for it, I can now look things up: o
                 "(Google), or to Anthropic, whose web search runs it. The words can reflect what you like, and "
                 "can hold a channel you named in your message, but never a handle or a title from your history. "
                 "Say \"stop web search\" to end it.")
+# mvp114 (A-062): what the "Allow web search" card says before the press: the same facts as the line above
+LEAVES_LINE = ("With it on, I can look things up when a question calls for it: on YouTube for new videos, and on the "
+               "open web for anything else. Only the few words of that search leave this computer: to YouTube "
+               "(Google), or to Anthropic, whose web search runs it. The words can reflect what you like, and "
+               "can hold a channel you named in your message, but never a handle or a title from your history. "
+               "Say \"stop web search\" to end it.")
 LINES = {
     "off": "the open web search is not set up on this computer (no Claude key, or the part is off)",
     "limit": "the day's web searches are used up; none can be made until tomorrow",

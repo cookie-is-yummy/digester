@@ -2121,6 +2121,10 @@ class AppChannel(WebChannel):
                 try:
                     # mvp82 (C-B11): their own setting makes a chat turn answer with links only (A-024)
                     links_only = __import__("mvp.appsettings", fromlist=["x"]).get(ch.bot.store, h, "linksOnly")
+                    # mvp114 (A-062, Proposed): a small model reads the message beside the turn; a yes from it
+                    # puts an "Allow web search" card under the answer. Never asked where they already allowed it
+                    web_need = __import__("mvp.brain.webneed", fromlist=["x"]).Asked(
+                        ch.bot, h, prompt, links_only=bool(links_only))
                     got = ch.app_turn(person, prompt, chat, links=bool(links_only), tick=tick,
                                       options=body.get("options"))
                 except Exception as e:  # noqa: BLE001 - the type only: a message can hold anything
@@ -2157,6 +2161,8 @@ class AppChannel(WebChannel):
                 # A-058 (Proposed): a task the answer offers, as a draft the app opens in its editor. Only where
                 # the app can make a task, and never beside a rule that already waits for a yes
                 offer = (_meta or {}).get("suggest") if ch.rules is not None and ch.tasks_on() and not confirm else None
+                # A-062: only under an answer of the model's, and never beside a rule that waits for a yes
+                web_offer = web_need.offer() if got["run_id"] is not None and not confirm else None
                 tail.append({"type": "status", "id": "run", "label": "Finished", "done": True,
                              "seconds": round(time.monotonic() - t0)})
                 for ev in tail:
@@ -2166,7 +2172,8 @@ class AppChannel(WebChannel):
                 turn = {"id": "srv_" + secrets.token_hex(12), "prompt": prompt,
                         "blocks": BL.settle(drawn[0], time.time() * 1000), "status": "done", "at": at,
                         "responseId": rid, **({"notes": notes} if notes else {}),
-                        **({"confirm": confirm} if confirm else {}), **({"offer": offer} if offer else {})}
+                        **({"confirm": confirm} if confirm else {}), **({"offer": offer} if offer else {}),
+                        **({"webOffer": web_offer} if web_offer else {})}
                 ch.kept.turn_close(h, key, turn, response)
                 for ev in tail:
                     send(ev)
@@ -2176,6 +2183,8 @@ class AppChannel(WebChannel):
                     send({"type": "rule.confirm", "rule": confirm})
                 if offer:
                     send({"type": "task.offer", "offer": offer})
+                if web_offer:
+                    send({"type": "web.offer", "offer": web_offer})
                 send({"type": "done"})
 
             # ----- a self-feed search: the links-only mode's cards

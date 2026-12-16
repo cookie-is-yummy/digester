@@ -154,6 +154,11 @@ def _tagged(messages, tag):
     return json.loads(m.group(1)) if m else None
 
 
+def web_need_step(messages):
+    """A-062: the made-up small model behind the "Allow web search" card: yes for the one made-up question."""
+    return [P().tool_use("web_need", {"needs_web": "tallest mountain" in json.dumps(messages)})]
+
+
 def board_route_step(messages):
     prompt = str((_tagged(messages, "request") or {}).get("prompt") or "")
     low = prompt.lower().strip()
@@ -225,7 +230,9 @@ def test_live(smart, monkeypatch):
     monkeypatch.setenv("MVP_HISTORY_DELETE", "1")  # A-054, as scripts/dev.sh: live-delete.cjs, run last
     monkeypatch.setenv("MVP_BRAIN_SUGGEST", "1")  # A-058 (Proposed), off under scripts/dev.sh: live-offer.cjs
     monkeypatch.setenv("MVP_TASKS", "1")      # scheduled tasks can be made from the Rules page (A-045)
+    monkeypatch.setenv("MVP_WEB_OFFER", "1")  # A-062 (Proposed), off under scripts/dev.sh: live-web.cjs
     bot = smart["bot"]
+    bot.brain_web_need = P().FakeProvider(Forever(web_need_step))
     bot.brain_board_route = P().FakeProvider(Forever(board_route_step))
     bot.brain_board_ask = P().FakeProvider(Forever(board_ask_step))
     bot.brain_board_change = P().FakeProvider(Forever(board_change_step))

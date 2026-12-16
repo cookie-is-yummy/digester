@@ -60,6 +60,13 @@ export type TaskOffer = {
   draft: { title: string; text: string; when: { type: 'once'; at: string } | { type: 'schedule'; cron: string }; until?: string };
 };
 
+/**
+ * "Allow web search?" under an answer (search-loop A-062, Proposed): the
+ * question and what would leave the computer, both in the backend's own
+ * words. Nothing is allowed until the person presses the button.
+ */
+export type WebOffer = { label: string; detail: string };
+
 export type ResponseEvent =
   /** The chat's id (and a title, for a new chat). */
   | { type: 'chat'; chatId: string; title?: string }
@@ -87,6 +94,8 @@ export type ResponseEvent =
   | { type: 'rule.confirm'; rule: RuleConfirm }
   /** A task the answer offers: a card under the answer whose "Set it up" opens the editor (A-058). */
   | { type: 'task.offer'; offer: TaskOffer }
+  /** The question could use web search, which isn't allowed yet: a card under the answer with the button (A-062). */
+  | { type: 'web.offer'; offer: WebOffer }
   | { type: 'done' }
   | { type: 'error'; message: string };
 

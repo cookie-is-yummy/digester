@@ -1,7 +1,7 @@
 import { ensureOk } from '../http';
 import type { ResponseBlock, ResponseFeedback } from '../components/chat/types';
 import { browserStorage, type KeyValueStorage } from '../storage';
-import type { ContextNote, RuleConfirm, TaskOffer } from './protocol';
+import type { ContextNote, RuleConfirm, TaskOffer, WebOffer } from './protocol';
 import type { ChatTurn } from './useChat';
 
 /*
@@ -40,6 +40,8 @@ export type StoredTurn = {
   confirm?: RuleConfirm;
   /** A task it offered (protocol.ts TaskOffer). */
   offer?: TaskOffer;
+  /** It offered to allow web search (protocol.ts WebOffer). */
+  webOffer?: WebOffer;
 };
 
 /**
@@ -84,6 +86,7 @@ export function toStoredTurn(turn: ChatTurn): StoredTurn | null {
     ...(turn.notes?.length ? { notes: turn.notes } : {}),
     ...(turn.confirm ? { confirm: turn.confirm } : {}),
     ...(turn.offer ? { offer: turn.offer } : {}),
+    ...(turn.webOffer ? { webOffer: turn.webOffer } : {}),
     at: turn.sentAt ?? new Date().toISOString(),
   };
 }

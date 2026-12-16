@@ -57,10 +57,60 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
+### A-062 · "Allow web search" is a button under an answer
+- **Date:** 2026-12-16
+- **Requested by:** the founder: "we should let them choose to allow web search with a button. that should happen once one of the small agents detects that web search should be enabled."
+- **Status:** **Proposed.** A prototype is built (mvp114) behind `MVP_WEB_OFFER=1`, which nothing sets. It is not measured. It adds an event to the chat's stream, a field to a kept turn and to `GET /app/settings`, and one small model.
+- **Conflicts with:**
+  - A-023 and `docs/07-privacy-and-safety.md`: a web lookup needs the person's own yes, given by typing "allow web search". A press of a button becomes a second way to give it.
+  - `docs/05-processor.md` and rule 11: one more small model reads the person's message on a chat turn.
+  - `docs/12-app-backend.md`: the chat's stream has no `web.offer` event, and the app reads no settings from the backend.
+
+**What is requested**
+
+When a question could use web search and the person has not allowed it, a card under the answer offers it. The card says what would leave the computer and to whom. Pressing "Allow web search" is the yes, and the same question is asked again.
+
+**How it works**
+
+| Step | Who | What |
+| --- | --- | --- |
+| 1 | Code | Asks the small model only when the switch is on, the web part is on, web search is not allowed yet, and the person may use the chat core |
+| 2 | Small model (`web_need_v1`, the smallest Claude model) | Reads the one message, cut to 600 characters, and fills one yes or no. It sees nothing of the history and has no other tool |
+| 3 | Code | On a yes, sends `web.offer` after the answer, with the question and the line of what leaves. No answer, an error or a no means no card |
+| 4 | Person | Presses "Allow web search" or "Not now" |
+| 5 | App | The press sends `PATCH /app/settings {"web":{"consent":true}}`, the same yes as the typed one, then asks the same question once |
+
+| Limit | Value |
+| --- | --- |
+| Requests of the small model, a person a day | 100 |
+| Cards shown, a person a day | 3 |
+| The request's own deadline | 6 seconds, run beside the turn |
+| Where no card is sent | Beside a rule that waits for a yes, under a line of code's own, in links-only mode, after a typed "allow web search" |
+
+**Why it is better than the current approach**
+
+Today the person must know to type "allow web search". The outside review of 15 Dec read web search as "unavailable" for that reason. A button at the moment it matters needs no memory of a phrase. The yes stays the person's own act: the model fills a form, code sends the card, and nothing is allowed before the press (rule 6).
+
+**Costs and risks**
+
+- One more small request on each chat turn while web search is not allowed. It is logged to `ai_runs` under `mvp_web_need` and counts under the Claude cap.
+- A wrong yes shows a card nobody needed. The prompt leans to "no" when unsure, and three cards a day is the most.
+- A press is a lighter act than typing a phrase. The card therefore shows the full line of what leaves and to whom before the press.
+- The message already goes to Anthropic for the chat turn, so nothing new leaves. The consent text must still name this reading before testers use it.
+- With `brain_v12`, an outside-only ask is answered with "web search is not on" and the card sits under it. With `brain_v10`, the answer may read the history first and the card still comes.
+- "Not now" is kept only on the page. The same question on another day can show the card again.
+
+**Agent's assessment**
+
+Agree. It removes the one step the review tripped on and keeps the consent rule whole. It should stay off until `python3 -m mvp.eval_webneed --out data/mvp/eval_webneed` shows no card on the history and bait lines. The second half of the request, "once it is on", is unchanged: the chat's model decides when to search.
+
+**Affected**
+Docs: 07, 12, 13, `RUNNING.md` · Code: `mvp/brain/webneed.py`, `mvp/eval_webneed.py`, `mvp/channels/app.py`, `mvp/appsettings.py`, `mvp/brain/websearch.py`; app: `src/chat/*`, `src/components/chat/AnswerNotes.tsx`, `ChatThread.tsx`, `src/settings/webConsent.ts`, `src/backend.ts`, `src/main.tsx` · Contract change: yes (an event, a turn's field, a settings field) · Needs both founders: yes
+
 ### A-061 · Two sources are imported and searched with no router file
 - **Date:** 2026-12-16
 - **Requested by:** the founder: "cleaning the two-source import with no router file."
-- **Status:** **Accepted** by the requesting founder, 16 Dec 2026. Built (mvp113). The co-founder has not seen it. Its effect on ranking is not measured.
+- **Status:** **Accepted** by both founders, 16 Dec 2026. Built (mvp113). Its effect on ranking is not measured.
 - **Conflicts with:** the search method as measured (prior-p1, `experiments/methods/c82_lib.py`): a library with both platforms read `r7/router.npz` and could not be built or searched without it.
 
 **Why**
@@ -92,7 +142,7 @@ Better than a build that cannot finish. The router is also the piece A-059 propo
 ### A-060 · A session scrolled in the app ends when it goes still
 - **Date:** 2026-12-15
 - **Requested by:** the founder: "if no actions are performed and the video is not playing for like 5 minutes, then consider the session to have ended."
-- **Status:** **Accepted** by the requesting founder, 15 Dec 2026. Built (mvp108). The co-founder has not seen it. It adds two fields to a request and a second kind of session id.
+- **Status:** **Accepted** by both founders, 16 Dec 2026. Built (mvp108). It adds two fields to a request and a second kind of session id.
 - **Conflicts with:** A-043: a running session ends after the backend's own gap of 30 minutes, or when the app ends it. A-057: the tracker reads "no pointer, no keys".
 
 **What changes**
@@ -135,7 +185,7 @@ Better than a build that cannot finish. The router is also the piece A-059 propo
 ### A-059 · Which media a question is about: from a two-way router to sources that describe themselves
 - **Date:** 2026-12-15
 - **Requested by:** the founder: "for the router i think that just determines whether a query is really looking for instagram or youtube. however, as we expand to include more media that will become very 'static'. so we have to find a better way of identifying which media the user is really looking for to provide the best answers."
-- **Status:** **Proposed.** Nothing is built. It changes how search reads a query, so it needs both founders and an eval before and after.
+- **Status:** **Accepted** by both founders, 16 Dec 2026. Nothing is built. It changes how search reads a query, so it still needs an eval before and after.
 - **Conflicts with:** `docs/05-processor.md`, where search uses a platform prior from a trained file (`r7/router.npz`), and a library with two platforms cannot be searched without it.
 
 **What is wrong today**
@@ -186,7 +236,7 @@ Agree with the founder. I would do C, and not start before the search eval can s
 ### A-058 · The chat may offer a task nobody asked for
 - **Date:** 2026-12-15
 - **Requested by:** the founder: "as for tasks, they can be more proactive. so if something doesnt explicitly mention tool creation or rule creation but it seems like it could use it ... they could pop a 'want me to set you a reminder for that' or 'want me to send you some inspiration daily until your final essay deadline'".
-- **Status:** **Proposed.** The requesting founder asked for it on 15 Dec 2026. A prototype is built behind `MVP_BRAIN_SUGGEST=1`, which nothing sets. It is not measured. It adds a field to the chat's form, an event to the stream and a field to a task, so it needs both founders.
+- **Status:** **Accepted** by both founders, 16 Dec 2026. A prototype is built behind `MVP_BRAIN_SUGGEST=1`, which nothing sets: accepted is not switched on. It is not measured, and stays off until its before and after run shows no regression. It adds a field to the chat's form, an event to the stream and a field to a task, so it needs both founders.
 - **Conflicts with:**
   - A-021 and rule 6: the chat proposes something only when the person asked, and `propose_rule` needs their words for it, verbatim.
   - The chat's check of a model's sentences, which refuses "want me to ..." and "I can set up ..." as promises.
@@ -260,7 +310,7 @@ python3 -m mvp.eval_ten --set suggest --out data/mvp/eval_ten_suggest
 ### A-057 · A session scrolled in the app says the time it measured
 - **Date:** 2026-12-15
 - **Requested by:** the founder: "the time should not be estimated when the session comes from our own website. we should be able to track their actual duration, including whether we (or the scroll session) is in focus or not so we know when to stop or pause the timer."
-- **Status:** **Accepted** by the requesting founder, 15 Dec 2026. Built (mvp106). The co-founder has not seen it. It changes what `duration` means for one kind of session.
+- **Status:** **Accepted** by both founders, 16 Dec 2026. Built (mvp106). It changes what `duration` means for one kind of session.
 - **Conflicts with:** A-046, answer 1 of 3 Dec: a session scrolled in the app counts its minutes by a flat figure for each kind. This reverses that for a session the app timed.
 
 **What changes**
@@ -314,7 +364,7 @@ Agree. The flat figure was chosen so two pages would add up, while the app had n
 ### A-056 · A proposal on a board can be adjusted before it is accepted
 - **Date:** 2026-12-15
 - **Requested by:** the founder: "if a change has been requested, allow the 'Add follow up option' ... say they asked for a frame to be added but they wanna ask the agent to keep that frame, but just rename it."
-- **Status:** **Accepted** by the requesting founder, 15 Dec 2026. Built (mvp105). The co-founder has not seen it. It adds one optional field to a request of A-048.
+- **Status:** **Accepted** by both founders, 16 Dec 2026. Built (mvp105). It adds one optional field to a request of A-048.
 - **Conflicts with:** A-048, where the change helper's request is `{request, reading, options}` and each prompt starts afresh.
 
 **What is requested**
@@ -1614,6 +1664,16 @@ Agree. Keep it as the one place, and keep the detail in the entry each row names
 **Affected**
 Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
 
+**Added 16 Dec 2026 (mvp114; A-062 is Proposed, so these wait on it)**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| The chat's stream may send `{"type":"web.offer","offer":{"label","detail"}}` after an answer, only with `MVP_WEB_OFFER=1` | Built on this branch: `WebOffer`, the card under the answer ("Not now", "Allow web search"). Carry it to the app branch | The app branch ignores the event | A-062 |
+| A kept turn may hold `webOffer` | Built on this branch: the turn keeps and reads it | The card is gone after a reload | A-062 |
+| `GET /app/settings` says `web.open`: their yes names the open web | Built on this branch: `src/settings/webConsent.ts` reads it once, so a kept card shows as settled | A kept card keeps its button | A-062 |
+| `PATCH /app/settings {"web":{"consent":true}}` is the yes (it existed since mvp82) | Built on this branch: the button sends it, then asks the turn's question again. `VITE_SETTINGS_URL` in `.env.backend` | Web search is allowed only by typing "allow web search" | A-062 |
+| Nothing for the rest of Settings | A Settings control to see and end web search ("stop web search" works typed) | Ending it needs the typed phrase | A-062 |
+
 **Added 16 Dec 2026 (mvp109: the four fixes from the outside review of 15 Dec)**
 
 | The backend has | The app needs | Until then | From |
@@ -1623,7 +1683,7 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 | `POST /app/feed-search` reads `fromResponseId` beside `fromChatId`: the one answer to start from. Only that answer's cards come, under its own question. An answer that is not that chat's gets 404 | Built on this branch (mvp111): the button passes its own turn's `responseId` and question. Carry it to the app branch | The app branch sends only `fromChatId`, so every answer's cards come, under the chat's last question | Review of 15 Dec |
 | A library with both platforms needs no router file (A-061) | Nothing: no route or shape of the app's changes | - | A-061 |
 
-**Added 15 Dec 2026 (mvp107; A-058 is Proposed, so these wait on it)**
+**Added 15 Dec 2026 (mvp107; A-058, accepted by both founders on 16 Dec; its switch is still off)**
 
 | The backend has | The app needs | Until then | From |
 | --- | --- | --- | --- |

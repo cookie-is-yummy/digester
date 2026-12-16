@@ -44,7 +44,9 @@ def view(bot, person):
     own = load(bot.store, h)
     pv = BW.privacy_of(bot, h)
     return {
-        "web": {"consent": bool(OW.allowed(bot.store, h)), "available": bool(WS.on())},
+        # `open`: their yes names the open web (a yes under the older YouTube line does not): the chat's card reads it
+        "web": {"consent": bool(OW.allowed(bot.store, h)), "available": bool(WS.on()),
+                "open": bool(WS.allowed(bot.store, h))},
         "privacy": {"topics": pv["topics"], "names": pv["names"], "allTopics": list(BW.PRIVACY_TOPICS)},
         "taste": {"on": own["taste"], "available": bool(TS.on())},
         "linksOnly": own["linksOnly"],

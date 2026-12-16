@@ -1,5 +1,30 @@
 # State
 
+## Founders' summary - the scope eval read, A-056 to A-061 accepted, and a button for web search (16 Dec 2026; mvp114)
+
+- **A-056 to A-061 are accepted by both founders.** Accepted is not switched on: the offer of a task and `brain_v12` stay off.
+- **The scope eval, as the founder ran it (made-up library):**
+
+| Mark | `brain_v10` | `brain_v12` |
+| --- | --- | --- |
+| Outside-only asks that left the history alone | 2 of 9 | 9 of 9 |
+| History asks that still read the history | 4 of 4 | 4 of 4 |
+| Told how to allow web search | 3 of 6 | 6 of 6 |
+| No count, title or habit of theirs in an outside answer | 8 of 9 | 9 of 9 |
+| Answered | 15 of 15 | 15 of 15 |
+| Cost | $0.46 | $0.35 |
+
+- **What `brain_v12` loses:** with web search off, `brain_v10` answered two general questions from the model's own knowledge. `brain_v12` says only that web search is not on. An earlier note here said such an answer "could not go out anyway". That was wrong.
+- **One mark got worse in the ten conversations:** line t10 used a line of the person's context under `brain_v10` and not under `brain_v12`. One run each, so it may be chance. Rerun it before deciding: `python3 -m mvp.eval_ten --set scope --only t10`, three times for each arm.
+- **So `brain_v12` stays off.** `MVP_BRAIN_SCOPE` is not in `scripts/dev.sh`.
+- **The eval now records what an answer drew on** (`sources`, `events`, and whether a web search was cited). The first run could not show whether web answers were cited.
+- **A correction:** the app had no control for web search. Only typing "allow web search" worked from the app. The earlier "switch in Settings" was the backend's route alone.
+- **The button (A-062, Proposed; mvp114):** built behind `MVP_WEB_OFFER=1`, which is off. A small model reads the one message and says yes or no. On a yes, a card under the answer says what would leave and to whom. The press is the yes, and the question is asked again once.
+- **Its limits:** 100 requests and 3 cards a person a day; no card beside a rule waiting for a yes; no card when the model gives no answer.
+- **Not measured, yours to run:** `python3 -m mvp.eval_webneed --out data/mvp/eval_webneed` (68 made-up messages, a few cents). The bar: no card on the history and bait lines.
+- **Still missing in the app:** a Settings control to see and end web search. "stop web search" works typed.
+- **Next:** the founder reviews everything against the product suggestions document. The search and collect loop is not started.
+
 ## Founders' summary - the four fixes of the outside review, and two sources with no router file (16 Dec 2026; mvp109 to mvp113)
 
 - **A run reads as done only when its status says so (mvp109).** A send that may have gone out shows as "Unconfirmed", not "Sent". A run's line says whether an email was handed to the mail provider or only saved as a file.
@@ -7,9 +32,9 @@
 - **"Scroll through these" opens that answer's cards (mvp111),** under that answer's question. Before, it opened every answer of the chat under the last question.
 - **An outside-only ask leaves the history alone (mvp112): built, off, not measured.** The prompt `brain_v12` is `brain_v10` plus eleven lines, behind `MVP_BRAIN_SCOPE=1`. Run `python3 -m mvp.eval_scope --before --out data/mvp/eval_scope_before`, then the same without `--before` and with `--out data/mvp/eval_scope`.
 - **Why web search was "unavailable" in the review:** it is off until a person says "allow web search". That is as decided. The fault was reading the history in its place.
-- **A fault found on the way:** the answer check stopped the sentence that tells a person to say "allow web search" when the answer had read nothing. It is let out now, under every prompt (tested with `brain_v10` and `brain_v12`). Typing it, or the switch in Settings, turns web search on (tested).
+- **A fault found on the way:** the answer check stopped the sentence that tells a person to say "allow web search" when the answer had read nothing. It is let out now, under every prompt (tested with `brain_v10` and `brain_v12`). Typing it turns web search on (tested). The backend's settings route does too, but the app had no control for it (corrected on 16 Dec).
 - **Two sources with no router file (A-061, mvp113):** Instagram and YouTube are imported and searched without `r7/router.npz`. The prior drops the router's guess from the words and is named `prior-p1-notext`. A library that has the file ranks as before. Not measured on a real library, and no ready command compares the two priors on one yet.
-- **Your call on `brain_v12`:** with web search off, an outside-only question ("what is the capital of...") gets only "web search is not on". The answer check stops any name no result holds, so an answer from memory could not go out anyway.
+- **Your call on `brain_v12`:** with web search off, an outside-only question ("what is the capital of...") gets only "web search is not on". (Corrected on 16 Dec: under `brain_v10` such an answer does go out. See the summary above.)
 - **Next:** the founder reviews everything against the product suggestions document. The search and collect loop is not started.
 
 ## Founders' summary - board changes, measured time, delete by date on, and an offer of a task (15 Dec 2026; mvp105 to mvp107, `mvp/DESIGN.md` 37.3z38 to 37.3z40)
@@ -24,7 +49,7 @@
 - **The router (A-059, Proposed):** your point is recorded with a recommendation: each source describes itself, the query is read against that, and a guess stays soft. Nothing is built.
 - **Checks:** 7,756 backend tests pass, none fail (2 skipped). The browser check passes 215 of 215.
 - **Not measured, yours to run:** `board_change_v2` (before and after), and `brain_v11` with the offer (before and after). The commands are in A-055 and A-058.
-- **Waiting on the co-founder:** A-056, A-057, A-060 (each changes a request or a field), A-058 and A-059.
+- **Waiting on the co-founder:** nothing of these now: A-056 to A-061 were accepted by both on 16 Dec.
 - **Not started:** plugins and plugin templates. One question first: new sources, new actions, or both?
 
 ## Founders' summary - pickers, projects, and a Stop that stops (14 Dec 2026; mvp102, `mvp/DESIGN.md` 37.3z35)

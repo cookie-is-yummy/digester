@@ -113,6 +113,8 @@ Two things the plugins check now passes over are for the app branch to settle:
 A demo account's Instagram export had no followers and following file, so the backend refused it (docs/04).
 On 15 Dec (mvp107) these were changed here, to carry to the app branch only if A-058 is accepted: `src/chat/protocol.ts`, `src/chat/messages.ts`, `src/chat/useChat.ts`, `src/components/chat/AnswerNotes.tsx`, `ChatThread.tsx`, `src/components/rules/RuleEditor.tsx` and `.css`, `src/rules/types.ts`, `src/main.tsx` (the offer's "Set it up"), `e2e/backend/harness_test.py`, and the new `e2e/backend/live-offer.cjs`.
 
+On 16 Dec (mvp114) these were changed here, to carry to the app branch only if A-062 is accepted: `src/chat/protocol.ts`, `src/chat/messages.ts`, `src/chat/useChat.ts`, `src/components/chat/AnswerNotes.tsx`, `ChatThread.tsx`, `src/backend.ts`, `src/main.tsx`, `.env.backend` (`VITE_SETTINGS_URL`), and the new `src/settings/webConsent.ts` and `e2e/backend/live-web.cjs`.
+
 On 15 Dec (mvp106) these were changed here, to carry to the app branch, for measured time (A-057): `src/history/useSessionTracker.ts`, `src/history/types.ts` (`run`) and `e2e/backend/live-track.cjs`.
 
 On 15 Dec (mvp108) these were changed here, to carry to the app branch, for the idle end (A-060): `src/history/useSessionTracker.ts`, `src/history/types.ts` (`ended`), `src/components/embed/platforms.ts` (`enablejsapi=1` on the YouTube embed), `src/main.tsx` (History reopens `<scroll id>_p2` as its scroll), and the new `src/history/playerState.ts` and `e2e/backend/live-idle.cjs`.

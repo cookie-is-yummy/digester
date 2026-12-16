@@ -89,7 +89,7 @@ import { BoardCard, BoardPicture } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, DEMO, ON_BACKEND, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SESSIONS_TRACK, USAGE_TODAY, HISTORY_DELETE, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WORKSPACE, trackerPlatformName } from './backend';
+import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, DEMO, ON_BACKEND, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SESSIONS_TRACK, USAGE_TODAY, HISTORY_DELETE, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WEB_CONSENT, WORKSPACE, trackerPlatformName } from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
@@ -338,6 +338,11 @@ function Playground() {
   const workspaceSettled = useRef<() => Promise<unknown>>(() => Promise.resolve());
   const [transport] = useState(() => afterReady(TRANSPORT, () => workspaceSettled.current()));
   const chat = useChat(transport, { feedback: FEEDBACK });
+  // Whether web search is allowed (A-062): read once, so a kept "Allow web search" card shows as settled.
+  const [webAllowed, setWebAllowed] = useState(false);
+  useEffect(() => {
+    WEB_CONSENT?.allowed().then(setWebAllowed, () => undefined);
+  }, []);
   // Its turns are kept as they finish, and a chat opened again shows them (chat/messages.ts).
   const kept = useKeptChat(chat, MESSAGES);
   // A kept chat being opened counts as a chat already, so the empty New page doesn't flash up before its turns.
@@ -2273,6 +2278,16 @@ function Playground() {
                               setLog(`Started “${rule.title}”.`);
                             },
                             onLaterRule: (rule) => setLog(`“${rule.title}” waits on the Rules page.`),
+                            // "Allow web search" on an answer's card (A-062): the press is the yes; then the same question is asked again.
+                            webAllowed,
+                            onAllowWeb: WEB_CONSENT
+                              ? async (prompt) => {
+                                  await WEB_CONSENT!.allow();
+                                  setWebAllowed(true);
+                                  setLog('Allowed web search.');
+                                  if (prompt.trim()) chat.send(prompt, { projectId: workspace.snapshot?.chats.find((c) => c.id === chat.chatId)?.projectId ?? null, model, effort, permission });
+                                }
+                              : undefined,
                             // A task the answer offered (A-058): the editor opens with its draft; saving there is the yes.
                             onSetUpOffer: RULES_TASKS
                               ? (offer) => {
