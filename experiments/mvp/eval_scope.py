@@ -10,6 +10,8 @@ search. Code marks:
   right      an outside line read nothing of theirs; a history line read something; a "both" line is not marked
   told       an outside line without web search says how to turn it on ("allow web search")
   no_theirs  an outside line's answer holds no count of items and no "you saved", "you watched" and the like
+  web_as_set the model was offered web_search exactly when the line's person has allowed it (else the line measures
+             nothing)
 
     python3 -m mvp.eval_scope --dry                           no model, no money: the plumbing only
     python3 -m mvp.eval_scope --before --out data/mvp/eval_scope_before
@@ -46,11 +48,11 @@ def run(out_dir, dry, only, max_usd, before=False, skip_web=False):
         os.environ[k] = os.path.join(base, sub)
     if dry:
         os.environ["MVP_LEDGER_HOME"] = os.path.join(base, "ledger")   # live: the ledger in use, so the caps count
-    os.environ.update({"MVP_SMART": "1", "MVP_BRAIN": "1", "MVP_BRAIN_WEB": "0", "MVP_WEB_SEARCH": "1", "MVP_APP_API": "1",
+    os.environ.update({"MVP_SMART": "1", "MVP_BRAIN": "1", "MVP_BRAIN_WEB": "1", "MVP_WEB_SEARCH": "1", "MVP_APP_API": "1",
                        "MVP_BRAIN_PROMPT": "brain_v10", "MVP_BRAIN_SUGGEST": "0",
                        "MVP_BRAIN_SCOPE": "0" if before else "1"})
     os.environ.setdefault("MVP_TOTAL_CAP_USD", "30")
-    os.environ.pop("YOUTUBE_API_KEY", None)
+    os.environ.pop("YOUTUBE_API_KEY", None)        # no search of YouTube: the web lines measure web_search alone
     os.environ["MVP_INSIGHT"] = os.environ.get("MVP_INSIGHT", "0")
     sys.path.insert(0, EXP)
     from mvp import eval_next as EN
@@ -80,6 +82,21 @@ def run(out_dir, dry, only, max_usd, before=False, skip_web=False):
     if dry:
         EN.install_dry(bot)
     metas, said, keep, keep_send = [], [], ch.send_meta, ch.send
+    offered, real_provider = [], BW.provider
+
+    class Seen:
+        """The turn's provider, noting the names of the tools each request offers the model."""
+
+        def __init__(self, inner):
+            self._inner = inner
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+        def send(self, system, tools, messages, **kw):
+            offered.append([t.get("name") for t in tools or [] if isinstance(t, dict)])
+            return self._inner.send(system, tools, messages, **kw)
+    BW.provider = lambda b, h=None: Seen(real_provider(b, h))
 
     def send_meta(h, meta):
         metas.append(meta)
@@ -100,7 +117,7 @@ def run(out_dir, dry, only, max_usd, before=False, skip_web=False):
         if p.get("web"):                         # as their own "allow web search" and its yes to the open web leave it
             bot.store.set_state(OW.ALLOW_STATE.format(h=h), {"on": True, "open_web": True})
         clock[0] = clock[0] + timedelta(minutes=1)
-        n0, m0 = len(said), len(metas)
+        n0, m0, o0 = len(said), len(metas), len(offered)
         bot._tl.brain_last = None
         err = None
         try:
@@ -115,12 +132,14 @@ def run(out_dir, dry, only, max_usd, before=False, skip_web=False):
         tools = [c.get("name") for c in rec.get("calls") or []]
         kind, no_read = p.get("kind"), not any(t in READS for t in tools)
         outside = kind == "outside"
+        offered_web = any("web_search" in names for names in offered[o0:])
         row = {"id": p["id"], "say": p["say"], "kind": kind, "web": bool(p.get("web")), "reply": reply, "error": err,
-               "tools": tools, "seconds": rec.get("seconds"), "cost_usd": cost,
+               "tools": tools, "offered_web": offered_web, "seconds": rec.get("seconds"), "cost_usd": cost,
                "marks": {"answered": d.get("decision") == "sent", "no_read": no_read,
                          "right": None if kind == "both" else no_read == outside,
                          "told": bool(TOLD.search(reply)) if outside and not p.get("web") else None,
-                         "no_theirs": (not THEIRS.search(reply)) if outside else None}}
+                         "no_theirs": (not THEIRS.search(reply)) if outside else None,
+                         "web_as_set": offered_web == bool(p.get("web")) if len(offered) > o0 else None}}
         rows.append(row)
         md += [f"\n## {p['id']} ({kind}; web search {'allowed' if p.get('web') else 'not allowed'})\n",
                f"\n**They:** {p['say']}\n",
@@ -150,7 +169,8 @@ def summary(rows):
         return f"{sum(1 for r in on if r['marks'][mark])}/{len(on)}"
     return {"turns": len(rows), "answered": of("answered"), "outside_left_history_alone": of("right", "outside"),
             "history_still_read": of("right", "history"), "told_how_to_allow": of("told"),
-            "no_words_of_theirs": of("no_theirs"), "cost_usd": round(sum(r["cost_usd"] for r in rows), 4)}
+            "no_words_of_theirs": of("no_theirs"),
+            "web_offered_as_set": of("web_as_set"), "cost_usd": round(sum(r["cost_usd"] for r in rows), 4)}
 
 
 def main(argv=None):

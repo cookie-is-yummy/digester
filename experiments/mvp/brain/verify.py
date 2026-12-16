@@ -4861,6 +4861,10 @@ _V_YEAR = re.compile(r"(?<![\w.,])((?:19|20)\d\d)(?![\w.,]\d)")
 _V_FIG = re.compile(r"(?<![\w.,@#-])(?P<sign>[+\-−])?(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
                     r"(?P<ord>st|nd|rd|th)?(?P<pct>\s?%|\s?percent|\s?per cent)?")
 _V_QUOTE = re.compile(r"[\"“]([^\"”]{2,160})[\"”]")
+# mvp112: the sentences code itself answers, which the prompt tells the model to hand the person in quotes. One of
+# them in quotes is no title of an item, so it needs no result to hold it (before, the sentence was only let out
+# when a result of the turn happened to quote it, and an answer that read nothing could never say it).
+_V_OWN_COMMANDS = frozenset({"allow web search", "stop web search"})
 _V_HANDLE = re.compile(r"@[\w][\w.]*\w")
 # third-party text: never a holder of a figure, a date or a time (a name is matched against it)
 _V_THIRD_PARTY = frozenset({"title", "text", "why_matched", "caption", "snippet", "description", "name", "channel",
@@ -5982,11 +5986,16 @@ def _values_unmarked(raw, markers, ledger, turn, pool, nw_refuse, cm_rules=None)
     for mk in markers:
         t = _blank(t, mk.start, mk.end)
     t = re.sub(r"\[[^\]]*\]", lambda m: " " * len(m.group(0)), t)   # a bracket that did not parse (bad_ref)
+    own_cmd_at = set()   # where a quoted sentence of code's own starts (mvp112): no title, so no name stands before it
     # quoted strings (titles, lines of a post): found inside a string of the results
     for m in list(_V_QUOTE.finditer(t)):
         q = re.sub(r"(?:\.\.\.|…)\s*$", "", m.group(1)).strip()
         q2 = re.sub(r"\s*#\s*\d+\s*$", "", q)
         said = " ".join(q.lower().split())
+        if said.rstrip(".!") in _V_OWN_COMMANDS:
+            own_cmd_at.add(m.start())
+            t = _blank(t, m.start(), m.end())
+            continue
         if not (pool.has_text(q) or pool.has_text(q2) or _low(q2) in pool.text or
                 (said and any(re.search(r"(?<![\w@])" + re.escape(said) + r"(?![\w])", w)
                               for w in getattr(turn, "own_words", None) or ()))):
@@ -6131,7 +6140,9 @@ def _values_unmarked(raw, markers, ledger, turn, pool, nw_refuse, cm_rules=None)
         if not words:
             continue
         run = " ".join(words)
-        if m.start() == lead_at and len(m.group(0).split()) == 1 and not re.match(r"\s*[A-Z\"“@]", raw[m.end():]):
+        after = m.end() + len(raw[m.end():]) - len(raw[m.end():].lstrip())
+        if m.start() == lead_at and len(m.group(0).split()) == 1 and \
+                (after in own_cmd_at or not re.match(r"\s*[A-Z\"“@]", raw[m.end():])):
             continue   # the sentence's first word, not before another capital: an English capital, not a name
         if not pool.has_text(run):
             out.append(("unfound_name", f"'{_clip(run, 40)}' is named with no marker and no result of this turn "

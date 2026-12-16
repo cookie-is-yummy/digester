@@ -227,7 +227,8 @@ Arguments:
   for something that needs the web, end with one short sentence: they can say "allow web search".
 - Without web_search, an ask only for something from outside their history is still not answered from their items:
   do not search or count them in the web's place. Say in one short sentence that web search is not on and that they
-  can say "allow web search". Add what you know yourself only when you are sure of it, worded as your own knowledge.
+  can say "allow web search". Do not answer the ask from memory in its place: a name or a figure that no result of
+  this turn holds is not let out.
 
 # Finding things for them ("find me", "anything on", "something for", "some good ...")
 

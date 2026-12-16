@@ -37,7 +37,7 @@ def test_the_new_prompt_is_the_measured_one_with_lines_added_and_none_changed():
     it = iter(new)
     assert all(line in it for line in old)                        # every old line, in order
     added = "\n".join(new[k] for k in range(len(new)) if new[k] not in old)
-    assert RULE in added and "allow web search" in added and len(new) - len(old) == 10
+    assert RULE in added and "allow web search" in added and len(new) - len(old) == 11
     for tool in ("find", "breakdown", "timeline", "changes", "compare", "first_last", "items", "search", "learned",
                  "similar_channels"):
         assert tool in added                                       # each tool that reads their items is named
@@ -66,3 +66,66 @@ def test_the_eval_runs_dry_and_marks_what_was_read(tmp_path):
         assert rows["o01"]["tools"] == ["search"] and rows["o01"]["marks"]["right"] is False
         assert rows["o01"]["marks"]["told"] is False and rows["h01"]["marks"]["right"] is True
         assert rows["m02"]["marks"]["right"] is None and rows["h01"]["marks"]["told"] is None
+        # web_search is offered to the model exactly where the line's person allowed it
+        assert all(x["marks"]["web_as_set"] is True for x in got["rows"])
+        assert rows["o01"]["offered_web"] is False and ("w01" not in rows or rows["w01"]["offered_web"] is True)
+
+
+# ---------------------------------------------------------------- what the new rule asks for is let out by code
+NOT_ON = ("Web search is not on, so I did not look anything up. Say \"allow web search\" and I will search the web "
+          "for this.")
+OUTSIDE_ASK = "Find me a web article about how sleep affects memory. Leave my history out of it."
+
+
+def scoped(app, monkeypatch):
+    from mvp.tests.test_brain_r61_app_api import chat
+    monkeypatch.setenv("MVP_BRAIN_PROMPT", "brain_v10")
+    monkeypatch.setenv("MVP_BRAIN_SCOPE", "1")
+    monkeypatch.setenv("MVP_WEB_SEARCH", "1")
+    return chat
+
+
+def test_an_answer_that_read_nothing_and_says_how_to_allow_web_search_goes_out_in_the_models_words(app, monkeypatch):
+    chat = scoped(app, monkeypatch)
+    code, _h, ev = chat(app, prompt=OUTSIDE_ASK, steps=[[ga(NOT_ON)]])
+    said = " ".join(e["text"] for e in ev if e["type"] == "text")
+    assert code == 200 and ev[-1]["type"] == "done" and said.strip() == NOT_ON
+    system, tools, _m = app["bot"].brain_provider.sent[0]
+    assert "When the message asks only for something from outside their history" in json.dumps(system)
+    assert "web_search" not in [t["name"] for t in tools]         # they have not allowed it
+    assert not [e for e in ev if e["type"] == "media"]
+    assert len(app["bot"].brain_provider.sent) == 1               # let out as written: no round to reword it
+
+
+def test_the_sentence_that_allows_web_search_passes_the_check_however_the_answer_leads_up_to_it(app, monkeypatch):
+    chat = scoped(app, monkeypatch)
+    for line in ('Web search is not on. You can say "allow web search" and I will look for an article.',
+                 'Web search is not on. Say "allow web search" to turn it on.',
+                 "I can't search the web yet. If you say “allow web search”, I'll find one for you.",
+                 'Web search is on. Say "stop web search." to end it.'):
+        code, _h, ev = chat(app, prompt=OUTSIDE_ASK, steps=[[ga(line)]])
+        assert code == 200 and " ".join(e["text"] for e in ev if e["type"] == "text").strip() == line, line
+    # any other quoted words are still a title that a result must hold, and a name before them still a name
+    code, _h, ev = chat(app, prompt=OUTSIDE_ASK, steps=[[ga('Read "The Made Up Book of Sleep" first.')], [ga("Okay.")]])
+    assert "Made Up Book" not in " ".join(e["text"] for e in ev if e["type"] == "text")
+    assert "failed the check" in json.dumps(app["bot"].brain_provider.sent[1][2])
+
+
+def test_web_search_is_offered_after_each_way_of_allowing_it(app, monkeypatch):
+    chat = scoped(app, monkeypatch)
+    from mvp.tests.test_brain_r61_app_api import call
+    from mvp.tests.test_slice2 import H
+
+    def offered():
+        chat(app, prompt=OUTSIDE_ASK, steps=[[ga(NOT_ON)]])
+        return "web_search" in [t["name"] for t in app["bot"].brain_provider.sent[0][1]]
+    assert offered() is False
+    # the sentence the prompt tells the model to give them, typed in the chat
+    code, _h, ev = chat(app, prompt="allow web search", steps=[])
+    assert code == 200 and app["bot"].brain_provider.sent == []   # code answers it
+    assert offered() is True
+    chat(app, prompt="stop web search", steps=[])
+    assert offered() is False
+    # the switch on the app's settings page
+    code, _h, _t = call(app, "/app/settings", {"web": {"consent": True}}, method="PATCH")
+    assert code == 200 and offered() is True
