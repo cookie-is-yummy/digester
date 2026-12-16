@@ -357,7 +357,7 @@ src/
 | `VITE_BOARDS_URL` | what is on each board, saved whole (its name and project are the workspace's) | this device only |
 | `VITE_FEED_SEARCH_URL` | self-feed searches (and searches from a board's prompt) | a mock |
 | `VITE_BOARD_ROUTER_URL` | which agent takes a board's prompt | a few rules |
-| `VITE_SETTINGS_URL` | whether web search is allowed, and the yes of the "Allow web search" card under an answer (search-loop A-062, Proposed) | no card |
+| `VITE_SETTINGS_URL` | whether web search is allowed, and the yes of the "Allow web search" card under an answer (search-loop A-062) | no card |
 | `VITE_BOARD_ASK_URL`, `VITE_BOARD_CHANGE_URL` | answers to questions about a board, and proposed changes to it | stand-ins that follow a few rules |
 | `VITE_CHAT_URL`, `VITE_FEEDBACK_URL`, `VITE_SUGGESTION_FEEDBACK_URL` | answers and ratings | mocks |
 

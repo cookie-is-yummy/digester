@@ -146,8 +146,8 @@ Their full record is A-037 in `amendments.md`. Each is sent only with its switch
 | --- | --- | --- | --- |
 | A task the answer offers | `{"type": "task.offer", "offer": {"kind", "label", "about", "draft": {"title", "text", "when", "until"?}}}`, after the answer's blocks | `MVP_BRAIN_SUGGEST=1` | A-058, accepted 16 Dec |
 | A task's last day | `until` (a day, `YYYY-MM-DD`) on a task of `POST` and `PATCH /app/rules`; the task ends after it | `MVP_BRAIN_SUGGEST=1` | A-058 |
-| An offer to allow web search | `{"type": "web.offer", "offer": {"label", "detail"}}`, after the answer's blocks | `MVP_WEB_OFFER=1` | A-062, Proposed |
-| Whether their yes names the open web | `web.open` in `GET /app/settings` | none | A-062, Proposed |
+| An offer to allow web search | `{"type": "web.offer", "offer": {"label", "detail"}}`, after the answer's blocks | `MVP_WEB_OFFER=1` | A-062 |
+| Whether their yes names the open web | `web.open` in `GET /app/settings` | none | A-062 |
 
 ### What the app changed (3 Dec)
 

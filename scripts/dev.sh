@@ -18,6 +18,7 @@ export MVP_MEMORY_TIDY="${MVP_MEMORY_TIDY:-1}"    # "tidy" on the context page
 export MVP_APP_PROJECTS="${MVP_APP_PROJECTS:-1}"  # a project's instructions and plain texts reach its chats (A-041); on the terms of A-053
 export MVP_APP_PICKERS="${MVP_APP_PICKERS:-1}"    # the model and effort pickers are followed: Opus (Medium at most), Sonnet, Haiku
 export MVP_HISTORY_DELETE="${MVP_HISTORY_DELETE:-1}"  # a person can delete their history by date (A-054, accepted by both)
+export MVP_WEB_OFFER="${MVP_WEB_OFFER:-1}"        # an "Allow web search" card under an answer (A-062, accepted by both; eval 68 of 68 on 16 Dec)
 export MVP_CONSENT_ASSUMED="${MVP_CONSENT_ASSUMED:-1}"  # no consent text: onboarding will ask (A-053). Founders and demo accounts only; set 0 for anyone else
 export MVP_CLAUDE_CAP_USD="${MVP_CLAUDE_CAP_USD:-25}"  # all Claude spend on this computer, evals included; the code's own default is 10
 # Left off: MVP_TASK_ACTIONS (a task that waits for a yes before it acts): one eval row still fails.

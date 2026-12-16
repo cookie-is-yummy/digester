@@ -1,4 +1,4 @@
-"""mvp114 (A-062, Proposed): "Allow web search" as a card under an answer. A small model reads the person's one
+"""mvp114 (A-062): "Allow web search" as a card under an answer. A small model reads the person's one
 message and fills a yes or a no; code decides whether the card goes out and writes its words; only the person's
 press (PATCH /app/settings) turns web search on. Everything here is made up."""
 import json

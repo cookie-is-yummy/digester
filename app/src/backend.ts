@@ -274,7 +274,7 @@ export const USAGE_TODAY: (() => Promise<UsageToday>) | undefined = USAGE_URL
     }
   : undefined;
 
-/** "Allow web search" under an answer (search-loop A-062, Proposed; `MVP_WEB_OFFER=1` there); undefined with no backend. */
+/** "Allow web search" under an answer (search-loop A-062; `MVP_WEB_OFFER=1` there); undefined with no backend. */
 const SETTINGS_URL = url(env.VITE_SETTINGS_URL);
 export const WEB_CONSENT = SETTINGS_URL ? createHttpWebConsent({ url: SETTINGS_URL }) : undefined;
 

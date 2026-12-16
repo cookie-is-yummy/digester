@@ -1,4 +1,4 @@
-"""PROTOTYPE ONLY - mvp114 (A-062, Proposed): how the small model behind the "Allow web search" card does, on
+"""PROTOTYPE ONLY - mvp114 (A-062): how the small model behind the "Allow web search" card does, on
 made-up messages.
 
     evalset/web_need.jsonl: 68 messages, each with whether a person would expect the card.

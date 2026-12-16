@@ -1,6 +1,6 @@
 /**
  * Whether the person allowed web search, and the press that allows it
- * (search-loop A-062, Proposed): the backend's `GET` and `PATCH /app/settings`.
+ * (search-loop A-062): the backend's `GET` and `PATCH /app/settings`.
  * Only the "Allow web search" card under an answer uses it; the rest of
  * Settings is still kept on this device.
  */

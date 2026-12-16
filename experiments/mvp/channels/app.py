@@ -2121,7 +2121,7 @@ class AppChannel(WebChannel):
                 try:
                     # mvp82 (C-B11): their own setting makes a chat turn answer with links only (A-024)
                     links_only = __import__("mvp.appsettings", fromlist=["x"]).get(ch.bot.store, h, "linksOnly")
-                    # mvp114 (A-062, Proposed): a small model reads the message beside the turn; a yes from it
+                    # mvp114 (A-062): a small model reads the message beside the turn; a yes from it
                     # puts an "Allow web search" card under the answer. Never asked where they already allowed it
                     web_need = __import__("mvp.brain.webneed", fromlist=["x"]).Asked(
                         ch.bot, h, prompt, links_only=bool(links_only))

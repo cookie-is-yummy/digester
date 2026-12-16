@@ -60,7 +60,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-062 · "Allow web search" is a button under an answer
 - **Date:** 2026-12-16
 - **Requested by:** the founder: "we should let them choose to allow web search with a button. that should happen once one of the small agents detects that web search should be enabled."
-- **Status:** **Proposed.** A prototype is built (mvp114) behind `MVP_WEB_OFFER=1`, which nothing sets. It is not measured. It adds an event to the chat's stream, a field to a kept turn and to `GET /app/settings`, and one small model.
+- **Status:** **Accepted** by both founders, 16 Dec 2026. Built (mvp114). Measured on 16 Dec: 68 of 68 made-up messages right, no card on a history, chatter or bait line, none missed, none unanswered, $0.0034. On under `scripts/dev.sh` (`MVP_WEB_OFFER=1`); the code's own default stays off.
 - **Conflicts with:**
   - A-023 and `docs/07-privacy-and-safety.md`: a web lookup needs the person's own yes, given by typing "allow web search". A press of a button becomes a second way to give it.
   - `docs/05-processor.md` and rule 11: one more small model reads the person's message on a chat turn.
@@ -1664,7 +1664,7 @@ Agree. Keep it as the one place, and keep the detail in the entry each row names
 **Affected**
 Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
 
-**Added 16 Dec 2026 (mvp114; A-062 is Proposed, so these wait on it)**
+**Added 16 Dec 2026 (mvp114; A-062, accepted by both founders the same day)**
 
 | The backend has | The app needs | Until then | From |
 | --- | --- | --- | --- |

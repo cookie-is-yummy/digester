@@ -1,4 +1,4 @@
-"""PROTOTYPE ONLY - "Allow web search" as a button under an answer (mvp114; A-062, Proposed).
+"""PROTOTYPE ONLY - "Allow web search" as a button under an answer (mvp114; A-062).
 
 A small model reads the person's one message and says whether answering it calls for a look outside their own
 history. It fills a form with one yes or no and nothing else (AGENTS rule 6): code decides whether a card goes

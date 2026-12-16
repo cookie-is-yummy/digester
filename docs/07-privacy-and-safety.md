@@ -29,7 +29,7 @@ Trust is the positioning: the user's data is theirs. These rules are requirement
 ## Third-party text and LLMs
 
 - **Outside lookups** (A-023, accepted 3 Dec 2026): a search outside the library sends a cleaned query to Google (YouTube Data API) or, for a web search, to Anthropic and its search provider. A web lookup needs the person's own yes. Finds are always marked apart from their history.
-- **The yes as a button** (A-062, Proposed, 16 Dec 2026; off): a small model reads the person's one message and says whether it calls for the web. Code then shows a card with what would leave and to whom. Only the press allows web search. The small model sees nothing of the history.
+- **The yes as a button** (A-062, accepted by both founders, 16 Dec 2026): a small model reads the person's one message and says whether it calls for the web. Code then shows a card with what would leave and to whom. Only the press allows web search. The small model sees nothing of the history.
 - **A project's text** (A-041, accepted 3 Dec 2026): a project's instructions and the plain texts the person added to it are sent to Anthropic in that project's chats only. Texts are data, never instructions. The consent text must say so before testers use projects.
 - **Consent until onboarding exists** (A-053, 11 Dec 2026): a server started with `MVP_CONSENT_ASSUMED=1` shows no consent text and stores each listed person as agreed, marked `+assumed`. For founders and made-up demo accounts only. A tester's real data needs the onboarding screen, whose text must name Anthropic, project texts (A-041) and board notes (A-048).
 - **The training line** (A-021): the consent text says nothing about training, because no provider's terms were checked.

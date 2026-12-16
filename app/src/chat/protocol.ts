@@ -61,7 +61,7 @@ export type TaskOffer = {
 };
 
 /**
- * "Allow web search?" under an answer (search-loop A-062, Proposed): the
+ * "Allow web search?" under an answer (search-loop A-062): the
  * question and what would leave the computer, both in the backend's own
  * words. Nothing is allowed until the person presses the button.
  */

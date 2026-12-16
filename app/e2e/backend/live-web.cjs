@@ -1,4 +1,4 @@
-// "Allow web search" as a card under an answer (search-loop A-062, Proposed), against the real backend with made-up
+// "Allow web search" as a card under an answer (search-loop A-062), against the real backend with made-up
 // models and MVP_WEB_OFFER=1: no card for a question about the history, the card for one from outside it, nothing
 // allowed before the press, the press as the yes, the question asked again once, and the card kept as settled.
 const { chromium } = require('playwright');

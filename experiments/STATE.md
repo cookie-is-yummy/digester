@@ -19,9 +19,9 @@
 - **So `brain_v12` stays off.** `MVP_BRAIN_SCOPE` is not in `scripts/dev.sh`.
 - **The eval now records what an answer drew on** (`sources`, `events`, and whether a web search was cited). The first run could not show whether web answers were cited.
 - **A correction:** the app had no control for web search. Only typing "allow web search" worked from the app. The earlier "switch in Settings" was the backend's route alone.
-- **The button (A-062, Proposed; mvp114):** built behind `MVP_WEB_OFFER=1`, which is off. A small model reads the one message and says yes or no. On a yes, a card under the answer says what would leave and to whom. The press is the yes, and the question is asked again once.
+- **The button (A-062, accepted by both; mvp114):** built behind `MVP_WEB_OFFER=1`. A small model reads the one message and says yes or no. On a yes, a card under the answer says what would leave and to whom. The press is the yes, and the question is asked again once.
 - **Its limits:** 100 requests and 3 cards a person a day; no card beside a rule waiting for a yes; no card when the model gives no answer.
-- **Not measured, yours to run:** `python3 -m mvp.eval_webneed --out data/mvp/eval_webneed` (68 made-up messages, a few cents). The bar: no card on the history and bait lines.
+- **Measured by the founder on 16 Dec:** 68 of 68 right, no card on a history, chatter or bait line, none missed, $0.0034. A-062 is accepted by both and on under `scripts/dev.sh`.
 - **Checks:** 7,801 backend tests pass, none fail (2 skipped). The browser check passes 246 of 246, 15 of them the new card's.
 - **Still missing in the app:** a Settings control to see and end web search. "stop web search" works typed.
 - **Next:** the founder reviews everything against the product suggestions document. The search and collect loop is not started.
