@@ -67,6 +67,8 @@ function RunRow({ run, onOpen }: { run: RunRowData; onOpen: (id: string) => void
         </span>
         {run.status === 'failed' ? (
           <span className="sd-rule-run__failed"><WarningGlyph />Failed</span>
+        ) : run.status === 'unconfirmed' ? (
+          <span className="sd-rule-run__waiting">Unconfirmed</span>
         ) : run.status === 'waiting' ? (
           <span className="sd-rule-run__waiting">Needs you</span>
         ) : run.status === 'running' ? (

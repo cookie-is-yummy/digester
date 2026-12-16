@@ -49,7 +49,7 @@ export type RunRowData = {
   /** In full, for its tooltip: "Nov 29, 2026, 8:55 PM". */
   at: string;
   /** 'waiting': it stopped to ask the person something (`request`). */
-  status: 'running' | 'waiting' | 'succeeded' | 'failed';
+  status: 'running' | 'waiting' | 'succeeded' | 'failed' | 'unconfirmed';
   /** Not opened yet: a blue dot. */
   isNew: boolean;
   /** What it did, why it failed, or what it wants to do. */

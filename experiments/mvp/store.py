@@ -833,6 +833,16 @@ class Store:
                                                     json.dumps(detail) if detail is not None else None, now_iso(at)))
         return cur.lastrowid
 
+    def run_actions(self, handle, run_ids):
+        """What each of these runs' actions came to: {run id: [{"action", "status"}]} (the app's run rows)."""
+        out = {}
+        if run_ids:
+            marks = ",".join("?" * len(run_ids))
+            for r in self.q(f"SELECT run_id, action, status FROM action_log WHERE handle=? AND run_id IN ({marks})",
+                            (handle, *run_ids)):
+                out.setdefault(r["run_id"], []).append({"action": r["action"], "status": r["status"]})
+        return out
+
     def action_done(self, rule_id, slot, action):
         """The row of an action already performed for this rule's slot (a retried send does it only once)."""
         if not rule_id or not slot:

@@ -22,7 +22,7 @@ const KINDS: readonly RuleKind[] = ['rule', 'task'];
 const ORIGINS: readonly RuleOrigin[] = ['user', 'agent', 'default', 'template'];
 const EVENTS: readonly RuleEvent[] = ['email.received', 'calendar.changed', 'item.saved', 'session.ended'];
 const PERMISSIONS: readonly RulePermission[] = ['manual', 'auto'];
-const RUN_STATUSES: readonly RuleRunStatus[] = ['running', 'waiting', 'succeeded', 'failed'];
+const RUN_STATUSES: readonly RuleRunStatus[] = ['running', 'waiting', 'succeeded', 'failed', 'unconfirmed'];
 
 const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => (list.includes(v as T) ? (v as T) : null);
 

@@ -26,9 +26,16 @@ UNSEEN_LOOK = 200                     # the newest runs counted for "N new"
 DAYS = {"SUN": 0, "MON": 1, "TUE": 2, "WED": 3, "THU": 4, "FRI": 5, "SAT": 6}
 SHOWN = ("active", "paused", "done")  # a stopped rule is one they ended: it is not on the page
 RUN_KINDS = ("scheduled", "manual")
-NOT_RUNS = ("paused", "paused_quiet")   # a slot that passed while it was paused or they were silent: nothing ran
+# a slot that passed while it was paused, they were silent, or they had snoozed it: nothing ran
+NOT_RUNS = ("paused", "paused_quiet", "snoozed")
 FAILED = {"error": "This run did not finish.", "send_failed": "Its message could not be sent.",
-          "missed": "This run was missed."}
+          "missed": "This run was missed.", "over_cap": "It did not run: the budget for answers was used up."}
+# What a run's own status says to the app. A run counts as done only on a status that says so (the review of
+# 15 Dec: anything not known to have failed used to read "succeeded", an uncertain send among them).
+DONE = {"sent", "none_sent", "empty_quiet", "none"}
+DONE_MANUAL = {"picked"}                # a manual run is put back to this once its send came through
+UNCONFIRMED = "Delivery unconfirmed: it may have gone out. It was not sent again."
+UNFINISHED = "This run did not finish."
 DRAFT_NOTE = "Waiting for you to confirm its preview"
 CHANGE_NOTE = "A change is waiting for you to confirm its preview"
 OVER_DAY = "Today's budget for answers is used up. It can run again tomorrow."
@@ -210,20 +217,38 @@ def access_of(spec):
             "shared": False}
 
 
-def run_record(row, ident, seen, app=None):
+def run_record(row, ident, seen, app=None, acts=None):
     """`app` (mvp84, app-branch R-B1): the rule's own row of the app; a run whose sends were kept names the chat
     and the turn that hold them. The words are kept once, there."""
-    status = "failed" if row.get("status") in FAILED else "succeeded"
+    was = row.get("status")
+    if was in FAILED:
+        status, error = "failed", FAILED[was]
+    elif was in DONE or (was in DONE_MANUAL and row.get("kind") == "manual"):
+        status, error = "succeeded", None
+    elif was == "sending":
+        status, error = "running", None
+    elif was == "picked":                # a timed run that chose its picks and never got to sending them
+        status, error = "failed", UNFINISHED
+    else:                                # "unknown", or a status this page was never told of: never "succeeded"
+        status, error = "unconfirmed", UNCONFIRMED
     out = {"id": f"n{row['id']}", "ruleId": ident, "firedAt": _iso(row.get("at")) or _iso(datetime.now(timezone.utc)),
            "status": status, "seen": bool(seen)}
     turn = ((app or {}).get("runTurns") or {}).get(str(row["id"]))
     if turn and (app or {}).get("runsChatId"):
         out["chatId"], out["turnId"] = app["runsChatId"], turn
-    if status == "failed":
-        out["error"] = FAILED[row["status"]]
-    elif row.get("n_picks"):
+    if error:
+        out["error"] = error
+    elif status == "succeeded" and row.get("n_picks") and was not in ("none", "none_sent", "empty_quiet"):
         n = int(row["n_picks"])
-        out["summary"] = f"Sent {n} pick{'s' if n != 1 else ''}"
+        picks = f"{n} pick{'s' if n != 1 else ''}"
+        # what the actions of this run say happened to an email, where it had one (actions/email.py)
+        mail = {a["status"] for a in acts or () if a.get("action") == "email.send"}
+        if "outbox" in mail:
+            out["summary"] = f"Sent {picks} here. The email was saved as a file on this computer, not sent"
+        elif "done" in mail:
+            out["summary"] = f"Sent {picks}. The email was handed to the mail provider"
+        else:
+            out["summary"] = f"Sent {picks}"
     return out
 
 
@@ -579,7 +604,9 @@ class Rules:
         rows = self.bot.store.rule_runs(h, row["id"], RUN_KINDS, limit=limit + 1, before=before, skip=NOT_RUNS)
         app = self._app(h, rid(row["id"]))
         through, opened = int(app.get("seenThrough") or 0), set(app.get("seenRuns") or [])
-        out = {"runs": [run_record(r, ident, r["id"] <= through or r["id"] in opened, app) for r in rows[:limit]]}
+        acts = self.bot.store.run_actions(h, [r["id"] for r in rows[:limit]])
+        out = {"runs": [run_record(r, ident, r["id"] <= through or r["id"] in opened, app, acts.get(r["id"]))
+                        for r in rows[:limit]]}
         if len(rows) > limit:
             out["next"] = f"n{rows[limit - 1]['id']}"
         return out
@@ -634,7 +661,8 @@ class Rules:
             if key and app.get("runKey") == key:
                 got = bot.store.run_of_rule(h, row["id"], int(app.get("runId") or 0))
                 if got:
-                    return {"run": run_record(got, ident, False, self._app(h, name))}
+                    return {"run": run_record(got, ident, False, self._app(h, name),
+                                              bot.store.run_actions(h, [got["id"]]).get(got["id"]))}
             person = bot.store.person(h)
             spec = RuleSpec.model_validate(row["spec"])
             if spec.content.source in ("library", "recent"):
@@ -648,16 +676,21 @@ class Rules:
             if key:                                 # kept before anything is sent: a retry never sends twice
                 self._app_put(h, name, dict(self._app(h, name), runKey=key, runId=run_id))
             if not bot._run_failed(run_id):         # a failed run sends nothing: an error text would be unprompted
+                # marked before the send, as a timed run is: a stop from here on reads "unconfirmed", never "sent"
+                picked = bot.store.run_of_rule(h, row["id"], run_id)["status"]
+                bot.store.x("UPDATE runs SET status='sending' WHERE id=?", (run_id,))
                 try:
                     bot.deliver(person, spec, msg, run_id, kind="manual", rule_id=row["id"],
                                 request_text=row.get("text"))
+                    bot.store.x("UPDATE runs SET status=? WHERE id=? AND status='sending'", (picked, run_id))
                 except SendUncertain:               # it may have gone out: its deliveries are kept
                     bot.store.x("UPDATE runs SET status='unknown', error='SendUncertain' WHERE id=?", (run_id,))
                 except Exception as e:  # noqa: BLE001 - a clear failure: nothing went out
                     bot.store.x("UPDATE runs SET status='send_failed', error=? WHERE id=?",
                                 (type(e).__name__, run_id))
                     bot._unrecord(h, run_id, before)
-            return {"run": run_record(bot.store.run_of_rule(h, row["id"], run_id), ident, False, self._app(h, name))}
+            return {"run": run_record(bot.store.run_of_rule(h, row["id"], run_id), ident, False, self._app(h, name),
+                                      bot.store.run_actions(h, [run_id]).get(run_id))}
 
     def create(self, person, body):
         """POST /rules (A-036): a rule made on the page. It is compiled, held with its preview, and answered as a

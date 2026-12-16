@@ -1582,6 +1582,13 @@ Agree. Keep it as the one place, and keep the detail in the entry each row names
 **Affected**
 Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
 
+**Added 16 Dec 2026 (mvp109: the four fixes from the outside review of 15 Dec)**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| A run of a rule may say `status: "unconfirmed"`, with `error` in words: its send may have gone out and is never tried again | Built on this branch: `RuleRunStatus`, the run row's "Unconfirmed" chip and its line. Carry it to the app branch | The app branch drops a run whose status it does not know, so the run is missing from the list | Review of 15 Dec |
+| A run's `summary` says where an email went: handed to the mail provider, or saved as a file and not sent | Nothing: it is shown as it is | - | Review of 15 Dec |
+
 **Added 15 Dec 2026 (mvp107; A-058 is Proposed, so these wait on it)**
 
 | The backend has | The app needs | Until then | From |

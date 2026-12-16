@@ -148,6 +148,7 @@ export function toRunRow(run: RuleRun, integrations: readonly IntegrationInfo[],
     status: run.status,
     isNew: !run.seen && run.status !== 'running',
     ...(run.status === 'failed' ? { line: run.error ?? 'It failed.' }
+      : run.status === 'unconfirmed' ? { line: run.error ?? 'Delivery unconfirmed.' }
       : request ? { line: request.detail, request }
       : run.summary ? { line: run.summary } : {}),
   };

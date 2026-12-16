@@ -167,7 +167,8 @@ export type NewRule = Pick<RuleRecord, 'id' | 'kind' | 'title' | 'text' | 'when'
 };
 
 /** 'waiting': it stopped to ask the person before an action (its `request`). */
-export type RuleRunStatus = 'running' | 'waiting' | 'succeeded' | 'failed';
+/** `unconfirmed`: its send may or may not have gone out, and is never tried again (search-loop, review of 15 Dec). */
+export type RuleRunStatus = 'running' | 'waiting' | 'succeeded' | 'failed' | 'unconfirmed';
 
 /** An action a run wants to take that isn't allowed without asking: it waits for the person's answer. */
 export type RunRequest = {
