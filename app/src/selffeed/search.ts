@@ -46,12 +46,13 @@ export type HttpFeedSearchOptions = {
 
 export function createHttpFeedSearch({ url, headers, enrich = false }: HttpFeedSearchOptions): FeedSearchRunner {
   return async (query, options, shown, context = {}) => {
-    const { sessionId, searchId, more, signal, fromChatId } = context;
+    const { sessionId, searchId, more, signal, fromChatId, fromResponseId } = context;
     const seeded = !!(sessionId && fromChatId && !more);
     const body = {
       // A session started from a chat is seeded with its answers' cards: no query, so the backend doesn't search instead.
       query: seeded ? '' : query,
-      ...(seeded ? { fromChatId } : {}),
+      // fromResponseId: the one answer the button was pressed under; without it the backend takes all the chat's answers.
+      ...(seeded ? { fromChatId, ...(fromResponseId ? { fromResponseId } : {}) } : {}),
       options,
       ...(shown ? { exclude: shown.map((item) => item.url) } : {}),
       ...(sessionId ? { sessionId, ...(searchId ? { searchId } : {}), ...(more ? { more: true } : {}) } : {}),

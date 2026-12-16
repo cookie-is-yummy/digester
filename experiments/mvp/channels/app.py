@@ -1219,7 +1219,8 @@ class AppChannel(WebChannel):
         with self.lock:
             return self.app_session_locks.setdefault(h, threading.RLock())
 
-    def app_session_search(self, person, session, search, query, outside, more=False, from_chat=None, exclude=()):
+    def app_session_search(self, person, session, search, query, outside, more=False, from_chat=None, exclude=(),
+                           from_response=None):
         """One search of a kept scroll session, a further page of one, or a session started from a chat.
         -> (status, body). The same search asked again is answered from what was kept, never run twice."""
         h, kept = person["handle"], self.kept
@@ -1237,7 +1238,7 @@ class AppChannel(WebChannel):
             if row is None and not query:
                 if from_chat is None:
                     return 400, {"error": "There is nothing to search for."}
-                row = self._seed(h, search, from_chat)
+                row = self._seed(h, search, from_chat, from_response)
                 if row is None:
                     return 404, {"error": "That chat has no answer to start from."}
                 key = kept.search_open(h, session, search, row["query"], row["at"])
@@ -1318,11 +1319,21 @@ class AppChannel(WebChannel):
                 **({"query": row["query"]} if isinstance(row.get("query"), str) and row["query"] else {}),
                 **({} if items else {"message": NO_MORE})}
 
-    def _seed(self, h, search, from_chat):
+    def _seed(self, h, search, from_chat, from_response=None):
         """A scroll session started from a chat: the cards of the chat's answers, newest answer first, under the
-        chat's last question. Only this server's own record of those answers is read, never a turn the app kept."""
+        chat's last question. Only this server's own record of those answers is read, never a turn the app kept.
+        `from_response` (mvp111, the outside review of 15 Dec): the one answer the button was pressed under. Then
+        only that answer's cards are shown, in its own order, under its own question; an answer that is not one of
+        this chat's starts nothing, since showing another answer's cards is the fault this mends."""
         # mvp73: an answer no run made (a line of code's) has no cards and is no question to search by
         answers = [a for a in self.kept.responses(h, from_chat) if a.get("run") is not None]
+        if from_response is not None:
+            at = next((k for k, a in enumerate(answers) if a.get("id") == from_response), None)
+            if at is None:
+                return None
+            earlier, answers = answers[:at], answers[at:at + 1]
+        else:
+            earlier = []
         if not answers:
             return None
         items, srcs, have = [], {}, set()
@@ -1337,7 +1348,7 @@ class AppChannel(WebChannel):
                                   **({"source": str(s["channel"])[:100]} if s.get("channel") else {})))
                 srcs[iid] = card_src(s)
         asks = []
-        for a in answers:
+        for a in earlier + answers:                # a follow-up still names its subject by the questions before it
             t = " ".join(str(a.get("ask") or "").split())
             if t and t not in asks:
                 asks.append(t)
@@ -2180,6 +2191,8 @@ class AppChannel(WebChannel):
                             person, session, search, query.strip()[:PROMPT_MAX] if isinstance(query, str) else "",
                             None if opts.get("includeOutside") is True else False, more=body.get("more") is True,
                             from_chat=chat_id_of(body.get("fromChatId")),
+                            from_response=body.get("fromResponseId") if isinstance(body.get("fromResponseId"), str)
+                            and 0 < len(body["fromResponseId"]) <= 120 else None,
                             exclude=body.get("exclude") if isinstance(body.get("exclude"), list) else ())
                     except Exception as e:  # noqa: BLE001
                         return self._app_json(500, {"error": "The search failed (" + type(e).__name__ + ")."}, origin)

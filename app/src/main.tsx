@@ -706,16 +706,17 @@ function Playground() {
   };
   /**
    * "Scroll through these" under a chat's answer (A-013 F8): a new scroll session in the chat's project,
-   * seeded by the backend with the cards of the chat's answers (fromChatId); shown under the chat's last question.
+   * seeded by the backend with the cards of the one answer the button is under (fromResponseId), shown under that
+   * answer's question. An answer the backend gave no id is not known to it: then the chat's answers together.
    */
-  const scrollFromChat = (prompt: string) => {
+  const scrollFromChat = (prompt: string, responseId?: string) => {
     const chatId = chat.chatId;
     const from = chatId ? workspace.snapshot?.chats.find((c) => c.id === chatId) : undefined;
     if (!chatId || !from) return;
     const id = workspace.createChat(titleFrom(prompt), from.projectId, 'scroll');
     setActive(id);
-    feed.search(prompt, scrollOptions(false), id, chatId);
-    setLog(`Started a scroll session from “${from.title}”: its answers’ cards.`);
+    feed.search(prompt, scrollOptions(false), id, chatId, responseId);
+    setLog(responseId ? `Started a scroll session from that answer’s cards, in “${from.title}”.` : `Started a scroll session from “${from.title}”: its answers’ cards.`);
   };
   // Boards (A-010): the Boards page lists them; one opens on its canvas. Its name and project are in the workspace, what's on it in BOARDS.
   const [boardsQuery, setBoardsQuery] = useState<BoardsQuery>(DEFAULT_BOARDS_QUERY);
@@ -2294,8 +2295,13 @@ function Playground() {
                               : undefined,
                           }}
                           onScroll={(turnId) => {
+                            // The answer the button is under, and the question it answered (a turn of the server's own
+                            // has no question: then the nearest one asked before it).
+                            const at = chat.turns.findIndex((t) => t.id === turnId);
+                            const turn = at >= 0 ? chat.turns[at] : undefined;
+                            const asked = turn ? [...chat.turns.slice(0, at + 1)].reverse().find((t) => t.prompt.trim()) : undefined;
                             const last = [...chat.turns].reverse().find((t) => t.prompt.trim());
-                            scrollFromChat((last ?? chat.turns.find((t) => t.id === turnId))?.prompt ?? 'This chat’s finds');
+                            scrollFromChat((asked ?? last)?.prompt ?? 'This chat’s finds', turn?.responseId);
                           }}
                         />
                       ),

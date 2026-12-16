@@ -12,7 +12,7 @@ import type { FeedSearch, FeedSearchOptions } from './types';
  * chat's answers (their cards) rather than a search: the query is then only
  * what's shown. A runner that keeps nothing ignores them.
  */
-export type FeedSearchContext = { sessionId?: string; searchId?: string; more?: boolean; signal?: AbortSignal; fromChatId?: string };
+export type FeedSearchContext = { sessionId?: string; searchId?: string; more?: boolean; signal?: AbortSignal; fromChatId?: string; fromResponseId?: string };
 
 /** What a search answered: how many it found, the ones to show, and (from a backend that keeps sessions) the rest. */
 export type FeedSearchAnswer = {
@@ -118,7 +118,7 @@ export function useFeedSearch(run: FeedSearchRunner, { load }: { load?: FeedSess
   };
 
   const search = useCallback(
-    (query: string, options: FeedSearchOptions = DEFAULT_OPTIONS, sessionId?: string, fromChatId?: string) => {
+    (query: string, options: FeedSearchOptions = DEFAULT_OPTIONS, sessionId?: string, fromChatId?: string, fromResponseId?: string) => {
       const { id, signal } = begin();
       const startedAt = Date.now();
       const searchId = sessionId ? newSearchId() : undefined;
@@ -130,7 +130,7 @@ export function useFeedSearch(run: FeedSearchRunner, { load }: { load?: FeedSess
       setEarlier(keep && prev ? [...kept, { ...prev, paging: false, extending: false, reopened: false }] : kept);
       if (sessionId) sessions.current.delete(sessionId);
       setCurrent({ id, query, options, sessionId, searchId, status: { state: 'searching', startedAt } });
-      run(query, options, undefined, { sessionId, searchId, signal, ...(fromChatId ? { fromChatId } : {}) }).then(
+      run(query, options, undefined, { sessionId, searchId, signal, ...(fromChatId ? { fromChatId, ...(fromResponseId ? { fromResponseId } : {}) } : {}) }).then(
         (answer) => {
           if (id !== latest.current) return; // a newer search took over
           keepFeedback(answer);

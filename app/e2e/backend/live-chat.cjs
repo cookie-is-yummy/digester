@@ -80,14 +80,16 @@ const idle = (p) => p.waitForFunction(() => !document.querySelector('.sd-respons
   ok(await p.locator('.sd-turn').count() === 2 && (await p.locator('.sd-turn').nth(1).innerText()).includes('Watercolor portrait lesson 1'), 'its answer arrives without a reload');
   await p.screenshot({ path: `${S}/live1-done.png` });
 
-  // 7. "Scroll through these" (A-013 F8): a scroll session seeded with the chat's cards, from the chat's id
-  await p.getByRole('button', { name: 'Scroll through these' }).last().click();
+  // 7. "Scroll through these" (A-013 F8): a scroll session seeded from the chat's id and, since mvp111, from the one
+  // answer the button is under. The button under the first answer is pressed after a second answer has arrived.
+  await p.getByRole('button', { name: 'Scroll through these' }).first().click();
   await p.waitForSelector('.sd-embed', { timeout: 60000 });
   await p.waitForTimeout(2600);
   const seed = reqs.find((r) => r.startsWith('POST /app/feed-search') && r.includes('"fromChatId":"chat_'));
   ok(!!seed && seed.includes('"query":""'), `seeded from the chat, with no query: ${(seed ?? '').slice(0, 120)}`);
+  ok(!!seed && /"fromResponseId":"r\d+"/.test(seed), 'and from the answer the button is under');
   ok(await p.locator('.sd-embed').count() >= 1, 'its cards drawn');
-  ok((await p.locator('.sd-feed-query__input').inputValue()) === 'slow one: more watercolor please', 'under the chat’s last question');
+  ok((await p.locator('.sd-feed-query__input').inputValue()) === 'any watercolor ideas in my saves?', 'under that answer’s question, not the chat’s last');
   await p.screenshot({ path: `${S}/live1-scroll.png` });
 
   console.log('errors', JSON.stringify(errs));

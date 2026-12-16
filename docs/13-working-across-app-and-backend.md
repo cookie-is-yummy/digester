@@ -118,6 +118,7 @@ On 15 Dec (mvp106) these were changed here, to carry to the app branch, for meas
 On 15 Dec (mvp108) these were changed here, to carry to the app branch, for the idle end (A-060): `src/history/useSessionTracker.ts`, `src/history/types.ts` (`ended`), `src/components/embed/platforms.ts` (`enablejsapi=1` on the YouTube embed), `src/main.tsx` (History reopens `<scroll id>_p2` as its scroll), and the new `src/history/playerState.ts` and `e2e/backend/live-idle.cjs`.
 
 On 16 Dec (mvp109) these were changed here, to carry to the app branch, for the review's four fixes: `src/rules/types.ts`, `src/rules/records.ts`, `src/rules/view.ts`, `src/components/rules/types.ts` and `src/components/rules/RuleDetail.tsx` (a run that is `unconfirmed`).
+On 16 Dec (mvp111) these were changed here too, so "Scroll through these" opens one answer's cards: `src/main.tsx`, `src/components/selffeed/useFeedSearch.ts`, `src/selffeed/search.ts` and `e2e/backend/live-chat.cjs`.
 
 On 15 Dec (mvp105) these were changed here, to carry to the app branch. For board changes (A-055, A-056): `src/boards/proposals.ts`, `src/components/boards/useBoardAgent.ts`, `BoardAgentPanel.tsx`, `BoardAgentPanel.css`, `BoardCanvas.tsx`, `BoardPrompt.tsx`, `e2e/backend/harness_test.py` and `e2e/backend/live-boards.cjs`.
 

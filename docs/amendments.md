@@ -1588,6 +1588,7 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 | --- | --- | --- | --- |
 | A run of a rule may say `status: "unconfirmed"`, with `error` in words: its send may have gone out and is never tried again | Built on this branch: `RuleRunStatus`, the run row's "Unconfirmed" chip and its line. Carry it to the app branch | The app branch drops a run whose status it does not know, so the run is missing from the list | Review of 15 Dec |
 | A run's `summary` says where an email went: handed to the mail provider, or saved as a file and not sent | Nothing: it is shown as it is | - | Review of 15 Dec |
+| `POST /app/feed-search` reads `fromResponseId` beside `fromChatId`: the one answer to start from. Only that answer's cards come, under its own question. An answer that is not that chat's gets 404 | Built on this branch (mvp111): the button passes its own turn's `responseId` and question. Carry it to the app branch | The app branch sends only `fromChatId`, so every answer's cards come, under the chat's last question | Review of 15 Dec |
 
 **Added 15 Dec 2026 (mvp107; A-058 is Proposed, so these wait on it)**
 
