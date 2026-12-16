@@ -48,9 +48,14 @@ def test_the_rules_stream_tells_a_run_as_its_own_event(app):
         time.sleep(0.2)
         assert run(app)[0] == 200
         end = time.monotonic() + 8
-        while not [e for e in s.got if e["type"] == "run"] and time.monotonic() < end:
+        # mvp109: a run is marked as being sent while its send is under way, so the stream may tell it as running
+        # first; what the test reads is the event of its end
+        def ended():
+            return [e for e in s.got if e["type"] == "run" and e["run"]["status"] != "running"]
+        while not ended() and time.monotonic() < end:
             time.sleep(0.05)
-        (ev,) = [e for e in s.got if e["type"] == "run"]
+        (ev,) = ended()
+        assert len({e["run"]["id"] for e in s.got if e["type"] == "run"}) == 1    # one run, told at most twice
         assert ev["run"]["status"] == "succeeded" and ev["run"]["ruleId"] and ev["run"]["id"].startswith("n")
         assert all(" " not in e["rule"]["id"] for e in s.got if e["type"] == "rule")   # the stream's own key is no rule
     finally:
