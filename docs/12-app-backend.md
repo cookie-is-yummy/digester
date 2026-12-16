@@ -138,6 +138,17 @@ Read, not run:
 | C-B13 | **A permission request in the stream**: when an agent in a chat wants to perform an action the person hasn't always allowed (YouTube's unsubscribe, an email), a `permission` event with the action's id, what it would do in a line, and an id to answer; the turn waits; `POST …/permissions/{id}` with `allow`, `allow_always` or `deny`. | A-013 F22: an action asked for in a chat is asked there, in the same words as the plugin's Permissions tab. The app builds the card once the shape is agreed. | Medium |
 | C-B14 | **Say what kind of step a line is** (`{"type": "status", "id": "s2", "kind": "draft" \| "source" \| "tool", …}`). | A finished answer folds its steps under "Finished", and leaves out the steps about checking drafts (A-013 F49). The app matches the word "draft" until then. | Small |
 
+### Events and fields added after this list (16 Dec)
+
+Their full record is A-037 in `amendments.md`. Each is sent only with its switch on.
+
+| What | Shape | Switch | From |
+| --- | --- | --- | --- |
+| A task the answer offers | `{"type": "task.offer", "offer": {"kind", "label", "about", "draft": {"title", "text", "when", "until"?}}}`, after the answer's blocks | `MVP_BRAIN_SUGGEST=1` | A-058, accepted 16 Dec |
+| A task's last day | `until` (a day, `YYYY-MM-DD`) on a task of `POST` and `PATCH /app/rules`; the task ends after it | `MVP_BRAIN_SUGGEST=1` | A-058 |
+| An offer to allow web search | `{"type": "web.offer", "offer": {"label", "detail"}}`, after the answer's blocks | `MVP_WEB_OFFER=1` | A-062, Proposed |
+| Whether their yes names the open web | `web.open` in `GET /app/settings` | none | A-062, Proposed |
+
 ### What the app changed (3 Dec)
 
 | A-037 row | Now |

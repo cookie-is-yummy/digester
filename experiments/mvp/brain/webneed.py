@@ -59,7 +59,7 @@ def _model():
 
 
 NEED = SM.register(SM.Entry(
-    name="web_need", prompt=PROMPT, purpose="mvp_web_need", system=SYSTEM, tool=TOOL, max_tokens=300,
+    name="web_need", prompt=PROMPT, purpose="mvp_web_need", system=SYSTEM, tool=TOOL, max_tokens=600,
     seconds=SECONDS, model=_model, fakes=("brain_web_need",),
     eval_set="evalset/web_need.jsonl (python -m mvp.eval_webneed)",
     cap=SM.Cap(per_message=1, note=f"{ASKS_A_DAY} a day for each person; only while web search is not allowed; "
@@ -127,12 +127,19 @@ class Asked:
     """The detector's one request for a turn, run beside the turn so the answer does not wait for it twice."""
 
     def __init__(self, bot, h, message, links_only=False, now=None):
-        from .. import brainwire as BW
         self.bot, self.h, self.now, self.got, self.thread = bot, h, now, None, None
+        try:
+            self._start(message, links_only)
+        except Exception:  # noqa: BLE001 - the card is an extra: whatever fails here, the turn goes on without it
+            self.thread = None
+
+    def _start(self, message, links_only):
+        from .. import brainwire as BW
+        bot, h = self.bot, self.h
         if not may(bot, h, message, links_only):
             return
         prov = BW.small(bot, "web_need")
-        if prov is None or not _take(bot.store, h, "asks", ASKS_A_DAY, now):
+        if prov is None or not _take(bot.store, h, "asks", ASKS_A_DAY, self.now):
             return
 
         def run():
@@ -147,9 +154,12 @@ class Asked:
         no answer in time, or the day's cards used up all mean no card."""
         if self.thread is None:
             return None
-        self.thread.join(SECONDS + 1.0)
-        if self.got is not True or WS.allowed(self.bot.store, self.h):
+        try:
+            self.thread.join(SECONDS + 1.0)
+            if self.got is not True or WS.allowed(self.bot.store, self.h):
+                return None
+            if not _take(self.bot.store, self.h, "offers", OFFERS_A_DAY, self.now):
+                return None
+            return card()
+        except Exception:  # noqa: BLE001 - as above: the answer is already written and goes out without a card
             return None
-        if not _take(self.bot.store, self.h, "offers", OFFERS_A_DAY, self.now):
-            return None
-        return card()

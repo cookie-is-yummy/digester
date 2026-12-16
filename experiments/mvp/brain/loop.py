@@ -73,7 +73,7 @@ def system_text():
 
 def give_answer_schema():
     schema = TL._sorted(TL._strict(V.AnswerForm.model_json_schema(by_alias=True)))
-    if SW.suggest():   # A-058 (Proposed): one more field, read by code alone (brain/suggest.py); never in the form
+    if SW.suggest():   # A-058: one more field, read by code alone (brain/suggest.py); never in the form
         from . import suggest as SG
         schema = dict(schema, properties=dict(schema["properties"], suggest=SG.SCHEMA),
                       required=sorted(set(schema.get("required") or []) | {"suggest"}))

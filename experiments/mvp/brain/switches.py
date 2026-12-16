@@ -59,7 +59,7 @@ def next10(environ=None):
 
 
 def suggest(environ=None):
-    """A-058 (Proposed): the chat may offer a task nobody asked for, as a draft the person opens and saves
+    """A-058 (accepted 16 Dec; off until measured): the chat may offer a task nobody asked for, as a draft the person opens and saves
     themselves (brain/suggest.py). Only by its own name; not measured. Where brain_v10 would run, the prompt is
     prompts/brain_v11.md, which is the only one that tells the model of the field (brainwire.prompt_version)."""
     env = os.environ if environ is None else environ

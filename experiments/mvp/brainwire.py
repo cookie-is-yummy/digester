@@ -62,7 +62,7 @@ PROMPT_TEN = SW.NEXT10             # mvp67: v9 without the remembering duty; mvp
 
 def prompt_version():
     if SW.suggest() and SW.next10():
-        return SW.NEXT11               # A-058 (Proposed): v10 plus the offer of a task; not measured
+        return SW.NEXT11               # A-058: v10 plus the offer of a task; not measured
     if SW.scope() and SW.next10():
         return SW.NEXT12               # mvp112: v10 plus "an outside-only ask leaves the history alone"; not measured
     if SW.next10():
@@ -2485,7 +2485,7 @@ def settle(bot, person, rec, turn, reason):
 
 
 def suggest_of(bot, rec, person, now, turn=None):
-    """A-058 (Proposed): the task this answer may offer, checked by code (brain/suggest.py), or None. Never for a
+    """A-058: the task this answer may offer, checked by code (brain/suggest.py), or None. Never for a
     task's own run, a message that asked for something to be done, or a turn that opened a private topic."""
     raw = rec.pop("suggest_raw", None)
     if raw is None or not SW.suggest():

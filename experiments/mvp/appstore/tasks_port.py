@@ -227,7 +227,7 @@ class Tasks:
         if "when" in body:
             out["engineWhen"] = self._when(person, body["when"])
         if "until" in body:
-            # A-058 (Proposed): the last day it runs, in their own calendar; null takes the end away
+            # A-058: the last day it runs, in their own calendar; null takes the end away
             u = body["until"]
             from ..brain import switches as SW
             if not SW.suggest() and u is not None:

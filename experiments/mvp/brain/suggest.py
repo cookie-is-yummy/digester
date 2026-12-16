@@ -1,4 +1,4 @@
-"""PROTOTYPE ONLY - a task the chat offers without being asked (A-058, Proposed; off unless MVP_BRAIN_SUGGEST=1).
+"""PROTOTYPE ONLY - a task the chat offers without being asked (A-058; off unless MVP_BRAIN_SUGGEST=1).
 
 The person states a goal ("I need to find inspiration for my final essay") and asks for nothing to be done. The
 model may fill `suggest` on give_answer: which of their own words name the goal, and how often. Code does the rest:

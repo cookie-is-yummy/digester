@@ -15,7 +15,7 @@
 | Cost | $0.46 | $0.35 |
 
 - **What `brain_v12` loses:** with web search off, `brain_v10` answered two general questions from the model's own knowledge. `brain_v12` says only that web search is not on. An earlier note here said such an answer "could not go out anyway". That was wrong.
-- **One mark got worse in the ten conversations:** line t10 used a line of the person's context under `brain_v10` and not under `brain_v12`. One run each, so it may be chance. Rerun it before deciding: `python3 -m mvp.eval_ten --set scope --only t10`, three times for each arm.
+- **One mark got worse in the ten conversations:** line t10 used a line of the person's context under `brain_v10` and not under `brain_v12`. One run each, so it may be chance. Rerun it before deciding: `python3 -m mvp.eval_ten --set scope --only t10 --out data/mvp/eval_ten_scope_t10_1`, three times, with a new folder each time. One run does both arms.
 - **So `brain_v12` stays off.** `MVP_BRAIN_SCOPE` is not in `scripts/dev.sh`.
 - **The eval now records what an answer drew on** (`sources`, `events`, and whether a web search was cited). The first run could not show whether web answers were cited.
 - **A correction:** the app had no control for web search. Only typing "allow web search" worked from the app. The earlier "switch in Settings" was the backend's route alone.

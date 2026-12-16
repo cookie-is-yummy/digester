@@ -1,4 +1,4 @@
-"""PROTOTYPE ONLY - mvp107 (A-058, Proposed): does the chat offer a task when a message states a goal, and only then?
+"""PROTOTYPE ONLY - mvp107 (A-058): does the chat offer a task when a message states a goal, and only then?
 
 Each made-up message of evalset/suggest_prompts.jsonl is one turn of a new person on the made-up library. Code marks:
 

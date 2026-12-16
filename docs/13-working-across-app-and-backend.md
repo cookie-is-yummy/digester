@@ -111,7 +111,7 @@ Two things the plugins check now passes over are for the app branch to settle:
 | An import's stages arrive as five, then nine | The import card, first second | Draw the stages the job has planned so far; do not expect nine at once |
 
 A demo account's Instagram export had no followers and following file, so the backend refused it (docs/04).
-On 15 Dec (mvp107) these were changed here, to carry to the app branch only if A-058 is accepted: `src/chat/protocol.ts`, `src/chat/messages.ts`, `src/chat/useChat.ts`, `src/components/chat/AnswerNotes.tsx`, `ChatThread.tsx`, `src/components/rules/RuleEditor.tsx` and `.css`, `src/rules/types.ts`, `src/main.tsx` (the offer's "Set it up"), `e2e/backend/harness_test.py`, and the new `e2e/backend/live-offer.cjs`.
+On 15 Dec (mvp107) these were changed here, to carry to the app branch (A-058, accepted by both founders on 16 Dec): `src/chat/protocol.ts`, `src/chat/messages.ts`, `src/chat/useChat.ts`, `src/components/chat/AnswerNotes.tsx`, `ChatThread.tsx`, `src/components/rules/RuleEditor.tsx` and `.css`, `src/rules/types.ts`, `src/main.tsx` (the offer's "Set it up"), `e2e/backend/harness_test.py`, and the new `e2e/backend/live-offer.cjs`.
 
 On 16 Dec (mvp114) these were changed here, to carry to the app branch only if A-062 is accepted: `src/chat/protocol.ts`, `src/chat/messages.ts`, `src/chat/useChat.ts`, `src/components/chat/AnswerNotes.tsx`, `ChatThread.tsx`, `src/backend.ts`, `src/main.tsx`, `.env.backend` (`VITE_SETTINGS_URL`), and the new `src/settings/webConsent.ts` and `e2e/backend/live-web.cjs`.
 

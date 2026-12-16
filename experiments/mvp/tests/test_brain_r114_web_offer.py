@@ -138,6 +138,20 @@ def test_the_days_counts_bound_the_cards_and_the_requests(web, monkeypatch):
     assert "web.offer" not in kinds(chat(web, prompt=OUTSIDE)[2]) and len(prov.sent) == 2   # no longer asked
 
 
+@pytest.mark.parametrize("fails_at", ["asks", "offers"])
+def test_a_fault_in_the_cards_own_code_never_takes_the_answer_down(web, monkeypatch, fails_at):
+    model(web, True)
+
+    def take(store, h, kind, most, now=None):
+        if kind == fails_at:
+            raise RuntimeError("the store is away")
+        return True
+    monkeypatch.setattr(WN(), "_take", take)
+    code, _h, ev = chat(web, prompt=OUTSIDE)
+    k = kinds(ev)
+    assert code == 200 and "web.offer" not in k and "error" not in k and "text" in k and k[-1] == "done"
+
+
 def test_a_long_message_is_cut_before_it_is_sent():
     assert WN().user_text("x" * 5000) == "<message>\n" + "x" * WN().MESSAGE_CHARS + "\n</message>"
     assert WN().needs(None, OUTSIDE) is None

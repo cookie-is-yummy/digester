@@ -1,4 +1,4 @@
-"""mvp107 (A-058, Proposed): the chat may offer a task nobody asked for. The model names which of the person's own
+"""mvp107 (A-058): the chat may offer a task nobody asked for. The model names which of the person's own
 words it is about; code checks them, writes the offer and the draft, and sets nothing up. A task may have a last
 day. Everything here is made up."""
 import json

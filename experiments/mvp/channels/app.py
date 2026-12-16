@@ -2158,7 +2158,7 @@ class AppChannel(WebChannel):
                 # waiting for its YES, after the answer's blocks; both are kept with the turn
                 notes = context_notes((_meta or {}).get("context_changes"))
                 confirm = ch.rule_confirm(person, chat, waiting, got["rows"])
-                # A-058 (Proposed): a task the answer offers, as a draft the app opens in its editor. Only where
+                # A-058: a task the answer offers, as a draft the app opens in its editor. Only where
                 # the app can make a task, and never beside a rule that already waits for a yes
                 offer = (_meta or {}).get("suggest") if ch.rules is not None and ch.tasks_on() and not confirm else None
                 # A-062: only under an answer of the model's, and never beside a rule that waits for a yes

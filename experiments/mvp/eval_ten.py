@@ -39,7 +39,7 @@ EXP = os.path.dirname(HERE)
 CONVS = os.path.join(HERE, "evalset", "ten_convs.jsonl")
 ARMS = {"v9": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v9"},
         "v10": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10"},
-        # A-058 (Proposed): v10 plus the offer of a task (prompt brain_v11); ordinary answers must not shift
+        # A-058: v10 plus the offer of a task (prompt brain_v11); ordinary answers must not shift
         "v11": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10", "MVP_BRAIN_SUGGEST": "1", "MVP_TASKS": "1"},
         # mvp112: v10 plus "an outside-only ask leaves the history alone" (prompt brain_v12)
         "v12": {"MVP_SMART": "1", "MVP_BRAIN_PROMPT": "brain_v10", "MVP_BRAIN_SCOPE": "1"},

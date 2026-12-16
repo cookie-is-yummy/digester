@@ -1,4 +1,4 @@
-// A task the chat offers without being asked (search-loop A-058, Proposed), against the real backend with a made-up
+// A task the chat offers without being asked (search-loop A-058), against the real backend with a made-up
 // model and MVP_BRAIN_SUGGEST=1: the card under the answer, the editor it opens, and that nothing exists before Create.
 const { chromium } = require('playwright');
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';

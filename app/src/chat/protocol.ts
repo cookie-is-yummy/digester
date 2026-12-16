@@ -48,7 +48,7 @@ export type ContextNote = { action: 'added' | 'changed' | 'removed' | 'suggested
 export type RuleConfirm = { id: string; title: string; preview: string };
 
 /**
- * A task the answer offers without being asked (search-loop A-058, Proposed):
+ * A task the answer offers without being asked (search-loop A-058):
  * the question, in the backend's own words, and the draft that "Set it up"
  * opens in the task editor. Nothing exists until the person saves it there.
  */
