@@ -22,6 +22,7 @@
 - **The button (A-062, Proposed; mvp114):** built behind `MVP_WEB_OFFER=1`, which is off. A small model reads the one message and says yes or no. On a yes, a card under the answer says what would leave and to whom. The press is the yes, and the question is asked again once.
 - **Its limits:** 100 requests and 3 cards a person a day; no card beside a rule waiting for a yes; no card when the model gives no answer.
 - **Not measured, yours to run:** `python3 -m mvp.eval_webneed --out data/mvp/eval_webneed` (68 made-up messages, a few cents). The bar: no card on the history and bait lines.
+- **Checks:** 7,801 backend tests pass, none fail (2 skipped). The browser check passes 246 of 246, 15 of them the new card's.
 - **Still missing in the app:** a Settings control to see and end web search. "stop web search" works typed.
 - **Next:** the founder reviews everything against the product suggestions document. The search and collect loop is not started.
 
