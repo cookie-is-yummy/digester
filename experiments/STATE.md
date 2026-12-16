@@ -1,5 +1,15 @@
 # State
 
+## Founders' summary - the four fixes of the outside review, and two sources with no router file (16 Dec 2026; mvp109 to mvp113)
+
+- **A run reads as done only when its status says so (mvp109).** A send that may have gone out shows as "Unconfirmed", not "Sent". A run's line says whether an email was handed to the mail provider or only saved as a file.
+- **A failed or refused export is deleted (mvp110).** The person is told to send it again. `MVP_KEEP_FAILED_EXPORTS=1` keeps them for a founder looking into a failure. Files already in a `.failed` folder were not touched.
+- **"Scroll through these" opens that answer's cards (mvp111),** under that answer's question. Before, it opened every answer of the chat under the last question.
+- **An outside-only ask leaves the history alone (mvp112): built, off, not measured.** The prompt `brain_v12` is `brain_v10` plus ten lines, behind `MVP_BRAIN_SCOPE=1`. Run `python3 -m mvp.eval_scope --before --out data/mvp/eval_scope_before`, then the same without `--before` and with `--out data/mvp/eval_scope`.
+- **Why web search was "unavailable" in the review:** it is off until a person says "allow web search". That is as decided. The fault was reading the history in its place.
+- **Two sources with no router file (A-061, mvp113):** Instagram and YouTube are imported and searched without `r7/router.npz`. The prior drops the router's guess from the words and is named `prior-p1-notext`. A library that has the file ranks as before. Not measured on a real library.
+- **Next:** the founder reviews everything against the product suggestions document. The search and collect loop is not started.
+
 ## Founders' summary - board changes, measured time, delete by date on, and an offer of a task (15 Dec 2026; mvp105 to mvp107, `mvp/DESIGN.md` 37.3z38 to 37.3z40)
 
 - **Boards (A-055, A-056):** the change helper can rewrite, rename, move, recolour and remove, each after a yes. A prompt typed while a proposal is up adjusts it ("Add a follow-up").
@@ -39,7 +49,7 @@
 
 - **The list you asked for:** `docs/14-gaps-and-missing-functionality.md`. What stops things working, every control that does nothing, onboarding, and five decisions for you.
 - **Tests:** 7,699 of 7,701 backend tests passed before the changes. Both failures were faults of the tests and are fixed. After the changes: 7,711 passed, none failed. The browser check passed 147 of 147. One test fails now and then under load (`docs/14`).
-- **Imports:** a fresh computer cannot import a library with both platforms. The router file is in no repo. This is the top open issue.
+- **Imports:** a fresh computer could not import a library with both platforms, since the router file is in no repo. Mended on 16 Dec (A-061).
 - **Imports, fixed:** a YouTube export is no longer refused with a bad Instagram one; the demo Instagram export now has its followers files; the card names the refusal.
 - **Consent:** no consent text under `scripts/dev.sh` (A-053). It is a switch, marked `+assumed`, for founders and demo accounts only. A setup question left open from before is closed at start.
 - **How much of an older export stays:** recorded as A-054, Proposed, with three choices. Not built.

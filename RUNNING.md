@@ -169,11 +169,11 @@ Then run `scripts/check-combined.sh` again. Neither branch is deleted or rewritt
 | "Something is waiting for your answer in a chat" | A setup question or a card is open in a chat. Answer it or reply `skip` |
 | A chat answers without the model | No Claude key is set; the backend's start-up lines say so |
 | "This server's spending limit is used up", or `claude_cap` in the backend's lines | All Claude spend on this computer has reached the limit, evals included. `scripts/dev.sh` sets it to $25 and prints the spend so far when it starts. Set the limit above that number: `MVP_CLAUDE_CAP_USD=60 scripts/dev.sh <handle>` |
-| `import: failed (no platform router ...)` in the backend's lines | A library with both Instagram and YouTube needs `r7/router.npz`. The import copies it from any library in `people.json`. If none has one, copy the file from a founder's library into `data/all/r7/`. It is not in git |
+| A library with both Instagram and YouTube and no `r7/router.npz` | Nothing to fix: since A-061 it is built and searched without the file, with the prior `prior-p1-notext`. The import still copies the file from any library in `people.json` that has one. To use it, copy it from a founder's library into `data/all/r7/` before importing. It is not in git |
 | `import: refused (the Instagram export has no followers and following file)` | Expected for the demo accounts today: their Instagram export lacks that file, so only their YouTube items come in |
 | `import: failed (...)` with another reason | The bracket names the cause: no OpenAI key in that terminal, a refused key, a budget, or an error's type |
 | `chat core: not asked (open)` | A setup question or a card waits in that chat. Answer it or reply `skip` |
-| An import stops at "Building the search" | The backend's `import: failed (...)` line says why: no `OPENAI_API_KEY`, or no platform router (row above) |
+| An import stops at "Building the search" | The backend's `import: failed (...)` line says why: most often no `OPENAI_API_KEY` |
 | Port 8765 or 5173 is busy | Stop the other copy, or the combined check, first |
 
 More detail: `docs/13-working-across-app-and-backend.md` for changing either end, `app/README.md` for the app, `experiments/STATE.md` for the backend.

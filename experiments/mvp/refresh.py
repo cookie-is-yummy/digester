@@ -408,6 +408,8 @@ def estimate_usd(lib):
     return round(chars / 4 / 1e6 * _price_per_m() * 1.5 + 0.0005, 4)
 
 
+# A-061: a library of both platforms no longer needs the router file, so the first reason is not given by today's
+# engine. It stays for a build whose status file an older engine wrote.
 _WHY = (("router.npz", "no platform router: a library with both Instagram and YouTube needs r7/router.npz, "
                        "and no library on this server has one"),
         ("OPENAI_API_KEY", "OPENAI_API_KEY is not set in this terminal, so the items could not be embedded"),

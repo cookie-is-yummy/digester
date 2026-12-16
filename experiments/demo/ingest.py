@@ -129,8 +129,9 @@ def create_library(root, name, ig_zips=(), yt_zips=(), own_names=(), router_from
             break
     else:
         if len(plat) > 1:  # with one platform the prior is fixed and the router is never read
-            warnings.append("No platform router found to copy (r7/router.npz from the preloaded library); "
-                            "a library with both Instagram and YouTube needs it.")
+            warnings.append("No platform router found to copy (r7/router.npz): searches of this library weigh "
+                            "Instagram against YouTube by their own results and by creator names, without the "
+                            "router's guess from the words (prior-p1-notext).")
     plats = [it["platform"] for it in items]
     LIB.write_json(os.path.join(lib, "library.json"), {
         "name": name or base, "source": "uploaded exports", "created": time.strftime("%Y-%m-%dT%H:%M:%S"),

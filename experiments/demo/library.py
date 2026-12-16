@@ -64,9 +64,13 @@ def write_json(path, obj):
     os.replace(tmp, path)
 
 
+PRIOR_ROUTER, PRIOR_NO_TEXT, PRIOR_FIXED = "prior-p1", "prior-p1-notext", "fixed"
+
+
 def needs_router(lib):
-    """The platform prior reads r7/router.npz only when the library holds both platforms (see engine.FixedPrior).
-    A manifest without counts is treated as needing it."""
+    """Whether the platform prior would read r7/router.npz: only when the library holds both platforms (see
+    engine.FixedPrior). A manifest without counts is treated as reading it. Since A-061 a library that would read
+    it and has none is still searched: its prior runs without the router's guess (engine.NoTextRouter)."""
     c = (read_json(p(lib, "library.json"), {}) or {}).get("counts") or {}
     if "instagram" not in c or "youtube" not in c:
         return True
@@ -83,7 +87,7 @@ def status(lib):
     job = read_json(p(lib, "prepare_status.json"), {}) or {}
     if job.get("state") == "running":
         st = "preparing"
-    elif has_vec and (has_router or not needs_router(lib)):
+    elif has_vec:
         st = "ready"
     elif job.get("state") == "error":
         st = "prepare_failed"
@@ -91,6 +95,8 @@ def status(lib):
         st = "needs_prepare"
     return {"name": man.get("name") or os.path.basename(lib), "path": lib, "state": st, "has_vectors": has_vec,
             "has_te": has_te, "te_skipped": bool(man.get("te_skipped")), "has_router": has_router,
+            # which platform prior ranks this library's searches (rule 10; engine.NoTextPrior, engine.FixedPrior)
+            "prior": PRIOR_FIXED if not needs_router(lib) else PRIOR_ROUTER if has_router else PRIOR_NO_TEXT,
             "counts": man.get("counts") or {}, "source": man.get("source"), "job": job}
 
 

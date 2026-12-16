@@ -163,6 +163,7 @@ def test_single_platform_library_needs_no_router(ig_zip, tmp_path):
     man = LIB.read_json(os.path.join(lib, "library.json"))
     assert not any("router" in w for w in man["warnings"])
     assert not LIB.needs_router(lib) and LIB.status(lib)["state"] == "needs_prepare"
+    assert LIB.status(lib)["prior"] == "fixed"
 
 
 def test_create_library_from_both_exports(ig_zip, yt_zip, tmp_path):
@@ -379,6 +380,51 @@ def test_search_q8_with_cached_vectors(server):
     assert any(x["url"].endswith("/SYNIG01/") for x in res[:3])  # the item whose vector the query has
     assert len(res) <= 20 and all(set(x) >= {"platform", "creator", "text", "date", "how", "url"} for x in res)
     assert not any("SYNIG04" in x["url"] for x in res)  # the friend's post is not in the pack
+
+
+# ---------------- both platforms and no r7/router.npz (A-061) ----------------
+def test_both_exports_without_a_router_are_built_up_to_the_key_and_say_which_prior_they_get(ig_zip, yt_zip, tmp_path):
+    lib = ingest.create_library(str(tmp_path), "Synthetic Person", [ig_zip], [yt_zip], router_from=[])
+    st = LIB.status(lib)
+    assert not os.path.exists(os.path.join(lib, "r7")) and LIB.needs_router(lib)
+    assert st["has_router"] is False and st["prior"] == "prior-p1-notext"
+    assert any("prior-p1-notext" in w for w in LIB.read_json(os.path.join(lib, "library.json"))["warnings"])
+    # the build no longer stops for the missing file: with no key here, the key is what it stops at
+    r = subprocess.run([sys.executable, os.path.join(HERE, "engine.py"), "prepare", lib, "--te", "0"], env=NO_KEYS,
+                       capture_output=True, text=True, timeout=300)
+    job = LIB.read_json(os.path.join(lib, "prepare_status.json"))
+    assert r.returncode == 1 and job["state"] == "error"
+    assert "OPENAI_API_KEY" in job["message"] and "router" not in job["message"]
+
+
+def test_search_of_both_platforms_without_a_router(packed, server, tmp_path):
+    src, with_router, _ = packed
+    assert LIB.status(with_router)["prior"] == "prior-p1"
+    code, r = server.post("/api/search", {"query": "sourdough", "processors": ["q8"]})
+    assert code == 200 and r["q8"]["why"]["prior"]["version"] == "prior-p1"   # a library with the file: as before
+    assert "no_router" not in r["q8"]["why"]["prior"]
+    lib = str(tmp_path / "tiny")
+    shutil.copytree(with_router, lib)
+    shutil.rmtree(os.path.join(lib, "r7"))
+    cache_query_vectors(lib, src, {"sourdough": "itm_ig0", "office tour": "itm_yt1"})
+    st = LIB.status(lib)
+    assert st["state"] == "ready" and st["has_router"] is False and st["prior"] == "prior-p1-notext"
+    s = Server(lib)
+    try:
+        code, r = s.post("/api/search", {"query": "sourdough", "processors": ["q8"]})
+        assert code == 200
+        w, res = r["q8"]["why"], r["q8"]["results"]
+        pr = w["prior"]
+        assert pr["version"] == "prior-p1-notext" and pr["no_router"] is True and pr["q_text"] is None
+        assert pr["e_t"] == 0 and 0 <= pr["q_ig"] <= 1                  # the words add nothing; the rest still reads
+        assert w["mode"] == "normal" and any(x["url"].endswith("/SYNIG01/") for x in res[:3])
+        assert len({x["url"] for x in res}) == len(res)                 # no item twice
+        code, r = s.post("/api/search", {"query": "office tour", "processors": ["q8"]})
+        assert code == 200 and r["q8"]["results"][0]["url"].endswith("SYNyt000002")   # and YouTube is found too
+        assert r["q8"]["why"]["prior"]["version"] == "prior-p1-notext"
+    finally:
+        s.close()
+        shutil.rmtree(lib, ignore_errors=True)
 
 
 def test_compare_and_h0_without_key(server):

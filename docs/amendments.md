@@ -57,6 +57,38 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
+### A-061 · Two sources are imported and searched with no router file
+- **Date:** 2026-12-16
+- **Requested by:** the founder: "cleaning the two-source import with no router file."
+- **Status:** **Accepted** by the requesting founder, 16 Dec 2026. Built (mvp113). The co-founder has not seen it. Its effect on ranking is not measured.
+- **Conflicts with:** the search method as measured (prior-p1, `experiments/methods/c82_lib.py`): a library with both platforms read `r7/router.npz` and could not be built or searched without it.
+
+**Why**
+
+The router file is in no repo. It was trained from a real library at two removes, and committing it is still the founders' call. So a fresh computer could not import Instagram and YouTube together. The file's only use is one of three terms of the platform prior.
+
+**What changes**
+
+| | Before | Now |
+| --- | --- | --- |
+| A library with both platforms and no router file | The build stopped, and a search raised an error | It is built and searched |
+| Its platform prior | prior-p1: the router's guess from the words, the platform share of the top results, creator names in the query | `prior-p1-notext`: the same without the first term, which is set to exactly zero |
+| A library that has the file | prior-p1 | Unchanged: the same code path and the same ranking |
+| A library with one platform | A fixed prior | Unchanged |
+| What says which prior ran | Nothing | The library's status (`prior`) and each search's record (`version`, `no_router`) |
+
+An import still copies the file from any listed library that has one, as before. Nothing is trained and no weights are committed.
+
+**Costs and risks**
+
+- A search that names a platform only in words ("that reel about...") gets no lift from those words. The other two terms still read it, and the chat's model can still pass a platform to its tools.
+- Two libraries can now rank the same search differently, by whether the file is there. The version name is the record of which.
+- Not measured. The search eval sets live with the real library, which the builder does not open. The founder can run their own library both ways.
+
+**Assessment**
+
+Better than a build that cannot finish. The router is also the piece A-059 proposes to replace, so removing the hard need for it comes first. The cost is one soft signal on libraries that never had the file.
+
 ### A-060 · A session scrolled in the app ends when it goes still
 - **Date:** 2026-12-15
 - **Requested by:** the founder: "if no actions are performed and the video is not playing for like 5 minutes, then consider the session to have ended."
@@ -1589,6 +1621,7 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 | A run of a rule may say `status: "unconfirmed"`, with `error` in words: its send may have gone out and is never tried again | Built on this branch: `RuleRunStatus`, the run row's "Unconfirmed" chip and its line. Carry it to the app branch | The app branch drops a run whose status it does not know, so the run is missing from the list | Review of 15 Dec |
 | A run's `summary` says where an email went: handed to the mail provider, or saved as a file and not sent | Nothing: it is shown as it is | - | Review of 15 Dec |
 | `POST /app/feed-search` reads `fromResponseId` beside `fromChatId`: the one answer to start from. Only that answer's cards come, under its own question. An answer that is not that chat's gets 404 | Built on this branch (mvp111): the button passes its own turn's `responseId` and question. Carry it to the app branch | The app branch sends only `fromChatId`, so every answer's cards come, under the chat's last question | Review of 15 Dec |
+| A library with both platforms needs no router file (A-061) | Nothing: no route or shape of the app's changes | - | A-061 |
 
 **Added 15 Dec 2026 (mvp107; A-058 is Proposed, so these wait on it)**
 

@@ -123,10 +123,10 @@ def load_env(lib):
     S.emb_name = f"{G.EMB3L_MODEL}@{G.EMB3L_DIM}"
     if os.path.exists(LIB.p(lib, "r7", "router.npz")):
         return S88.Env(S=S)
-    if len({it["platform"] for it in items}) > 1:
-        raise RuntimeError("router.npz missing (copy r7/router.npz from the preloaded library)")
-    real = S88.H.Router  # one platform: Engine swaps the prior for FixedPrior, which never asks the router
-    S88.H.Router = NoRouter
+    # one platform: Engine swaps the prior for FixedPrior, which never asks the router. Both platforms (A-061):
+    # the prior runs without the router's guess from the words (NoTextRouter), under its own version name.
+    real = S88.H.Router
+    S88.H.Router = NoTextRouter if len({it["platform"] for it in items}) > 1 else NoRouter
     try:
         return S88.Env(S=S)
     finally:
@@ -138,6 +138,34 @@ class NoRouter:
 
     def predict(self, v):
         raise RuntimeError("router.npz missing: the platform prior cannot read this search")
+
+
+class NoTextRouter:
+    """Stands in for c7_lib.Router in a library of both platforms without r7/router.npz (A-061). It makes no guess
+    from the words of a search: all of p_platform on "both" puts the prior's text share at one half, so its text
+    term e_t is exactly 0. The prior then rests on the platform share of the search's own top results and on
+    creator names in the query, which it reads from the library itself."""
+
+    def predict(self, v):
+        return {"type": None, "p_type": {}, "p_platform": {"ig": 0.0, "yt": 0.0, "both": 1.0}}
+
+
+PRIOR_NO_TEXT = LIB.PRIOR_NO_TEXT
+
+
+class NoTextPrior:
+    """prior-p1 over NoTextRouter, named for what it is (rule 10): a search's record says which prior ranked it."""
+
+    def __init__(self, prior):
+        self.inner = prior
+        self.pi = prior.pi
+
+    def read(self, query, qvec, order):
+        q_ig, info = self.inner.read(query, qvec, order)
+        return q_ig, dict(info, version=PRIOR_NO_TEXT, q_text=None, no_router=True)
+
+    def apply(self, order, sc, q_ig):
+        return self.inner.apply(order, sc, q_ig)
 
 
 class FixedPrior:
@@ -232,6 +260,8 @@ class Engine:
         self.single_platform = env.prior.pi in (0.0, 1.0)
         if self.single_platform:
             env.prior = FixedPrior(env.prior)
+        elif isinstance(getattr(env.prior, "router", None), NoTextRouter):
+            env.prior = NoTextPrior(env.prior)
         self.te_available = bool(env.te.E.codes)
         if not self.te_available:  # no te rows: the te lists are empty, so their 3-small query vectors are not needed
             import numpy as np
@@ -549,8 +579,6 @@ def prepare(lib, te=True, te_cap=1.0, workers=6):
     man = LIB.read_json(LIB.p(lib, "library.json"), {}) or {}
     try:
         LIB.ensure_empty_te_files(lib)
-        if LIB.needs_router(lib) and not os.path.exists(LIB.p(lib, "r7", "router.npz")):
-            raise RuntimeError("router.npz missing (copy r7/router.npz from the preloaded library)")
         if not has_key("openai"):
             raise RuntimeError("OPENAI_API_KEY is not set")
         items = L.jl(LIB.p(lib, "corpus", "items.jsonl"))
