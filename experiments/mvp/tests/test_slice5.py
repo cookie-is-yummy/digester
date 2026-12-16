@@ -417,10 +417,12 @@ def test_a_failed_build_leaves_the_old_library_in_use(fresh):
     bot.refresher.poll(force=True)
     assert bot.store.person(H)["library"] == old
     assert last(ch) == ("Something went wrong while I was adding your new export, so I'm still using your library as "
-                        "it was. The founders will look into it.")
+                        "it was. The founders will look into it. I did not keep the file, so please send it again "
+                        "when you retry.")
     # the failed build was removed (the test's own ledger folder, beside the library here, is new: its spend is logged)
     assert set(os.listdir(os.path.dirname(old))) - {"ledger"} == before - {"ledger"}
-    assert os.listdir(os.path.join(fresh["inbox"], ".failed"))                    # the file is kept for a founder
+    assert not os.path.exists(os.path.join(fresh["inbox"], ".failed"))            # the file is not kept (mvp109)
+    assert not [f for f in os.listdir(fresh["inbox"]) if not f.startswith(".")]
     imp = bot.store.one("SELECT * FROM imports")
     assert imp["status"] == "failed" and imp["cost_usd"] == 0.004                 # what it spent is still recorded
 
@@ -643,8 +645,9 @@ def test_an_importer_crash_tells_the_person_and_keeps_the_file(fresh, monkeypatc
     bot.refresher.poll(force=True)
     assert bot.store.person(H)["library"] == old
     assert last(ch) == ("Something went wrong while I was adding your new export, so I'm still using your library as "
-                        "it was. The founders will look into it.")
-    assert os.listdir(os.path.join(fresh["inbox"], ".failed"))
+                        "it was. The founders will look into it. I did not keep the file, so please send it again "
+                        "when you retry.")
+    assert not os.path.exists(os.path.join(fresh["inbox"], ".failed"))
     assert not os.listdir(os.path.join(fresh["inbox"], ".working"))
     imp = bot.store.one("SELECT status, error FROM imports")
     assert (imp["status"], imp["error"]) == ("failed", "KeyError")

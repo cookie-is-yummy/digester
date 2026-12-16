@@ -27,8 +27,11 @@ test page). From there everything happens without anyone typing a command:
 - export_routine() / offer_export_routine(): the export steps per platform and the reminder rules (for the onboarding
   slice).
 
-Counts only are logged; no captions, titles or names. Exports are raw personal data: a file that was imported is
-deleted, one that was refused or failed is moved to <inbox>/<person>/.failed/ for a founder to look at.
+Counts only are logged; no captions, titles or names. Exports are raw personal data: a file is deleted once its
+import is over, whether it was imported, refused or failed (the outside review of 15 Dec: a person told "import
+refused" still had their whole archive kept). What is kept of a failure is its row in `imports`: the reason and the
+counts. Only with MVP_KEEP_FAILED_EXPORTS=1, for a founder's own machine, is a refused or failed file moved to
+<inbox>/<person>/.failed/ instead.
 """
 import json
 import os
@@ -684,14 +687,16 @@ class Refresher:
                 return None
             row["id"] = _add_import(store, row)
             for f in claimed:
-                if status in ("done", "same"):
-                    _remove(f)   # raw export, imported (or imported before): not kept
+                if status in ("done", "same") or not keep_failed():
+                    _remove(f)   # raw export: not kept, whether it was imported, imported before, refused or failed
                 else:
                     failed = os.path.join(inbox_dir(handle), ".failed")
                     os.makedirs(failed, exist_ok=True)
                     os.replace(f, os.path.join(failed, f"{stamp}-{os.path.basename(f)}"))
             shutil.rmtree(work, ignore_errors=True)
             if message is not None:
+                if status in RETRY_LATER and not keep_failed():
+                    message += T.IMPORT_NOT_KEPT     # they will have to send it again: said, not left to find out
                 bot.send(handle, message)
             why = _why_failed(error) if status == "failed" else ""
             if status == "refused":   # which of the three refusals it was (the texts are the code's own)
@@ -963,6 +968,13 @@ def _mtime(path):
             times += [os.path.getmtime(os.path.join(root, f)) for f in files]
         return max(times)
     return os.path.getmtime(path)
+
+
+RETRY_LATER = ("failed", "too_many")    # nothing wrong with the file: the same one can be sent again
+
+
+def keep_failed():
+    return os.environ.get("MVP_KEEP_FAILED_EXPORTS") == "1"
 
 
 def _remove(path):

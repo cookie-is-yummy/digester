@@ -112,8 +112,9 @@ def test_priv4_the_outside_search_stops_for_the_same_words(env):
 
 
 # ---------- PRIV-5: "delete my data" leaves no export, no unnamed library and no handle-keyed traces ----------
-def test_priv5_delete_removes_the_inbox_names_every_library_and_clears_traces(fresh):
+def test_priv5_delete_removes_the_inbox_names_every_library_and_clears_traces(fresh, monkeypatch):
     from mvp import config, llm
+    monkeypatch.setenv("MVP_KEEP_FAILED_EXPORTS", "1")      # a founder's machine that keeps them: deletion removes them
     bot, st = fresh["bot"], fresh["bot"].store
     old_lib = st.person(H)["library"]
     bot.refresher.prepare = fake_prepare(ok=False)          # a failed build: the export goes to .failed

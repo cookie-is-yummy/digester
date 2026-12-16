@@ -102,7 +102,7 @@ def test_x2_builds_a_day_are_limited_and_the_last_import_library_is_removed(fres
         drop(fresh, _variant_zip(tmp_path, k))
         bot.refresher.poll(force=True)
     assert len(builds) == config.IMPORTS_PER_DAY
-    assert last(ch) == T.import_too_many(config.IMPORTS_PER_DAY)
+    assert last(ch) == T.import_too_many(config.IMPORTS_PER_DAY) + T.IMPORT_NOT_KEPT
     now = bot.store.person(H)["library"]
     assert now == builds[-1] and os.path.isdir(now)
     assert os.path.isdir(original)                         # the founders' library is never removed

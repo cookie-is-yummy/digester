@@ -130,6 +130,7 @@ Your data stays under `data/`, which git ignores. Never commit anything from it.
 | `MVP_BRAIN_SUGGEST` | The chat may offer a task nobody asked for (A-058, Proposed), with the prompt `brain_v11`. Off, also under `scripts/dev.sh`: not measured. `MVP_BRAIN_PROMPT=brain_v11` alone changes nothing: this switch picks it. A task's last day (`until`) is taken only with it |
 | `MVP_BOARD_CHANGE_PROMPT` | `board_change_v1` picks the board change helper's older prompt, which only adds (A-055). Unset: `board_change_v2` |
 | `MVP_HISTORY_DELETE` | Delete history by date (A-054). On under `scripts/dev.sh`, off otherwise. The app needs `VITE_HISTORY_DELETE=1` with it, which `app/.env.backend` sets |
+| `MVP_KEEP_FAILED_EXPORTS` | `1` keeps an export whose import was refused or failed, in the inbox's `.failed` folder. Off by default: the file is deleted and only the reason is kept |
 | `MVP_CONSENT_ASSUMED` | No consent text: every listed person counts as agreed, marked `+assumed`. Founders and demo accounts only |
 
 Off, on purpose: `MVP_TASK_ACTIONS` (a task that emails you after a yes). One eval row is being re-run first.

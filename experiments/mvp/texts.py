@@ -399,6 +399,9 @@ IMPORT_SAME = ("That's the same export you sent me before, so there's nothing ne
                "is.")
 
 
+IMPORT_NOT_KEPT = " I did not keep the file, so please send it again when you retry."
+
+
 def import_too_many(n):
     return (f"I've already added {n} {'export' if n == 1 else 'exports'} for you today, and that's the most I can do "
             "in a day. Please send this one again tomorrow. Your library stays as it is.")

@@ -18,6 +18,7 @@ Trust is the positioning: the user's data is theirs. These rules are requirement
 - **Video readings** (A-024 step 2, accepted 3 Dec 2026): deleted with the API data they were read from, after 30 days.
 
 - **Real deletion:** deleting an item or an account removes it from our database and from everything we created in their tools (on request), not just from views.
+- **An export is not kept once its import is over**, whether it was imported, refused or failed (16 Dec 2026, from the outside review). A failure keeps its reason and counts only. `MVP_KEEP_FAILED_EXPORTS=1` keeps the file, for a founder's own machine.
 - **Delete by date** ([A-054](amendments.md), accepted 15 Dec 2026): everything is kept by default. A person may delete their history between two dates. They are warned first that it is gone from their context for good, unless they import an export file that still holds it.
 - **Transcripts and audio/video are never stored.** Summaries, moments and facets are kept; full transcripts are fetched on demand.
 - **API data with retention limits** (e.g. YouTube) carries `refresh_by`; a job refreshes or deletes it.
