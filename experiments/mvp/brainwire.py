@@ -63,6 +63,8 @@ PROMPT_TEN = SW.NEXT10             # mvp67: v9 without the remembering duty; mvp
 def prompt_version():
     if SW.suggest() and SW.next10():
         return SW.NEXT11               # A-058 (Proposed): v10 plus the offer of a task; not measured
+    if SW.scope() and SW.next10():
+        return SW.NEXT12               # mvp112: v10 plus "an outside-only ask leaves the history alone"; not measured
     if SW.next10():
         return PROMPT_TEN
     if SW.on("context") or SW.on("web"):

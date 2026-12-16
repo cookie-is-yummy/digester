@@ -44,6 +44,7 @@ def smart(environ=None):
     return (os.environ if environ is None else environ).get("MVP_SMART", "0") == "1"
 
 
+NEXT12 = "brain_v12"
 NEXT11 = "brain_v11"
 NEXT10 = "brain_v10"
 BEFORE10 = "brain_v9"
@@ -63,3 +64,11 @@ def suggest(environ=None):
     prompts/brain_v11.md, which is the only one that tells the model of the field (brainwire.prompt_version)."""
     env = os.environ if environ is None else environ
     return env.get("MVP_BRAIN_SUGGEST", "0") == "1"
+
+
+def scope(environ=None):
+    """mvp112 (the outside review of 15 Dec): an ask only for something from outside their history leaves the
+    history alone. Only by its own name; not measured (eval_scope). Where brain_v10 would run, the prompt is
+    prompts/brain_v12.md: brain_v10 plus that rule. With the offer of a task on (brain_v11) it has no effect."""
+    env = os.environ if environ is None else environ
+    return env.get("MVP_BRAIN_SCOPE", "0") == "1"
