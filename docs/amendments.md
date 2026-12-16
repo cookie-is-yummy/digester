@@ -83,7 +83,7 @@ An import still copies the file from any listed library that has one, as before.
 
 - A search that names a platform only in words ("that reel about...") gets no lift from those words. The other two terms still read it, and the chat's model can still pass a platform to its tools.
 - Two libraries can now rank the same search differently, by whether the file is there. The version name is the record of which.
-- Not measured. The search eval sets live with the real library, which the builder does not open. The founder can run their own library both ways.
+- Not measured. The search eval sets live with the real library, which the builder does not open. No ready command compares the two priors on one library yet: that is the next step before this is relied on.
 
 **Assessment**
 

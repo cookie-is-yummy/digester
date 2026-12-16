@@ -94,7 +94,10 @@ def plan(name, d, quick, library, remaining, router=ROUTER):
     """([(argv, needs_new_home)], None) for one evaluation into folder d, or (None, why) when it cannot run here."""
     usd = f"{max(remaining, 0.0):.4f}"
     if name in ("synth", "selftest") and not os.path.isfile(router):
-        return None, "skipped: needs data/all/r7/router.npz (the search router of a real library)"
+        # A-061: the search would run without the file, under the other prior (prior-p1-notext), and its numbers
+        # would not compare with the runs made with it. So it is still skipped, and says why.
+        return None, ("skipped: no data/all/r7/router.npz. Without it the search runs under prior-p1-notext "
+                      "(A-061), which earlier runs did not use")
     if name == "kinds" and not library:
         return None, "skipped: needs --library"
     return _plan(name, d, quick, library, usd), None

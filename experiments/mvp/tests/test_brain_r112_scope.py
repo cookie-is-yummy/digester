@@ -5,6 +5,8 @@ import os
 import subprocess
 import sys
 
+import pytest
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXP = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, EXP)
@@ -97,8 +99,11 @@ def test_an_answer_that_read_nothing_and_says_how_to_allow_web_search_goes_out_i
     assert len(app["bot"].brain_provider.sent) == 1               # let out as written: no round to reword it
 
 
-def test_the_sentence_that_allows_web_search_passes_the_check_however_the_answer_leads_up_to_it(app, monkeypatch):
+@pytest.mark.parametrize("scope", ["1", "0"])                   # the check is the same under the measured prompt
+def test_the_sentence_that_allows_web_search_passes_the_check_however_the_answer_leads_up_to_it(app, monkeypatch,
+                                                                                               scope):
     chat = scoped(app, monkeypatch)
+    monkeypatch.setenv("MVP_BRAIN_SCOPE", scope)
     for line in ('Web search is not on. You can say "allow web search" and I will look for an article.',
                  'Web search is not on. Say "allow web search" to turn it on.',
                  "I can't search the web yet. If you say “allow web search”, I'll find one for you.",
