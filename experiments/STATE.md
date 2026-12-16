@@ -7,6 +7,7 @@
 - **"Scroll through these" opens that answer's cards (mvp111),** under that answer's question. Before, it opened every answer of the chat under the last question.
 - **An outside-only ask leaves the history alone (mvp112): built, off, not measured.** The prompt `brain_v12` is `brain_v10` plus ten lines, behind `MVP_BRAIN_SCOPE=1`. Run `python3 -m mvp.eval_scope --before --out data/mvp/eval_scope_before`, then the same without `--before` and with `--out data/mvp/eval_scope`.
 - **Why web search was "unavailable" in the review:** it is off until a person says "allow web search". That is as decided. The fault was reading the history in its place.
+- **A fault found on the way:** the answer check stopped the sentence that tells a person to say "allow web search" when the answer had read nothing. It is let out now, under every prompt. Typing it, or the switch in Settings, turns web search on (tested).
 - **Two sources with no router file (A-061, mvp113):** Instagram and YouTube are imported and searched without `r7/router.npz`. The prior drops the router's guess from the words and is named `prior-p1-notext`. A library that has the file ranks as before. Not measured on a real library.
 - **Next:** the founder reviews everything against the product suggestions document. The search and collect loop is not started.
 
