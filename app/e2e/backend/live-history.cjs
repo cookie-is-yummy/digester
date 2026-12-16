@@ -3,6 +3,7 @@
 // under a quota of three a day (harness_test.py › digest_step; MVP_DIGESTS=1, MVP_DIGESTS_A_DAY=3). Start it fresh:
 // the quota is the harness's own day, and what earlier runs wrote stays.
 // Usage: node live-history.cjs <folder for screenshots>
+const BACK = process.env.BACKEND_URL ?? 'http://127.0.0.1:8765'; // the desktop stand-in serves the app and /app from one address
 const { chromium } = require('playwright');
 const S = process.argv[2] ?? '.';
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';
@@ -13,7 +14,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   const errs = [], reqs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text()));
-  p.on('request', (r) => r.url().includes(':8765/app/history') && reqs.push(`${r.method()} ${new URL(r.url()).pathname}`));
+  p.on('request', (r) => r.url().startsWith(BACK + '/app/history') && reqs.push(`${r.method()} ${new URL(r.url()).pathname}`));
   await p.goto(APP);
   await p.waitForTimeout(800);
   await p.locator('.sd-row', { hasText: 'History' }).first().click();
@@ -74,7 +75,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.screenshot({ path: `${S}/live-history-none-left.png` });
 
   // 4. a chat linked to a session opens from its digest (mvp102); a session from an export has nothing to reopen
-  const API = 'http://127.0.0.1:8765/app';
+  const API = BACK + '/app';
   await p.locator('.sd-row', { hasText: 'New' }).first().click();
   await p.click('.sd-prompt__input');
   await p.keyboard.type('any watercolor ideas in my saves?');

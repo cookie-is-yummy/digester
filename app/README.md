@@ -1,6 +1,6 @@
 # app
 
-Frontend components for MVP 2, the app (`../docs/11-app-mvp.md`). React + TypeScript + Vite, with [`motion`](https://motion.dev) for animation. The desktop shell (Electron or Tauri) is not chosen yet; these components run in either.
+Frontend components for MVP 2, the app (`../docs/11-app-mvp.md`). React + TypeScript + Vite, with [`motion`](https://motion.dev) for animation. The desktop shell is not built yet (Electron is proposed, search-loop A-063); `npm run build:desktop` makes the build a shell will load, and `e2e/desktop/shell.cjs` stands in for the shell in the checks (`../docs/13-working-across-app-and-backend.md`).
 
 ```bash
 npm install

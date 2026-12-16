@@ -34,6 +34,7 @@ import { createHttpWorkspaceStore, createLocalWorkspaceStore } from './workspace
 import type { TriggerOffer } from './components/rules/TriggerField';
 import { activeDemo, demoKey } from './demo/accounts';
 import { FEED_RESULTS, OUTSIDE_RESULTS } from './mock/feedResults';
+import { DESKTOP, requireDesktopStores } from './desktop/mode';
 
 /*
  * Where everything the app reads and keeps comes from: one store per kind of
@@ -57,7 +58,9 @@ const url = (value: string | undefined) => (value ? value : undefined);
  * its own keys. With the backend, the backend's records are used, as for the person's own account: load the demo
  * into it first (`npm run demo:export`, `npm run demo:seed`; README › Demo accounts).
  */
-export const DEMO = activeDemo();
+// The desktop build has no demo accounts and no stand-ins: it stops here if a store's address is missing (desktop/mode.ts).
+requireDesktopStores();
+export const DEMO = DESKTOP ? null : activeDemo();
 /** Where a store on this device keeps its data: the playground's key, or the demo's own. */
 const kept = (name: string) => (DEMO ? demoKey(DEMO.id, name) : `sd.playground.${name}`);
 const SEEDS = DEMO

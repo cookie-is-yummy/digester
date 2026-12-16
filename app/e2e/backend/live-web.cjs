@@ -1,9 +1,10 @@
 // "Allow web search" as a card under an answer (search-loop A-062), against the real backend with made-up
 // models and MVP_WEB_OFFER=1: no card for a question about the history, the card for one from outside it, nothing
 // allowed before the press, the press as the yes, the question asked again once, and the card kept as settled.
+const BACK = process.env.BACKEND_URL ?? 'http://127.0.0.1:8765'; // the desktop stand-in serves the app and /app from one address
 const { chromium } = require('playwright');
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';
-const API = 'http://127.0.0.1:8765/app';
+const API = BACK + '/app';
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 const idle = (p) => p.waitForFunction(() => !document.querySelector('.sd-response[aria-busy]'), null, { timeout: 60000 });
 const ask = async (p, text) => {

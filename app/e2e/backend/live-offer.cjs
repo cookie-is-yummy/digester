@@ -1,8 +1,9 @@
 // A task the chat offers without being asked (search-loop A-058), against the real backend with a made-up
 // model and MVP_BRAIN_SUGGEST=1: the card under the answer, the editor it opens, and that nothing exists before Create.
+const BACK = process.env.BACKEND_URL ?? 'http://127.0.0.1:8765'; // the desktop stand-in serves the app and /app from one address
 const { chromium } = require('playwright');
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';
-const API = 'http://127.0.0.1:8765/app';
+const API = BACK + '/app';
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 const idle = (p) => p.waitForFunction(() => !document.querySelector('.sd-response[aria-busy]'), null, { timeout: 60000 });
 (async () => {

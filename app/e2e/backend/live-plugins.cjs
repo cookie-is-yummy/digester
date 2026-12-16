@@ -2,6 +2,7 @@
 // The harness's import job is made up (harness_test.py › fake_refresher): its stages move over about ten seconds, a
 // file whose name holds "takeout" is YouTube's, and one whose name holds "refuse" is not an export.
 // Usage: node live-plugins.cjs <folder for screenshots>
+const BACK = process.env.BACKEND_URL ?? 'http://127.0.0.1:8765'; // the desktop stand-in serves the app and /app from one address
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -19,7 +20,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   const errs = [], reqs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text()));
-  p.on('request', (r) => r.url().includes(':8765') && reqs.push(`${r.method()} ${new URL(r.url()).pathname}`));
+  p.on('request', (r) => r.url().startsWith(BACK + '/app') && reqs.push(`${r.method()} ${new URL(r.url()).pathname}`));
   await p.goto(APP);
   await p.waitForTimeout(800);
 

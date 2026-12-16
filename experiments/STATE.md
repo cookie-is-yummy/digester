@@ -1,5 +1,21 @@
 # State
 
+## Founders' summary - both ends prepared for a desktop app; no shell yet (16 Dec 2026; mvp115)
+
+- **A-062 is accepted by both founders.** Its eval passed (68 of 68). It is on under `scripts/dev.sh`.
+- **A-063 is Proposed:** an Electron shell around the app and the Python backend. The requesting founder supports it. The co-founder has not said.
+- **Built now: the preparation only.** No Electron, nothing packaged, nothing signed.
+
+| Part | What it does | Checked by |
+| --- | --- | --- |
+| `python -m mvp.desktop --profile <folder>` | The backend as a shell starts it: one folder, a system port, a secret on stdin, stops when the pipe closes | `test_brain_r115_desktop.py` (10 tests) |
+| `npm run build:desktop` | The app only, relative `/app` addresses, no stand-in records, a start-up screen | `e2e/desktop/live-desktop.cjs` (18 checks) |
+| `app/e2e/desktop/shell.cjs` | A Node stand-in for Electron's main process | `CHECK_DESKTOP=1 scripts/check-combined.sh` (the same 246 checks) |
+
+**Not proven here; needs a packaged build:** embedded players on a custom origin, a large upload through a custom scheme, many open event streams, focus and sleep events, a bundled Python.
+
+**Not built; each needs a decision:** consent text for a person's own computer (today's says "the founders' Mac"), key storage, first-run screens, the in-app browser inside a shell, backup and restore, updates, signing. A desktop start has no keys, so it imports and answers nothing real yet.
+
 ## Founders' summary - the scope eval read, A-056 to A-061 accepted, and a button for web search (16 Dec 2026; mvp114)
 
 - **A-056 to A-061 are accepted by both founders.** Accepted is not switched on: the offer of a task and `brain_v12` stay off.

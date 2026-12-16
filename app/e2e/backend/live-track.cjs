@@ -1,8 +1,9 @@
 // A scroll session is measured as it's scrolled and sent to History (search-loop A-043; mvp103), against the real
 // backend with MVP_SESSIONS_LIVE=1 and the app built with VITE_SESSIONS_TRACK=1.
+const BACK = process.env.BACKEND_URL ?? 'http://127.0.0.1:8765'; // the desktop stand-in serves the app and /app from one address
 const { chromium } = require('playwright');
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';
-const API = 'http://127.0.0.1:8765/app';
+const API = BACK + '/app';
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 (async () => {
   const b = await chromium.launch();

@@ -35,21 +35,20 @@ function pxToRem(): PostcssPlugin {
   };
 }
 
-export default defineConfig({
+const page = (name: string) => new URL(`./${name}.html`, import.meta.url).pathname;
+
+export default defineConfig(({ mode }) => ({
   // devApi: a stand-in backend under /api, for `npm run dev:api` (dev/api.ts).
   plugins: [react(), devApi()],
   css: { postcss: { plugins: [pxToRem()] } },
   // Relative asset paths so the built playground works from any folder.
   base: './',
   build: {
+    // The desktop build (search-loop A-063): the app only, in its own folder, for a shell to load.
+    outDir: mode === 'desktop' ? 'dist-desktop' : 'dist',
     rollupOptions: {
       // Preview pages: the home screen, the chat components, the self-feed components, the session history components.
-      input: {
-        main: new URL('./index.html', import.meta.url).pathname,
-        chat: new URL('./chat.html', import.meta.url).pathname,
-        selffeed: new URL('./selffeed.html', import.meta.url).pathname,
-        history: new URL('./history.html', import.meta.url).pathname,
-      },
+      input: (mode === 'desktop' ? { main: page('index') } : { main: page('index'), chat: page('chat'), selffeed: page('selffeed'), history: page('history') }) as Record<string, string>,
     },
   },
-});
+}));

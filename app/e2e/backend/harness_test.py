@@ -244,7 +244,16 @@ def test_live(smart, monkeypatch):
     SES.build(person["library"], person.get("timezone") or "UTC")
     shutil.rmtree(SD.folder(person["library"]), ignore_errors=True)
     bot.brain_digest = P().FakeProvider(Forever(digest_step))
-    ch = AppChannel(port=int(os.environ.get("HARNESS_PORT", "0")), serve=True)
+    secret = os.environ.get("HARNESS_DESKTOP_SECRET")
+    if secret:
+        # CHECK_DESKTOP=1 (search-loop A-063): the same fixtures behind the desktop channel, which answers a shell
+        # that holds the secret and nothing else. The fixtures keep their own clock.
+        from mvp.channels.desktop import DesktopChannel
+        monkeypatch.setenv("MVP_APP_ORIGINS", "digest://app")
+        Fixed = type("Fixed", (DesktopChannel,), {"clock": AppChannel.clock})
+        ch = Fixed(secret, port=int(os.environ.get("HARNESS_PORT", "0")))
+    else:
+        ch = AppChannel(port=int(os.environ.get("HARNESS_PORT", "0")), serve=True)
     ch.attach(bot)
     # A feed search whose words hold "slow" takes as long as a slow chat turn, so a session can be left and reopened mid-search.
     search = ch.app_search

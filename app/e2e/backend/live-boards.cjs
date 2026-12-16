@@ -4,10 +4,11 @@
 // answers with made-up models: "find …" is a search, a question is asked, anything else is a change. The search
 // looks in what the person's records say at /app/search (A-035).
 // Usage: node live-boards.cjs <folder for screenshots>
+const BACK = process.env.BACKEND_URL ?? 'http://127.0.0.1:8765'; // the desktop stand-in serves the app and /app from one address
 const { chromium } = require('playwright');
 const S = process.argv[2] ?? '.';
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';
-const API = process.env.API_URL ?? 'http://127.0.0.1:8765/app';
+const API = process.env.API_URL ?? BACK + '/app';
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 (async () => {
   const b = await chromium.launch();

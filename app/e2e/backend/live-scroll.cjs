@@ -1,4 +1,5 @@
 // Self-scroll against the real search-loop backend (fake model, made-up library): see README.md beside this file.
+const BACK = process.env.BACKEND_URL ?? 'http://127.0.0.1:8765'; // the desktop stand-in serves the app and /app from one address
 const { chromium } = require('playwright');
 const S = process.argv[2] ?? '.';
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';
@@ -10,7 +11,7 @@ const results = (p) => p.waitForSelector('.sd-embed', { timeout: 60000 });
   const errs = [], reqs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => m.type() === 'error' && !/Failed to load resource|Permissions policy|ErrorUtils/.test(m.text()) /* the players' own */ && errs.push(m.text()));
-  p.on('request', (r) => r.url().includes(':8765') && reqs.push(`${r.method()} ${new URL(r.url()).pathname}${new URL(r.url()).search} ${r.postData() ?? ''}`.slice(0, 260)));
+  p.on('request', (r) => r.url().startsWith(BACK + '/app') && reqs.push(`${r.method()} ${new URL(r.url()).pathname}${new URL(r.url()).search} ${r.postData() ?? ''}`.slice(0, 260)));
   const posts = () => reqs.filter((r) => r.startsWith('POST /app/feed-search'));
   await p.goto(APP);
   await p.waitForTimeout(800);

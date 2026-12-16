@@ -1,9 +1,10 @@
 // A scroll session that goes still ends, and scrolling on is a new one (search-loop A-060), against the real
 // backend with MVP_SESSIONS_LIVE=1 and the app built with VITE_SESSIONS_TRACK=1. The five minutes are a clock
 // moved forward, not waited.
+const BACK = process.env.BACKEND_URL ?? 'http://127.0.0.1:8765'; // the desktop stand-in serves the app and /app from one address
 const { chromium } = require('playwright');
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';
-const API = 'http://127.0.0.1:8765/app';
+const API = BACK + '/app';
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 (async () => {
   const b = await chromium.launch();

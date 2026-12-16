@@ -834,13 +834,18 @@ class Refresher:
         if len(builds) >= config.IMPORTS_PER_DAY:
             return finish("too_many", T.import_too_many(len(builds)))
         root = config.LIBRARY_ROOT or os.path.dirname(os.path.abspath(old_lib))
-        routers = [old_lib, os.path.join(config.REPO, "data", "all")]
+        # mvp115: a desktop start borrows no router file: not the checkout's, not another library's (A-061 then
+        # builds and searches without one, and the library's status says which prior ran)
+        borrow = not config.desktop()
+        routers = [old_lib] + ([os.path.join(config.REPO, "data", "all")] if borrow else [])
         # mvp100: a first export with both platforms starts from an empty library, which has no platform router.
         # The file reads a search's vector only and is the same file in every library, so any listed one serves.
-        routers += [p["library"] for p in store.q("SELECT library FROM people") if p["library"] not in routers]
+        if borrow:
+            routers += [p["library"] for p in store.q("SELECT library FROM people") if p["library"] not in routers]
         # mvp102: last, the copy kept in the repo (experiments/demo/assets/r7/router.npz), when a founder has put it
         # there: with it a new computer imports both platforms with no private file at hand
-        routers.append(ROUTER_ASSETS)
+        if borrow:
+            routers.append(ROUTER_ASSETS)
         try:
             new_lib = ingest.create_library(root, f"{inbox_name(handle)}-{datetime.now().strftime('%Y%m%d')}",
                                             ig, yt, own_names=tuple(own), router_from=routers)

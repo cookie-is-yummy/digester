@@ -2,6 +2,7 @@
 # The app and the backend together, with no keys and no real data: the backend's app routes with its own test
 # fixtures (a made-up library, fake models), the app built against them, and the app's browser checks.
 #   scripts/check-combined.sh              every check
+#   CHECK_DESKTOP=1 scripts/check-combined.sh   the same checks on the desktop build, through the stand-in shell (A-063)
 #   scripts/check-combined.sh boards chat  only these (boards chat delete history idle plugins rules scroll stop track tracker workspace; delete runs last: it removes part of the library)
 # Needs: python with experiments/mvp/requirements.txt, experiments/demo/requirements.txt and pytest; node;
 # `npm ci` run once in app/; Playwright with a Chromium. The browser may reach this computer only (offline.cjs).
@@ -20,19 +21,33 @@ echo "Weeknight cooking: made-up notes for the check." > "$OUT/files/notes.txt"
 printf '%%PDF-1.4\n%% made-up\n' > "$OUT/files/plan.pdf"
 for i in $(seq 1 8); do head -c 190000 /dev/zero | tr '\0' 'a' > "$OUT/files/folder/recipe-$i.md"; done
 
-echo "== backend (fixtures, fake models) on $PORT"
-( cd "$ROOT/app" && HARNESS_EXP="$ROOT/experiments" HARNESS_PORT=$PORT HARNESS_PORT_FILE="$OUT/port" \
+SECRET=""
+if [ "${CHECK_DESKTOP:-}" = 1 ]; then PORT=0; SECRET="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"; fi
+echo "== backend (fixtures, fake models) on ${PORT/#0/a port the system gives}"
+( cd "$ROOT/app" && HARNESS_DESKTOP_SECRET="$SECRET" HARNESS_EXP="$ROOT/experiments" HARNESS_PORT=$PORT HARNESS_PORT_FILE="$OUT/port" \
     HARNESS_STOP_FILE="$OUT/stop" python -m pytest -q -s e2e/backend/harness_test.py -p no:cacheprovider \
     --rootdir="$ROOT/experiments" -c /dev/null > "$OUT/backend.log" 2>&1 ) &
 for _ in $(seq 1 120); do [ -s "$OUT/port" ] && break; sleep 1; done
 [ -s "$OUT/port" ] || { echo "the backend did not start: $OUT/backend.log"; exit 1; }
 
+if [ "${CHECK_DESKTOP:-}" = 1 ]; then
+  # The desktop build through the stand-in shell (A-063): one address for the page and for /app, the backend
+  # behind a secret on a port the system gave. The same checks must pass as in the browser's build.
+  echo "== app build (mode desktop) and the stand-in shell on 4173"
+  ( cd "$ROOT/app" && npx vite build --mode desktop > "$OUT/build.log" 2>&1 ) \
+    || { echo "the app did not build: $OUT/build.log"; exit 1; }
+  ( cd "$ROOT/app" && SHELL_ATTACH_PORT="$(cat "$OUT/port")" SHELL_ATTACH_SECRET="$SECRET" \
+      exec node e2e/desktop/shell.cjs --port 4173 > "$OUT/preview.log" 2>&1 ) &
+  PREVIEW=$!
+  export APP_URL=http://127.0.0.1:4173/ BACKEND_URL=http://127.0.0.1:4173
+else
 echo "== app build (mode backend) and preview on 4173"
 # VITE_HISTORY_DELETE: the harness serves delete by date (A-054); .env.backend sets it too
 ( cd "$ROOT/app" && VITE_HISTORY_DELETE=1 npx vite build --mode backend --outDir dist-live > "$OUT/build.log" 2>&1 ) \
   || { echo "the app did not build: $OUT/build.log"; exit 1; }
 ( cd "$ROOT/app" && exec npx vite preview --mode backend --outDir dist-live --port 4173 --strictPort > "$OUT/preview.log" 2>&1 ) &
 PREVIEW=$!
+fi
 for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:4173/ && break; sleep 1; done
 
 fail=0
@@ -46,5 +61,15 @@ for c in "${CHECKS[@]}"; do
     fail=1; echo "FAILED: $OUT/$c.log"; tail -n 6 "$OUT/$c.log"
   fi
 done
+if [ "${CHECK_DESKTOP:-}" = 1 ] && [ $# -eq 0 ]; then
+  # the backend's real desktop entry, started by the stand-in shell in an empty profile folder (no fixtures)
+  echo "== desktop (the real entry: first run, restart, stop)"
+  if ( cd "$ROOT/app" && env -u OPENAI_API_KEY -u GEMINI_API_KEY -u YOUTUBE_API_KEY -u ANTHROPIC_API_KEY \
+         node --require ./e2e/backend/offline.cjs e2e/desktop/live-desktop.cjs "$OUT/desktop" ) > "$OUT/desktop.log" 2>&1; then
+    echo "passed: $(grep -c "^ok " "$OUT/desktop.log") checks"
+  else
+    fail=1; echo "FAILED: $OUT/desktop.log"; tail -n 6 "$OUT/desktop.log"
+  fi
+fi
 echo "logs and screenshots: $OUT"
 exit $fail

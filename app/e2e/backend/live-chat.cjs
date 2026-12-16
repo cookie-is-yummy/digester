@@ -1,4 +1,5 @@
 // Chat against the real search-loop backend (fake model, made-up library): see README.md beside this file.
+const BACK = process.env.BACKEND_URL ?? 'http://127.0.0.1:8765'; // the desktop stand-in serves the app and /app from one address
 const { chromium } = require('playwright');
 const S = process.argv[2] ?? '.';
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';
@@ -11,7 +12,7 @@ const idle = (p) => p.waitForFunction(() => !document.querySelector('.sd-respons
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text()));
   p.on('response', (r) => r.status() >= 400 && errs.push(`${r.status()} ${new URL(r.url()).pathname}${new URL(r.url()).search}`));
-  p.on('request', (r) => r.url().includes(':8765') && reqs.push(`${r.method()} ${new URL(r.url()).pathname} ${r.postData() ?? ''}`.slice(0, 220)));
+  p.on('request', (r) => r.url().startsWith(BACK + '/app') && reqs.push(`${r.method()} ${new URL(r.url()).pathname} ${r.postData() ?? ''}`.slice(0, 220)));
   await p.goto(APP);
   await p.waitForTimeout(800);
 

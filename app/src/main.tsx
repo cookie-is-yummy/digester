@@ -1,6 +1,8 @@
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'motion/react';
+import { StartGate } from './desktop/StartGate';
+import { DESKTOP } from './desktop/mode';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/figtree';
 import './styles/tokens.css';
@@ -1256,8 +1258,8 @@ function Playground() {
           top={<SidebarTopBarSpace />}
           footer={
             <SidebarAccount
-              name={DEMO ? DEMO.label : fullName.trim() || ACCOUNT.name}
-              plan={DEMO ? 'Demo' : ACCOUNT.plan}
+              name={DEMO ? DEMO.label : fullName.trim() || (DESKTOP ? 'You' : ACCOUNT.name)}
+              plan={DEMO ? 'Demo' : DESKTOP ? 'This computer' : ACCOUNT.plan}
               open={menuFor === 'account'}
               onOpen={(button) => {
                 accountAnchor.current = button;
@@ -2415,7 +2417,7 @@ function Playground() {
             }}
             waiting={HISTORY_DELETE ? undefined : NO_DELETE_BY_DATE}
             accounts={{
-              demos: DEMO_ACCOUNTS.map(({ id, label, blurb }) => ({ id, label, blurb })),
+              demos: DESKTOP ? [] : DEMO_ACCOUNTS.map(({ id, label, blurb }) => ({ id, label, blurb })),
               current: DEMO?.id ?? null,
               onSwitch: (id) => switchAccount(id ?? OWN_ACCOUNT),
               onReset: resetDemo,
@@ -2660,7 +2662,9 @@ applyStoredTheme();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <MotionConfig reducedMotion="user">
-      <Playground />
+      <StartGate>
+        <Playground />
+      </StartGate>
     </MotionConfig>
   </StrictMode>,
 );

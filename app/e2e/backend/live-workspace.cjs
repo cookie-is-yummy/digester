@@ -1,11 +1,12 @@
 // Projects, their context and the personal context against the real search-loop backend: see README.md beside this file.
 // Usage: node live-workspace.cjs <folder for screenshots> <folder of files to add: notes.txt, plan.pdf, folder/ of large texts>
+const BACK = process.env.BACKEND_URL ?? 'http://127.0.0.1:8765'; // the desktop stand-in serves the app and /app from one address
 const { chromium } = require('playwright');
 const path = require('path');
 const S = process.argv[2] ?? '.';
 const FILES = process.argv[3];
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';
-const API = process.env.API_URL ?? 'http://127.0.0.1:8765/app';
+const API = process.env.API_URL ?? BACK + '/app';
 const ORIGIN = new URL(APP).origin.replace('localhost', '127.0.0.1');
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 const api = async (p, method = 'GET', body) => {
@@ -19,7 +20,7 @@ const id = (prefix) => `${prefix}_${Math.random().toString(36).slice(2, 12)}`;
   const errs = [], reqs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errs.push(m.text()));
-  p.on('request', (r) => r.url().includes(':8765') && reqs.push(`${r.method()} ${new URL(r.url()).pathname} ${r.postData() ?? ''}`.slice(0, 400)));
+  p.on('request', (r) => r.url().startsWith(BACK + '/app') && reqs.push(`${r.method()} ${new URL(r.url()).pathname} ${r.postData() ?? ''}`.slice(0, 400)));
   await p.goto(APP);
   await p.waitForTimeout(800);
   const name = `Weeknight cooking ${Date.now().toString(36)}`;

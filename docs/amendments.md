@@ -57,6 +57,71 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
+### A-063 · A desktop app: an Electron shell around the app and the backend
+- **Date:** 2026-12-16
+- **Requested by:** the founder: "an electron app would be crucial for continuing to develop the mvp. prepare our web app so that we will be able to turn it into a desktop app. once that is done, we can move onto using the electron desktop framework."
+- **Status:** **Proposed.** The requesting founder supports it; the co-founder has not said. Only the preparation is built (mvp115): no shell, no Electron dependency, nothing packaged or signed.
+- **Conflicts with:**
+  - `docs/10-decisions.md`, 28 Oct: "Local database / desktop app (Electron) is a future direction, not MVP".
+  - `docs/00-vision.md`, out of scope: "Desktop app and local-first storage ... do not build for it now".
+  - `docs/02-tech-stack.md`: the desktop shell is "Electron or Tauri", not chosen, and listed as later.
+  - `AGENTS.md`, current focus (A-052): the backend and the app that runs on it, in a browser.
+
+**What is requested**
+
+A desktop app for the MVP. It is the same app and the same Python backend, started and stopped by one shell on the person's own computer. The order is fixed by the founder: prepare both ends first, then add Electron.
+
+**What the preparation builds (mvp115)**
+
+| Part | What | Where |
+| --- | --- | --- |
+| Backend entry | Started by a shell as a child. One profile folder holds everything it writes. The system gives the port | `experiments/mvp/desktop.py` |
+| Launch secret | Made by the shell for one start and written to the child's stdin. Every request needs it. It is never in arguments, environment, a URL or a log | `experiments/mvp/channels/desktop.py` |
+| Smaller surface | Only paths under `/app/` answer. The test page and its clock control do not exist there | the same file |
+| Lifetime | The backend stops when the shell's pipe closes, so a crashed shell leaves nothing running | `experiments/mvp/desktop.py` |
+| Desktop mode | `MVP_DESKTOP=1`: consent is never assumed, and no router file is borrowed from the checkout or another person | `mvp/config.py`, `mvp/refresh.py` |
+| App build | `npm run build:desktop`: the app only, with relative `/app/...` addresses. A missing address stops the app; no stand-in records, no demo accounts | `app/.env.desktop`, `app/src/desktop/` |
+| Start-up screen | The app is drawn once `/app/status` says ready, and says so when the backend does not answer | `app/src/desktop/StartGate.tsx` |
+| Stand-in shell | Node only. It does what Electron's main process will do, so both ends are checked together now | `app/e2e/desktop/shell.cjs` |
+
+**Protocol between a shell and the backend (version 1)**
+
+| Direction | Line | Meaning |
+| --- | --- | --- |
+| Shell to backend, first | `{"secret": "<32 characters or more>"}` | The secret for this start |
+| Backend to shell | `{"event":"listening","protocol":1,"port":N,"build":"..."}` | Where to send requests |
+| Backend to shell | `{"event":"ready"}` | Libraries are read |
+| Backend to shell | `{"event":"error","code":"...","message":"..."}` | It exits with 3. Codes: `no_secret`, `profile_unknown`, `profile_damaged` |
+| Shell to backend | `{"cmd":"quit"}`, or the pipe closes | Stop |
+| Backend to shell | `{"event":"stopped"}` | It has stopped |
+
+Each request the shell passes on carries `X-Digestr-Launch: <secret>`, `Origin: digest://app` and `Host: 127.0.0.1:<port>`.
+
+**Why it is better than the current approach**
+
+- Testers cannot run `scripts/dev.sh` and a Vite server. An installed app is the only way the MVP reaches them without hosting their history.
+- "Your data stays on your machine" becomes true by construction: one folder, one person, a loopback port behind a secret.
+- The session timer (A-043) needs to know when the app is in focus. A shell knows that better than a browser tab.
+- Nothing is rewritten: the app's stores already speak HTTP, and the backend's app routes already serve them.
+
+**Costs and risks**
+
+- The backend is the prototype in `experiments/mvp`, not `scrolldigest/`. A packaged app ships prototype code to people's computers.
+- A Python runtime must be bundled and signed for each system. That is unmeasured: size, start-up time, notarization.
+- The consent text says the library "stays on the founders' Mac". That is false on a person's own computer. It needs a new version before any tester starts a desktop build.
+- Keys: a desktop app needs the person's own model keys, or a relay of ours. Neither exists. Keys must go in the system's keychain, never in the profile folder.
+- The loopback port is reachable by other programs of the same computer. The secret is the guard; a Unix socket or pipe would be stricter and is not built.
+- The in-app browser frames other sites in the app's own window. In a shell that needs a separate, locked-down view. Not decided.
+- Two ways to run (browser and desktop) must both keep passing. The same 246 checks now run on both.
+- Updates, crash reports, backup and restore of the profile, and a move to another computer are all unbuilt.
+
+**Agent's assessment**
+
+Agree with the order, and with Electron over Tauri for now: the stand-in shows the shell's work is small, and Electron needs no second language. I would hold the first packaged build until three things exist: the new consent text, key storage, and an import that runs on the person's computer with their own keys. The 28 Oct reason ("scheduled rules, shared cache and phone capture need a server now") still stands for phone capture; a desktop app does not replace that.
+
+**Affected**
+Docs: this entry, `docs/10-decisions.md` (a row, as proposed), `docs/13-working-across-app-and-backend.md`, `RUNNING.md`, `app/README.md`, `experiments/STATE.md`. On acceptance: `docs/00-vision.md`, `docs/02-tech-stack.md`, `docs/01-architecture.md`, `docs/07-privacy-and-safety.md`, `AGENTS.md` · Code: the table above · Contract change: no · Needs both founders: yes (stack, architecture, the vision's scope)
+
 ### A-062 · "Allow web search" is a button under an answer
 - **Date:** 2026-12-16
 - **Requested by:** the founder: "we should let them choose to allow web search with a button. that should happen once one of the small agents detects that web search should be enabled."
@@ -1663,6 +1728,18 @@ Agree. Keep it as the one place, and keep the detail in the entry each row names
 
 **Affected**
 Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
+
+**Added 16 Dec 2026 (mvp115; A-063, Proposed: the preparation for a desktop app)**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| A desktop entry (`python -m mvp.desktop --profile <folder>`) that answers only `/app/` and only with the launch secret | Built on this branch: `.env.desktop`, `npm run build:desktop`, `src/desktop/mode.ts`. Carry them to the app branch | The app branch has no desktop build | A-063 |
+| `GET /app/status` says `ready` | Built on this branch: `src/desktop/StartGate.tsx` waits for it in the desktop build | The browser's builds draw at once, as before | A-063 |
+| One person, `local`, with no name, who has agreed to nothing | First-run screens: the consent text for a person's own computer, their name and time zone | The consent arrives as the chat's first answer, in the old words | A-063 |
+| Nothing for keys | A "Models and keys" page, and a shell that keeps keys in the system's keychain | A desktop start has no keys: it imports and answers nothing real | A-063 |
+| Nothing for the account | The sidebar's account row from the profile. The desktop build shows "You · This computer" | The browser's builds show the design's stand-in name | A-063 |
+| Nothing for links that leave the app | A decision on the in-app browser inside a shell (a framed page today) | A shell must answer `window.open` and new-tab links itself | A-063 |
+| The live checks read `BACKEND_URL` and `APP_URL` | Carry `e2e/backend/live-*.cjs`, `e2e/desktop/` and `harness_test.py` to the app branch | `CHECK_DESKTOP=1` works on this branch only | A-063 |
 
 **Added 16 Dec 2026 (mvp114; A-062, accepted by both founders the same day)**
 

@@ -6,6 +6,8 @@
     "dev:api": "vite --mode api",
     "dev:backend": "vite --mode backend",
     "build:backend": "tsc -b && vite build --mode backend",
+    "build:desktop": "tsc -b && vite build --mode desktop",
+    "desktop:standin": "node e2e/desktop/shell.cjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",

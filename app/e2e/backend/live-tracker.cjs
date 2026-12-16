@@ -2,10 +2,11 @@
 // The harness's made-up library: YouTube and Instagram, estimated sessions, a few topics. The ops are at /app/tracker
 // (search-loop A-046), answered by counting; no model is asked.
 // Usage: node live-tracker.cjs <folder for screenshots>
+const BACK = process.env.BACKEND_URL ?? 'http://127.0.0.1:8765'; // the desktop stand-in serves the app and /app from one address
 const { chromium } = require('playwright');
 const S = process.argv[2] ?? '.';
 const APP = process.env.APP_URL ?? 'http://localhost:4173/';
-const API = process.env.API_URL ?? 'http://127.0.0.1:8765/app/tracker';
+const API = process.env.API_URL ?? BACK + '/app/tracker';
 const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log('ok', m); };
 const num = (t) => Number(String(t).replace(/[^\d]/g, ''));
 (async () => {

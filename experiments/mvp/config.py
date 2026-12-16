@@ -156,7 +156,13 @@ ASSUMED = "+assumed"
 
 
 def consent_assumed():
-    return (os.environ.get("MVP_CONSENT_ASSUMED") or "").strip() == "1"
+    return (os.environ.get("MVP_CONSENT_ASSUMED") or "").strip() == "1" and not desktop()
+
+
+def desktop():
+    """mvp115 (A-063, Proposed): started by a desktop shell (mvp/desktop.py). One profile folder, one person, and
+    nothing borrowed from a checkout: no assumed consent, no other library's files."""
+    return (os.environ.get("MVP_DESKTOP") or "").strip() == "1"
 
 
 
