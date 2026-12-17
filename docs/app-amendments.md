@@ -90,7 +90,7 @@ Docs: `AGENTS.md` rule 8, `docs/07-privacy-and-safety.md` › Friends, A-012's t
 ### A-013 · One list of the UI decisions the backend work is waiting on
 - **Date:** 2026-12-03
 - **Requested by:** Derrick
-- **Status:** F1–F18 decided by the requester on 3 Dec (none touches the contract): the "Decided" column. F19–F23 (page 4) added and decided on 3 Dec. F24–F28 (page 5) added and decided on 3 Dec; F26's listing of friends' posts is A-014 (Proposed). F29–F31 (page 6) added and decided on 3 Dec. F32 (own accounts, from A-014's decision) added on 3 Dec, open. F33–F38 (page 7) added and decided on 3 Dec. Still a standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
+- **Status:** F1–F18 decided by the requester on 3 Dec (none touches the contract): the "Decided" column. F19–F23 (page 4) added and decided on 3 Dec. F24–F28 (page 5) added and decided on 3 Dec; F26's listing of friends' posts is A-014 (Proposed). F29–F31 (page 6) added and decided on 3 Dec. F32 (own accounts, from A-014's decision) added on 3 Dec, open. F33–F38 (page 7) added and decided on 3 Dec. F57–F62 (the design system) added on 17 Dec, open. Still a standing list, like search-loop A-037 the other way round: rows are added page by page as `docs/12-app-backend.md` is filled in, and each row is decided on its own (the last column). It becomes A-F013 when the two branches' amendments are numbered apart at the merge.
 - **Conflicts with:** nothing yet. Each row asks how a screen should show something the backend now does (or will). A row whose answer changes a doc says which.
 
 **What is requested**
@@ -206,6 +206,18 @@ Collect, in one place, every point of the backend integration where the app need
 | F54 | **What's changed in a demo** | Now | (a) kept on this device, apart from the person's own, until "Start this demo again" (built); (b) thrown away on every load | (a): someone trying a demo can build on it, and the reset is one button | |
 | F55 | **A demo as a link** | Now | (a) `?account=<id>` opens it, and stays chosen (built); (b) only from Settings | (a): a demo can be shared | |
 | F56 | **A demo with the backend** | D-B1 to D-B4 | (a) the backend serves one demo at a time, started as its handle, with its exports imported and records loaded by `npm run demo:seed` (built); (b) one backend for all three (D-B2) | (a) now; (b) when the backend takes a person per request | |
+
+
+**11. Design system** (Settings › Developer › Design system shows each, live, beside what the app draws now; none needs the backend)
+
+| # | Decision | Needs | Options | Recommendation | Decided |
+| --- | --- | --- | --- | --- | --- |
+| F57 | **Text colours: five tiers** (strong, body, secondary, muted, disabled; built as `--sd-text-*`, pointing at today's colours). In light, secondary is 4.0:1 on the page and muted 2.5:1, under the 4.5 small text needs; muted is the colour the app sets most (187 rules), often for descriptions | Now | (a) darken secondary and muted until secondary passes 4.5 and muted 3, and keep muted for placeholders and hints only; (b) keep the colours | (a): descriptions move to secondary; the page shows the ratios as they change | |
+| F58 | **Type: eight steps** (display, title, section, heading, reading, body, small, caption; built as `--sd-type-*`). The CSS sets 76 sizes, and 65 files are drawn at 0.85× (`sd-scale: --sd-chrome-scale`), so a size in a file is not the size it shows | Now | (a) the eight steps, in sizes as they show, and pages move onto them one at a time, losing the 0.85× marker as they do; (b) keep each page's sizes | (a): the steps are today's Settings sizes, so Settings looks the same and the rest comes into line with it | |
+| F59 | **Buttons: four kinds, three sizes** (primary, secondary, ghost, danger; small, medium, large; an icon-only square; built as `.sd-btn`) | Now | (a) `.sd-btn` replaces the 26 button classes (`sd-rule-btn`, `sd-keys__button`, …) as pages move; (b) keep them | (a): `.sd-btn` is `sd-rule-btn`'s look, which 28 files use already | |
+| F60 | **One dropdown** (a button with the choice and a chevron that opens the app's own menu; built as `<Dropdown>`) | Now | (a) it replaces the browser's own list in Settings and the 9 dropdown classes; (b) keep them | (a): the browser's list can't take the app's look, and differs on Mac and Windows | |
+| F61 | **One field** (a soft fill that turns to the card colour with a line while typing; built as `.sd-input`, dates included) | Now | (a) it replaces `sd-field__input`, `sd-keys__input` and the task editor's bare date field; (b) keep them | (a) | |
+| F62 | **Badges and empty states** (built as `.sd-badge` in five tones and `.sd-empty`: what this place is for, and the one thing to do first) | Now | (a) every "Soon", "Current", "Included" and status flag becomes a badge, and every empty page an empty state; (b) each page keeps its own | (a): the empty states for a new person (Recent boards, History) are built from it next | |
 
 **What the backend needs for the decisions** (rows of `docs/12-app-backend.md`, where each is described)
 

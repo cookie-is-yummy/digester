@@ -6,6 +6,7 @@ import { DESKTOP } from './desktop/mode';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/figtree';
 import './styles/tokens.css';
+import './styles/system.css';
 import '@fontsource-variable/petrona';
 import '@fontsource/pt-mono';
 import './playground.css';
@@ -138,6 +139,7 @@ import { DeleteProjectDialog } from './components/projects/DeleteProjectDialog';
 import { CreateProjectDialog } from './components/projects/CreateProjectDialog';
 import { EditProjectDialog } from './components/projects/EditProjectDialog';
 import { ToastStack, useToasts } from './components/toast/Toast';
+import { DesignSystemPage } from './components/designSystem/DesignSystemPage';
 import { ProjectSetupMaterials, ProjectSetupName } from './components/projects/ProjectSetup';
 import { InstructionsDialog } from './components/projects/InstructionsDialog';
 import { ContextAddMenu } from './components/projects/ContextAddMenu';
@@ -2025,6 +2027,8 @@ function Playground() {
               describeEvidence={describeEvidence}
               onOpenEvidence={openEvidence}
             />
+          ) : active === 'design-system' ? (
+            <DesignSystemPage onToast={(message, tone, action) => toasts.show(message, tone, action)} />
           ) : active === 'tracker' ? (
             <TrackerScreen store={TRACKER} platformName={trackerPlatformName} onOpenRules={() => goTo('rules')} notice={TRACKER_NOTICE} />
           ) : active === 'history' ? (
@@ -2413,7 +2417,7 @@ function Playground() {
             onAction={(action) => {
               setSettingsOpen(false);
               if (action === 'delete-history') setDeleteOpen(true);
-              else goTo(action === 'open-plugins' ? 'plugins' : 'context');
+              else goTo(action === 'open-plugins' ? 'plugins' : action === 'open-design-system' ? 'design-system' : 'context');
             }}
             waiting={HISTORY_DELETE ? undefined : NO_DELETE_BY_DATE}
             accounts={{

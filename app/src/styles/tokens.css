@@ -214,6 +214,62 @@
   --sd-skeleton: color-mix(in srgb, var(--sd-ink) 9%, var(--sd-bg)); /* a part still loading (styles/skeleton.css) */
   --sd-skeleton-glint: rgb(255 255 255 / 0.6); /* the light band that sweeps across it */
 
+  /*
+   * The design system (Settings › Developer › Design system shows each, with
+   * what the app uses now). New and changed CSS takes these; the older tokens
+   * above stay as the values they point at.
+   */
+  /* Text, strongest to faintest. */
+  --sd-text-strong: var(--sd-strong);       /* headings, titles, the chosen item, a value that matters */
+  --sd-text: var(--sd-ink);                 /* labels, menu items, body text */
+  --sd-text-secondary: var(--sd-icon);      /* descriptions, meta, icons */
+  --sd-text-muted: var(--sd-ink-muted);     /* placeholders, hints, section headings */
+  --sd-text-disabled: color-mix(in srgb, var(--sd-ink-muted) 55%, var(--sd-bg)); /* what can't be used yet */
+  /* What something is doing. Each goes with words or an icon, never colour alone. */
+  --sd-success: var(--sd-flag-ok);
+  --sd-warning: var(--sd-flag-inactive);
+  /* --sd-info and --sd-danger are above. */
+
+  /*
+   * Type: eight steps, each a family, size, line and weight together. Sizes
+   * are as they show: most pages' CSS is drawn at --sd-chrome-scale (0.85), so
+   * Settings' "12.2px" label shows at 10.4px; these are those shown sizes, and
+   * a file that uses them must not be scaled again (styles/system.css isn't).
+   */
+  --sd-type-display: 550 23px / 28px var(--sd-font-response);  /* a page's title: Rules, Plugins, Tracker */
+  --sd-type-title: 550 18.5px / 24px var(--sd-font-display);   /* a big name: a plugin's on its page */
+  --sd-type-section: 500 12.75px / 18px var(--sd-font-display); /* a dialog's or a Settings section's title */
+  --sd-type-heading: 500 11px / 15.5px var(--sd-font);         /* a group's or a card's title */
+  --sd-type-reading: 400 14.49px / 19.45px var(--sd-font-response); /* an answer, a digest: text to read */
+  --sd-type-body: 400 10.4px / 14.5px var(--sd-font);          /* rows, fields, menu items */
+  --sd-type-small: 400 9.5px / 13.6px var(--sd-font);          /* descriptions, meta; buttons at medium weight */
+  --sd-type-caption: 500 8.5px / 12px var(--sd-font);          /* badges, counts, "Soon" */
+  --sd-weight-regular: 400;
+  --sd-weight-medium: 500;
+  --sd-weight-strong: 550; /* titles in the display faces */
+  --sd-weight-bold: 600;
+
+  /* Controls: buttons, fields and dropdowns in a row share a height. */
+  --sd-control-sm: 19px;
+  --sd-control-md: 22px;   /* the buttons in Rules and Settings now */
+  --sd-control-lg: 27px;
+
+  /* Corners. */
+  --sd-radius-sm: 3.5px;   /* badges, chips */
+  --sd-radius-md: 5.5px;   /* buttons, fields, menu items */
+  --sd-radius-lg: 11.8px;  /* menus, popovers, toasts, dialogs */
+  --sd-radius-xl: 16px;    /* cards, the prompt box */
+
+  /* Space, in steps. */
+  --sd-space-1: 2px;
+  --sd-space-2: 4px;
+  --sd-space-3: 6px;
+  --sd-space-4: 8px;
+  --sd-space-5: 12px;
+  --sd-space-6: 16px;
+  --sd-space-7: 24px;
+  --sd-space-8: 32px;
+
   color-scheme: light;
 }
 

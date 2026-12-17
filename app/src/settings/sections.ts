@@ -28,7 +28,7 @@ export type SettingsSectionId =
   | 'developer';
 
 /** What a button in Settings asks the app to do. */
-export type SettingsAction = 'open-plugins' | 'open-context' | 'delete-history';
+export type SettingsAction = 'open-plugins' | 'open-context' | 'delete-history' | 'open-design-system';
 
 type Base = {
   id: string;
@@ -395,6 +395,20 @@ export const SETTINGS_SECTIONS: readonly (readonly SettingsSection[])[] = [
               label: 'Your own keys',
               description: 'For the desktop app while it is built: the app uses your keys, on this computer.',
               keywords: 'api key openai anthropic claude gemini youtube token secret desktop',
+            },
+          ],
+        },
+        {
+          id: 'design',
+          rows: [
+            {
+              id: 'design-system',
+              kind: 'button',
+              button: 'Open',
+              action: 'open-design-system',
+              label: 'Design system',
+              description: 'Every text colour, type step, button and field, beside what the app uses now.',
+              keywords: 'tokens colours fonts type buttons dropdowns fields styles',
             },
           ],
         },

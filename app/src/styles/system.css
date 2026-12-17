@@ -1,0 +1,284 @@
+/*
+ * The design system's shared pieces, built only from the tokens in tokens.css
+ * (its "Design system" block). Settings › Developer › Design system shows each
+ * one beside what the app uses now. Pages move onto these one at a time.
+ * Sizes are as they show (see the type note in tokens.css): this file is not
+ * drawn at --sd-chrome-scale, so it must never take that marker.
+ */
+
+/* ── Type: one class per step ── */
+.sd-type--display {
+  font: var(--sd-type-display);
+  letter-spacing: -0.005em;
+}
+.sd-type--title {
+  font: var(--sd-type-title);
+  letter-spacing: -0.01em;
+}
+.sd-type--section {
+  font: var(--sd-type-section);
+}
+.sd-type--heading {
+  font: var(--sd-type-heading);
+}
+.sd-type--reading {
+  font: var(--sd-type-reading);
+}
+.sd-type--body {
+  font: var(--sd-type-body);
+}
+.sd-type--small {
+  font: var(--sd-type-small);
+}
+.sd-type--caption {
+  font: var(--sd-type-caption);
+}
+
+/* ── Buttons ──
+ * Secondary (the default): a soft fill. Primary: the strong fill, one per
+ * place at most. Ghost: no fill until pointed at. Danger: what can't be undone.
+ * Pointing at one fades its colour; nothing moves. */
+.sd-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sd-space-3);
+  height: var(--sd-control-md);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--sd-radius-md);
+  background: var(--sd-chip);
+  color: var(--sd-text);
+  font: var(--sd-type-small);
+  font-weight: var(--sd-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+.sd-btn:hover {
+  background: var(--sd-chip-hover);
+  color: var(--sd-text-strong);
+}
+.sd-btn--primary {
+  background: var(--sd-strong);
+  color: var(--sd-on-strong);
+}
+.sd-btn--primary:hover {
+  background: var(--sd-strong-hover);
+  color: var(--sd-on-strong);
+}
+.sd-btn--ghost {
+  background: transparent;
+}
+.sd-btn--danger {
+  background: var(--sd-danger-fill);
+  color: var(--sd-danger);
+}
+.sd-btn--danger:hover {
+  background: var(--sd-danger-fill-hover);
+  color: var(--sd-danger);
+}
+.sd-btn--sm {
+  height: var(--sd-control-sm);
+  padding: 0 7px;
+  font: var(--sd-type-caption);
+}
+.sd-btn--lg {
+  height: var(--sd-control-lg);
+  padding: 0 12px;
+  font: var(--sd-type-body);
+  font-weight: var(--sd-weight-medium);
+}
+/* A button that is only an icon: square, as tall as its size. */
+.sd-btn--icon {
+  width: var(--sd-control-md);
+  padding: 0;
+  color: var(--sd-text-secondary);
+}
+.sd-btn--icon.sd-btn--sm {
+  width: var(--sd-control-sm);
+}
+.sd-btn--icon.sd-btn--lg {
+  width: var(--sd-control-lg);
+}
+.sd-btn svg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+.sd-btn:disabled,
+.sd-btn:disabled:hover {
+  background: var(--sd-chip);
+  color: var(--sd-text-disabled);
+  cursor: default;
+}
+.sd-btn--ghost:disabled,
+.sd-btn--ghost:disabled:hover {
+  background: transparent;
+}
+.sd-btn:focus-visible,
+.sd-select:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 2px;
+}
+
+/* ── Fields ── */
+.sd-input {
+  width: 100%;
+  height: var(--sd-control-lg);
+  padding: 0 8.5px;
+  border: 0;
+  border-radius: var(--sd-radius-md);
+  background: color-mix(in srgb, var(--sd-chip) 62%, var(--sd-bg));
+  box-shadow: inset 0 0 0 1px transparent;
+  color: var(--sd-text-strong);
+  font: var(--sd-type-body);
+  outline: none;
+  transition: background-color var(--sd-fade), box-shadow var(--sd-fade);
+}
+textarea.sd-input {
+  height: auto;
+  min-height: 62px;
+  padding: 6.5px 8.5px;
+  resize: vertical;
+}
+.sd-input::placeholder {
+  color: var(--sd-text-muted);
+}
+.sd-input:hover:not(:disabled) {
+  background: var(--sd-chip);
+}
+.sd-input:focus {
+  background: var(--sd-surface);
+  box-shadow: inset 0 0 0 1px var(--sd-field-focus);
+}
+.sd-input:disabled {
+  color: var(--sd-text-disabled);
+}
+.sd-input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--sd-danger);
+}
+/* A date's own picker icon, in the text colours rather than the browser's black. */
+.sd-input::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}
+:root[data-theme='dark'] .sd-input::-webkit-calendar-picker-indicator {
+  filter: invert(0.85);
+}
+
+/* ── Dropdown: a button that opens the app's own menu (never the browser's list) ── */
+.sd-select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sd-space-3);
+  height: var(--sd-control-md);
+  max-width: 100%;
+  padding: 0 7px 0 8.5px;
+  border: 0;
+  border-radius: var(--sd-radius-md);
+  background: var(--sd-chip);
+  color: var(--sd-text);
+  font: var(--sd-type-small);
+  font-weight: var(--sd-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+.sd-select:hover:not(:disabled),
+.sd-select[aria-expanded='true'] {
+  background: var(--sd-chip-hover);
+  color: var(--sd-text-strong);
+}
+.sd-select--ghost {
+  background: transparent;
+}
+.sd-select__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sd-select__chevron {
+  display: grid;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  color: var(--sd-text-secondary);
+}
+.sd-select__chevron svg {
+  width: 100%;
+  height: 100%;
+}
+.sd-select:disabled {
+  color: var(--sd-text-disabled);
+  cursor: default;
+}
+
+/* ── Badges: a word in a small tinted pill ── */
+.sd-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 13.5px;
+  padding: 0 5px;
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-chip);
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-caption);
+  white-space: nowrap;
+}
+.sd-badge--info {
+  background: color-mix(in srgb, var(--sd-info) 12%, var(--sd-surface));
+  color: var(--sd-info);
+}
+.sd-badge--success {
+  background: color-mix(in srgb, var(--sd-success) 14%, var(--sd-surface));
+  color: color-mix(in srgb, var(--sd-success) 80%, var(--sd-text-strong));
+}
+.sd-badge--warning {
+  background: color-mix(in srgb, var(--sd-warning) 16%, var(--sd-surface));
+  color: color-mix(in srgb, var(--sd-warning) 55%, var(--sd-text-strong));
+}
+.sd-badge--danger {
+  background: var(--sd-danger-fill);
+  color: var(--sd-danger);
+}
+
+/* ── Empty state: what this place is for, and the one thing to do first ── */
+.sd-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--sd-space-3);
+  max-width: 280px;
+  margin: 0 auto;
+  padding: var(--sd-space-8) var(--sd-space-6);
+  text-align: center;
+}
+.sd-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: var(--sd-space-2);
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-chip);
+  color: var(--sd-text-secondary);
+}
+.sd-empty__icon svg {
+  width: 14px;
+  height: 14px;
+}
+.sd-empty__title {
+  margin: 0;
+  color: var(--sd-text-strong);
+  font: var(--sd-type-heading);
+}
+.sd-empty__text {
+  margin: 0;
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-small);
+}
+.sd-empty__actions {
+  display: flex;
+  gap: var(--sd-space-4);
+  margin-top: var(--sd-space-4);
+}

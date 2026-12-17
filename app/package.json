@@ -11,6 +11,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
+    "design:audit": "node scripts/design-audit.mjs",
     "demo:export": "node scripts/demo-data.mjs export",
     "demo:seed": "node scripts/demo-data.mjs seed"
   },

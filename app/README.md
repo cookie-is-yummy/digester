@@ -728,6 +728,16 @@ Links in an answer (citation chips, Sources rows, cards, a video's title) open i
 
 This format is a draft: the backend's chat endpoint isn't in `docs/03-data-contract.md` yet, and these shapes should follow it once it is.
 
+## Design system
+
+What every page should be built from, and a page to go through it in the app: **Settings › Developer › Design system** (`components/designSystem/`). It draws each tier, step and piece from the live tokens, in either theme, and under each shows what the CSS uses now, live, with where it is set. The decisions on it are A-013 F57–F62 in `docs/app-amendments.md`.
+
+- **Tokens** are the "Design system" block in `styles/tokens.css`: five text tiers (`--sd-text-strong`, `--sd-text`, `--sd-text-secondary`, `--sd-text-muted`, `--sd-text-disabled`), status colours, eight type steps (`--sd-type-display` … `--sd-type-caption`, each a whole `font`), weights, control heights, corners and space. New and changed CSS takes these, not the older tokens they point at.
+- **Sizes are as they show.** Most pages' CSS is drawn at `--sd-chrome-scale` (0.85×), so a size written in such a file is not the size it shows. The type steps are the shown sizes; a file that uses them (like `styles/system.css`) must not take the `sd-scale` marker.
+- **Pieces** are in `styles/system.css`: `.sd-type--<step>`, `.sd-btn` (`--primary`, `--ghost`, `--danger`; `--sm`, `--lg`; `--icon`), `.sd-input`, `.sd-select` with `<Dropdown>` (`components/dropdown/`), `.sd-badge` (`--info`, `--success`, `--warning`, `--danger`) and `.sd-empty`. Pages move onto them one at a time.
+- **What the app uses now** is `src/designSystem/inventory.json`, written by `npm run design:audit` from every CSS file (sizes as they show). `npm run design:audit -- --check` fails when it is out of date, or when a `--sd-` token is read but never defined. The page's tiers and steps are data in `src/designSystem/spec.ts`.
+- Check: `node e2e/mock-design-system.cjs <folder>` against the mock build on 4174.
+
 ## Conventions
 
 - **Icons are copied from the design file** (`Sidebar.svg`): each shape keeps its original path and transform, and `iconViewBox()` crops the design around the icon, keeping its offset from the label as drawn. Don't redraw them by hand.

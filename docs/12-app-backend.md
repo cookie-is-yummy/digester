@@ -742,3 +742,16 @@ Chats asked in a seeded demo are answered by the backend from the library its im
 | D-B3 | **Importers for the other sources** the demos use: Vimeo, TikTok, X bookmarks and likes, Twitch clips and follows, Spotify and SoundCloud, articles saved in a reading list (Instapaper, Pocket, a browser's), papers (Zotero, ResearchGate). Each from the person's own export or an official API (docs/04-intake.md). | Most of the markets researcher's and the art student's history is outside Instagram and YouTube; the backend searches only what an importer brought in. | Large (one at a time) |
 | D-B4 | **Seed what only the backend writes** for a demo (`MVP_DEMO_SEED=1`, never for a real person): AI context lines with their evidence, past rule runs, scroll sessions and their digests, all marked as a demo's. | The app's routes only take what a person writes: an `ai` line, a run or a digest has to come from the backend, so a seeded demo starts without them (they come as the backend works). | Small |
 
+
+## 10. The desktop app (search-loop A-063)
+
+The app inside the Electron shell (`desktop/`), served on `digest://app`. Found in the frontend review of 17 Dec; the shell is the founders' A-063 work, so these are asked of it, not changed from the app.
+
+### What the shell or backend should change
+
+| # | Change | Why | Size |
+| --- | --- | --- | --- |
+| E-B1 | **Give YouTube's player a proper web address.** Requests from the window to `youtube.com/embed/` and `youtube-nocookie.com` carry a `Referer` (and the embed an `origin`) of a real https address for the app, set in the shell (`session.webRequest.onBeforeSendHeaders` for those hosts), since `digest://app` is not one. | In the desktop window every YouTube player shows "Video player configuration error, Error 153": YouTube refuses to play an embed whose page sends no usable referrer. Scroll sessions and answers can't play YouTube at all. Seen on the Electron check run of 17 Dec under xvfb; to be confirmed on a Mac. Decided by the user on 17 Dec as a backend/shell fix. | Small |
+| E-B2 | **A frameless window**: the title bar hidden and inset on Mac (`titleBarStyle: 'hiddenInset'`, traffic lights beside the sidebar's top bar), and on Windows and Linux no system frame, with the app's own menu drawn in its top bar and following its theme. | The system title bar and Electron's default menu (File, Edit, View, Window) sit above a sidebar designed to be the top of the window, and stay light in dark mode. Decided by the user on 17 Dec. | Medium |
+| E-B3 | **The window's name** from the app: the main window titled "Digestr" (the page's `<title>` is "Scroll Digest components"). | It shows in the taskbar and the window switcher. The user decided on 17 Dec to call the app Digestr everywhere for now. | Small |
+| E-B4 | **The loading window in the app's colours, fonts and theme** (no white flash in dark mode; the `BrowserWindow` background follows the saved theme), with the logo and an animation the user will design; a placeholder until then. | It uses the system font and fixed light colours. | Small |
