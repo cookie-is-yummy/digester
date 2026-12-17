@@ -80,4 +80,4 @@ Suggested `CODEOWNERS`: `src/scrolldigest/intake/` and `actions/` → Eason; `pr
 
 - **Frontend:** Next.js on Vercel reading database views and calling the query API. TypeScript types generated from the Pydantic models' JSON Schema.
 - **MCP server:** Python MCP SDK in the same codebase, calling the query API in-process.
-- **Desktop app:** Electron or Tauri, with a local database behind the same `db/` interface.
+- **Desktop app:** Electron ([A-063](amendments.md), accepted 17 Dec). Both ends are prepared; the shell is being built. A local database behind the same `db/` interface stays later.

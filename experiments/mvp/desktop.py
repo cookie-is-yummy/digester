@@ -1,4 +1,4 @@
-"""PROTOTYPE ONLY - the backend as a desktop shell starts it (mvp115; A-063, Proposed).
+"""PROTOTYPE ONLY - the backend as a desktop shell starts it (mvp115; A-063).
 
     <python> -m mvp.desktop --profile <folder> [--origin digest://app] [--timezone Europe/Berlin]
     <python> /path/to/experiments/mvp/desktop.py --profile <folder>      the same, from any working directory

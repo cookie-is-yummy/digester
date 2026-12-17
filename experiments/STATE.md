@@ -3,7 +3,7 @@
 ## Founders' summary - both ends prepared for a desktop app; no shell yet (16 Dec 2026; mvp115)
 
 - **A-062 is accepted by both founders.** Its eval passed (68 of 68). It is on under `scripts/dev.sh`.
-- **A-063 is Proposed:** an Electron shell around the app and the Python backend. The requesting founder supports it. The co-founder has not said.
+- **A-063 is accepted by both founders (17 Dec):** an Electron shell around the app and the Python backend.
 - **Built now: the preparation only.** No Electron, nothing packaged, nothing signed.
 
 | Part | What it does | Checked by |

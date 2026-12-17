@@ -8,7 +8,7 @@ Guidance for coding agents (and humans) working in this repository. Read this fi
 
 The paid core is access for the user's own AI agent (MCP). The platform must still be useful on its own without one.
 
-Current focus: **the backend, and the app that runs on it** ([A-052](docs/amendments.md)). The app lives in `app/` and is still built on its own branch; this branch takes its commits in. The backend serves the endpoints the app calls ([A-028](docs/amendments.md)); what the app still lacks for them is listed in A-037.
+Current focus: **the backend, and the app that runs on it** ([A-052](docs/amendments.md)). The app lives in `app/` and is still built on its own branch; this branch takes its commits in. The backend serves the endpoints the app calls ([A-028](docs/amendments.md)); what the app still lacks for them is listed in A-037. A desktop app is the way the MVP reaches testers ([A-063](docs/amendments.md)): an Electron shell around this app and backend.
 
 ## Read before coding
 

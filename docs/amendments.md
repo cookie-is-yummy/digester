@@ -60,7 +60,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-063 · A desktop app: an Electron shell around the app and the backend
 - **Date:** 2026-12-16
 - **Requested by:** the founder: "an electron app would be crucial for continuing to develop the mvp. prepare our web app so that we will be able to turn it into a desktop app. once that is done, we can move onto using the electron desktop framework."
-- **Status:** **Proposed.** The requesting founder supports it; the co-founder has not said. Only the preparation is built (mvp115): no shell, no Electron dependency, nothing packaged or signed.
+- **Status:** **Accepted** by both founders, 17 Dec 2026. The preparation is built (mvp115). The shell itself is not: no Electron dependency yet, nothing packaged or signed.
 - **Conflicts with:**
   - `docs/10-decisions.md`, 28 Oct: "Local database / desktop app (Electron) is a future direction, not MVP".
   - `docs/00-vision.md`, out of scope: "Desktop app and local-first storage ... do not build for it now".
@@ -120,7 +120,7 @@ Each request the shell passes on carries `X-Digestr-Launch: <secret>`, `Origin: 
 Agree with the order, and with Electron over Tauri for now: the stand-in shows the shell's work is small, and Electron needs no second language. I would hold the first packaged build until three things exist: the new consent text, key storage, and an import that runs on the person's computer with their own keys. The 28 Oct reason ("scheduled rules, shared cache and phone capture need a server now") still stands for phone capture; a desktop app does not replace that.
 
 **Affected**
-Docs: this entry, `docs/13-working-across-app-and-backend.md`, `RUNNING.md`, `app/README.md`, `experiments/STATE.md`. On acceptance: `docs/10-decisions.md`, `docs/00-vision.md`, `docs/02-tech-stack.md`, `docs/01-architecture.md`, `docs/07-privacy-and-safety.md`, `AGENTS.md` · Code: the table above · Contract change: no · Needs both founders: yes (stack, architecture, the vision's scope)
+Docs: this entry, `docs/13-working-across-app-and-backend.md`, `RUNNING.md`, `app/README.md`, `experiments/STATE.md`. Updated on acceptance (17 Dec): `docs/10-decisions.md`, `docs/00-vision.md`, `docs/02-tech-stack.md`, `docs/01-architecture.md`, `AGENTS.md`. Still to change with the new consent text: `docs/07-privacy-and-safety.md` · Code: the table above · Contract change: no · Needs both founders: yes (stack, architecture, the vision's scope)
 
 ### A-062 · "Allow web search" is a button under an answer
 - **Date:** 2026-12-16
@@ -1729,7 +1729,7 @@ Agree. Keep it as the one place, and keep the detail in the entry each row names
 **Affected**
 Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
 
-**Added 16 Dec 2026 (mvp115; A-063, Proposed: the preparation for a desktop app)**
+**Added 16 Dec 2026 (mvp115; A-063, accepted by both founders on 17 Dec: the preparation for a desktop app)**
 
 | The backend has | The app needs | Until then | From |
 | --- | --- | --- | --- |

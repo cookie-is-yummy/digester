@@ -1,4 +1,4 @@
-"""mvp115 (A-063, Proposed): the backend as a desktop shell starts it. One profile folder, a port the system gives,
+"""mvp115 (A-063): the backend as a desktop shell starts it. One profile folder, a port the system gives,
 a secret for the one start, the app's routes and nothing else, and an end when the shell's pipe closes.
 Everything here is made up."""
 import json

@@ -36,7 +36,7 @@ It starts the backend's app routes on a made-up library with fake models, builds
 The browser can reach this computer only.
 Name checks to run only those: `scripts/check-combined.sh boards chat`.
 
-**The desktop build (A-063, Proposed).** The same checks run on the desktop build, through a stand-in shell and the backend's desktop channel:
+**The desktop build (A-063).** The same checks run on the desktop build, through a stand-in shell and the backend's desktop channel:
 
 ```bash
 CHECK_DESKTOP=1 scripts/check-combined.sh
@@ -55,7 +55,7 @@ cd app && node --require ./e2e/backend/offline.cjs e2e/desktop/live-desktop.cjs 
 | A live check reads `BACKEND_URL` and `APP_URL`, never a fixed port | The desktop build has one address for the page and for `/app` |
 | A new switch is added to `SWITCHES` in `mvp/desktop.py` only once accepted, with its consent line | A desktop start does not read `scripts/dev.sh` |
 
-On 16 Dec (mvp115) these were added or changed in `app/`, to carry to the app branch if A-063 is accepted: `.env.desktop`, `src/desktop/mode.ts`, `src/desktop/StartGate.tsx`, `e2e/desktop/shell.cjs`, `e2e/desktop/live-desktop.cjs` (new); `src/backend.ts`, `src/main.tsx`, `vite.config.ts`, `package.json`, `.gitignore`, `e2e/backend/harness_test.py`, every `e2e/backend/live-*.cjs` (changed).
+On 16 Dec (mvp115) these were added or changed in `app/`, to carry to the app branch (A-063, accepted 17 Dec): `.env.desktop`, `src/desktop/mode.ts`, `src/desktop/StartGate.tsx`, `e2e/desktop/shell.cjs`, `e2e/desktop/live-desktop.cjs` (new); `src/backend.ts`, `src/main.tsx`, `vite.config.ts`, `package.json`, `.gitignore`, `e2e/backend/harness_test.py`, every `e2e/backend/live-*.cjs` (changed).
 
 | Check | What it covers |
 | --- | --- |

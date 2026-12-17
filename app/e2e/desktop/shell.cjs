@@ -1,4 +1,4 @@
-// A stand-in for the desktop shell (search-loop A-063, Proposed): what Electron's main process will do, with Node
+// A stand-in for the desktop shell (search-loop A-063): what Electron's main process will do, with Node
 // alone, so the app's desktop build and the backend's desktop entry can be checked together before any shell
 // framework is added. It is a test tool: it serves on a loopback port, where a real shell serves a custom scheme.
 //

@@ -1,5 +1,5 @@
 /*
- * The desktop build (`vite build --mode desktop`, .env.desktop; search-loop A-063, Proposed).
+ * The desktop build (`vite build --mode desktop`, .env.desktop; search-loop A-063).
  *
  * A desktop shell loads this same app and passes each request under /app to the backend it started. Two things
  * differ from the browser's build:

@@ -1,4 +1,4 @@
-"""PROTOTYPE ONLY - the app's channel as a desktop shell reaches it (mvp115; A-063, Proposed).
+"""PROTOTYPE ONLY - the app's channel as a desktop shell reaches it (mvp115; A-063).
 
 The app's own routes (channels/app.py) and nothing else. Two things differ from the channel a browser reaches:
 
