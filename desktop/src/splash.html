@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+    <title>Digestr</title>
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { display: grid; place-items: center; font: 15px/1.4 -apple-system, 'Segoe UI', sans-serif; color: #3d2f27; background: #fbf9f6; -webkit-app-region: drag; user-select: none; }
+      main { text-align: center; padding: 0 28px; }
+      .dot { width: 10px; height: 10px; margin: 0 auto 14px; border-radius: 50%; background: #3d2f27; animation: pulse 1.2s ease-in-out infinite; }
+      @keyframes pulse { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+      @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+      body.failed .dot { display: none; }
+      p { margin: 0; }
+    </style>
+  </head>
+  <body>
+    <!-- The first thing a person sees while the app's server reads their library. The words are set by the shell through the address (?failed=...); the animation is a placeholder. -->
+    <main><div class="dot"></div><p id="said">Starting…</p></main>
+  </body>
+</html>

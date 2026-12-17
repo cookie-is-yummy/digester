@@ -1,0 +1,127 @@
+/*
+ * The Sources tab: the same column as the conversation. Each row is a logo in
+ * a small chip, the title in Inter, and where it lives in PT Mono like the
+ * citation chips. Rows fade to the chip colour on hover.
+ */
+.sd-sources {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.sd-sources__scroller {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--sd-chat-top) 27.03px var(--sd-chat-bottom);
+}
+.sd-sources__column {
+  width: 100%;
+  max-width: var(--sd-prompt-width);
+  margin: 0 auto;
+}
+/* As under the conversation: rows slide under a soft fade above the prompt box. */
+.sd-sources::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  bottom: 0;
+  left: 0;
+  height: 28px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--sd-bg) 0%, transparent), var(--sd-bg));
+  pointer-events: none;
+}
+
+.sd-sources__group + .sd-sources__group {
+  margin-top: 28px;
+}
+.sd-sources__heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: var(--sd-status-line);
+}
+.sd-sources__prompt {
+  overflow: hidden;
+  color: var(--sd-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sd-sources__count {
+  flex: none;
+  color: var(--sd-ink-muted);
+}
+.sd-sources__empty {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--sd-ink-muted);
+  font-size: 12px;
+}
+
+.sd-sources__list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sd-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: 9px;
+  color: var(--sd-ink);
+  text-decoration: none;
+  transition: background-color var(--sd-fade);
+}
+a.sd-source:hover {
+  background: var(--sd-chip);
+}
+.sd-source:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+.sd-source__logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--sd-chip);
+  color: var(--sd-ink-muted);
+  transition: background-color var(--sd-fade);
+}
+a.sd-source:hover .sd-source__logo {
+  background: var(--sd-surface);
+}
+.sd-source__logo img {
+  display: block;
+  width: 12px;
+  height: 12px;
+  object-fit: contain;
+}
+.sd-source__text {
+  display: grid;
+  min-width: 0;
+}
+.sd-source__title,
+.sd-source__where {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sd-source__title {
+  font-size: 12.5px;
+  line-height: 16px;
+}
+.sd-source__where {
+  color: var(--sd-ink-muted);
+  font-family: var(--sd-font-citation);
+  font-size: 9px;
+  line-height: 13px;
+}

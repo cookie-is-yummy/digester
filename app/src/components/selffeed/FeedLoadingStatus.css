@@ -1,0 +1,9 @@
+/* The messages share one spot, so the old one can blur away over the new one. */
+.sd-feed-loading {
+  display: grid;
+  justify-items: center;
+}
+.sd-feed-loading__line {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}

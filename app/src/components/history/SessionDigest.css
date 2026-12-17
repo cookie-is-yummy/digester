@@ -1,0 +1,322 @@
+/* sd-scale: --sd-chrome-scale */
+
+/*
+ * A session's digest, as in session.svg (1 unit = 1.0557px): the heading in
+ * FS Brabo at 35px, its baseline 102.8px down (Petrona stands in, at 0.6%
+ * more to set the same width); 16.7px under it the chips, 21.3px tall, 8.8px
+ * apart; the section headings at 24.6px, the first 58.6px (baseline) below
+ * the chips, each 71.7px below the section before; the words in Inter at
+ * 15.86px on 20.64px lines, the first baseline 37.4px under its heading,
+ * a blank line between paragraphs. Cited words are in the icon colour.
+ * The column is 460px at most, a little wider than drawn (400px) to read
+ * more comfortably. The linked chats, as in chatchip.svg: 362px wide, 37.5px
+ * tall.
+ */
+.sd-digest {
+  --sd-digest-text: 15.86px;
+  --sd-digest-line: 20.64px;
+  max-width: 460px;
+  padding: 69.5px 0 110px;
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: var(--sd-digest-text);
+  line-height: var(--sd-digest-line);
+  overflow-wrap: break-word;
+}
+
+.sd-digest__title,
+.sd-digest__heading {
+  margin: 0;
+  color: var(--sd-ink);
+  font-family: var(--sd-font-response);
+  font-weight: 400;
+  text-wrap: balance;
+}
+.sd-digest__title {
+  font-size: 35.2px;
+  line-height: 40px;
+}
+.sd-digest__heading {
+  font-size: 24.75px;
+  line-height: 29px;
+}
+
+/* The chips under the heading: when, how long, what was watched. */
+.sd-digest__facts,
+.sd-digest__chat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sd-digest__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8.8px;
+  margin-top: 11px;
+}
+.sd-digest__fact {
+  display: inline-flex;
+  align-items: center;
+  height: 21.3px;
+  border-radius: 5.3px;
+  font-size: 10.9px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.sd-digest__fact {
+  gap: 6.6px;
+  padding: 0 8.6px 0 5.9px;
+  background: var(--sd-chip);
+  color: var(--sd-icon);
+}
+/* A fact with no glyph (an imported session's "Imported"): even padding. */
+.sd-digest__fact--plain {
+  padding: 0 8.6px;
+}
+.sd-digest__glyph {
+  flex: none;
+  fill: currentColor;
+}
+.sd-digest__glyph--calendar {
+  width: 10.24px;
+  height: 10.98px;
+}
+.sd-digest__glyph--clock {
+  width: 10.98px;
+  height: 10.98px;
+}
+.sd-digest__glyph--media {
+  width: 12.56px;
+  height: 9.42px;
+}
+.sd-digest__dot {
+  margin: 0 -1.5px;
+}
+.sd-digest__marks {
+  display: inline-flex;
+  gap: 3px;
+}
+.sd-digest__mark {
+  display: grid;
+  place-items: center;
+  width: 10.6px;
+  height: 10.6px;
+}
+.sd-digest__mark img,
+.sd-digest__mark svg {
+  display: block;
+  width: 10.6px;
+  height: 10.6px;
+  object-fit: contain;
+}
+.sd-digest__more {
+  margin-left: -1.6px;
+  color: var(--sd-ink-muted);
+  font-family: var(--sd-font-citation);
+  font-size: 7.75px;
+}
+
+/* Sections: the heading's baseline 58.6px under the chips, 71.7px under the last words before it. */
+.sd-digest__section {
+  margin-top: 33.3px;
+}
+.sd-digest__section + .sd-digest__section {
+  margin-top: 45.8px;
+}
+.sd-digest__paragraph,
+.sd-digest__note {
+  margin: 0;
+}
+.sd-digest__heading + .sd-digest__paragraph {
+  margin-top: 14.3px;
+}
+.sd-digest__paragraph + .sd-digest__paragraph {
+  margin-top: var(--sd-digest-line);
+}
+.sd-digest__note {
+  margin-top: 40px;
+  color: var(--sd-ink-muted);
+}
+.sd-digest__retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-icon);
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--sd-fade);
+}
+.sd-digest__retry:hover {
+  color: var(--sd-ink);
+}
+
+/* Until the digest comes, its heading is the plain "Session digest", quieter; the real one fades in. */
+.sd-digest__title {
+  transition: color var(--sd-fade);
+}
+.sd-digest__title[data-placeholder] {
+  color: var(--sd-ink-muted);
+}
+
+/* Words that cite a chat or something watched: the icon colour, a little darker under the pointer. */
+.sd-digest__cite {
+  color: var(--sd-icon);
+  transition: color var(--sd-fade);
+}
+.sd-digest__cite--link {
+  border-radius: 3px;
+  cursor: pointer;
+}
+.sd-digest__cite--link:hover {
+  color: color-mix(in srgb, var(--sd-icon) 60%, var(--sd-ink));
+}
+
+/* A chip after a sentence, as the answers' citation chips: the site's mark and a short label in PT Mono. */
+.sd-digest__chip {
+  display: inline-flex;
+  align-items: center;
+  height: 14.75px;
+  padding: 1.05px 4.4px 0 3.55px;
+  border: 0;
+  border-radius: 5.5px;
+  background: var(--sd-chip);
+  color: var(--sd-ink-muted);
+  font-family: var(--sd-font-citation);
+  font-size: 7.75px;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: 1.4px;
+  transition: background-color var(--sd-fade);
+}
+button.sd-digest__chip {
+  cursor: pointer;
+}
+button.sd-digest__chip:hover {
+  background: var(--sd-chip-hover);
+}
+.sd-digest__chip-mark {
+  display: grid;
+  place-items: center;
+  width: 8.2px;
+  height: 8.2px;
+  margin: -1.05px 3.6px 0 0;
+  color: var(--sd-icon);
+}
+.sd-digest__chip-mark img,
+.sd-digest__chip-mark svg {
+  display: block;
+  width: 8.2px;
+  height: 8.2px;
+  object-fit: contain;
+}
+.sd-digest__glyph--chat {
+  fill: none;
+}
+
+/* The linked chats, one under another. */
+.sd-digest__chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7.4px;
+  margin-top: 16px;
+}
+.sd-digest__chat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 362px);
+  height: 37.5px;
+  padding: 0 12.8px 0 12px;
+  border: 0;
+  border-radius: 9.3px;
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+.sd-digest__chat:hover {
+  background: var(--sd-chip-hover);
+}
+.sd-digest__chat-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sd-digest__glyph--open {
+  width: 9.2px;
+  height: 9.2px;
+  color: var(--sd-icon);
+}
+
+.sd-digest__cite:focus-visible,
+.sd-digest__chip:focus-visible,
+.sd-digest__retry:focus-visible,
+.sd-digest__chat:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}
+
+/* For screen readers only. */
+.sd-digest__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A session still going (search-loop A-043): its fact leads with a green dot. */
+.sd-digest__live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sd-flag-ok);
+}
+
+/* What isn't listed, as counts only, under the facts. */
+.sd-digest__unlisted {
+  margin: 8px 0 0;
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/*
+ * Digests on request (search-loop A-042): why there's none yet, then
+ * "Write a digest" with how many are left today beside it.
+ */
+.sd-digest__ask {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.sd-digest__ask-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.sd-digest__quota {
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+}
+
+/* Being written: the line glints now and then, as a chat's status line does. */
+.sd-digest__note--writing {
+  -webkit-mask-image: linear-gradient(100deg, #000 40%, rgb(0 0 0 / 0.28) 50%, #000 60%);
+  mask-image: linear-gradient(100deg, #000 40%, rgb(0 0 0 / 0.28) 50%, #000 60%);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  animation: sd-gloss var(--sd-gloss-period, 2.4s) ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd-digest__note--writing {
+    animation: none;
+  }
+}

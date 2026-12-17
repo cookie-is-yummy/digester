@@ -1,0 +1,561 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * A project's dialogs: its instructions, context, memory, and rules and
+ * tasks. Rows fill when pointed at, as the side column's do; everything is
+ * a colour fade.
+ */
+
+/* Words over a dialog's box, with a link in them. */
+.sd-project-dialog__lead {
+  margin-bottom: 14px;
+  color: var(--sd-icon);
+}
+
+.sd-project-dialog__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-strong);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--sd-strong) 35%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: text-decoration-color var(--sd-fade);
+}
+
+.sd-project-dialog__link:hover {
+  text-decoration-color: var(--sd-strong);
+}
+
+.sd-project-dialog__link:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--sd-focus);
+}
+
+/* "Set project instructions": one box, sized for a few short paragraphs (they should be short). */
+textarea.sd-project-instructions__text {
+  display: block;
+  min-height: 180px;
+  max-height: calc(100vh - 300px);
+}
+
+/* Under it: a note when chats read less than all of it, and the count near the end. */
+.sd-project-instructions__note {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 15px;
+  margin: 6px 2px 0;
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.sd-project-instructions__count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--sd-fade);
+}
+
+.sd-project-instructions__count[data-full] {
+  color: var(--sd-strong);
+}
+
+/* ---------- Context ---------- */
+
+/* A set height, so it doesn't jump as folders open. */
+.sd-context-dialog {
+  height: min(560px, calc(100vh - 48px));
+}
+
+.sd-context__crumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sd-context__back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-context__back:hover {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-context__back svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sd-context__crumb,
+.sd-context__crumb-here {
+  overflow: hidden;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  font: inherit;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-context__crumb {
+  flex: none;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-context__crumb:hover {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-context__crumb-here {
+  color: var(--sd-strong);
+}
+
+.sd-context__crumb-step {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sd-context__crumb-sep {
+  color: var(--sd-ink-muted);
+}
+
+.sd-context__back:focus-visible,
+.sd-context__crumb:focus-visible,
+.sd-context__tool:focus-visible {
+  outline: 2px solid var(--sd-focus);
+}
+
+.sd-context__tool {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-context__tool:hover,
+.sd-context__tool[aria-pressed='true'] {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-context__tool svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sd-context__count {
+  margin-right: 6px;
+  color: var(--sd-icon);
+  font-size: 11.6px;
+}
+
+.sd-dialog__actions .sd-rule-btn[aria-expanded='true'] {
+  background: var(--sd-chip-hover);
+}
+
+.sd-context__search {
+  margin-bottom: 8px;
+}
+
+.sd-context__note {
+  margin: 0 0 10px;
+  color: var(--sd-ink-muted);
+  font-size: 11.6px;
+  line-height: 17px;
+}
+
+.sd-context__empty {
+  margin: 8px 0;
+  color: var(--sd-ink-muted);
+  font-size: 12.2px;
+  line-height: 18px;
+}
+
+/* The table: Name takes the room; Size and Details keep theirs. */
+.sd-context__table {
+  margin: 0 -10px;
+}
+
+.sd-context__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px 96px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sd-strong);
+  font: inherit;
+  font-size: 12.2px;
+  line-height: 17px;
+  text-align: left;
+  transition: background-color var(--sd-fade);
+}
+
+button.sd-context__row {
+  cursor: pointer;
+}
+
+button.sd-context__row:hover {
+  background: var(--sd-chip);
+}
+
+.sd-context__row[data-selected] {
+  background: color-mix(in srgb, var(--sd-chip) 70%, transparent);
+}
+
+button.sd-context__row:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: -1px;
+}
+
+.sd-context__row--head {
+  min-height: 28px;
+  color: var(--sd-ink-muted);
+  font-size: 11.2px;
+}
+
+.sd-context__row + .sd-context__row:not(:hover) {
+  box-shadow: inset 0 0.65px 0 var(--sd-guide);
+}
+
+.sd-context__row--head + .sd-context__row {
+  box-shadow: none;
+}
+
+.sd-context__name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.sd-context__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--sd-icon);
+}
+
+.sd-context__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sd-context__label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-context__tag {
+  flex: none;
+  color: var(--sd-ink-muted);
+  font-size: 10.4px;
+  letter-spacing: 0.02em;
+}
+
+.sd-context__size,
+.sd-context__detail {
+  color: var(--sd-icon);
+  font-size: 11.6px;
+  white-space: nowrap;
+}
+
+.sd-context__unread {
+  display: block;
+  color: var(--sd-ink-muted);
+  font-size: 10.4px;
+  line-height: 13px;
+}
+
+.sd-context__detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sd-context__detail svg {
+  width: 13px;
+  height: 13px;
+  color: var(--sd-ink-muted);
+}
+
+/* Select: a box before each name, ticked in ink. */
+.sd-context__check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--sd-ink-muted);
+  transition: background-color var(--sd-fade), box-shadow var(--sd-fade);
+}
+
+.sd-context__check[data-checked] {
+  background: var(--sd-strong) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 8.4 2.6 2.6L12 5.4' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
+  box-shadow: inset 0 0 0 1px var(--sd-strong);
+}
+
+/* A text opened to be read. */
+.sd-context__reader-meta {
+  margin: 0 0 10px;
+  color: var(--sd-ink-muted);
+  font-size: 11.2px;
+}
+
+.sd-context__reader-text {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--sd-chip) 62%, var(--sd-bg));
+  color: var(--sd-strong);
+  font-family: var(--sd-font);
+  font-size: 12.2px;
+  line-height: 19px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The foot: how full it is, a bar and a line. */
+.sd-context__foot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sd-context__meter {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--sd-chip);
+}
+
+.sd-context__meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--sd-strong);
+  transition: width 0.3s ease;
+}
+
+.sd-context__usage {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--sd-icon);
+  font-size: 11.6px;
+}
+
+.sd-context__info {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 99px;
+  color: var(--sd-ink-muted);
+  cursor: help;
+  transition: color var(--sd-fade);
+}
+
+.sd-context__info:hover {
+  color: var(--sd-icon);
+}
+
+.sd-context__info:focus-visible {
+  outline: 2px solid var(--sd-focus);
+}
+
+.sd-context__info svg {
+  width: 12.5px;
+  height: 12.5px;
+}
+
+/* ---------- Memory ---------- */
+
+.sd-memory__intro {
+  margin-bottom: 18px;
+}
+
+/* The project's lines, under the context's sections (ContextLinesView). */
+
+.sd-memory__over {
+  margin: 12px 0 0;
+  color: var(--sd-ink-muted);
+  font-size: 11.6px;
+  line-height: 17px;
+}
+
+.sd-memory__account {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 16px 0 12px;
+  padding-top: 16px;
+  border-top: 0.65px solid var(--sd-guide);
+}
+
+.sd-memory__account-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sd-memory__account-title {
+  color: var(--sd-strong);
+  font-size: 12.2px;
+  font-weight: 500;
+  line-height: 17px;
+}
+
+.sd-memory__account-hint {
+  color: var(--sd-icon);
+  font-size: 11.6px;
+  line-height: 17px;
+}
+
+/* A larger switch than the feed's. */
+.sd-switch.sd-memory__switch {
+  --sd-switch-width: 34px;
+  --sd-switch-height: 19px;
+  --sd-switch-knob: 15px;
+  --sd-switch-inset: 2px;
+}
+
+/* ---------- Rules and tasks ---------- */
+
+.sd-scheduled__list {
+  margin: 0 -10px 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-scheduled__list > li + li {
+  box-shadow: inset 0 0.65px 0 var(--sd-guide);
+}
+
+.sd-scheduled__list > li:hover,
+.sd-scheduled__list > li:hover + li {
+  box-shadow: none;
+}
+
+.sd-scheduled__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sd-strong);
+  font: inherit;
+  font-size: 12.2px;
+  line-height: 17px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-scheduled__row:hover {
+  background: var(--sd-chip);
+}
+
+.sd-scheduled__row:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: -1px;
+}
+
+.sd-scheduled__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--sd-icon);
+}
+
+.sd-scheduled__icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sd-scheduled__title {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-scheduled__when {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--sd-icon);
+  font-size: 11.6px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Active in green; paused or on hold in orange; otherwise muted. */
+.sd-scheduled__status {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 10.8px;
+  line-height: 14px;
+}
+
+.sd-scheduled__status[data-tone='ok'] {
+  background: color-mix(in srgb, var(--sd-flag-ok) 16%, transparent);
+  color: color-mix(in srgb, var(--sd-flag-ok) 80%, var(--sd-ink));
+}
+
+.sd-scheduled__status[data-tone='inactive'] {
+  background: color-mix(in srgb, var(--sd-flag-inactive) 18%, transparent);
+  color: color-mix(in srgb, var(--sd-flag-inactive) 60%, var(--sd-ink));
+}
+
+.sd-scheduled__status[data-tone='muted'] {
+  background: var(--sd-chip);
+  color: var(--sd-icon);
+}

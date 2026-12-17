@@ -1,0 +1,7 @@
+/*
+ * Spacing between a project row, its chats and the next project, as drawn.
+ * It sits inside the collapsing box, so it closes along with the chats.
+ */
+.sd-project__chats > .sd-sub-list {
+  margin: var(--sd-sub-list-top) 0 var(--sd-project-gap);
+}

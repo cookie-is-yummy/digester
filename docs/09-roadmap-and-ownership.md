@@ -16,6 +16,8 @@ We prove the core on real data first, then build a thin version of every backend
 
 **Working agreements:** a weekly demo on real data (15–30 minutes); contract changes go through a PR both review; Derrick reviews Eason's UX decisions in the actions layer (bot replies, preview card, email layout) against a fixed checklist, and Eason reviews Derrick's marketing attempts the same way; done means the definition in `08-evals-and-quality.md`.
 
+**The chat core** (A-021, accepted 3 Dec 2026): the model loop, its tools, the verifier, cards and plan runs are built on `experiments/search-loop`. Their owner is not named in the table above yet; the founders set it at the next roadmap pass.
+
 ## Milestones
 
 | # | Milestone | Scope | Owner(s) | Gate |

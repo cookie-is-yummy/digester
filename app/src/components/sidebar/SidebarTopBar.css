@@ -1,0 +1,45 @@
+/*
+ * Positions are the design's: the sidebar toggle sits over the icon column,
+ * back is 35.49px to its right and forward 25.52px further, all centred
+ * 25.3px from the top of the sidebar.
+ */
+.sd-top-bar {
+  display: flex;
+  align-items: center;
+  height: var(--sd-top-bar-height);
+  padding-top: calc(2 * var(--sd-top-bar-icon-y) - var(--sd-top-bar-height));
+}
+
+.sd-top-bar__button {
+  display: grid;
+  place-items: center;
+  width: var(--sd-top-bar-button);
+  height: var(--sd-top-bar-button);
+  padding: 0;
+  border: 0;
+  border-radius: 5.87px;
+  background: none;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+.sd-top-bar__button:first-child {
+  margin-left: calc(var(--sd-row-inset) + var(--sd-icon-size) / 2 - var(--sd-top-bar-button) / 2);
+}
+.sd-top-bar__back {
+  margin-left: calc(35.49px - var(--sd-top-bar-button));
+}
+.sd-top-bar__forward {
+  margin-left: calc(25.52px - var(--sd-top-bar-button));
+}
+.sd-top-bar__button:hover:not(:disabled) {
+  background-color: var(--sd-control);
+}
+.sd-top-bar__button:disabled {
+  color: var(--sd-ink-faint);
+  cursor: default;
+}
+.sd-top-bar__button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}

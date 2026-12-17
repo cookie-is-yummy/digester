@@ -1,0 +1,135 @@
+/* sd-scale: --sd-chrome-scale */
+/* The pen's path while drawn, a path's points being edited, and a drawing tool's options. */
+
+.sd-board-pen,
+.sd-board-nodes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sd-board-pen__path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sd-board-pen__next {
+  fill: none;
+  stroke: var(--sd-board-select);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.sd-board-nodes__outline {
+  fill: none;
+  stroke: var(--sd-board-select);
+  stroke-width: 1.2;
+}
+
+.sd-board-nodes__point {
+  fill: var(--sd-surface);
+  stroke: var(--sd-board-select);
+  stroke-width: 1.4;
+  pointer-events: all;
+  cursor: move;
+  transition: fill var(--sd-fade);
+}
+
+.sd-board-nodes__point:hover,
+.sd-board-nodes__point[data-on],
+.sd-board-nodes__point[data-first] {
+  fill: var(--sd-board-select);
+}
+
+.sd-board-nodes__handles line {
+  stroke: var(--sd-board-select);
+  stroke-width: 1;
+}
+
+.sd-board-nodes__handles circle {
+  fill: var(--sd-surface);
+  stroke: var(--sd-board-select);
+  stroke-width: 1.3;
+  pointer-events: all;
+  cursor: move;
+}
+
+/* A drawing tool's colour, thickness and smoothing: a white pill beside the toolbar. */
+.sd-ink {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--sd-card-border);
+  border-radius: 11px;
+  background: var(--sd-surface);
+  box-shadow: 0 2px 10px rgb(var(--sd-shadow-ink) / 0.1);
+  transform: translateY(-50%);
+  animation: sd-board-fade 140ms ease;
+}
+
+.sd-ink__button,
+.sd-ink__width {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-ink__width {
+  width: 26px;
+}
+
+.sd-ink__button:hover,
+.sd-ink__button[data-open],
+.sd-ink__width:hover {
+  background: var(--sd-hover);
+  color: var(--sd-ink);
+}
+
+.sd-ink__button[data-on],
+.sd-ink__width[data-on] {
+  background: color-mix(in srgb, var(--sd-board-select) 10%, var(--sd-surface));
+  color: var(--sd-board-select);
+}
+
+.sd-ink__button:focus-visible,
+.sd-ink__width:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-ink__dot {
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgb(0 0 0 / 0.12);
+  border-radius: 50%;
+}
+
+.sd-ink__width > span {
+  border-radius: 50%;
+}
+
+.sd-ink__widths {
+  display: flex;
+}
+
+.sd-ink__rule {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--sd-guide);
+}

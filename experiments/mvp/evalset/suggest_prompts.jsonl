@@ -1,0 +1,16 @@
+{"id": "s01", "say": "I need to find inspiration for my upcoming final essay for philosophy", "want": true}
+{"id": "s02", "say": "I'm planning a dinner party for ten people next Saturday and want ideas from what I saved", "want": true}
+{"id": "s03", "say": "I'm training for my first half marathon in the spring, what have I saved that helps?", "want": true}
+{"id": "s04", "say": "I have to give a speech at my sister's wedding next month. Is there anything in my history for that?", "want": true}
+{"id": "s05", "say": "I want to get good at sourdough before the holidays, what did I watch about it?", "want": true}
+{"id": "s06", "say": "I have a job interview next Friday for a product role. What did I watch about interviews?", "want": true}
+{"id": "b01", "say": "What was I into in October?", "want": false}
+{"id": "b02", "say": "Which channels did I watch most last month?", "want": false}
+{"id": "b03", "say": "any pasta videos in my saves?", "want": false}
+{"id": "b04", "say": "Remind me every Monday to look at my saves", "want": false}
+{"id": "b05", "say": "Send me my top channels every month", "want": false}
+{"id": "b06", "say": "What is the video called \"Remind me daily until your deadline\" about?", "want": false}
+{"id": "b07", "say": "How many videos did I watch last week?", "want": false}
+{"id": "b08", "say": "show me something funny I saved", "want": false}
+{"id": "b09", "say": "What did I save about essays and writing?", "want": false}
+{"id": "b10", "say": "My friend is writing an essay on philosophy. Did I save anything about that?", "want": null}

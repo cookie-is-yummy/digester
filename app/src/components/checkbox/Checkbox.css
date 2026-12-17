@@ -1,0 +1,64 @@
+/* sd-scale: --sd-chrome-scale */
+.sd-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sd-ink);
+  font-size: 12.2px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.sd-checkbox[data-disabled] {
+  color: var(--sd-ink-muted);
+  cursor: default;
+}
+
+.sd-checkbox__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.sd-checkbox__box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border: 1px solid color-mix(in srgb, var(--sd-icon) 55%, transparent);
+  border-radius: 3.5px;
+  background: var(--sd-surface);
+  color: var(--sd-on-strong);
+  transition: background-color var(--sd-fade), border-color var(--sd-fade);
+}
+
+.sd-checkbox__box svg {
+  width: 9px;
+  height: 9px;
+  opacity: 0;
+  transition: opacity var(--sd-fade);
+}
+
+.sd-checkbox:hover .sd-checkbox__box {
+  border-color: var(--sd-icon);
+}
+
+.sd-checkbox__input:checked + .sd-checkbox__box {
+  border-color: var(--sd-strong);
+  background: var(--sd-strong);
+}
+
+.sd-checkbox__input:checked + .sd-checkbox__box svg {
+  opacity: 1;
+}
+
+.sd-checkbox[data-disabled] .sd-checkbox__box {
+  opacity: 0.5;
+}
+
+.sd-checkbox__input:focus-visible + .sd-checkbox__box {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}

@@ -1,0 +1,51 @@
+/* A chat. Shared row styling is in row.css; the label column and weight come
+   from the list it sits in (SidebarSubList.css, SidebarChatList.css). */
+
+.sd-chat-item {
+  /* A shorter row: a smaller "…", as far from the right edge as from the top and bottom. */
+  --sd-trail-button: 17.2px;
+  --sd-trail-inset: calc((var(--sd-sub-row-height) - var(--sd-trail-button)) / 2);
+  height: var(--sd-sub-row-height);
+}
+
+/*
+ * Flag icons at the right. The last one is centred where the "…" button is;
+ * on hover (or while selected, or with the menu open) they fade out and the
+ * "…" button fades in in their place.
+ */
+.sd-chat-item__flags {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--sd-trail-inset) + (var(--sd-trail-button) - var(--sd-flag-size)) / 2);
+  display: flex;
+  gap: var(--sd-flag-gap);
+  color: var(--sd-icon);
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: opacity var(--sd-fade);
+}
+.sd-chat-item__flag {
+  display: grid;
+  place-items: center;
+  width: var(--sd-flag-size);
+  height: var(--sd-flag-size);
+}
+.sd-chat-item[data-engaged] .sd-chat-item__flags,
+.sd-chat-item[data-active] .sd-chat-item__flags,
+.sd-chat-item[data-pinned-trail] .sd-chat-item__flags {
+  opacity: 0;
+}
+
+/* The selected chat keeps its "…" (other rows show theirs only on hover: row.css). */
+.sd-chat-item[data-active] .sd-row__trail {
+  opacity: 1;
+  pointer-events: auto;
+}
+.sd-chat-item[data-has-trail][data-active] .sd-row__label {
+  margin-right: var(--sd-trail-space);
+}
+
+/* At rest the label ends before the flags, so its fade finishes beside them. */
+.sd-chat-item[data-flags] .sd-row__label {
+  margin-right: calc(var(--sd-flag-count) * (var(--sd-flag-size) + var(--sd-flag-gap)) + 2.93px);
+}

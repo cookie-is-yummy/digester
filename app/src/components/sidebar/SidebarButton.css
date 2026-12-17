@@ -1,0 +1,31 @@
+/* Top-section row. Shared row styling is in row.css. */
+
+/* Keyboard shortcut hint, e.g. "⌘ N". Shown on hover. */
+.sd-sidebar-button__shortcut {
+  display: flex;
+  gap: 2.2px;
+  padding-right: 4.4px;
+  color: var(--sd-ink-muted);
+  font-size: 9.53px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Something's new there (Context, changed by a chat): a small blue dot; it gives way to the shortcut or "+" on hover. */
+.sd-sidebar-button__dot {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--sd-trail-inset) + 6px);
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: var(--sd-flag-new);
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: opacity var(--sd-fade);
+}
+.sd-row[data-has-trail][data-engaged] .sd-sidebar-button__dot {
+  opacity: 0;
+}

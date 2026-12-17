@@ -38,3 +38,10 @@
 | **Board / vision board** | A Pinterest-style collection of media from any platform, curated by hand with related-item suggestions. Later (frontend). |
 | **Similar / related items** | Items closest in meaning (embedding space) to a set of items, across all platforms and interaction kinds. |
 | **MCP** | Model Context Protocol: how the user's own AI agent connects to their data. Paid core; built after the query API. |
+| **Chat core (brain)** | The model that answers a message by calling the processor's read-only tools, with a verifier (A-021). |
+| **Marker** | A tag after a number in an answer, naming the result cell it came from. Code checks it. |
+| **Plan** | A list of tool calls with slots, kept so an answer can be run again. |
+| **Card** | A proposal the person says yes or no to: a rule, an email, an event. |
+| **Scope line** | One line saying what an answer was filtered to. Shown only when it was. |
+| **Context card** | A saved result a later turn may cite. |
+| **Personal context document** | What the app knows about the person, written by them and by the assistant (A-023, A-031). |

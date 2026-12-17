@@ -1,0 +1,168 @@
+/* sd-scale: --sd-chrome-scale */
+/* The bar over a selection: a white pill, as the tie's bar, a little above the selection. */
+.sd-style {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--sd-card-border);
+  border-radius: 11px;
+  background: var(--sd-surface);
+  box-shadow: 0 2px 10px rgb(var(--sd-shadow-ink) / 0.1);
+  transform: translate(-50%, calc(-100% - 36px)); /* clear of the rotate handle */
+  animation: sd-board-fade 140ms ease;
+}
+
+.sd-style[data-below] {
+  transform: translate(-50%, 14px);
+}
+
+.sd-style__button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-style__button:hover,
+.sd-style__button[data-open] {
+  background: var(--sd-hover);
+  color: var(--sd-ink);
+}
+
+.sd-style__button:focus-visible,
+.sd-style__font:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-style__dot {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgb(0 0 0 / 0.12);
+  border-radius: 50%;
+}
+
+.sd-style__dot[data-ring] {
+  border-width: 3.5px;
+  background: transparent;
+}
+
+.sd-style__dot[data-none] {
+  background: linear-gradient(135deg, transparent 45%, var(--sd-danger) 45%, var(--sd-danger) 55%, transparent 55%), var(--sd-surface);
+}
+
+/* Several colours at once: half and half. */
+.sd-style__dot[data-mixed] {
+  background: conic-gradient(var(--sd-guide) 0 50%, var(--sd-ink-muted) 50% 100%);
+}
+
+.sd-style__fonts {
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--sd-chip);
+}
+
+.sd-style__font {
+  height: 26px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sd-ink-muted);
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-style__font[data-font='serif'] {
+  font-family: var(--sd-font-response);
+}
+
+.sd-style__font[data-font='sans'] {
+  font-family: var(--sd-font);
+}
+
+.sd-style__font:hover {
+  color: var(--sd-ink);
+}
+
+.sd-style__font[data-on] {
+  background: var(--sd-surface);
+  color: var(--sd-strong);
+  box-shadow: 0 1px 2px rgb(var(--sd-shadow-ink) / 0.12);
+}
+
+.sd-style__letter {
+  padding: 0 1px 1px;
+  border-bottom: 3px solid;
+  color: var(--sd-strong);
+  font-family: var(--sd-font-response);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 15px;
+}
+
+.sd-style__rule {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--sd-guide);
+}
+
+/* Text size: a step down, the size (a list of sizes), a step up. */
+.sd-style__size {
+  display: flex;
+  align-items: center;
+}
+
+.sd-style__step,
+.sd-style__sizes {
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sd-icon);
+  font-family: var(--sd-font);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-style__step {
+  width: 20px;
+  font-size: 15px;
+}
+
+.sd-style__sizes {
+  min-width: 30px;
+  padding: 0 4px;
+  color: var(--sd-ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-style__step:hover,
+.sd-style__sizes:hover,
+.sd-style__sizes[data-open] {
+  background: var(--sd-hover);
+  color: var(--sd-ink);
+}
+
+.sd-style__step:focus-visible,
+.sd-style__sizes:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}

@@ -1,0 +1,8 @@
+/* A site's mark (platformMarks.tsx), at the size it was given: --sd-mark-size, already scaled with the chrome. Where
+   it's placed, a rule of its own (".parent img", ".parent svg") sizes it instead. */
+.sd-platform-mark {
+  flex: none;
+  width: var(--sd-mark-size);
+  height: var(--sd-mark-size);
+  object-fit: contain;
+}

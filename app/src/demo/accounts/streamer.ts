@@ -1,0 +1,2061 @@
+import type { EmbedItem } from '../../components/embed/types';
+import type { ContextLine } from '../../context/types';
+import { PLUGINS_SEED } from '../../mock/plugins';
+import type { ChatRecord } from '../../workspace/types';
+import {
+  DEFAULT_CONTEXT_SETTINGS,
+  NOTE,
+  para,
+  board,
+  boardChat,
+  buildRuleBook,
+  chat,
+  contextKit,
+  ctx,
+  daysAgo,
+  digestChat,
+  digestCite,
+  digestPara,
+  fading,
+  itemCard,
+  link,
+  makeHistory,
+  media,
+  nextAt,
+  personal,
+  plugin,
+  project,
+  rising,
+  rule,
+  scroll,
+  shape,
+  source,
+  steady,
+  step,
+  text,
+  turn,
+  twitch,
+  tt,
+  web,
+  news,
+  x,
+  yt,
+  ig,
+  FROM_EXPORT,
+  PERSONAL,
+  type Draft,
+  type HistoryPlan,
+  type Topic,
+} from '../kit';
+import type { DemoAccount, DemoData, DemoItem } from '../types';
+
+/*
+ * A part-time variety streamer on Twitch: cozy and indie games on weeknights,
+ * Celeste any% attempts, clips cut for YouTube Shorts, TikTok and Reels. Made
+ * up; what's in the history is public media by studios, publications, events
+ * and well-known creators. Our words are in the first and second person,
+ * with no names (AGENTS.md rules 8 and 9).
+ */
+
+const ytVideo = (vid: string) => ({ url: `https://www.youtube.com/watch?v=${vid}`, image: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg` });
+const ytShort = (vid: string) => ({ url: `https://www.youtube.com/shorts/${vid}`, image: `https://i.ytimg.com/vi/${vid}/oar2.jpg` });
+
+const LIBRARY: DemoItem[] = [
+  // Last few days: Silksong's expansion, AGDQ, Next Fest news.
+  {
+    id: 'a01',
+    ...ytVideo('7hj4g173FhM'),
+    title: 'Hollow Knight: Silksong - Sea of Sorrow - Launch Trailer',
+    creator: 'Team Cherry',
+    caption:
+      'Team Cherry’s launch trailer for Sea of Sorrow, the free sea-themed expansion for Hollow Knight: Silksong, the indie metroidvania. A look at the expansion ahead of its launch.',
+    keywords: 'silksong expansion dlc trailer metroidvania release indie hollow knight team cherry',
+    duration: '1:15',
+    watched: [0.12, 6.5],
+    liked: [0.12],
+    collections: ['Release watchlist'],
+  },
+  {
+    id: 'a02',
+    url: 'https://www.tiktok.com/@games.done.quick/video/7640211833671994655',
+    title: 'holding by breath during the black screen 😶‍🌫️',
+    creator: 'games.done.quick',
+    caption:
+      'A clip from a Super Mario Sunshine speedrun at Awesome Games Done Quick 2026, posted by the marathon’s own account. The tense moment is a long black screen in the middle of the run.',
+    keywords: 'gdq agdq speedrun mario sunshine marathon charity clip',
+    watched: [0.14],
+    liked: [0.14],
+  },
+  {
+    id: 'a03',
+    url: 'https://x.com/WindowsCentral/status/2127785003975114955',
+    title: 'ICYMI: Steam announced that February’s Next Fest has been cancelled and is expected to resume in June 2027.',
+    creator: 'Windows Central',
+    caption:
+      'A post from Windows Central on Valve calling off the February 2027 edition of Steam Next Fest, with the festival expected back in June. It points at the flood of new games and demos as the reason.',
+    keywords: 'steam next fest demos cancelled valve indie games wishlist',
+    saved: [0.3],
+  },
+  {
+    id: 'a04',
+    url: 'https://store.steampowered.com/app/1030300/Hollow_Knight_Silksong/',
+    title: 'Hollow Knight: Silksong on Steam',
+    image: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1030300/eb4f42b7595ecf3b9c9131aaadec283158c1019e/capsule_616x353.jpg?t=1776125736',
+    source: 'Steam',
+    date: 'Sep 4, 2025',
+    excerpt: 'The store page for Team Cherry’s metroidvania sequel, now with its expansion listed.',
+    caption:
+      'The Steam store page for Hollow Knight: Silksong, the indie metroidvania from Team Cherry. It lists the game, its free Sea of Sorrow expansion, reviews and system requirements.',
+    keywords: 'silksong steam store page metroidvania indie game expansion',
+    saved: [0.9],
+    collections: ['Release watchlist'],
+  },
+  {
+    id: 'a05',
+    url: 'https://kotaku.com/zelda-ocarina-of-time-speedun-awesome-games-done-quick-2027-2000758355',
+    title: 'Watching A Zelda: Ocarina Of Time Speedrunner Prepare Is My New Obsession',
+    image: 'https://kotaku.com/app/uploads/2026/11/zeldarun-1200x675.jpg',
+    source: 'Kotaku',
+    date: 'Nov 19, 2026',
+    excerpt: 'A runner practising live on Twitch for an Ocarina of Time run at AGDQ 2027.',
+    caption:
+      'A Kotaku column about following a Zelda: Ocarina of Time speedrunner as they prepare a run for Awesome Games Done Quick 2027, practising and finding new tricks live on Twitch for hours.',
+    keywords: 'speedrun practice agdq 2027 games done quick zelda twitch stream preparation',
+    saved: [1.4],
+    collections: ['Speedrun: Celeste'],
+  },
+  {
+    id: 'a06',
+    url: 'https://x.com/GamesDoneQuick/status/2118029313295417738',
+    title: 'GO GO GO GO GO, THE #AGDQ2027 GAMES LIST IS OUT',
+    creator: 'Games Done Quick',
+    caption:
+      'Games Done Quick’s post announcing the list of games for Awesome Games Done Quick 2027, the January charity speedrun marathon, with a note that new game submissions were open for a few more days.',
+    keywords: 'agdq 2027 schedule games list speedrun marathon january watch-along',
+    liked: [1.5],
+    saved: [1.5],
+    collections: ['Stream ideas'],
+  },
+  // Celeste practice, three nights ago.
+  {
+    id: 'a07',
+    ...ytVideo('2NAya6uYAZg'),
+    title: 'How to Beat Celeste in Under 50 Minutes (WR Pace: Any% Tutorial)',
+    creator: 'AverageImposter',
+    caption:
+      'A long Celeste any% tutorial that goes chapter by chapter through the route and techniques needed for a sub-50-minute speedrun, showing the faster strats and when they are worth the risk.',
+    keywords: 'celeste any% speedrun tutorial sub 50 route tech dash practice',
+    duration: '1:08:01',
+    progress: 0.55,
+    watched: [2.8, 3.1],
+    saved: [3.1],
+    collections: ['Speedrun: Celeste'],
+  },
+  {
+    id: 'a08',
+    ...ytShort('QAjeO0ofcDA'),
+    title: 'How Celeste Speedrunners can CHEAT DEATH',
+    creator: 'Seanie Dew',
+    caption: 'A YouTube Short explaining a Celeste speedrun trick that lets runners survive what looks like a certain death.',
+    keywords: 'celeste speedrun trick short death tech explained',
+    views: '252K',
+    watched: [3.0, 3.02],
+  },
+  {
+    id: 'a09',
+    url: 'https://www.twitch.tv/videos/526145607',
+    title: 'Celeste: 202 Berries Speedrun (All Red/Golden Berries + Moon Berry) in 3:32:56',
+    caption: 'A past Twitch broadcast of a full Celeste 202 Berries speedrun, collecting every red and golden strawberry plus the moon berry, finishing in three and a half hours.',
+    keywords: 'celeste speedrun twitch vod 202 berries golden strawberries full run',
+    watched: [3.05],
+  },
+  {
+    id: 'a10',
+    ...ytShort('KgBS3cU76Jk'),
+    title: 'Celeste Speedrun Tricks 1: Lake Skip #celeste #gaming #games',
+    creator: 'LuckyStripes99',
+    caption: 'A short showing the Lake Skip, a Celeste speedrun trick, the first in a series of short Celeste trick explainers.',
+    keywords: 'celeste speedrun tricks skip short practice',
+    views: '2.7K',
+    watched: [3.1],
+    saved: [3.1],
+    collections: ['Speedrun: Celeste'],
+  },
+  {
+    id: 'a11',
+    ...ytVideo('d4CxmxGf05s'),
+    title: 'The Insanity of Celeste Speedruns Explained',
+    creator: 'Bismuth',
+    caption: 'An explainer on how Celeste speedrunning works, from the basic dash techniques to the tricks top runners use, with footage of world-record-pace runs.',
+    keywords: 'celeste speedrun explained techniques world record documentary',
+    duration: '1:21:48',
+    progress: 0.4,
+    watched: [3.2],
+  },
+  {
+    id: 'a12',
+    url: 'https://www.tiktok.com/@games.done.quick/video/7457255292552629535',
+    title: 'More proof that it is a great day to be an Msushi fan! 🟪',
+    creator: 'games.done.quick',
+    caption: 'A clip from a Portal 2 speedrun at AGDQ 2025, shared by Games Done Quick’s account during the charity marathon.',
+    keywords: 'gdq agdq portal 2 speedrun clip marathon',
+    watched: [3.25],
+    liked: [3.25],
+  },
+  {
+    id: 'a13',
+    url: 'https://www.twitch.tv/gamesdonequick/clip/NimbleSaltyEndiveShadyLulu-M76zcGX5Shen6_-U',
+    title: 'siglemic',
+    creator: 'GamesDoneQuick',
+    caption: 'A Twitch clip from the Games Done Quick channel during a Mario Kart Wii speedrun at the charity marathon.',
+    keywords: 'gdq twitch clip mario kart wii speedrun marathon moment',
+    watched: [3.3],
+  },
+  // Vertical video and Dual Format, last week.
+  {
+    id: 'i01',
+    url: 'https://www.instagram.com/p/Dfs54n0RXkG/',
+    title: 'Krillion',
+    creator: 'youareoneinakrillion',
+    caption:
+      'A post from the maker of Krillion, the free daily browser word game: seven open-ended prompts a day and 25 seconds to answer each, with rare “Deep Cut” answers scoring highest. Streamers have been playing it blindfolded for laughs.',
+    keywords: 'krillion daily browser word game typing prompts deep cut stream ideas chat plays blindfolded',
+    saved: [5.9],
+    liked: [5.9],
+    collections: ['Stream ideas'],
+  },
+  {
+    id: 'a14',
+    ...ytVideo('H1SnYERqjXg'),
+    title: 'Aitum Vertical plugin for OBS #aitum #contentcreator #obstips #obstipsandtricks',
+    creator: 'Gray',
+    caption:
+      'A thirty-second tip showing the Aitum Vertical plugin for OBS, which adds a second, vertical canvas so you can stream and record a 9:16 version for shorts at the same time.',
+    keywords: 'obs aitum vertical plugin canvas shorts tiktok streaming setup',
+    duration: '0:30',
+    watched: [6.2],
+    saved: [6.2],
+    collections: ['Setup & OBS'],
+  },
+  {
+    id: 'a15',
+    url: 'https://www.elgato.com/us/en/explorer/news/streaming/how-to-stream-vertically-and-horizontally-on-twitch/',
+    title: 'How to Stream Vertically and Horizontally on Twitch',
+    image: 'https://d32bbxx72p2025.cloudfront.net/images/dual_format_streaming_thumbnail.width-1500.format-webp.webp',
+    source: 'Elgato',
+    date: 'Oct 30, 2026',
+    excerpt: 'A setup guide for Twitch’s Dual Format: one broadcast, a horizontal and a vertical layout.',
+    caption:
+      'Elgato’s guide to Twitch Dual Format streaming: sending a horizontal and a vertical layout in one broadcast, which software supports it, and how to set up OBS with a vertical canvas.',
+    keywords: 'twitch dual format vertical horizontal streaming obs setup guide clips',
+    saved: [6.3],
+    collections: ['Setup & OBS'],
+  },
+  {
+    id: 'a16',
+    url: 'https://blog.twitch.tv/en/2026/06/17/introducing-dual-format-and-2k-streaming-on-twitch/',
+    title: 'Introducing Dual Format and 2k Streaming on Twitch',
+    source: 'Twitch Blog',
+    date: 'Jun 17, 2026',
+    excerpt: 'Twitch’s announcement of Dual Format for every streamer and 1440p for Partners and Affiliates.',
+    caption:
+      'Twitch’s own post announcing Dual Format streaming for all streamers, so one broadcast carries a vertical and a horizontal layout, plus 2K (1440p) streaming for Partners and Affiliates. Vertical versions of clips and VODs come with it.',
+    keywords: 'twitch dual format vertical clips vods 2k 1440p affiliates announcement',
+    saved: [6.4],
+    collections: ['Setup & OBS'],
+  },
+  {
+    id: 'a17',
+    ...ytVideo('sY2AxvO3cUM'),
+    title: 'How To Edit Your Twitch Streams Into TikToks & YouTube Shorts',
+    creator: 'Cpaws Music',
+    caption: 'A tutorial on editing moments from Twitch streams into vertical TikToks and YouTube Shorts.',
+    keywords: 'twitch clips tiktok youtube shorts editing vertical crop captions tutorial',
+    duration: '8:36',
+    progress: 1,
+    watched: [6.5],
+    collections: ['Clips workflow'],
+  },
+  {
+    id: 'a18',
+    url: 'https://www.tiktok.com/@brooksick/video/7527868941050432799',
+    title: 'Something simple to help you grow on Twitch is by making your stream more accessible to more people!',
+    creator: 'brooksick',
+    caption: 'A TikTok tip for small streamers about adding live captions to a Twitch stream with an OBS plugin, arguing that captions help viewers who watch with the sound off.',
+    keywords: 'twitch captions obs plugin accessibility small streamer growth tip',
+    saved: [6.6],
+    collections: ['Clips workflow'],
+  },
+  {
+    id: 'a19',
+    url: 'https://www.tubefilter.com/2026/06/01/twitch-twitchcon-europe-rotterdamn-vertical-horizontal-dual-format-stream/',
+    title: 'It’s time to Dual Stream: Twitch unites vertical and horizontal formats at TwitchCon Europe',
+    image: 'https://www.tubefilter.com/wp-content/uploads/2026/06/twitch-dual-stream.jpg',
+    source: 'Tubefilter',
+    date: 'Jun 1, 2026',
+    excerpt: 'Twitch’s TwitchCon Europe announcement of streaming in both orientations at once.',
+    caption:
+      'Tubefilter’s report on Twitch announcing Dual Format at TwitchCon Europe: streaming vertical and horizontal at once, with phone viewers getting the vertical version and clips saved in both.',
+    keywords: 'twitch dual format vertical horizontal twitchcon clips mobile',
+    saved: [7.0],
+  },
+  // Cozy games and showcases.
+  {
+    id: 'a20',
+    ...ytVideo('upnkhFNuD_w'),
+    title: 'Witchbrook - Release Date Trailer',
+    creator: 'Chucklefish',
+    caption: 'Chucklefish’s release date trailer for Witchbrook, a cozy life sim about studying at a magic college in a seaside town, with the January 2027 launch date.',
+    keywords: 'witchbrook cozy life sim release date trailer chucklefish magic school',
+    duration: '2:09',
+    watched: [9.1],
+    liked: [9.1],
+    shared: [9.0],
+    collections: ['Release watchlist'],
+  },
+  {
+    id: 'a21',
+    url: 'https://store.steampowered.com/app/1846700/Witchbrook/',
+    title: 'Witchbrook on Steam',
+    image: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1846700/ad1c27a409fd8c2c485580019f26d6ca9854de76/capsule_616x353.jpg?t=1795105957',
+    source: 'Steam',
+    date: 'Jan 28, 2027',
+    excerpt: 'The store page for Chucklefish’s cozy witch-school life sim, out January 28, 2027.',
+    caption: 'The Steam store page for Witchbrook, a cozy life sim from Chucklefish set in a magic college town, with its release date of January 28, 2027 and a wishlist button.',
+    keywords: 'witchbrook steam wishlist cozy game release date january 2027',
+    saved: [9.2],
+    collections: ['Release watchlist', 'Stream ideas'],
+  },
+  {
+    id: 'a22',
+    ...ytVideo('6RZ1jWMapws'),
+    title: 'The LAST Cozy Games of 2026 Are Looking AMAZING! 🌟 (December releases for PC, Switch & Consoles)',
+    creator: 'Fleurs',
+    caption: 'A round-up of cozy games releasing in December 2026 on PC, Switch and consoles, with gameplay from each and notes on what kind of cozy game it is.',
+    keywords: 'cozy games december 2026 releases indie round-up list stream ideas',
+    duration: '27:36',
+    progress: 0.7,
+    watched: [9.3],
+    collections: ['Stream ideas'],
+  },
+  {
+    id: 'a23',
+    url: 'https://www.tiktok.com/@cozy.games/video/7513973245540945182',
+    title: 'Cozy Gaming Setup Ideas for Your Dream Afternoon',
+    creator: 'cozy.games',
+    caption: 'A TikTok with ideas for a cozy gaming desk setup, the kind of look many cozy streamers build their camera corner around.',
+    keywords: 'cozy gaming setup desk aesthetic lights streamer room',
+    watched: [9.4],
+    liked: [9.4],
+  },
+  {
+    id: 'a24',
+    ...ytVideo('SZ-TixImWWs'),
+    title: 'Wholesome Direct 2026 - Indie Game Showcase 6.6.2026',
+    creator: 'Wholesome Games',
+    caption: 'The full Wholesome Direct 2026 showcase: an hour of trailers and announcements from cozy and uplifting indie games, many with demos or wishlist pages.',
+    keywords: 'wholesome direct 2026 cozy indie games showcase trailers announcements',
+    duration: '1:06:07',
+    progress: 0.35,
+    watched: [9.5],
+    collections: ['Stream ideas'],
+  },
+  {
+    id: 'a25',
+    ...ytShort('drmicHWrdjA'),
+    title: 'The nominees for Best Cozy Game Streamer (Streamer Awards 2026)',
+    creator: 'QTCinderella',
+    caption: 'A Short from the Streamer Awards 2026 announcing the nominees for Best Cozy Game Streamer.',
+    keywords: 'streamer awards 2026 best cozy game streamer nominees twitch',
+    views: '29K',
+    watched: [9.6],
+  },
+  {
+    id: 'a26',
+    url: 'https://store.steampowered.com/app/1055540/A_Short_Hike/',
+    title: 'A Short Hike on Steam',
+    image: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1055540/83934b60d227cdce0a9ffc2913250690ae052f79/capsule_616x353.jpg?t=1777758958',
+    source: 'Steam',
+    date: 'Jul 30, 2019',
+    excerpt: 'The store page for the small cozy exploration game about climbing a mountain park.',
+    caption:
+      'The Steam store page for A Short Hike, a short cozy indie exploration game about hiking, climbing and gliding around a mountain island, short enough to finish in one evening.',
+    keywords: 'a short hike steam cozy indie exploration game short one stream',
+    saved: [10.5],
+    collections: ['Stream ideas'],
+  },
+  {
+    id: 'a27',
+    url: 'https://www.twitch.tv/lilsimsie/clip/PerfectPleasantBobaNotATK-j9L_FBhDwyfwIHw-',
+    title: 'Stardew Valley Expanded Mod',
+    creator: 'lilsimsie',
+    caption: 'A Twitch clip from a cozy stream playing Stardew Valley with the Stardew Valley Expanded mod, which adds new characters and areas to the farming game.',
+    keywords: 'stardew valley expanded mod cozy twitch clip farming',
+    watched: [11],
+  },
+  {
+    id: 'a28',
+    ...ytShort('TWwXSi1mOI4'),
+    title: 'These Stardew Valley Tips Will Make Your Game SO Much Better! #stardew',
+    creator: 'Junimo B',
+    caption: 'A Short with quick Stardew Valley tips for a smoother farm, shown on screen in under a minute.',
+    keywords: 'stardew valley tips short cozy farming',
+    views: '3.2M',
+    watched: [11.2],
+  },
+  {
+    id: 'a29',
+    url: 'https://store.steampowered.com/app/413150/Stardew_Valley/',
+    title: 'Stardew Valley on Steam',
+    image: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/413150/capsule_616x353.jpg?t=1786554168',
+    source: 'Steam',
+    date: 'Feb 26, 2016',
+    excerpt: 'The store page for ConcernedApe’s farming and life sim.',
+    caption: 'The Steam store page for Stardew Valley, the cozy farming and life sim by ConcernedApe, with co-op and mod support.',
+    keywords: 'stardew valley steam cozy farming sim co-op mods',
+    saved: [11.3],
+  },
+  // Growth, two weeks ago.
+  {
+    id: 'a30',
+    ...ytVideo('yrBhA4kg_9c'),
+    title: 'This Advice Stops Streamers From Growing',
+    creator: 'Stream Scheme',
+    caption: 'A video arguing that some common streaming advice holds small Twitch streamers back, and what to focus on instead.',
+    keywords: 'twitch growth small streamer advice schedule discovery tips',
+    duration: '14:19',
+    progress: 0.8,
+    watched: [13.1],
+    collections: ['Growth'],
+  },
+  {
+    id: 'a31',
+    ...ytShort('8wE9l6S9VJ8'),
+    title: 'How To ACTUALLY Grow On Twitch In 2026',
+    creator: 'The Iced Coffee Hour',
+    caption: 'A podcast Short with advice on how to grow a Twitch channel in 2026.',
+    keywords: 'grow on twitch 2026 short-form clips discovery advice',
+    views: '693K',
+    watched: [13.2],
+  },
+  {
+    id: 'a32',
+    url: 'https://www.reddit.com/r/Twitch/comments/1l2z3ul/what_i_wish_i_knew_before_twitch_streaming/',
+    title: 'What I wish I knew before Twitch streaming',
+    source: 'r/Twitch',
+    date: 'Jun 4, 2025',
+    excerpt: 'A long r/Twitch post on what actually helps small channels, and how long it takes.',
+    caption:
+      'A Reddit thread in r/Twitch from a streamer on what they wish they had known before starting: that content and personality matter more than tips, that collabs help, and that it can take a couple of years of regular streams to get traction.',
+    keywords: 'reddit r/twitch small streamer growth advice collabs consistency',
+    saved: [13.3],
+    collections: ['Growth'],
+  },
+  {
+    id: 'a33',
+    url: 'https://streamscharts.com/news/q2-2026-global-livestreaming-landscape',
+    title: 'Q2 2026 Livestreaming: Record 31.4B Hours Watched, FIFA World Cup',
+    image: 'https://cdnr.escharts.com/uploads/public/6a4/f66/905/6a4f66905d029367526128.png?domain=cdnr&width=1200&height=630&extension=png',
+    source: 'Streams Charts',
+    date: 'Jul 9, 2026',
+    excerpt: 'The quarter’s livestreaming numbers across platforms, a record high.',
+    caption:
+      'Streams Charts’ quarterly report on livestreaming in Q2 2026: a record 31.4 billion hours watched across the platforms it tracks, which categories grew on Twitch, and the FIFA World Cup as the biggest event.',
+    keywords: 'streams charts report livestreaming hours watched twitch youtube q2 2026 categories esports',
+    saved: [13.4],
+    collections: ['Growth'],
+  },
+  {
+    id: 'a34',
+    url: 'https://newsletter.gamediscover.co/p/what-twitch-data-adds-to-our-view',
+    title: 'What Twitch data adds to our view of game discovery...',
+    image:
+      'https://substackcdn.com/image/fetch/$s_!S1wi!,w_1200,h_675,c_fill,f_jpg,q_auto:good,fl_progressive:steep,g_auto/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F2318ebaf-8b0e-4cd4-9e9f-f20375f7b70a_1000x661.jpeg',
+    source: 'GameDiscoverCo',
+    date: 'Jun 16, 2026',
+    excerpt: 'How Twitch viewing lines up with which games people discover and buy.',
+    caption: 'A GameDiscoverCo newsletter on what Twitch viewing data adds to the picture of how players discover games.',
+    keywords: 'twitch data game discovery indie games streamers sales newsletter',
+    saved: [13.6],
+  },
+  {
+    id: 'a35',
+    url: 'https://streamscharts.com/news/mewgenics-release-viewership-twitch',
+    title: 'Mewgenics top streamers and livestreaming results for release',
+    image: 'https://cdnr.escharts.com/uploads/public/698/f4b/6da/698f4b6daf583924166389.jpg?domain=cdnr&width=1200&height=630&extension=png',
+    source: 'Streams Charts',
+    date: 'Feb 13, 2026',
+    excerpt: 'How an indie roguelike’s launch played out on Twitch, and who streamed it.',
+    caption: 'Streams Charts on the launch of Mewgenics, an indie roguelike, on Twitch: the top streamers and how much viewing its release week drew.',
+    keywords: 'mewgenics indie launch twitch viewership streamers release week',
+    saved: [14],
+  },
+  // Branding and overlays.
+  {
+    id: 'a36',
+    ...ytVideo('khcXMrBb1a0'),
+    title: '50 GAME CHANGING STREAM TIPS YOU SHOULD KNOW in 10 MINUTES',
+    creator: 'Senpai',
+    caption: 'A fast list of fifty streaming tips in ten minutes, aimed at small and new Twitch streamers.',
+    keywords: 'stream tips obs overlay audio twitch small streamer list',
+    duration: '10:43',
+    progress: 1,
+    watched: [15, 40],
+    liked: [40],
+    collections: ['Setup & OBS'],
+  },
+  {
+    id: 'a37',
+    ...ytShort('NSdawHMUMNw'),
+    title: 'Cozy Cat | Animated Stream Overlay Pack for OBS Studio',
+    creator: 'Bestagon Creative',
+    caption: 'A Short previewing an animated cozy cat stream overlay pack for OBS Studio.',
+    keywords: 'cozy stream overlay animated obs branding alerts cat',
+    views: '409',
+    watched: [16],
+    saved: [16],
+    collections: ['Branding'],
+  },
+  {
+    id: 'a38',
+    ...ytVideo('OBXK9qi4j8E'),
+    title: 'How to Make an Overlay for Streaming! Tips for Artists and Gamers!',
+    creator: 'Scomicmaker',
+    caption: 'An artist’s tips on designing your own stream overlay, for artists and gamers.',
+    keywords: 'stream overlay design branding palette fonts layout tutorial',
+    duration: '10:22',
+    progress: 0.6,
+    watched: [16.2],
+    collections: ['Branding'],
+  },
+  // Design talks.
+  {
+    id: 'a39',
+    ...ytVideo('4RlpMhBKNr0'),
+    title: 'Level Design Workshop: Designing Celeste',
+    creator: 'GDC Festival of Gaming',
+    caption: 'A GDC level design workshop talk on how Celeste’s levels were designed.',
+    keywords: 'gdc talk game design level design celeste indie',
+    duration: '31:34',
+    watched: [18.1],
+    liked: [18.1],
+    collections: ['Design talks'],
+  },
+  {
+    id: 'a40',
+    ...ytVideo('ZW8gWgpptI8'),
+    title: 'Crafting A Tiny Open World: A Short Hike Postmortem',
+    creator: 'GDC Festival of Gaming',
+    caption: 'A GDC postmortem on making A Short Hike: how a tiny open-world indie game was crafted.',
+    keywords: 'gdc postmortem talk game design a short hike open world indie',
+    duration: '31:07',
+    watched: [18.3],
+    collections: ['Design talks'],
+  },
+  {
+    id: 'a41',
+    ...ytVideo('216_5nu4aVQ'),
+    title: 'Secrets of Game Feel and Juice',
+    creator: 'Game Maker’s Toolkit',
+    caption: 'A short Game Maker’s Toolkit video on game feel: the screen shake, sound, animation and small effects that make actions in a game feel good.',
+    keywords: 'game design game feel juice gmtk video essay',
+    duration: '5:19',
+    watched: [18.5, 70],
+    collections: ['Design talks'],
+  },
+  {
+    id: 'a42',
+    ...ytShort('jMc4LnTDa8Y'),
+    title: 'Key takeaways from Clair Obscur Audio Post Mortem | GDC 2026',
+    creator: 'GDC Festival of Gaming',
+    caption: 'A GDC Short with the key points from the audio postmortem of Clair Obscur at GDC 2026.',
+    keywords: 'gdc 2026 postmortem audio game design talk short',
+    views: '8.4K',
+    watched: [18.6],
+  },
+  {
+    id: 'a43',
+    ...ytVideo('hbzGO_Qonu0'),
+    title: 'How to Keep Players Engaged (Without Being Evil)',
+    creator: 'Game Maker’s Toolkit',
+    caption: 'A Game Maker’s Toolkit video on how games keep players coming back with goals, rewards and curiosity rather than manipulative tricks.',
+    keywords: 'game design engagement gmtk video essay retention',
+    duration: '10:46',
+    watched: [19],
+    collections: ['Design talks'],
+  },
+  {
+    id: 'a44',
+    url: 'https://x.com/Steam/status/2112232698785976649',
+    title: 'Next Fest is back, with a new and improved UI for all your browsing needs!',
+    creator: 'Steam',
+    caption: 'Steam’s post opening the October 2026 Next Fest, a week of free demos for upcoming games, with a new layout for browsing them.',
+    keywords: 'steam next fest october 2026 demos upcoming indie games',
+    liked: [46],
+  },
+  // Speedrun history.
+  {
+    id: 'a45',
+    ...ytVideo('R_wscUcbynk'),
+    title: 'The History of Super Mario 64 16 Star World Records',
+    creator: 'Summoning Salt',
+    caption: 'A speedrun history documentary following every world record in Super Mario 64’s 16 Star category, and the tricks and runners behind each jump.',
+    keywords: 'speedrun history world records documentary super mario 64',
+    duration: '50:58',
+    watched: [24.1],
+    collections: ['Watch later'],
+  },
+  {
+    id: 'a46',
+    ...ytVideo('5lgPt6TPfCg'),
+    title: 'The Peak of Movement — Celeste Speedrunning Documentary',
+    creator: 'MKarma',
+    caption: 'A long documentary on the history of Celeste speedrunning: the community, the categories, the movement tech and the world records.',
+    keywords: 'celeste speedrunning documentary history world records movement tech',
+    duration: '3:08:02',
+    progress: 0.3,
+    watched: [24.3],
+    saved: [24.3],
+    collections: ['Watch later', 'Speedrun: Celeste'],
+  },
+  {
+    id: 'a47',
+    url: 'https://www.pcgamer.com/the-best-celeste-speedrun-so-far-beats-the-game-in-47-minutes',
+    title: 'The best Celeste speedrun so far beats the game in 47 minutes',
+    image: 'https://cdn.mos.cms.futurecdn.net/kWRjzqYf5Ztas2f5pb27F5-1920-80.jpg',
+    source: 'PC Gamer',
+    date: 'Jan 29, 2018',
+    excerpt: 'An early Celeste speedrun record, days after the game came out.',
+    caption: 'A PC Gamer news piece from the week Celeste came out, on the first fast speedruns and a 47-minute record.',
+    keywords: 'celeste speedrun record history pc gamer',
+    saved: [24.5],
+  },
+  {
+    id: 'a48',
+    url: 'https://m.twitch.tv/videos/1260808161',
+    title: 'Celeste - Speedrun by Risch ~ magFAST 2022',
+    creator: 'magfast',
+    caption: 'A past Twitch broadcast from the magFAST 2022 speedrun marathon with a full Celeste speedrun and commentary.',
+    keywords: 'celeste speedrun marathon twitch vod magfast',
+    watched: [25],
+  },
+  {
+    id: 'a49',
+    url: 'https://www.speedrun.com/celeste/guide/ruwz6',
+    title: 'Celeste Any% - Sub 50 Tutorial (Beginner to Intermediate)',
+    source: 'speedrun.com',
+    excerpt: 'A community written guide to the tech that gets a Celeste any% run under fifty minutes.',
+    caption: 'A Celeste speedrun community guide on speedrun.com for beginner to intermediate runners, covering the tech and route needed for a sub-50-minute any% run.',
+    keywords: 'celeste any% sub 50 guide speedrun.com route practice',
+    saved: [26],
+    collections: ['Speedrun: Celeste'],
+  },
+  {
+    id: 'a50',
+    ...ytVideo('-SQKKG7Dz5c'),
+    title: 'Mechanics YOU Need to Speedrun Celeste (Beginner’s Guide)',
+    creator: 'AverageImposter',
+    caption: 'A beginner’s guide to the Celeste mechanics speedruns rely on, such as hypers, supers and wavedashes, with how to practise each.',
+    keywords: 'celeste speedrun mechanics beginner guide tech practice dash',
+    duration: '21:51',
+    progress: 1,
+    watched: [27, 52],
+    collections: ['Speedrun: Celeste'],
+  },
+  {
+    id: 'a51',
+    url: 'https://kotaku.com/best-summer-games-done-quick-2026-speedruns-to-watch-2000714726',
+    title: '8 Incredible Speedruns You Have To Watch Right Now',
+    image: 'https://kotaku.com/app/uploads/2026/07/20260707-BUR-04027-1200x675.jpg',
+    source: 'Kotaku',
+    date: 'Jul 10, 2026',
+    excerpt: 'Kotaku’s picks from Summer Games Done Quick 2026.',
+    caption: 'Kotaku’s pick of eight speedruns from Summer Games Done Quick 2026 worth watching back, with what makes each one special.',
+    keywords: 'sgdq 2026 speedruns games done quick watch list kotaku',
+    saved: [30],
+  },
+  {
+    id: 'a52',
+    url: 'https://www.tiktok.com/@games.done.quick/video/7388365979757202719',
+    title: 'THEY SAID A DOG COULDN’T DO IT BUT LOOK AT HIM NOW!!!',
+    creator: 'games.done.quick',
+    caption: 'A Games Done Quick clip from a run of Ken Griffey Jr. Presents Major League Baseball played with a dog, ending in a home run.',
+    keywords: 'gdq dog speedrun baseball clip funny marathon',
+    watched: [33],
+    shared: [33],
+  },
+  {
+    id: 'i02',
+    url: 'https://www.instagram.com/p/DW2WzYHD1QJ/',
+    title: 'Tip 2 Tip',
+    creator: 'ludwigahgren',
+    caption:
+      'A post from Tip 2 Tip, a streamed motorcycle trip of about 4,000 miles across China from the South China Sea to the northern border, with no maps, no highways and only Chinese spoken. An IRL travel series built around one hard rule.',
+    keywords: 'irl stream travel series motorcycle road trip china challenge rules format ideas',
+    saved: [38],
+    collections: ['Stream ideas'],
+  },
+  {
+    id: 'i03',
+    url: 'https://www.instagram.com/p/DVuPAjsAQxw/',
+    title: 'Tip 2 Tip',
+    creator: 'ludwigahgren',
+    caption:
+      'An earlier post from the same IRL motorcycle trip across China: the setup and the rules of the challenge, the kind of premise that makes a travel stream easy to follow.',
+    keywords: 'irl stream travel series motorcycle trip china premise challenge format',
+    watched: [38.05],
+    collections: ['Stream ideas'],
+  },
+  {
+    id: 'a53',
+    ...ytVideo('B4vV28a8mPM'),
+    title: 'How to Use OBS Studio - Complete OBS Tutorial for Beginners (2026!)',
+    creator: 'Justin Brown - Primal Video',
+    caption: 'A complete beginner’s tutorial for OBS Studio: scenes, sources, audio, recording and streaming settings, updated for 2026.',
+    keywords: 'obs studio tutorial beginners setup scenes audio streaming',
+    duration: '20:38',
+    progress: 1,
+    watched: [41],
+    collections: ['Setup & OBS'],
+  },
+  {
+    id: 'a54',
+    url: 'https://www.gamedeveloper.com/business/the-one-key-steam-stat-that-you-re-not-checking-2',
+    title: 'The one key Steam stat that you’re not checking... 2',
+    image:
+      'https://cdn.substack.com/image/fetch/w_1456,c_limit,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fbucketeer-e05bbc84-baa3-437e-9518-adb32be77984.s3.amazonaws.com%2Fpublic%2Fimages%2F52dbb673-e2b0-40cc-a845-ed9a61d19437_1000x484.jpeg?disable=upscale&width=1200&height=630&fit=crop',
+    source: 'Game Developer',
+    date: 'Nov 29, 2020',
+    excerpt: 'Which Steam wishlist numbers say a game is finding players.',
+    caption: 'A Game Developer piece on Steam wishlists and the stat indie developers should watch, including how streamers picking up a game shows up in the numbers.',
+    keywords: 'steam wishlists indie games stats streamers game developer',
+    saved: [55],
+  },
+  {
+    id: 'a55',
+    url: 'https://x.com/Official_GDC/status/2074523988500295685',
+    title: 'Call for submissions for GDC Festival of Gaming 2027 are now open!',
+    creator: 'GDC Festival of Gaming',
+    caption: 'GDC’s post opening talk submissions for its 2027 conference, across production, audio, business and marketing tracks.',
+    keywords: 'gdc 2027 talks call for submissions game developers conference',
+    liked: [60],
+  },
+  {
+    id: 'a56',
+    url: 'https://x.com/_wholesomegames/status/2028551199029403927',
+    title: '📝 Submissions are now open for Wholesome Direct, premiering this June!',
+    creator: 'Wholesome Games',
+    caption: 'Wholesome Games’ post opening submissions for the 2026 Wholesome Direct showcase of cozy indie games, for developers and co-hosts.',
+    keywords: 'wholesome direct 2026 cozy indie showcase submissions co-hosts',
+    liked: [72],
+  },
+  {
+    id: 'a57',
+    url: 'https://x.com/TeamCherryGames/status/2000729751481409760',
+    title: 'Team Cherry Holiday Sign-off! Hollow Knight: Silksong - Sea of Sorrow revealed, the original Hollow Knight refreshed, and more!',
+    creator: 'Team Cherry',
+    caption: 'Team Cherry’s end-of-year post first revealing Sea of Sorrow, Silksong’s free expansion, with a link to their blog.',
+    keywords: 'team cherry silksong sea of sorrow expansion announcement hollow knight',
+    liked: [85],
+    saved: [85],
+    collections: ['Release watchlist'],
+  },
+];
+
+/** What a search finds outside the history. */
+const OUTSIDE: EmbedItem[] = [
+  {
+    id: 'o1',
+    url: 'https://kotaku.com/how-to-start-speedrunning-video-games-1796984207',
+    title: 'How To Start Speedrunning Video Games',
+    image: 'https://kotaku.com/app/uploads/2025/07/kotaku-1200x900-1.jpg',
+    source: 'Kotaku',
+    date: 'Jun 25, 2018',
+    excerpt: 'A beginner’s guide to picking a game, learning a route and timing your runs.',
+  },
+  {
+    id: 'o2',
+    url: 'https://www.gamesradar.com/games/valve-made-it-roughly-15-times-harder-for-indie-games-to-reach-a-coveted-steam-ranking-but-one-expert-says-an-understated-new-steam-feature-is-doing-gods-work/',
+    title: 'Valve made it roughly 15 times harder for indie games to reach a coveted Steam ranking, but one expert says an understated new Steam feature is doing god’s work',
+    image: 'https://cdn.mos.cms.futurecdn.net/MrH8fEtfcyEFx2zxnniFrD-1920-80.png',
+    source: 'GamesRadar+',
+    date: 'Jul 1, 2026',
+    excerpt: 'Why fewer indie games reach Steam’s Popular Upcoming list now.',
+  },
+  {
+    id: 'o3',
+    url: 'https://streamhatchet.com/blog/how-do-cozy-games-find-audiences-on-streaming-stream-hatchet/',
+    title: 'Cozy Games on Live Streaming with Lushfoil Photography Sim',
+    image: 'https://hatchet.gg/images/wp/cozy-games-1-og-2edf18.jpg',
+    source: 'Stream Hatchet',
+    date: 'Jun 13, 2025',
+    excerpt: 'How cozy games find audiences on Twitch and YouTube, and who streams them.',
+  },
+  {
+    id: 'o4',
+    url: 'https://store.steampowered.com/app/4070510/Luminids/',
+    title: 'Luminids on Steam',
+    image: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/4070510/dae754c7a722988e7980c56c3fd1076ac3cae70c/capsule_616x353.jpg?t=1796261891',
+    source: 'Steam',
+    date: 'March 2027',
+    excerpt: 'A cozy colony builder about small light creatures, planned for March 2027.',
+  },
+  {
+    id: 'o5',
+    url: 'https://www.youtube.com/watch?v=jm7Q54YWVrI',
+    title: 'Witchbrook – Release Date Trailer – Nintendo Switch 2',
+    image: 'https://i.ytimg.com/vi/jm7Q54YWVrI/hqdefault.jpg',
+    duration: '2:10',
+  },
+  {
+    id: 'o6',
+    url: 'https://www.youtube.com/watch?v=awegilW3DTc',
+    title: 'My Favourite Games From GMTK Game Jam 2026',
+    image: 'https://i.ytimg.com/vi/awegilW3DTc/hqdefault.jpg',
+    duration: '20:50',
+  },
+  {
+    id: 'o7',
+    url: 'https://www.youtube.com/shorts/k1RoGUhYKQU',
+    title: '15-min highlights of Wholesome Direct 2026 FULL of world premieres & exclusive announcements',
+    image: 'https://i.ytimg.com/vi/k1RoGUhYKQU/oar2.jpg',
+    views: '1.4K',
+  },
+  {
+    id: 'o8',
+    url: 'https://www.youtube.com/watch?v=AtDUnJCoTb8',
+    title: 'The History of Castlevania World Records',
+    image: 'https://i.ytimg.com/vi/AtDUnJCoTb8/hqdefault.jpg',
+    duration: '55:24',
+  },
+];
+
+/** The most recent time the person did anything with it. */
+const lastTouched = (i: DemoItem) => Math.min(...[...(i.watched ?? []), ...(i.saved ?? []), ...(i.liked ?? []), ...(i.shared ?? [])]);
+
+const TOPICS: Topic[] = [
+  {
+    id: 'cozy',
+    name: 'cozy games',
+    titles: ['Ten cozy games for a rainy weekend', 'Every farming sim coming this winter', 'This life sim is pure comfort', 'Cozy showcase, every announcement'],
+    channels: ['Soft Pixel Picks', 'Teacup Games'],
+    platforms: [yt(7), tt(4), ig(3), twitch(2)],
+    weight: rising(12, 12),
+  },
+  {
+    id: 'indie',
+    name: 'indie games',
+    titles: ['Hidden gems you missed this year', 'The indie metroidvania everyone is playing', 'Five demos from Next Fest', 'Why this tiny game sold a million'],
+    channels: ['Pocket Indies', 'Demo Diaries'],
+    platforms: [yt(6), x(2), web(2), tt(2)],
+    weight: steady(10),
+  },
+  {
+    id: 'celeste',
+    name: 'celeste speedrun',
+    titles: ['Chapter 7 in under 9 minutes', 'Every any% skip, explained', 'My first sub-hour run', 'Practising the hardest room'],
+    channels: ['Summit Splits', 'Dash Lab'],
+    platforms: [yt(7), twitch(3), web(1)],
+    weight: rising(10, 7),
+  },
+  {
+    id: 'speedrun',
+    name: 'speedrunning',
+    titles: ['The history of a world record', 'Marathon highlights, day three', 'The trick that took ten years', 'Best runs of the summer marathon'],
+    channels: ['Frame Count', 'Marathon Moments'],
+    platforms: [yt(6), tt(3), twitch(3), x(1)],
+    weight: rising(8, 10),
+  },
+  {
+    id: 'obs',
+    name: 'stream setup',
+    titles: ['OBS scenes from scratch', 'Fix your stream audio in five minutes', 'Vertical canvas for shorts', 'My streaming desk, explained'],
+    channels: ['Scene Switch', 'Bitrate Club'],
+    platforms: [yt(8), tt(2), web(1)],
+    weight: fading(9),
+  },
+  {
+    id: 'growth',
+    name: 'channel growth',
+    titles: ['Why small streams stay small', 'What a schedule really does', 'The raid etiquette nobody explains', 'Discovery happens off Twitch'],
+    channels: ['Small Stream Notes', 'Creator Desk'],
+    platforms: [yt(5), tt(3), web(2), news(1)],
+    weight: steady(7),
+  },
+  {
+    id: 'shortform',
+    name: 'short-form editing',
+    titles: ['From VOD to Short in ten minutes', 'Captions that keep people watching', 'The first two seconds of a clip', 'Cropping facecam for 9:16'],
+    channels: ['Clip Kitchen', 'Vertical Cut'],
+    platforms: [tt(5), yt(4), ig(3)],
+    weight: rising(8, 6),
+  },
+  {
+    id: 'design',
+    name: 'game design talks',
+    titles: ['How this level teaches without words', 'A postmortem on a tiny open world', 'Game feel, frame by frame', 'Designing difficulty that feels fair'],
+    channels: ['Design Notes', 'Level Theory'],
+    platforms: [yt(8), web(1), x(1)],
+    weight: steady(6),
+  },
+  {
+    id: 'showcases',
+    name: 'trailers and showcases',
+    titles: ['Every trailer from the summer showcase', 'Release date reveal', 'Launch trailer, frame by frame', 'All the indie announcements'],
+    channels: ['Trailer Room', 'Showcase Recap'],
+    platforms: [yt(6), x(3), web(1)],
+    weight: steady(6),
+  },
+  {
+    id: 'battle',
+    name: 'battle royale',
+    titles: ['New season, every change', 'Ranked tips for solo players', 'The craziest final circle', 'Building edits, slowed down'],
+    channels: ['Drop Zone', 'Final Circle'],
+    platforms: [yt(5), twitch(4), tt(3)],
+    weight: fading(11),
+  },
+  {
+    id: 'minecraft',
+    name: 'minecraft',
+    titles: ['Server rules that actually work', 'Building a cozy village', 'Our community server, one year on', 'Redstone for beginners'],
+    channels: ['Block Builders', 'Server Nights'],
+    platforms: [yt(5), twitch(2), tt(2)],
+    weight: fading(8),
+  },
+  {
+    id: 'industry',
+    name: 'streaming industry',
+    titles: ['Hours watched, quarter by quarter', 'What the new Twitch features mean', 'Which games streamers lifted this year', 'The state of livestreaming'],
+    channels: ['Stream Numbers', 'Platform Watch'],
+    platforms: [web(3), news(3), x(2)],
+    weight: rising(4, 9),
+  },
+];
+
+export const STREAMER: DemoAccount = {
+  id: 'streamer',
+  label: 'Streamer',
+  blurb: 'A part-time variety streamer: cozy and indie games, Celeste speedrun attempts, and clips cut for Shorts and TikTok',
+  build,
+};
+
+function build(): DemoData {
+  const library = [...LIBRARY].sort((a, b) => lastTouched(a) - lastTouched(b));
+  const I: Record<string, DemoItem> = Object.fromEntries(LIBRARY.map((i) => [i.id, i]));
+
+  /* ---------- Projects, chats, boards and project context ---------- */
+
+  const projects = [
+    project('ideas', 'Stream ideas', 70, {
+      description: 'New formats, games to play and nights to try',
+      instructions:
+        'I stream cozy and indie games three evenings a week. When I ask for ideas, start from the games and showcases I’ve saved, give me one format I could run next week, and say what it would look like on stream.',
+    }),
+    project('clips', 'Clips and shorts pipeline', 60, {
+      description: 'Turning each week’s streams into Shorts, TikToks and Reels',
+      instructions: 'Keep it practical: which moments to cut, how long, and how to crop for vertical. I use OBS with the Aitum Vertical plugin.',
+    }),
+    project('growth', 'Channel growth', 55, {
+      description: 'What actually brings people back, without follow-for-follow',
+      instructions: 'Be honest about what the numbers say. One change at a time, and no paid growth services.',
+    }),
+    project('celeste', 'Speedrun practice: Celeste', 50, {
+      description: 'Any% attempts on stream, working toward sub-50',
+      instructions: 'I run Celeste any% on PC. When I ask about practice, point me to the tutorials I’ve saved first and keep drills to 45-minute blocks.',
+    }),
+    project('releases', 'Game release watchlist', 40, {
+      pinned: false,
+      description: 'Wishlisted games and launch days worth a stream',
+    }),
+    project('mc', 'Community Minecraft server', 200, {
+      pinned: false,
+      archivedAt: daysAgo(120),
+      description: 'The server I ran for chat in 2025, kept for the rules and screenshots',
+    }),
+  ];
+
+  const chats: ChatRecord[] = [
+    chat('st_c1', 'Format ideas for a cozy game night', 'ideas', 5),
+    chat('st_c2', 'A design-talk watch-along stream?', 'ideas', 17),
+    scroll('st_s3', 'Cozy indie games to stream', 'ideas', 9),
+    scroll('st_s4', 'GDC game design talks', 'ideas', 18),
+    boardChat('st_b1', 'Stream format ideas', 'ideas', 4),
+    chat('st_c3', 'Which clips to cut this week', 'clips', 2),
+    chat('st_c4', 'Dual Format vs Aitum Vertical', 'clips', 6),
+    scroll('st_s2', 'OBS vertical clips for shorts', 'clips', 6),
+    chat('st_c5', 'Why my Thursday streams dip', 'growth', 12),
+    boardChat('st_b3', 'Overlay and branding look', 'growth', 15),
+    chat('st_c6', 'Sub-50 route: what to drill', 'celeste', 3),
+    scroll('st_s1', 'Celeste speedrun tricks', 'celeste', 3),
+    chat('st_c7', 'Witchbrook launch-day plan', 'releases', 8),
+    chat('st_c8', 'Server rules for chat', 'mc', 150),
+    // Recents: not in a project.
+    chat('st_r4', 'Is Next Fest worth streaming demos?', null, 0.3),
+    chat('st_r1', 'Weekly clip picks', null, 1, ['rule']),
+    boardChat('st_b2', 'January stream schedule', null, 4),
+    chat('st_r2', 'Lay out January for me', null, 4, ['board']),
+    chat('st_r5', 'Trend watch for shorts', null, 7, ['rule']),
+    chat('st_r3', 'Overlay colors that read on a phone', null, 15, ['board']),
+  ];
+
+  const context = [
+    ctx('stx1', 'ideas', 'Stream format ideas.md', 20, {
+      text: '# Stream format ideas\n\n- **Wishlist Roulette** (Tuesdays): chat picks a demo or first hour from my wishlist.\n- **Design-talk night**: a short GDC or GMTK video, then play the game it’s about.\n- **Saved and forgot Sundays**: one game I saved months ago and never played.\n- Showcase co-streams when there’s a Direct on.\n\nRule: every format has to make at least one clip.\n',
+    }),
+    ctx('stx2', 'ideas', 'Cozy backlog', 25, {
+      kind: 'text',
+      text: 'A Short Hike (finish in one night), Stardew with the Expanded mod (series?), Witchbrook at launch, whatever wins Wholesome Direct for chat.',
+    }),
+    ctx('stx3', 'celeste', 'Route notes', 45, { kind: 'folder' }),
+    ctx('stx4', 'celeste', 'Chapters 4-7.md', 6, {
+      parentId: 'stx3',
+      text: '# Chapters 4-7\n\n- Golden Ridge: resets here cost me the most. Drill the wind section before full runs.\n- Reflection: safe route until it’s consistent.\n- The Summit: split it into three parts in practice.\n\nPB 53:4x. Goal: sub-50 by the end of February.\n',
+    }),
+    ctx('stx5', 'celeste', 'Any% route sheet.pdf', 30, { parentId: 'stx3', size: 412_160, mime: 'application/pdf' }),
+    ctx('stx6', 'clips', 'Clip checklist.md', 14, {
+      text: '# Clip checklist\n\n1. Under 30 seconds.\n2. The reaction in the first two seconds.\n3. Captions burnt in, big and low.\n4. Crop from the vertical canvas, not the 16:9 one.\n5. Lowercase title, no clickbait.\n',
+    }),
+    ctx('stx7', 'growth', 'Brand colors.txt', 16, {
+      text: 'Warm cream #f6ecd9, moss #6f8a5b, plum #5d4b78, ink #2b2a33. Font: rounded sans for titles, nothing thinner than regular on mobile.',
+    }),
+    ctx('stx8', 'growth', 'October stream stats.pdf', 33, { size: 268_400, mime: 'application/pdf' }),
+  ];
+
+  /* ---------- Chat turns ---------- */
+
+  const messages: DemoData['messages'] = {
+    st_c1: [
+      turn(
+        'st_c1',
+        1,
+        'I want a new weekly format for my cozy Tuesday streams. What could I build from what I’ve been watching?',
+        5,
+        [
+          para(
+            'Most of what you’ve watched about cozy games lately is round-ups and showcases: the December round-up, the full Wholesome Direct and the cozy streamer nominees. That points at a format your chat can play along with rather than just watch.',
+            [source(I.a22), source(I.a24), source(I.a25)],
+          ),
+          para(
+            'Try “Wishlist Roulette”: each Tuesday chat picks one game from your Steam wishlist or the showcases you saved, you play its demo or first hour, and you end by deciding together whether it stays on the list. Witchbrook and A Short Hike are already sitting there.',
+            [source(I.a21), source(I.a26)],
+            [personal('Your Tuesday cozy nights')],
+          ),
+          itemCard('c1-card', I.a21),
+          para('It also feeds your clips: first reactions to a new game are exactly the moments you said cut best.', [
+            personal('“the reaction has to be in the first two seconds”', true),
+          ]),
+        ],
+        [
+          ['Looking through your saves and watches', 1.3],
+          ['Reading 6 videos and 3 store pages about cozy games', 1.6],
+        ],
+      ),
+      turn('st_c1', 2, 'Would A Short Hike work for the first one?', 5, [
+        para(
+          'Yes. It’s short enough to finish in one evening, and you watched its GDC postmortem last month, so you can talk through how such a small island was built while chat explores it with you.',
+          [source(I.a40)],
+          [source(I.a26)],
+        ),
+        itemCard('c1-hike', I.a40),
+      ]),
+    ],
+    st_c2: [
+      turn(
+        'st_c2',
+        1,
+        'Could I do a stream where we watch a GDC talk and then play the game it’s about?',
+        17,
+        [
+          para(
+            'You have the perfect pair already: the GDC level design talk on Celeste, and Celeste itself, which you run on stream. Watch the talk first, then play the screens it describes and see whether chat can spot the teaching.',
+            [source(I.a39)],
+            [personal('Your Celeste any% attempts on stream')],
+          ),
+          para(
+            'One thing to check before you plan it: whether GDC is happy for its talks to be shown on stream. If it isn’t, link the talk, have chat watch it before, and spend the stream discussing it in pieces while you play.',
+          ),
+          itemCard('c2-card', I.a39),
+        ],
+        [['Looking through your saved design talks', 1.2]],
+      ),
+      turn('st_c2', 2, 'Which talk would make a good opener?', 17, [
+        para(
+          'Start with Game Maker’s Toolkit on game feel: it’s five minutes, so it works as a warm-up, and everything it points at (screen shake, sound, tiny animations) is easy to show in whatever you play next. The Short Hike postmortem is a good second week.',
+          [source(I.a41), source(I.a40)],
+        ),
+      ]),
+    ],
+    st_c3: [
+      turn(
+        'st_c3',
+        1,
+        'I streamed Celeste and a cozy demo night this week. What should I cut into shorts?',
+        2,
+        [
+          para(
+            'Cut the Celeste deaths that you recover from. You watched the Short about surviving a death that looks certain twice: setup, near-miss, the save, in well under thirty seconds. That’s the shape to copy.',
+            [source(I.a08)],
+          ),
+          itemCard('c3-card', I.a08),
+          para(
+            'From the cozy night, take your first reaction to a game rather than the gameplay itself. Your own checklist says the reaction has to land in the first two seconds, and the editing tutorial you finished walks through getting a stream moment into a vertical Short.',
+            [personal('Your clip checklist')],
+            [source(I.a17)],
+          ),
+        ],
+        [
+          ['Looking through your saves about clips', 1.1],
+          ['Reading your clip checklist', 0.8],
+        ],
+      ),
+      turn('st_c3', 2, 'How long should they be, and do I need captions?', 2, [
+        para(
+          'Keep them under thirty seconds, and yes to captions: the tip you saved makes the point that a lot of people watch with the sound off, and burnt-in captions are the cheapest fix.',
+          [source(I.a18)],
+          [personal('“Under 30 seconds”, from your clip checklist', true)],
+        ),
+      ]),
+    ],
+    st_c4: [
+      turn(
+        'st_c4',
+        1,
+        'Do I still need the Aitum Vertical plugin now that Twitch has Dual Format?',
+        6,
+        [
+          para(
+            'Yes, if you stay on OBS. Twitch rolled Dual Format out to every streamer in June, but the vertical layout still has to come from a second, vertical canvas, which is what the Aitum Vertical plugin adds. Elgato’s guide walks through the setup.',
+            [source(I.a16)],
+            [source(I.a15)],
+            [source(I.a14)],
+          ),
+          itemCard('c4-card', I.a15),
+          para(
+            'What changes is your editing: with Dual Format, Twitch saves clips and VODs in both orientations, so the vertical crop you used to make by hand is waiting for you after the stream.',
+            [source(I.a19)],
+          ),
+        ],
+        [['Reading 3 articles and a video about vertical streaming', 1.5]],
+      ),
+    ],
+    st_c5: [
+      turn(
+        'st_c5',
+        1,
+        'My Thursday streams get fewer viewers than Tuesdays. Why?',
+        12,
+        [
+          step('cal', 'Checking your calendar', 1.4, 'google-calendar'),
+          para(
+            'Your calendar has Tuesday streams starting at 7pm every week, but Thursdays have moved between 7:30 and 8:30 this autumn. Viewers who come back out of habit can’t form one if the time keeps changing.',
+            [personal('Your stream events in Google Calendar')],
+          ),
+          para(
+            'Thursday is also your Celeste night, which is a different audience from cozy Tuesdays. The r/Twitch thread you saved is blunt that traction comes from streaming regularly for a long time, and Stream Scheme’s video is about the advice that keeps small channels stuck.',
+            [source(I.a32)],
+            [source(I.a30)],
+          ),
+          itemCard('c5-card', I.a30),
+          para('If you change one thing, fix Thursday at 7pm for the next four weeks and compare.'),
+        ],
+        [['Looking through your saves about growth', 1.2]],
+      ),
+      turn('st_c5', 2, 'Should I move Celeste to Sundays instead?', 12, [
+        para(
+          'Not yet: change the start time first, so you know which change did what. Sundays are already promised to watch-alongs during AGDQ week in January, so it’s a good moment to try Celeste there afterwards.',
+          [source(I.a06)],
+          [personal('“AGDQ week: watch-alongs instead of Celeste nights”', true)],
+        ),
+      ]),
+    ],
+    st_c6: [
+      turn(
+        'st_c6',
+        1,
+        'My PB is 53 minutes. What should I drill to get sub-50?',
+        3,
+        [
+          para(
+            'Your route notes say Golden Ridge resets cost you the most, and the sub-50 tutorial you’re halfway through spends its longest section on that chapter. Finish that part before anything else.',
+            [personal('Your notes on chapters 4-7')],
+            [source(I.a07)],
+          ),
+          itemCard('c6-card', I.a07),
+          para(
+            'Then take one new skip at a time. The Lake Skip short you saved is a quick one to start with, and the community sub-50 guide covers the tech for your target.',
+            [source(I.a10)],
+            [source(I.a49)],
+          ),
+        ],
+        [
+          ['Looking through your Celeste saves', 1.0],
+          ['Reading your route notes', 0.9],
+        ],
+      ),
+      turn('st_c6', 2, 'Make me a 45-minute practice block.', 3, [
+        para(
+          'Fifteen minutes on Golden Ridge’s wind section, ten on the Lake Skip until you land it three times in a row, ten on The Summit split into its three parts, then one full run with whatever time is left. Write down which part broke before you stop.',
+          [personal('“45-minute blocks, then full runs”', true)],
+        ),
+      ]),
+    ],
+    st_c7: [
+      turn(
+        'st_c7',
+        1,
+        'Witchbrook comes out in January. Help me plan a launch-day stream.',
+        8,
+        [
+          step('cal', 'Checking your calendar', 1.3, 'google-calendar'),
+          para(
+            'The Steam page has it on January 28, 2027, which is a Thursday: your Celeste night. Your calendar is clear that evening, so you could swap Celeste for Witchbrook that week and keep the same 7pm start.',
+            [source(I.a21)],
+            [personal('Your Thursday streams in Google Calendar')],
+          ),
+          itemCard('c7-card', I.a20),
+          para(
+            'Open with the release date trailer you liked, start a fresh save, and let chat name things. Streams Charts’ piece on Mewgenics shows how much attention an indie launch week can get on Twitch.',
+            [source(I.a20)],
+            [source(I.a35)],
+          ),
+        ],
+        [['Reading the store page and trailer', 1.1]],
+      ),
+      turn('st_c7', 2, 'Put it on my calendar.', 8, [
+        step('add', 'Adding an event to your calendar', 1.2, 'google-calendar'),
+        para('Done: “Witchbrook launch stream” on Thursday, January 28, 7–10pm, with the store page in the notes. I’ll remind you the day before to set the stream title.'),
+      ]),
+    ],
+    st_r1: [
+      turn(
+        'st_r1',
+        1,
+        'Every Monday, pick my best three clips from the week and put them on a board.',
+        1,
+        [
+          para(
+            'I’ve set up “Weekly clip picks”: every Monday at 10am it looks through the week’s clips, picks three that fit your checklist (short, reaction first) and adds them to your Stream format ideas board with a line on each.',
+            [personal('Your clip checklist')],
+          ),
+          para('It runs on its own, adds to boards without asking, and writes a note in your clips document. You can pause it from Rules any time.'),
+        ],
+        [['Setting up a scheduled task', 1.0]],
+      ),
+    ],
+    st_r2: [
+      turn(
+        'st_r2',
+        1,
+        'Lay out January for me: three nights a week, plus AGDQ and the Witchbrook launch.',
+        4,
+        [
+          step('cal', 'Checking your calendar', 1.5, 'google-calendar'),
+          para(
+            'January has two fixed points. AGDQ 2027 is in early January (its games list is out), and Witchbrook launches on Thursday the 28th.',
+            [source(I.a06)],
+            [source(I.a21)],
+          ),
+          para(
+            'So: Tuesdays stay cozy, Thursdays stay Celeste except launch week, and Sundays become AGDQ watch-alongs in week one, then design-talk nights. I’ve put it on a board, “January stream schedule”, so you can move things around.',
+            [personal('Your Tuesday, Thursday and Sunday streams')],
+          ),
+          itemCard('r2-card', I.a05),
+        ],
+        [['Looking through your saves about January', 1.1]],
+      ),
+    ],
+    st_r4: [
+      turn(
+        'st_r4',
+        1,
+        'Is Next Fest worth streaming demos? I was planning around February.',
+        0.3,
+        [
+          para('Change of plan: February’s Next Fest has been called off, and it’s expected back in June 2027. The October one you liked was the last for a while.', [
+            source(I.a03),
+            source(I.a44),
+          ]),
+          para(
+            'Demo nights still work without it. Your Wishlist Roulette idea does the same job any week, and the Game Developer piece you saved notes that streamers picking up a game shows in its numbers, so developers notice.',
+            [link('https://www.gamedeveloper.com/business/the-one-key-steam-stat-that-you-re-not-checking-2', 'The one key Steam stat that you’re not checking... 2')],
+            [personal('Your Wishlist Roulette format')],
+          ),
+        ],
+        [['Looking through your saves about Next Fest', 1.0]],
+      ),
+    ],
+  };
+
+  // Each chat's updatedAt is its last turn.
+  for (const c of chats) {
+    const turns = messages[c.id];
+    if (turns?.length) c.updatedAt = turns[turns.length - 1].at;
+  }
+
+  /* ---------- Boards ---------- */
+
+  const AT = new Date(Date.now() - 4 * 86_400_000).toISOString();
+  const boards = [
+    board(
+      'st_b1',
+      [
+        { id: 'f1', kind: 'frame', name: 'Formats to try', x: 40, y: 40, w: 820, h: 500 } as Draft,
+        media(
+          'm1',
+          80,
+          110,
+          330,
+          250,
+          { url: I.a39.url, title: I.a39.title, image: I.a39.image, duration: I.a39.duration, itemId: I.a39.id },
+          { parentId: 'f1', rotation: -1.5, label: 'Design-talk night' },
+        ),
+        media(
+          'm2',
+          470,
+          120,
+          330,
+          250,
+          { url: I.a45.url, title: I.a45.title, image: I.a45.image, duration: I.a45.duration, itemId: I.a45.id },
+          { parentId: 'f1', rotation: 1.2, label: 'Speedrun history night' },
+        ),
+        text(
+          't0',
+          84,
+          420,
+          720,
+          60,
+          'Watch something short together, then play the game it’s about. Every format has to make at least one clip.',
+          { fontSize: 14, color: 'var(--sd-ink)' },
+          { parentId: 'f1' },
+        ),
+        text('t1', 920, 60, 330, 90, 'Idea: “saved and forgot” Sundays. Chat picks one game I saved months ago.', NOTE),
+        media('m3', 920, 200, 330, 260, { url: I.a26.url, title: I.a26.title, image: I.a26.image, source: 'Steam', itemId: I.a26.id }, { rotation: -1 }),
+        media(
+          'm4',
+          1320,
+          60,
+          210,
+          360,
+          { url: I.a08.url, title: I.a08.title, image: I.a08.image, views: I.a08.views, itemId: I.a08.id },
+          { rotation: 2, label: 'Clip shape to copy' },
+        ),
+        shape('s1', 'rect', 520, 620, 250, 120, { fill: '#fdf0c4', radius: 14, fontSize: 15 }, { text: 'Tuesday = cozy, Thursday = Celeste' }),
+        shape('s2', 'diamond', 860, 610, 210, 140, { fill: '#e7efe0', fontSize: 14 }, { text: 'Co-stream the next Direct?' }),
+        shape('s3', 'ellipse', 1120, 630, 170, 110, { fill: 'none', stroke: '#58463c', strokeWidth: 1.5, fontSize: 14 }, { text: 'Ask chat on Tuesday' }),
+        // A closed collection: three Games Done Quick clips to react to.
+        { id: 'c1', kind: 'collection', name: 'GDQ moments to react to', x: 1340, y: 520, w: 260, h: 250 } as Draft,
+        media('c1a', 1340, 520, 260, 250, { url: I.a02.url, title: I.a02.title, itemId: I.a02.id }, { parentId: 'c1' }),
+        media('c1b', 1340, 520, 260, 250, { url: I.a12.url, title: I.a12.title, itemId: I.a12.id }, { parentId: 'c1' }),
+        media('c1c', 1340, 520, 260, 250, { url: I.a13.url, title: I.a13.title, itemId: I.a13.id }, { parentId: 'c1' }),
+        {
+          id: 'k1',
+          kind: 'comment',
+          x: 440,
+          y: 650,
+          w: 0,
+          h: 0,
+          thread: [
+            { by: 'user', text: 'Which of these could run weekly without burning me out?', at: AT },
+            { by: 'agent', text: 'The design-talk night: one short video and a game you already own, so prep is about ten minutes.', at: AT },
+          ],
+        } as Draft,
+      ],
+      [
+        { id: 'l1', from: 'm1', to: 't0' },
+        { id: 'l2', from: 't1', to: 'm3', label: 'first pick?' },
+        { id: 'l3', from: 'm3', to: 's2', arrow: 'end' },
+        { id: 'l4', from: 's1', to: 's2' },
+        { id: 'l5', from: 's2', to: 's3', arrow: 'end' },
+        { id: 'l6', from: 'm4', to: 'c1', label: 'same energy' },
+      ],
+    ),
+    board(
+      'st_b2',
+      [
+        text('j0', 60, 30, 620, 44, 'January: three nights a week', { font: 'serif', fontSize: 24, color: 'var(--sd-strong)' }),
+        shape('j1', 'rect', 60, 100, 300, 90, { fill: '#fdf0c4', radius: 12, fontSize: 15 }, { text: 'Tue 7pm: cozy night' }),
+        shape('j2', 'rect', 420, 100, 300, 90, { fill: '#e7efe0', radius: 12, fontSize: 15 }, { text: 'Thu 7pm: Celeste attempts' }),
+        shape('j3', 'rect', 780, 100, 300, 90, { fill: '#ece4f3', radius: 12, fontSize: 15 }, { text: 'Sun 2pm: watch-along' }),
+        shape('j4', 'rect', 1140, 100, 300, 90, { fill: '#f3e3dc', radius: 12, fontSize: 15 }, { text: 'Sat: clips day (off stream)' }),
+        media(
+          'j5',
+          60,
+          230,
+          300,
+          250,
+          { url: I.a21.url, title: I.a21.title, image: I.a21.image, source: 'Steam', itemId: I.a21.id },
+          { rotation: -1, label: 'Launch: Thu 28 Jan' },
+        ),
+        media('j6', 420, 240, 300, 250, { url: I.a07.url, title: I.a07.title, image: I.a07.image, duration: I.a07.duration, itemId: I.a07.id }, { rotation: 1 }),
+        media('j7', 780, 230, 300, 250, { url: I.a06.url, title: I.a06.title, itemId: I.a06.id }, { label: 'AGDQ week' }),
+        media('j8', 1140, 240, 300, 250, { url: I.a17.url, title: I.a17.title, image: I.a17.image, duration: I.a17.duration, itemId: I.a17.id }, { rotation: -1.5 }),
+        media('j9', 60, 560, 300, 250, { url: I.a05.url, title: I.a05.title, image: I.a05.image, source: 'Kotaku', itemId: I.a05.id }, { rotation: 1.2 }),
+        shape('j10', 'diamond', 440, 580, 240, 150, { fill: '#fdf0c4', fontSize: 14 }, { text: 'Celeste on Sundays after AGDQ?' }),
+        text('j11', 780, 580, 320, 110, 'Witchbrook replaces Celeste on the 28th. Same start time, so Thursday regulars still find me.', NOTE),
+        {
+          id: 'j12',
+          kind: 'comment',
+          x: 720,
+          y: 760,
+          w: 0,
+          h: 0,
+          thread: [{ by: 'user', text: 'Leave the last Sunday free: I’ll need a rest after launch week.', at: AT }],
+        } as Draft,
+      ],
+      [
+        { id: 'jl1', from: 'j1', to: 'j5' },
+        { id: 'jl2', from: 'j2', to: 'j6' },
+        { id: 'jl3', from: 'j3', to: 'j7' },
+        { id: 'jl4', from: 'j4', to: 'j8' },
+        { id: 'jl5', from: 'j7', to: 'j10', arrow: 'end', label: 'then' },
+        { id: 'jl6', from: 'j5', to: 'j11', label: 'swap' },
+      ],
+    ),
+    board(
+      'st_b3',
+      [
+        { id: 'g0', kind: 'frame', name: 'Readable on a phone', x: 40, y: 40, w: 780, h: 480 } as Draft,
+        media('g1', 80, 110, 330, 260, { url: I.a15.url, title: I.a15.title, image: I.a15.image, source: 'Elgato', itemId: I.a15.id }, { parentId: 'g0', rotation: -1 }),
+        media('g2', 450, 120, 330, 260, { url: I.a19.url, title: I.a19.title, image: I.a19.image, source: 'Tubefilter', itemId: I.a19.id }, { parentId: 'g0', rotation: 1.5 }),
+        text(
+          'g3',
+          84,
+          420,
+          700,
+          60,
+          'Half my viewers will see the vertical layout first. Facecam top, game middle, chat and alerts out of the way.',
+          { fontSize: 14, color: 'var(--sd-ink)' },
+          { parentId: 'g0' },
+        ),
+        media('g4', 900, 60, 330, 260, { url: I.a38.url, title: I.a38.title, image: I.a38.image, duration: I.a38.duration, itemId: I.a38.id }, { rotation: -2 }),
+        media('g5', 1300, 60, 210, 360, { url: I.a37.url, title: I.a37.title, image: I.a37.image, views: I.a37.views, itemId: I.a37.id }, { rotation: 2.5, label: 'too busy?' }),
+        text('g6', 900, 380, 330, 90, 'Fewer animations than this, but the warm palette is right.', NOTE),
+        { id: 'g7', kind: 'group', x: 300, y: 600, w: 64, h: 256, label: 'Brand colors' } as Draft,
+        shape('g7a', 'rect', 300, 600, 64, 64, { fill: '#f6ecd9' }, { parentId: 'g7' }),
+        shape('g7b', 'rect', 300, 664, 64, 64, { fill: '#6f8a5b' }, { parentId: 'g7' }),
+        shape('g7c', 'rect', 300, 728, 64, 64, { fill: '#5d4b78' }, { parentId: 'g7' }),
+        shape('g7d', 'rect', 300, 792, 64, 64, { fill: '#2b2a33' }, { parentId: 'g7' }),
+        shape('g8', 'rect', 460, 640, 260, 120, { fill: '#fdf0c4', radius: 14, fontSize: 15 }, { text: 'Rounded sans, never thinner than regular' }),
+        media('g9', 900, 560, 330, 260, { url: I.a16.url, title: I.a16.title, source: 'Twitch Blog', itemId: I.a16.id }, { rotation: 1 }),
+        shape('g10', 'ellipse', 1320, 620, 180, 110, { fill: 'none', stroke: '#58463c', strokeWidth: 1.5, fontSize: 14 }, { text: 'Test on my phone first' }),
+      ],
+      [
+        { id: 'gl1', from: 'g7', to: 'g8', label: 'palette for it' },
+        { id: 'gl2', from: 'g4', to: 'g6' },
+        { id: 'gl3', from: 'g5', to: 'g6' },
+        { id: 'gl4', from: 'g0', to: 'g9', label: 'same feature' },
+        { id: 'gl5', from: 'g8', to: 'g10', arrow: 'end' },
+      ],
+    ),
+  ];
+
+  /* ---------- Personal context ---------- */
+
+  const k = contextKit();
+  const lines: ContextLine[] = [
+    k.ai('st_ab1', 'about', 'Streams cozy and indie games part-time on Twitch, three evenings a week', 40, [
+      k.chat('st_c5'),
+      { kind: 'integration', integration: 'google-calendar', ref: 'calendar:streams' },
+    ]),
+    k.mine('st_ab2', 'about', 'Pacific time; weeknight streams start at 7pm', 38),
+    k.ai('st_ab3', 'about', 'Posts clips to YouTube Shorts, TikTok and Instagram Reels after each stream', 14, [k.chat('st_c3'), k.chat('st_r1')]),
+    k.ai('st_wt1', 'working_toward', 'A **sub-50** Celeste any% run on stream', 3, [k.chat('st_c6'), { kind: 'session', id: 'st_s1' }]),
+    k.mine('st_wt2', 'working_toward', 'Average 25 viewers by spring, without follow-for-follow', 30),
+    k.ai('st_wt3', 'working_toward', 'A steady clips routine: three shorts a week from each week’s streams', 1, [k.chat('st_r1'), k.chat('st_c3')], k.inferred(0.7)),
+    k.ai(
+      'st_rn1',
+      'right_now',
+      'Planning a launch-day Witchbrook stream on Thursday, January 28',
+      8,
+      [k.chat('st_c7'), { kind: 'integration', integration: 'google-calendar', ref: 'event:witchbrook-launch' }],
+      { expiresAt: k.throughDay(55) },
+    ),
+    k.ai('st_rn2', 'right_now', 'Playing Silksong’s Sea of Sorrow expansion when it comes out', 0.1, [k.chat('st_r2')], { ...k.inferred(0.6), expiresAt: k.throughDay(10) }),
+    k.ai('st_rn3', 'right_now', 'Setting up Twitch Dual Format with the Aitum Vertical plugin', 6, [k.chat('st_c4'), { kind: 'session', id: 'st_s2' }], {
+      ...k.inferred(0.75),
+      expiresAt: k.inDays(14),
+    }),
+    k.mine('st_rn4', 'right_now', 'AGDQ week: watch-alongs instead of Celeste nights', 4, { expiresAt: k.throughDay(40) }),
+    k.ai('st_in1', 'interests', 'Game design talks, especially GDC postmortems and Game Maker’s Toolkit', 17, [k.chat('st_c2'), { kind: 'session', id: 'st_s4' }]),
+    k.ai('st_in2', 'interests', 'Speedrun history documentaries', 24, [k.chat('st_c6')], k.inferred(0.65)),
+    k.ai('st_in3', 'interests', 'Cozy and narrative indie games, more than big releases', 9, [{ kind: 'session', id: 'st_s3' }, k.chat('st_c1')]),
+    k.ai('st_in4', 'interests', 'Games Done Quick clips, watched in bursts', 3, [k.chat('st_r2')], k.inferred(0.55)),
+    k.ai('st_pr1', 'preferences', 'One concrete next step rather than a list of tips', 12, [k.chat('st_c5')], k.inferred(0.8)),
+    k.mine('st_pr2', 'preferences', 'No follow-for-follow and no paid growth services', 30),
+    k.ai('st_pr3', 'preferences', 'Stream schedule in Google Calendar; content calendar in Notion', 20, [
+      { kind: 'integration', integration: 'google-calendar', ref: 'calendar:streams' },
+      k.chat('st_r2'),
+    ]),
+    k.mine('st_pr4', 'preferences', 'Short, lowercase titles on clips', 14),
+
+    // Project memory.
+    k.ai('st_cel1', 'working_toward', 'PB is 53 minutes; Golden Ridge resets are the biggest leak', 3, [k.chat('st_c6')], { projectId: 'celeste' }),
+    k.mine('st_cel2', 'preferences', '45-minute blocks, then full runs', 3, { projectId: 'celeste' }),
+    k.ai('st_clp1', 'preferences', 'Best clips are under 30 seconds with the reaction in the first two seconds', 2, [k.chat('st_c3')], { projectId: 'clips', ...k.inferred(0.6) }),
+    k.ai('st_gr1', 'about', 'Thursday streams draw fewer viewers than Tuesdays; start times have drifted', 12, [k.chat('st_c5')], { projectId: 'growth' }),
+    k.ai('st_rel1', 'interests', 'Watching: Witchbrook, Silksong’s Sea of Sorrow, Luminids', 8, [k.chat('st_c7')], { projectId: 'releases', ...k.inferred(0.7) }),
+    k.ai('st_id1', 'working_toward', 'Formats in play: Wishlist Roulette, design-talk night, saved-and-forgot Sundays', 5, [k.chat('st_c1'), k.chat('st_c2')], {
+      projectId: 'ideas',
+    }),
+  ];
+
+  const personalContext: DemoData['context'] = {
+    lines,
+    userInput: {
+      markdown:
+        'I stream part-time, so **one thing I can do this week** beats a big plan.\n\nWhen you suggest a game, say whether it fits a single evening or a series. Don’t pad answers with generic streaming tips; I’ve watched them all.',
+      version: 2,
+      updatedAt: k.at(21),
+    },
+    neverMention: [
+      { id: 'st_nvm1', text: 'my day job', createdAt: k.at(60) },
+      { id: 'st_nvm2', text: 'my old channel name', createdAt: k.at(45) },
+    ],
+    suggestions: [
+      { id: 'st_sug1', lineId: 'st_wt2', op: 'update', text: 'Average 20 viewers by spring, without follow-for-follow', evidence: [k.chat('st_c5')], by: 'chat', at: k.at(0.4) },
+    ],
+    settings: DEFAULT_CONTEXT_SETTINGS,
+    seenAt: k.at(1),
+  };
+
+  /* ---------- History ---------- */
+
+  const LATE: string[] = Array.from({ length: 46 }, (_, n) => ['a07', 'a08', 'a10', 'a11', 'a08', 'a09', 'a12', 'a13', 'a10', 'a02', 'a50', 'a08'][n % 12]);
+  const plan: HistoryPlan[] = [
+    {
+      daysAgo: 0,
+      hour: 22,
+      minute: 10,
+      ids: ['a01', 'a02', 'a03', 'a04'],
+      duration: { minutes: 16 },
+      chats: [{ id: 'st_r4', title: 'Is Next Fest worth streaming demos?' }],
+      digest: (item) => ({
+        title: 'Silksong’s expansion and Next Fest news',
+        sections: [
+          {
+            id: 'summary',
+            heading: 'Summary',
+            paragraphs: [
+              digestPara(
+                'A short session after your stream: the ',
+                digestCite('Sea of Sorrow launch trailer', item('a01')),
+                ', a Games Done Quick clip, and news that February’s Next Fest won’t happen.',
+              ),
+              digestPara('You asked what that means for demo nights in ', digestCite('Is Next Fest worth streaming demos?', digestChat('st_r4')), '.'),
+            ],
+          },
+        ],
+      }),
+    },
+    {
+      daysAgo: 1,
+      hour: 12,
+      minute: 40,
+      ids: ['a05', 'a06'],
+      duration: { minutes: 9 },
+      digest: (item) => ({
+        title: 'AGDQ 2027 is coming',
+        sections: [
+          {
+            id: 'summary',
+            heading: 'Summary',
+            paragraphs: [digestPara('Two things about AGDQ 2027: ', digestCite('the games list', item('a06')), ' and a column on a runner preparing for it.')],
+          },
+        ],
+      }),
+    },
+    {
+      daysAgo: 3,
+      hour: 0,
+      minute: 35,
+      ids: LATE,
+      duration: { minutes: 135, estimated: true, basis: FROM_EXPORT },
+      chats: [
+        { id: 'st_c6', title: 'Sub-50 route: what to drill' },
+        { id: 'st_s1', title: 'Celeste speedrun tricks' },
+      ],
+      digest: (item) => ({
+        title: 'Two hours of Celeste after a stream',
+        sections: [
+          {
+            id: 'summary',
+            heading: 'Summary',
+            paragraphs: [
+              digestPara(
+                'Your longest session this month: forty-six things in a little over two hours, starting just after midnight, almost all Celeste speedrun tricks and Games Done Quick clips.',
+              ),
+              digestPara(
+                'You came back to ',
+                digestCite('the short about surviving a death', item('a08')),
+                ' again and again, and stopped halfway through ',
+                digestCite('the sub-50 tutorial', item('a07')),
+                '.',
+              ),
+            ],
+          },
+          {
+            id: 'deep-dive',
+            heading: 'Deep Dive',
+            paragraphs: [
+              digestPara(
+                'Most of the tricks you watched are in the chapters your ',
+                digestCite('route notes', PERSONAL),
+                ' flag as slow. The practice block in ',
+                digestCite('Sub-50 route: what to drill', digestChat('st_c6')),
+                ' is built from them.',
+              ),
+              digestPara('The ', digestCite('Lake Skip', item('a10')), ' is the one you saved, and a quick one to try on stream.'),
+            ],
+          },
+        ],
+      }),
+    },
+    {
+      daysAgo: 6,
+      hour: 18,
+      minute: 20,
+      ids: ['a14', 'a15', 'a16', 'a17', 'a18', 'a19'],
+      duration: { minutes: 28, estimated: true, basis: FROM_EXPORT },
+      chats: [
+        { id: 'st_c4', title: 'Dual Format vs Aitum Vertical' },
+        { id: 'st_s2', title: 'OBS vertical clips for shorts' },
+      ],
+      digest: (item) => ({
+        title: 'Vertical streaming, set up properly',
+        sections: [
+          {
+            id: 'summary',
+            heading: 'Summary',
+            paragraphs: [
+              digestPara(
+                'Half an hour on vertical video: ',
+                digestCite('the Aitum Vertical plugin', item('a14')),
+                ', Twitch’s ',
+                digestCite('Dual Format announcement', item('a16')),
+                ' and a clips editing tutorial.',
+              ),
+              digestPara('Whether you still need the plugin is answered in ', digestCite('Dual Format vs Aitum Vertical', digestChat('st_c4')), '.'),
+            ],
+          },
+        ],
+      }),
+    },
+    {
+      daysAgo: 9,
+      hour: 20,
+      minute: 45,
+      ids: ['a20', 'a21', 'a22', 'a23', 'a24', 'a25', 'a20'],
+      duration: { minutes: 74 },
+      chats: [
+        { id: 'st_c7', title: 'Witchbrook launch-day plan' },
+        { id: 'st_s3', title: 'Cozy indie games to stream' },
+      ],
+      digest: (item) => ({
+        title: 'Cozy games, and a launch date',
+        sections: [
+          {
+            id: 'summary',
+            heading: 'Summary',
+            paragraphs: [
+              digestPara(
+                'An evening of cozy games: a December round-up, part of Wholesome Direct, and ',
+                digestCite('the Witchbrook release date trailer', item('a20')),
+                ', which you watched twice and shared.',
+              ),
+              digestPara(
+                'You wishlisted ',
+                digestCite('Witchbrook', item('a21')),
+                ' and started planning its launch stream in ',
+                digestCite('Witchbrook launch-day plan', digestChat('st_c7')),
+                '.',
+              ),
+            ],
+          },
+          {
+            id: 'deep-dive',
+            heading: 'Deep Dive',
+            paragraphs: [
+              digestPara('It lands on a Thursday, your Celeste night. Your ', digestCite('personal context', PERSONAL), ' now notes the launch, so other chats plan around it.'),
+            ],
+          },
+        ],
+      }),
+    },
+    {
+      daysAgo: 13,
+      hour: 21,
+      minute: 5,
+      ids: ['a30', 'a31', 'a32', 'a33', 'a34', 'a35'],
+      duration: { minutes: 31 },
+      chats: [{ id: 'st_c5', title: 'Why my Thursday streams dip' }],
+      digest: (item) => ({
+        title: 'What actually grows a small channel',
+        sections: [
+          {
+            id: 'summary',
+            heading: 'Summary',
+            paragraphs: [
+              digestPara(
+                'Growth advice and numbers: ',
+                digestCite('Stream Scheme on advice that holds streamers back', item('a30')),
+                ', an r/Twitch thread, and two Streams Charts reports.',
+              ),
+              digestPara('It led to ', digestCite('Why my Thursday streams dip', digestChat('st_c5')), ', and one change to try: a fixed Thursday start time.'),
+            ],
+          },
+        ],
+      }),
+    },
+    {
+      daysAgo: 18,
+      hour: 19,
+      minute: 30,
+      ids: ['a39', 'a40', 'a41', 'a42', 'a43'],
+      duration: { minutes: 82 },
+      chats: [
+        { id: 'st_c2', title: 'A design-talk watch-along stream?' },
+        { id: 'st_s4', title: 'GDC game design talks' },
+      ],
+      digest: (item) => ({
+        title: 'Design talks, back to back',
+        sections: [
+          {
+            id: 'summary',
+            heading: 'Summary',
+            paragraphs: [
+              digestPara('Two GDC talks and two Game Maker’s Toolkit videos. You stayed longest on ', digestCite('Designing Celeste', item('a39')), ' and liked it.'),
+              digestPara('The idea of a watch-along night came out of it: see ', digestCite('A design-talk watch-along stream?', digestChat('st_c2')), '.'),
+            ],
+          },
+        ],
+      }),
+    },
+    {
+      daysAgo: 24,
+      hour: 23,
+      minute: 15,
+      ids: ['a45', 'a46', 'a47', 'a48'],
+      duration: { minutes: 98, estimated: true, basis: FROM_EXPORT },
+      digest: (item) => ({
+        title: 'Speedrun history, late',
+        sections: [
+          {
+            id: 'summary',
+            heading: 'Summary',
+            paragraphs: [
+              digestPara(
+                'A long late session on speedrun history: ',
+                digestCite('Summoning Salt on Super Mario 64', item('a45')),
+                ', then the first hour of ',
+                digestCite('the Celeste documentary', item('a46')),
+                ', which you saved to finish.',
+              ),
+            ],
+          },
+        ],
+      }),
+    },
+  ];
+  const history = makeHistory(plan, [...library, ...OUTSIDE]);
+
+  /* ---------- Rules and scheduled tasks ---------- */
+
+  const rules = [
+    rule({
+      id: 'rul_st_release',
+      kind: 'rule',
+      title: 'Release-day streams',
+      text: 'When a game I’ve wishlisted or saved has a release date, put a launch-day stream on my calendar at my usual start time, and remind me the day before.',
+      when: { type: 'deadline', offset: '-P1D' },
+      status: 'active',
+      source: 'chat',
+      chatId: 'st_c7',
+      projectId: 'releases',
+      unseen: 1,
+      allow: ['google_calendar calendar.create_event'],
+      notify: { on: true },
+      age: 8,
+    }),
+    rule({
+      id: 'rul_st_clips',
+      kind: 'task',
+      title: 'Weekly clip picks',
+      text: 'You are my clip editor. Every Monday, look at the clips from last week’s streams and pick the three that fit my clip checklist best. Add them to my Stream format ideas board with a line on why, and note them in my clips document.',
+      when: { type: 'schedule', cron: '0 10 * * 1' },
+      status: 'active',
+      source: 'chat',
+      chatId: 'st_r1',
+      projectId: 'clips',
+      unseen: 1,
+      nextRunAt: nextAt(10, [1]),
+      permission: 'auto',
+      allow: ['boards board.add', 'documents document.append'],
+      age: 1,
+    }),
+    rule({
+      id: 'rul_st_trends',
+      kind: 'task',
+      title: 'Short-form trend watch',
+      text: 'You are my trend watcher. Every Friday, sum up what’s rising in gaming Shorts and TikToks, from what I watched and from outside results, and say which trends would fit a cozy or speedrun clip.',
+      when: { type: 'schedule', cron: '0 9 * * 5' },
+      status: 'active',
+      source: 'chat',
+      chatId: 'st_r5',
+      projectId: 'clips',
+      unseen: 2,
+      nextRunAt: nextAt(9, [5]),
+      permission: 'auto',
+      allow: ['documents document.append'],
+      access: { outside: true },
+      templateId: 'tpl_trends',
+      age: 7,
+    }),
+    rule({
+      id: 'rul_st_forgot',
+      kind: 'task',
+      title: 'A game you saved and forgot',
+      text: 'You are my backlog librarian. Now and then, find a game I saved or wishlisted months ago and never played, and bring it back with a line on whether it would fit a single evening or a series.',
+      when: { type: 'random', perWeek: 3 },
+      status: 'active',
+      projectId: 'ideas',
+      unseen: 2,
+      nextRunAt: new Date(Date.now() + 9 * 3_600_000).toISOString(),
+      allow: ['boards board.add'],
+      templateId: 'tpl_resurface',
+      age: 35,
+    }),
+    rule({
+      id: 'rul_st_calendar',
+      kind: 'task',
+      title: 'Stream prep from my calendar',
+      text: 'You are my stream producer. Every time a stream is added or moved in my calendar, find what I’ve saved about that game and add it to my personal context, so chats can help me prep.',
+      when: { type: 'input_event', event: 'calendar.changed' },
+      status: 'active',
+      projectId: 'growth',
+      unseen: 1,
+      allow: ['google_calendar calendar.read_events', 'context context.add'],
+      age: 30,
+    }),
+    rule({
+      id: 'rul_st_practice',
+      kind: 'task',
+      title: 'Celeste practice log',
+      text: 'You are my practice coach. After each scroll session in my Celeste project, add the tricks I watched to my practice document, under the chapter they belong to.',
+      when: { type: 'input_event', event: 'session.ended' },
+      status: 'on_hold',
+      statusNote: 'Waiting for you to confirm its first entry',
+      preview: { text: 'Golden Ridge: wind section drill (from the sub-50 tutorial). Lake Skip: saved, try three in a row.', seen: false },
+      projectId: 'celeste',
+      unseen: 0,
+      connectors: ['documents'],
+      age: 2,
+    }),
+    rule({
+      id: 'rul_st_notion',
+      kind: 'task',
+      title: 'Content calendar to Notion',
+      text: 'You are my content planner. Every Sunday evening, write next week’s streams and the clips I plan to post into my content calendar.',
+      when: { type: 'schedule', cron: '0 18 * * 0' },
+      status: 'paused',
+      projectId: 'clips',
+      unseen: 0,
+      allow: ['documents document.append'],
+      connectors: ['documents'],
+      age: 50,
+    }),
+    rule({
+      id: 'rul_st_recap',
+      kind: 'task',
+      title: 'Monthly growth recap',
+      text: 'You are my channel analyst. On the first of each month, email me what I streamed, what I watched about growth, and one thing to try next month.',
+      when: { type: 'schedule', cron: '0 9 1 * *' },
+      status: 'turned_off',
+      statusNote: 'It failed three times in a row. Sign in to email again to turn it back on',
+      projectId: 'growth',
+      unseen: 1,
+      permission: 'auto',
+      allow: ['email email.send'],
+      age: 120,
+    }),
+    rule({
+      id: 'rul_st_agdq',
+      kind: 'rule',
+      title: 'AGDQ schedule reminder',
+      text: 'Email me once when the AGDQ 2027 games list is out, with the runs that fit my Sunday watch-alongs.',
+      when: { type: 'once', at: new Date(new Date(Date.now() - 2 * 86_400_000).setHours(9, 0, 0, 0)).toISOString() },
+      status: 'completed',
+      statusNote: 'Sent by email',
+      projectId: 'ideas',
+      unseen: 0,
+      allow: ['email email.send'],
+      age: 30,
+    }),
+  ];
+
+  const ruleBook = buildRuleBook({
+    rules,
+    summaries: {
+      rul_st_release: ['Put the Witchbrook launch stream on your calendar', 'Reminded you about Sea of Sorrow tomorrow', 'No new release dates on your wishlist'],
+      rul_st_clips: ['Picked 3 clips: two Celeste saves and a first reaction', 'Picked 3 clips from the cozy night'],
+      rul_st_trends: ['Silent first-reaction clips are rising in cozy gaming', 'Speedrun “near miss” edits are up again', 'Nothing new in your niche this week'],
+      rul_st_forgot: ['Brought back A Short Hike, saved in September', 'Brought back a Stardew mod stream you clipped', 'Brought back the Celeste documentary you stopped halfway'],
+      rul_st_calendar: ['Added 4 saved items to “Witchbrook launch stream”', 'Added 2 saved items to “Celeste attempts”', 'Nothing saved about that game yet'],
+      rul_st_notion: ['Wrote next week’s streams and 3 planned clips'],
+      rul_st_recap: ['Sent your October recap'],
+      rul_st_agdq: ['Emailed you 6 AGDQ runs for Sunday watch-alongs'],
+    },
+    failures: { rul_st_recap: [{ at: 0, error: 'Couldn’t send: your email connection needs signing in again.' }] },
+    requests: {
+      rul_st_calendar: { integration: 'google_calendar', action: 'calendar.create_event', detail: 'Add “Set the stream title” an hour before Thursday’s Celeste stream' },
+    },
+    waiting: { rul_st_calendar: 0 },
+    runCount: { rul_st_release: 3, rul_st_clips: 1, rul_st_trends: 4, rul_st_forgot: 8, rul_st_calendar: 6, rul_st_practice: 0, rul_st_notion: 5, rul_st_recap: 3, rul_st_agdq: 1 },
+  });
+
+  /* ---------- Plugins ---------- */
+
+  const INSTALLED_SOURCES: Record<string, number> = { youtube: 60, instagram: 58, tiktok: 45, x: 40, reddit: 21 };
+  const plugins = [
+    ...PLUGINS_SEED.map((p) => {
+      if (p.id in INSTALLED_SOURCES) return { ...p, state: 'installed' as const, installedAt: daysAgo(INSTALLED_SOURCES[p.id]) };
+      if (p.id === 'notion') return { ...p, state: 'installed' as const, installedAt: daysAgo(52) };
+      if (p.id === 'google_calendar' || p.id === 'email') return { ...p, installedAt: daysAgo(60) };
+      return p;
+    }),
+    plugin({
+      id: 'twitch',
+      categories: ['video', 'short_video', 'communities'],
+      name: 'Twitch',
+      kind: 'social',
+      state: 'installed',
+      installedAt: daysAgo(60),
+      description: 'Clips you made and past broadcasts you watched, through Twitch’s official API once you sign in.',
+    }),
+    plugin({
+      id: 'steam',
+      categories: ['news', 'tech'],
+      name: 'Steam',
+      kind: 'social',
+      state: 'installed',
+      installedAt: daysAgo(30),
+      description: 'Your wishlist and followed games, with their release dates, through Steam’s Web API for your public profile.',
+    }),
+    plugin({
+      id: 'discord',
+      categories: ['communities', 'email'],
+      name: 'Discord',
+      kind: 'integration',
+      state: 'available',
+      publisher: 'Open-source contributors',
+      verified: false,
+      description: 'Posts your stream schedule and new clips to a channel in your server, through a bot you add.',
+    }),
+    plugin({
+      id: 'obs',
+      categories: ['video'],
+      name: 'OBS Studio',
+      kind: 'integration',
+      state: 'available',
+      publisher: 'Open-source contributors',
+      verified: false,
+      description: 'Reads the markers you drop while live, on this device, so clip picks start from them.',
+    }),
+  ];
+
+  /* ---------- Answers ---------- */
+
+  const answers: DemoData['answers'] = [
+    {
+      match: /clip|short|tiktok|reel|vertical/i,
+      steps: [
+        { label: 'Looking through your saves about clips', seconds: 1.1 },
+        { label: 'Reading your clip checklist', seconds: 0.8 },
+      ],
+      blocks: [
+        para(
+          'Your best clip shape is already in your saves: a near-miss, then the save, under thirty seconds. Cut from the vertical canvas Aitum gives you, so facecam and game both read on a phone.',
+          [source(I.a08)],
+          [source(I.a14), source(I.a17)],
+        ),
+        itemCard('ans-clip', I.a17),
+        para('Add burnt-in captions before you post; your own checklist asks for them.', [source(I.a18)], [personal('Your clip checklist')]),
+      ],
+    },
+    {
+      match: /celeste|speedrun|split|\bpb\b|route/i,
+      steps: [
+        { label: 'Looking through your Celeste saves', seconds: 1.0 },
+        { label: 'Reading your route notes', seconds: 0.9 },
+      ],
+      blocks: [
+        para(
+          'Golden Ridge is where your notes say you lose the most, so start there. The sub-50 tutorial you’re halfway through covers it in detail.',
+          [personal('Your notes on chapters 4-7')],
+          [source(I.a07)],
+        ),
+        itemCard('ans-celeste', I.a07),
+        para('After that, one new skip at a time: the Lake Skip short is a quick one to add next.', [source(I.a10)], [source(I.a49)]),
+      ],
+    },
+    {
+      match: /schedule|calendar|launch|release|wishlist|january/i,
+      steps: [
+        { label: 'Looking through your release watchlist', seconds: 1.0 },
+        { label: 'Checking the dates against your streams', seconds: 0.9 },
+      ],
+      blocks: [
+        step('ans-cal', 'Checking your calendar', 1.3, 'google-calendar'),
+        para(
+          'Witchbrook comes out on Thursday, January 28, your Celeste night, and your calendar is clear that evening. Swapping Celeste for a launch stream at 7pm keeps the slot your regulars know.',
+          [source(I.a21)],
+          [personal('Your Thursday streams in Google Calendar')],
+        ),
+        itemCard('ans-witchbrook', I.a20),
+        para('I’ve noted the launch in your personal context so other chats plan around it.'),
+      ],
+      remember: { lineId: 'st_rn1', text: 'Planning a launch-day Witchbrook stream on Thursday, January 28' },
+    },
+    {
+      steps: [
+        { label: 'Looking through your saves and watches', seconds: 1.2 },
+        { label: 'Reading 9 videos and 4 articles', seconds: 1.5 },
+      ],
+      blocks: [
+        para(
+          'Lately you’ve split your time three ways: Celeste speedrun tricks late at night, cozy games and showcases, and getting vertical video right for your clips.',
+          [source(I.a07), source(I.a22)],
+          [source(I.a15)],
+        ),
+        para(
+          'The thread that ties them together is your stream nights: Celeste on Thursdays, cozy on Tuesdays, and the clips that come out of both. If you want one thing to do this week, finish the Golden Ridge section of the sub-50 tutorial before Thursday.',
+          [personal('Your Tuesday and Thursday streams')],
+        ),
+        itemCard('ans-default', I.a07),
+      ],
+    },
+  ];
+
+  return {
+    id: 'streamer',
+    label: 'Streamer',
+    blurb: STREAMER.blurb,
+    handle: 'demo-streamer',
+    timezone: 'America/Los_Angeles',
+    library,
+    outside: OUTSIDE,
+    workspace: { projects, chats, context },
+    messages,
+    boards,
+    context: personalContext,
+    history,
+    rules: ruleBook,
+    plugins,
+    topics: TOPICS,
+    answers,
+    offer: {
+      ruleId: 'rul_st_clips',
+      title: 'Weekly clip picks',
+      preview: 'Every Monday at 10am: the three clips from last week that fit your checklist best, added to your Stream format ideas board.',
+    },
+  };
+}

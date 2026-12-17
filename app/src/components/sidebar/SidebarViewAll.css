@@ -1,0 +1,4 @@
+.sd-view-all {
+  height: var(--sd-sub-row-height);
+  color: var(--sd-ink-muted);
+}

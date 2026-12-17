@@ -1,0 +1,4 @@
+/* flow-root keeps children's margins inside the box whether or not it is clipping. */
+.sd-collapse {
+  display: flow-root;
+}

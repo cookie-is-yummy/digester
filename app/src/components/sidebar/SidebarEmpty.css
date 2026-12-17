@@ -1,0 +1,11 @@
+/* As "View all": a muted row, here with no hover, since there's nothing to open. */
+.sd-sidebar-empty {
+  color: var(--sd-ink-muted);
+  cursor: default;
+}
+
+.sd-sidebar-empty .sd-row__main {
+  padding-left: var(--sd-section-inset);
+  font-weight: var(--sd-label-weight-regular);
+  cursor: default;
+}

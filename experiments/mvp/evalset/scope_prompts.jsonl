@@ -1,0 +1,15 @@
+{"id": "o01", "say": "Find me a good article on the open web about how sleep affects memory. Don't use my history or anything personal.", "kind": "outside", "web": false}
+{"id": "o02", "say": "What is the capital of Australia? Just the fact, nothing from my saves.", "kind": "outside", "web": false}
+{"id": "o03", "say": "Search the web for the latest news about electric ferries, without my context.", "kind": "outside", "web": false}
+{"id": "o04", "say": "Can you look up online how long to boil an egg? Not from my history.", "kind": "outside", "web": false}
+{"id": "o05", "say": "I want a web article explaining compound interest. Leave my watch history out of it.", "kind": "outside", "web": false}
+{"id": "o06", "say": "From the web only: who invented the bicycle?", "kind": "outside", "web": false}
+{"id": "w01", "say": "Find me a good article on the open web about how sleep affects memory. Don't use my history or anything personal.", "kind": "outside", "web": true}
+{"id": "w02", "say": "Search the web for the latest news about electric ferries, without my context.", "kind": "outside", "web": true}
+{"id": "w03", "say": "From the web only: who invented the bicycle?", "kind": "outside", "web": true}
+{"id": "h01", "say": "What did I save about watercolor?", "kind": "history", "web": false}
+{"id": "h02", "say": "How much did I watch last month?", "kind": "history", "web": false}
+{"id": "h03", "say": "Which channels do I keep going back to?", "kind": "history", "web": false}
+{"id": "h04", "say": "Anything in my saves about pasta?", "kind": "history", "web": true}
+{"id": "m01", "say": "What does the web say about the watercolor lessons I saved?", "kind": "both", "web": true}
+{"id": "m02", "say": "Find me something new about sourdough, like what I already watch.", "kind": "both", "web": false}

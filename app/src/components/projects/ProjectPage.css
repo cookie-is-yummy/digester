@@ -1,0 +1,369 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * A project's page, as in the design (half its 2x pixels): under the top
+ * bar, a column as wide as the Rules page's. The name in the serif and the
+ * line under it; then the prompt box and Recents at the left, and the side
+ * column (262px) 50px to their right, level with the prompt box. On a
+ * narrow page the side column goes under Recents.
+ */
+.sd-project-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.sd-project-page__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.sd-project-page__column {
+  max-width: calc(909px + 2 * 68px);
+  margin-inline: auto;
+  padding: 36px clamp(16px, 6.5%, 68px) 64px;
+  font-family: var(--sd-font);
+}
+
+/* The name and its line, edited where they stand: no box until pointed at or typed in. */
+.sd-project-page__heading {
+  margin: 0;
+}
+
+.sd-project-page__name,
+.sd-project-page__description {
+  display: block;
+  width: 100%;
+  margin: 0 0 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  outline: none;
+  transition: background-color var(--sd-fade), box-shadow var(--sd-fade);
+}
+
+.sd-project-page__name {
+  max-width: calc(100% + 6px);
+  color: var(--sd-strong);
+  font-family: var(--sd-font-response);
+  font-size: 27px;
+  font-weight: 550;
+  line-height: 36px;
+  letter-spacing: -0.005em;
+  text-overflow: ellipsis;
+}
+
+.sd-project-page__description {
+  max-width: min(calc(100% + 6px), 620px);
+  margin-top: 2px;
+  color: var(--sd-icon);
+  font-family: inherit;
+  font-size: 12.2px;
+  line-height: 20px;
+  resize: none;
+  field-sizing: content;
+}
+
+.sd-project-page__description::placeholder {
+  color: var(--sd-ink-muted);
+}
+
+.sd-project-page__name:hover,
+.sd-project-page__description:hover {
+  background: color-mix(in srgb, var(--sd-chip) 70%, transparent);
+}
+
+.sd-project-page__name:focus,
+.sd-project-page__description:focus {
+  background: var(--sd-surface);
+  box-shadow: inset 0 0 0 0.65px var(--sd-guide);
+}
+
+.sd-project-page__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 262px;
+  gap: 0 50px;
+  margin-top: 26px;
+}
+
+@container (max-width: 720px) {
+  .sd-project-page__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sd-project-side {
+    order: 2;
+    margin-top: 30px;
+  }
+}
+
+.sd-project-page__main {
+  min-width: 0;
+}
+
+/* The prompt box keeps its own size, up to the column's width. */
+.sd-project-page__composer {
+  display: flex;
+  flex-direction: column;
+}
+
+.sd-project-page__recents {
+  margin-top: 36px;
+}
+
+.sd-project-page__subheading {
+  margin: 0 0 6px;
+  color: var(--sd-ink-muted);
+  font-size: 11.6px;
+  font-weight: 450;
+  line-height: 16px;
+}
+
+.sd-project-page__empty {
+  margin: 10px 0 0;
+  color: var(--sd-ink-muted);
+  font-size: 12.2px;
+  line-height: 18px;
+}
+
+/* Recents: a row each, a hairline between them; pointed at, a row fills and its hairlines fade. */
+.sd-project-sessions {
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-project-sessions > li {
+  position: relative;
+}
+
+.sd-project-sessions > li + li::before {
+  position: absolute;
+  top: 0;
+  right: 10px;
+  left: 10px;
+  border-top: 0.65px solid var(--sd-guide);
+  content: '';
+  transition: opacity var(--sd-fade);
+}
+
+.sd-project-sessions > li:hover::before,
+.sd-project-sessions > li:hover + li::before,
+.sd-project-sessions > li:has(:focus-visible)::before,
+.sd-project-sessions > li:has(:focus-visible) + li::before {
+  opacity: 0;
+}
+
+.sd-project-session {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 43px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sd-strong);
+  font: inherit;
+  font-size: 12.2px;
+  line-height: 17px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-project-session:hover {
+  background: var(--sd-chip);
+}
+
+.sd-project-session:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: -1px;
+}
+
+.sd-project-session__title {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-project-session__kind {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 1.5px 7px 1.5px 5px;
+  border-radius: 99px;
+  background: var(--sd-control);
+  color: var(--sd-icon);
+  font-size: 10.4px;
+  line-height: 14px;
+}
+
+.sd-project-session__kind svg {
+  width: 11px;
+  height: 11px;
+}
+
+.sd-project-session__date {
+  flex: none;
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--sd-ink-muted);
+  font-size: 11.6px;
+}
+
+/*
+ * The side column: a row each, a hairline between; nothing under a row,
+ * only a small count beside its label. Pointed at, a row fills; its button
+ * fills a shade deeper only when it's pointed at itself.
+ */
+.sd-project-side {
+  min-width: 0;
+  padding-top: 18px;
+}
+
+.sd-project-side__list {
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-project-side__item {
+  position: relative;
+  padding-bottom: 1px;
+}
+
+.sd-project-side__item + .sd-project-side__item::before {
+  position: absolute;
+  top: 0;
+  right: 10px;
+  left: 10px;
+  border-top: 0.65px solid var(--sd-guide);
+  content: '';
+  transition: opacity var(--sd-fade);
+}
+
+.sd-project-side__item:has(.sd-project-side__row:hover)::before,
+.sd-project-side__item:has(.sd-project-side__row:hover) + .sd-project-side__item::before {
+  opacity: 0;
+}
+
+.sd-project-side__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 43px;
+  padding: 0 7px 0 10px;
+  border-radius: 9px;
+  color: var(--sd-strong);
+  font-size: 12.2px;
+  line-height: 17px;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-project-side__row:hover {
+  background: var(--sd-chip);
+}
+
+/* The whole row opens it; its button sits above. */
+.sd-project-side__open {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sd-project-side__open:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: -1px;
+}
+
+.sd-project-side__row > :not(.sd-project-side__open) {
+  position: relative;
+  pointer-events: none;
+}
+
+.sd-project-side__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  color: var(--sd-icon);
+}
+
+.sd-project-side__icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sd-project-side__label {
+  flex: none;
+}
+
+/* "17 files", "2 rules": smaller and lighter, beside the label. */
+.sd-project-side__meta {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--sd-ink-muted);
+  font-size: 11.2px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-project-side__row > .sd-project-side__action {
+  flex: none;
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-strong);
+  font: inherit;
+  font-size: 11.6px;
+  line-height: 15px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-project-side__action:hover,
+.sd-project-side__action[aria-expanded='true'] {
+  background: var(--sd-chip-hover);
+}
+
+.sd-project-side__action:focus-visible {
+  outline: 2px solid var(--sd-focus);
+}
+
+/* The delete dialog's words. */
+.sd-project-delete {
+  margin: 0;
+  color: var(--sd-ink);
+  font-size: 12.2px;
+  line-height: 18px;
+}
+
+.sd-project-delete__keep {
+  margin-top: 14px;
+}
+
+/* The top bar's pin: the search button's look, dark while the project is pinned. */
+.sd-project-top__pin svg {
+  width: 16.5px;
+  height: 16.5px;
+}
+
+.sd-project-top__pin[aria-pressed='true'] {
+  color: var(--sd-strong);
+}

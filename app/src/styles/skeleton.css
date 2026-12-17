@@ -1,0 +1,28 @@
+/*
+ * A part still loading: a soft block in the page's colours with a light band
+ * that sweeps across it, left to right, every second and a half. Every
+ * skeleton in the app takes this class, so they all look and move alike.
+ */
+.sd-skeleton {
+  background-color: var(--sd-skeleton);
+  background-image: linear-gradient(100deg, transparent 30%, var(--sd-skeleton-glint) 50%, transparent 70%);
+  background-repeat: no-repeat;
+  background-size: 250% 100%;
+  animation: sd-skeleton-sweep 1.5s ease-in-out infinite;
+}
+
+@keyframes sd-skeleton-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-skeleton {
+    background-image: none;
+    animation: none;
+  }
+}

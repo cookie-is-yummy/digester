@@ -1,0 +1,174 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * A project in the grid, as in the design (half its 2x pixels): 52px tall,
+ * 10px corners, a 26px icon tile 13px in, the pin's 23px square 13px from
+ * the right. The card is a shade lighter than the chips; pointed at, it
+ * takes the chips' colour. Everything is a colour fade.
+ */
+.sd-project-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  height: 52px;
+  padding: 0 13px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sd-chip) 62%, var(--sd-bg));
+  list-style: none;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-project-card:hover,
+.sd-project-card[data-open],
+.sd-project-card:focus-within {
+  background: var(--sd-chip);
+}
+
+/* The whole card opens the project; its buttons sit above it. */
+.sd-project-card__open {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sd-project-card__open:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-project-card > :not(.sd-project-card__open) {
+  position: relative;
+  pointer-events: none;
+}
+
+.sd-project-card__tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--sd-control);
+  color: var(--sd-icon);
+}
+
+.sd-project-card__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sd-project-card__name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sd-project-card__label {
+  overflow: hidden;
+  color: var(--sd-strong);
+  font-size: 12.2px;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-project-card__badge {
+  flex: none;
+  padding: 1.5px 7px;
+  border-radius: 99px;
+  background: var(--sd-control);
+  color: var(--sd-icon);
+  font-size: 10.4px;
+  line-height: 14px;
+}
+
+.sd-project-card__date {
+  color: var(--sd-ink-muted);
+  font-size: 11.2px;
+  line-height: 15px;
+}
+
+.sd-project-card__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.sd-project-card__end > * {
+  pointer-events: auto;
+}
+
+.sd-project-card__more,
+.sd-project-card__pin {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade), opacity var(--sd-fade);
+}
+
+.sd-project-card__more:hover,
+.sd-project-card__more[data-open],
+.sd-project-card__pin:hover {
+  background: var(--sd-control);
+  color: var(--sd-strong);
+}
+
+.sd-project-card__more:focus-visible,
+.sd-project-card__pin:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+/* "…" and an unpinned project's pin show only while the card is pointed at. */
+.sd-project-card__more,
+.sd-project-card:not([data-pinned]) .sd-project-card__pin {
+  opacity: 0;
+}
+
+.sd-project-card:hover .sd-project-card__more,
+.sd-project-card[data-open] .sd-project-card__more,
+.sd-project-card:focus-within .sd-project-card__more,
+.sd-project-card:hover .sd-project-card__pin,
+.sd-project-card:focus-within .sd-project-card__pin {
+  opacity: 1;
+}
+
+/* Pinned: a dark pin on its own square. */
+.sd-project-card[data-pinned] .sd-project-card__pin {
+  background: var(--sd-control);
+  color: var(--sd-strong);
+}
+
+.sd-project-card[data-pinned] .sd-project-card__pin:hover {
+  background: color-mix(in srgb, var(--sd-ink) 13%, transparent);
+}
+
+.sd-project-card__pin .sd-pin-glyph {
+  width: 15.5px;
+  height: 15.5px;
+}
+
+@media (hover: none) {
+  .sd-project-card__more,
+  .sd-project-card:not([data-pinned]) .sd-project-card__pin {
+    opacity: 1;
+  }
+}

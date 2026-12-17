@@ -1,0 +1,145 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * Picking files for a project's context: the drop zone (a soft fill with a
+ * drawing of pages, a deeper fill while files are dragged over it) and the
+ * list of what's picked, a row each.
+ */
+.sd-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 132px;
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sd-chip) 62%, var(--sd-bg));
+  color: var(--sd-icon);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-dropzone:hover,
+.sd-dropzone[data-over] {
+  background: var(--sd-chip);
+}
+
+.sd-dropzone:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+.sd-dropzone__art {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 40px;
+  color: var(--sd-icon);
+  transition: translate 220ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.sd-dropzone__art svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Pointed at or dragged over, the pages lift a little: one small move. */
+.sd-dropzone:hover .sd-dropzone__art,
+.sd-dropzone[data-over] .sd-dropzone__art {
+  translate: 0 -1.5px;
+}
+
+.sd-dropzone__text {
+  max-width: 300px;
+  color: var(--sd-icon);
+  font-size: 11.6px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.sd-picked-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-picked-file {
+  overflow: hidden;
+}
+
+.sd-picked-file__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 4px 0 8px;
+  border-radius: 8px;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-picked-file__row:hover {
+  background: color-mix(in srgb, var(--sd-chip) 70%, transparent);
+}
+
+.sd-picked-file__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  color: var(--sd-icon);
+}
+
+.sd-picked-file__icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sd-picked-file__name {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--sd-ink);
+  font-size: 12.2px;
+  line-height: 17px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-picked-file__meta {
+  flex: none;
+  margin-left: auto;
+  color: var(--sd-ink-muted);
+  font-size: 11.2px;
+}
+
+.sd-picked-file__remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-picked-file__remove:hover {
+  background: var(--sd-chip-hover);
+  color: var(--sd-strong);
+}
+
+.sd-picked-file__remove:focus-visible {
+  outline: 2px solid var(--sd-focus);
+}
+
+.sd-picked-file__remove svg {
+  width: 12px;
+  height: 12px;
+}

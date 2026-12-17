@@ -1,0 +1,1708 @@
+{
+ "streams": [
+  {
+   "steps": [
+    {
+     "event": {
+      "type": "status",
+      "id": "run",
+      "label": "Thinking"
+     },
+     "now": 1800000001500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "s1",
+      "label": "Searching what you saved"
+     },
+     "now": 1800000003000,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": false,
+       "startedAt": 1800000003000
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "s1",
+      "label": "Searching what you saved",
+      "done": true
+     },
+     "now": 1800000004500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000003000
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "s2",
+      "label": "Reading"
+     },
+     "now": 1800000006000,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000003000
+      },
+      {
+       "type": "status",
+       "id": "s2",
+       "label": "Reading",
+       "done": false,
+       "startedAt": 1800000006000
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "s2",
+      "label": "Reading",
+      "done": true
+     },
+     "now": 1800000007500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000003000
+      },
+      {
+       "type": "status",
+       "id": "s2",
+       "label": "Reading",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000006000
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "text",
+      "text": "First block."
+     },
+     "now": 1800000009000,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000003000
+      },
+      {
+       "type": "status",
+       "id": "s2",
+       "label": "Reading",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000006000
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "First block."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "cite",
+      "citations": [
+       {
+        "sources": [
+         {
+          "title": "Made-up source 1",
+          "url": "https://example.com/1"
+         }
+        ]
+       }
+      ]
+     },
+     "now": 1800000010500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000003000
+      },
+      {
+       "type": "status",
+       "id": "s2",
+       "label": "Reading",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000006000
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "First block."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "paragraph"
+     },
+     "now": 1800000012000,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000003000
+      },
+      {
+       "type": "status",
+       "id": "s2",
+       "label": "Reading",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000006000
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "First block."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "inlines": []
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "text",
+      "text": "Second block."
+     },
+     "now": 1800000013500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000003000
+      },
+      {
+       "type": "status",
+       "id": "s2",
+       "label": "Reading",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000006000
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "First block."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Second block."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "cite",
+      "citations": [
+       {
+        "sources": [
+         {
+          "title": "Made-up source 2",
+          "url": "https://example.com/2"
+         }
+        ]
+       }
+      ]
+     },
+     "now": 1800000015000,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000003000
+      },
+      {
+       "type": "status",
+       "id": "s2",
+       "label": "Reading",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000006000
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "First block."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Second block."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 2",
+             "url": "https://example.com/2"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "media",
+      "id": "m1",
+      "media": {
+       "url": "https://example.com/v/1",
+       "title": "Made-up card 1",
+       "kind": "video"
+      }
+     },
+     "now": 1800000016500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000003000
+      },
+      {
+       "type": "status",
+       "id": "s2",
+       "label": "Reading",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000006000
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "First block."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Second block."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 2",
+             "url": "https://example.com/2"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "media",
+       "id": "m1",
+       "media": {
+        "url": "https://example.com/v/1",
+        "title": "Made-up card 1",
+        "kind": "video"
+       }
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "media",
+      "id": "m2",
+      "media": {
+       "url": "https://example.com/v/2",
+       "title": "Made-up card 2",
+       "kind": "video"
+      }
+     },
+     "now": 1800000018000,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Thinking",
+       "done": false,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000003000
+      },
+      {
+       "type": "status",
+       "id": "s2",
+       "label": "Reading",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000006000
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "First block."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Second block."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 2",
+             "url": "https://example.com/2"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "media",
+       "id": "m1",
+       "media": {
+        "url": "https://example.com/v/1",
+        "title": "Made-up card 1",
+        "kind": "video"
+       }
+      },
+      {
+       "type": "media",
+       "id": "m2",
+       "media": {
+        "url": "https://example.com/v/2",
+        "title": "Made-up card 2",
+        "kind": "video"
+       }
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "run",
+      "label": "Finished",
+      "done": true,
+      "seconds": 7
+     },
+     "now": 1800000019500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "run",
+       "label": "Finished",
+       "done": true,
+       "seconds": 7,
+       "startedAt": 1800000001500
+      },
+      {
+       "type": "status",
+       "id": "s1",
+       "label": "Searching what you saved",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000003000
+      },
+      {
+       "type": "status",
+       "id": "s2",
+       "label": "Reading",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000006000
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "First block."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Second block."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 2",
+             "url": "https://example.com/2"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "media",
+       "id": "m1",
+       "media": {
+        "url": "https://example.com/v/1",
+        "title": "Made-up card 1",
+        "kind": "video"
+       }
+      },
+      {
+       "type": "media",
+       "id": "m2",
+       "media": {
+        "url": "https://example.com/v/2",
+        "title": "Made-up card 2",
+        "kind": "video"
+       }
+      }
+     ]
+    }
+   ],
+   "settleAt": 1800000019750,
+   "settled": [
+    {
+     "type": "status",
+     "id": "run",
+     "label": "Finished",
+     "done": true,
+     "seconds": 7,
+     "startedAt": 1800000001500
+    },
+    {
+     "type": "status",
+     "id": "s1",
+     "label": "Searching what you saved",
+     "done": true,
+     "seconds": 1.5,
+     "startedAt": 1800000003000
+    },
+    {
+     "type": "status",
+     "id": "s2",
+     "label": "Reading",
+     "done": true,
+     "seconds": 1.5,
+     "startedAt": 1800000006000
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "First block."
+      },
+      {
+       "type": "cite",
+       "citations": [
+        {
+         "sources": [
+          {
+           "title": "Made-up source 1",
+           "url": "https://example.com/1"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Second block."
+      },
+      {
+       "type": "cite",
+       "citations": [
+        {
+         "sources": [
+          {
+           "title": "Made-up source 2",
+           "url": "https://example.com/2"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "media",
+     "id": "m1",
+     "media": {
+      "url": "https://example.com/v/1",
+      "title": "Made-up card 1",
+      "kind": "video"
+     }
+    },
+    {
+     "type": "media",
+     "id": "m2",
+     "media": {
+      "url": "https://example.com/v/2",
+      "title": "Made-up card 2",
+      "kind": "video"
+     }
+    }
+   ]
+  },
+  {
+   "steps": [
+    {
+     "event": {
+      "type": "text",
+      "text": "One "
+     },
+     "now": 1800000001500,
+     "blocks": [
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "One "
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "text",
+      "text": "two."
+     },
+     "now": 1800000003000,
+     "blocks": [
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "One two."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "cite",
+      "citations": [
+       {
+        "sources": [
+         {
+          "title": "Made-up source 1",
+          "url": "https://example.com/1"
+         }
+        ]
+       }
+      ]
+     },
+     "now": 1800000004500,
+     "blocks": [
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "One two."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "text",
+      "text": " Three."
+     },
+     "now": 1800000006000,
+     "blocks": [
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "One two."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " Three."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "media",
+      "id": "m1",
+      "media": {
+       "url": "https://example.com/v/1",
+       "title": "Made-up card 1",
+       "kind": "video"
+      }
+     },
+     "now": 1800000007500,
+     "blocks": [
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "One two."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " Three."
+        }
+       ]
+      },
+      {
+       "type": "media",
+       "id": "m1",
+       "media": {
+        "url": "https://example.com/v/1",
+        "title": "Made-up card 1",
+        "kind": "video"
+       }
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "text",
+      "text": "After a card."
+     },
+     "now": 1800000009000,
+     "blocks": [
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "One two."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " Three."
+        }
+       ]
+      },
+      {
+       "type": "media",
+       "id": "m1",
+       "media": {
+        "url": "https://example.com/v/1",
+        "title": "Made-up card 1",
+        "kind": "video"
+       }
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "After a card."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "paragraph"
+     },
+     "now": 1800000010500,
+     "blocks": [
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "One two."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " Three."
+        }
+       ]
+      },
+      {
+       "type": "media",
+       "id": "m1",
+       "media": {
+        "url": "https://example.com/v/1",
+        "title": "Made-up card 1",
+        "kind": "video"
+       }
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "After a card."
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "inlines": []
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "paragraph"
+     },
+     "now": 1800000012000,
+     "blocks": [
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "One two."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " Three."
+        }
+       ]
+      },
+      {
+       "type": "media",
+       "id": "m1",
+       "media": {
+        "url": "https://example.com/v/1",
+        "title": "Made-up card 1",
+        "kind": "video"
+       }
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "After a card."
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "inlines": []
+      },
+      {
+       "type": "paragraph",
+       "inlines": []
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "cite",
+      "citations": [
+       {
+        "sources": [
+         {
+          "title": "Made-up source 2",
+          "url": "https://example.com/2"
+         }
+        ]
+       }
+      ]
+     },
+     "now": 1800000013500,
+     "blocks": [
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "One two."
+        },
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 1",
+             "url": "https://example.com/1"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": " Three."
+        }
+       ]
+      },
+      {
+       "type": "media",
+       "id": "m1",
+       "media": {
+        "url": "https://example.com/v/1",
+        "title": "Made-up card 1",
+        "kind": "video"
+       }
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "After a card."
+        }
+       ]
+      },
+      {
+       "type": "paragraph",
+       "inlines": []
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "cite",
+         "citations": [
+          {
+           "sources": [
+            {
+             "title": "Made-up source 2",
+             "url": "https://example.com/2"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "settleAt": 1800000013750,
+   "settled": [
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "One two."
+      },
+      {
+       "type": "cite",
+       "citations": [
+        {
+         "sources": [
+          {
+           "title": "Made-up source 1",
+           "url": "https://example.com/1"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": " Three."
+      }
+     ]
+    },
+    {
+     "type": "media",
+     "id": "m1",
+     "media": {
+      "url": "https://example.com/v/1",
+      "title": "Made-up card 1",
+      "kind": "video"
+     }
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "After a card."
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "inlines": []
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "cite",
+       "citations": [
+        {
+         "sources": [
+          {
+           "title": "Made-up source 2",
+           "url": "https://example.com/2"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "steps": [
+    {
+     "event": {
+      "type": "status",
+      "id": "a",
+      "label": "A",
+      "integration": "calendar"
+     },
+     "now": 1800000001500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "a",
+       "label": "A",
+       "done": false,
+       "startedAt": 1800000001500,
+       "integration": "calendar"
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "a",
+      "label": "A2"
+     },
+     "now": 1800000003000,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "a",
+       "label": "A2",
+       "done": false,
+       "startedAt": 1800000001500,
+       "integration": "calendar"
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "b",
+      "label": "B",
+      "done": true
+     },
+     "now": 1800000004500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "a",
+       "label": "A2",
+       "done": false,
+       "startedAt": 1800000001500,
+       "integration": "calendar"
+      },
+      {
+       "type": "status",
+       "id": "b",
+       "label": "B",
+       "done": true,
+       "startedAt": 1800000004500
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "b",
+      "label": "B2",
+      "done": false
+     },
+     "now": 1800000006000,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "a",
+       "label": "A2",
+       "done": false,
+       "startedAt": 1800000001500,
+       "integration": "calendar"
+      },
+      {
+       "type": "status",
+       "id": "b",
+       "label": "B2",
+       "done": false,
+       "startedAt": 1800000004500
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "c",
+      "label": "C",
+      "seconds": 3
+     },
+     "now": 1800000007500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "a",
+       "label": "A2",
+       "done": false,
+       "startedAt": 1800000001500,
+       "integration": "calendar"
+      },
+      {
+       "type": "status",
+       "id": "b",
+       "label": "B2",
+       "done": false,
+       "startedAt": 1800000004500
+      },
+      {
+       "type": "status",
+       "id": "c",
+       "label": "C",
+       "done": false,
+       "seconds": 3,
+       "startedAt": 1800000007500
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "c",
+      "label": "C2",
+      "done": true
+     },
+     "now": 1800000009000,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "a",
+       "label": "A2",
+       "done": false,
+       "startedAt": 1800000001500,
+       "integration": "calendar"
+      },
+      {
+       "type": "status",
+       "id": "b",
+       "label": "B2",
+       "done": false,
+       "startedAt": 1800000004500
+      },
+      {
+       "type": "status",
+       "id": "c",
+       "label": "C2",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000007500
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "d",
+      "label": "D"
+     },
+     "now": 1800000010500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "a",
+       "label": "A2",
+       "done": false,
+       "startedAt": 1800000001500,
+       "integration": "calendar"
+      },
+      {
+       "type": "status",
+       "id": "b",
+       "label": "B2",
+       "done": false,
+       "startedAt": 1800000004500
+      },
+      {
+       "type": "status",
+       "id": "c",
+       "label": "C2",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000007500
+      },
+      {
+       "type": "status",
+       "id": "d",
+       "label": "D",
+       "done": false,
+       "startedAt": 1800000010500
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "text",
+      "text": "Words."
+     },
+     "now": 1800000012000,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "a",
+       "label": "A2",
+       "done": false,
+       "startedAt": 1800000001500,
+       "integration": "calendar"
+      },
+      {
+       "type": "status",
+       "id": "b",
+       "label": "B2",
+       "done": false,
+       "startedAt": 1800000004500
+      },
+      {
+       "type": "status",
+       "id": "c",
+       "label": "C2",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000007500
+      },
+      {
+       "type": "status",
+       "id": "d",
+       "label": "D",
+       "done": false,
+       "startedAt": 1800000010500
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Words."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "event": {
+      "type": "status",
+      "id": "e",
+      "label": "E"
+     },
+     "now": 1800000013500,
+     "blocks": [
+      {
+       "type": "status",
+       "id": "a",
+       "label": "A2",
+       "done": false,
+       "startedAt": 1800000001500,
+       "integration": "calendar"
+      },
+      {
+       "type": "status",
+       "id": "b",
+       "label": "B2",
+       "done": false,
+       "startedAt": 1800000004500
+      },
+      {
+       "type": "status",
+       "id": "c",
+       "label": "C2",
+       "done": true,
+       "seconds": 1.5,
+       "startedAt": 1800000007500
+      },
+      {
+       "type": "status",
+       "id": "d",
+       "label": "D",
+       "done": false,
+       "startedAt": 1800000010500
+      },
+      {
+       "type": "paragraph",
+       "inlines": [
+        {
+         "type": "text",
+         "text": "Words."
+        }
+       ]
+      },
+      {
+       "type": "status",
+       "id": "e",
+       "label": "E",
+       "done": false,
+       "startedAt": 1800000013500
+      }
+     ]
+    }
+   ],
+   "settleAt": 1800000013750,
+   "settled": [
+    {
+     "type": "status",
+     "id": "a",
+     "label": "A2",
+     "done": true,
+     "seconds": 12.25,
+     "startedAt": 1800000001500,
+     "integration": "calendar"
+    },
+    {
+     "type": "status",
+     "id": "b",
+     "label": "B2",
+     "done": true,
+     "seconds": 9.25,
+     "startedAt": 1800000004500
+    },
+    {
+     "type": "status",
+     "id": "c",
+     "label": "C2",
+     "done": true,
+     "seconds": 1.5,
+     "startedAt": 1800000007500
+    },
+    {
+     "type": "status",
+     "id": "d",
+     "label": "D",
+     "done": true,
+     "seconds": 3.25,
+     "startedAt": 1800000010500
+    },
+    {
+     "type": "paragraph",
+     "inlines": [
+      {
+       "type": "text",
+       "text": "Words."
+      }
+     ]
+    },
+    {
+     "type": "status",
+     "id": "e",
+     "label": "E",
+     "done": true,
+     "seconds": 0.25,
+     "startedAt": 1800000013500
+    }
+   ]
+  },
+  {
+   "steps": [
+    {
+     "event": {
+      "type": "chat",
+      "chatId": "c_1",
+      "title": "T"
+     },
+     "now": 1800000001500,
+     "blocks": []
+    },
+    {
+     "event": {
+      "type": "response",
+      "id": "r1"
+     },
+     "now": 1800000003000,
+     "blocks": []
+    },
+    {
+     "event": {
+      "type": "done"
+     },
+     "now": 1800000004500,
+     "blocks": []
+    },
+    {
+     "event": {
+      "type": "error",
+      "message": "x"
+     },
+     "now": 1800000006000,
+     "blocks": []
+    }
+   ],
+   "settleAt": 1800000006250,
+   "settled": []
+  }
+ ]
+}

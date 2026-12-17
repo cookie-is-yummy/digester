@@ -1,0 +1,15 @@
+{
+  "name": "digestr-desktop",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The desktop shell (search-loop A-063): starts the backend, serves the app's desktop build on digest://app.",
+  "main": "src/main.cjs",
+  "scripts": {
+    "build:app": "cd ../app && npm run build:desktop",
+    "start": "electron .",
+    "check": "node tests/shell-check.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.6.2"
+  }
+}

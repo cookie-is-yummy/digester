@@ -1,0 +1,469 @@
+/* sd-scale: --sd-chrome-scale */
+/* Search results on the board: the carousel hanging from the top, or a strip above the prompt; and the sheet that shows them all. */
+
+.sd-board-results {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--sd-card-border);
+  background: color-mix(in srgb, var(--sd-surface) 94%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgb(var(--sd-shadow-ink) / 0.14);
+  cursor: default;
+}
+
+.sd-board-results[data-place='top'] {
+  top: 0;
+  right: 0;
+  left: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* Only the carousel's own band takes the pointer, not the board on either side of it. */
+.sd-board-results[data-place='top'] > .sd-board-carousel {
+  width: min(1080px, 100%);
+  margin: 0 auto;
+  pointer-events: auto;
+}
+
+/* The bar under the carousel. */
+.sd-board-results__head[data-bar] {
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--sd-card-border);
+  border-radius: 12px;
+  background: var(--sd-surface);
+  box-shadow: 0 4px 14px rgb(var(--sd-shadow-ink) / 0.1);
+  gap: 6px;
+}
+
+.sd-board-results__head[data-bar] .sd-board-results__count {
+  margin-right: 4px;
+}
+
+.sd-board-results[data-place='strip'] {
+  bottom: 16px;
+  left: 50%;
+  width: min(720px, calc(100% - 160px));
+  border-radius: 16px;
+  translate: -50% 0;
+}
+
+.sd-board-results__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 8px 4px 16px;
+  font-family: var(--sd-font);
+  font-size: 13px;
+}
+
+.sd-board-results__query {
+  overflow: hidden;
+  color: var(--sd-strong);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-board-results__count {
+  flex: none;
+  color: var(--sd-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-board-results__spacer {
+  flex: 1;
+}
+
+.sd-board-results__action {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-board-results__action:hover {
+  background: var(--sd-chip-hover);
+}
+
+.sd-board-results__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sd-ink-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
+}
+
+.sd-board-results__icon:hover {
+  background: var(--sd-chip-hover);
+  color: var(--sd-strong);
+}
+
+.sd-board-results__icon svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.sd-board-results__icon[data-small] svg {
+  width: 12px;
+  height: 12px;
+}
+
+.sd-board-results__action svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+
+.sd-board-results__link {
+  flex: none;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--sd-ink-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
+}
+
+.sd-board-results__link:hover {
+  background: var(--sd-chip-hover);
+  color: var(--sd-strong);
+}
+
+/* Just above the prompt while it shows. */
+.sd-board-results[data-place='strip'] {
+  transition: bottom 220ms ease;
+}
+
+.sd-board-prompt:is([data-shown], :focus-within, :hover) ~ .sd-board-results[data-place='strip'] {
+  bottom: calc(var(--sd-board-dock, 140px) + 24px);
+}
+
+/* ——— The items: the strip's row that scrolls sideways, or the sheet's grid ——— */
+.sd-board-results__items {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin: 0;
+  padding: 8px 16px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  list-style: none;
+  scroll-padding: 16px;
+}
+
+.sd-board-results__cell {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: min-content;
+}
+
+.sd-board-results__item {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  cursor: grab;
+  transition: outline-color var(--sd-fade);
+}
+
+.sd-board-results[data-place='strip'] .sd-board-results__item {
+  zoom: 0.5;
+}
+
+/* The strip's scrollbar, in the palette (.sd-scroll), with room under the items for it. */
+.sd-board-results[data-place='strip'] .sd-board-results__items {
+  padding-bottom: 18px;
+}
+
+.sd-board-results__item:hover .sd-thumb,
+.sd-board-results__item:focus-visible .sd-thumb {
+  --sd-thumb-lift: 1.06;
+}
+
+.sd-board-results__item[data-picked] {
+  outline-color: var(--sd-board-select);
+}
+
+.sd-board-results__item:active {
+  cursor: grabbing;
+}
+
+.sd-board-results__check {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgb(255 255 255 / 0.9);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.18);
+  color: transparent;
+  opacity: 0;
+  transition:
+    opacity var(--sd-fade),
+    background-color var(--sd-fade),
+    border-color var(--sd-fade),
+    color var(--sd-fade);
+}
+
+.sd-board-results__check svg {
+  width: 12px;
+  height: 12px;
+}
+
+:is(.sd-board-results__item, .sd-board-carousel__card):hover .sd-board-results__check {
+  opacity: 1;
+}
+
+:is(.sd-board-results__item, .sd-board-carousel__card)[data-picked] .sd-board-results__check {
+  border-color: var(--sd-board-select);
+  background: var(--sd-board-select);
+  color: #fff;
+  opacity: 1;
+}
+
+/* Already on the board: a small green check at the bottom right. */
+.sd-board-results__on {
+  position: absolute;
+  z-index: 4;
+  right: 7px;
+  bottom: 7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #fff;
+  border-radius: 999px;
+  background: var(--sd-board-on);
+  color: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.22);
+}
+
+.sd-board-results__on svg {
+  width: 12px;
+  height: 12px;
+}
+
+.sd-board-results__title {
+  display: -webkit-box;
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 12px;
+  line-height: 16px;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.sd-board-results[data-place='strip'] .sd-board-results__title {
+  display: none;
+}
+
+/* ——— The sheet: all of them, over the board ——— */
+.sd-board-sheet {
+  position: absolute;
+  top: 28px;
+  right: max(96px, calc((100% - 1180px) / 2));
+  bottom: 92px;
+  left: max(96px, calc((100% - 1180px) / 2));
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--sd-card-border);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--sd-surface) 96%, transparent);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 50px rgb(var(--sd-shadow-ink) / 0.18);
+  transition: opacity var(--sd-fade);
+}
+
+.sd-board-sheet > .sd-board-results__head {
+  gap: 10px;
+  padding: 14px 14px 10px 28px;
+  font-size: 14px;
+}
+
+/* Something from it is being dragged: it fades away so the board can take the drop, and comes back after. */
+.sd-board-sheet[data-dropping] {
+  opacity: 0.08 !important;
+  pointer-events: none;
+}
+
+/* Rows that each fill the width (BoardSheet.tsx works out their heights). */
+.sd-board-sheet__rows {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 26px;
+  min-height: 0;
+  margin: 0 8px 8px 0;
+  padding: 12px 20px 28px 28px;
+  overflow: hidden auto;
+}
+
+.sd-board-sheet__probe {
+  position: absolute;
+  visibility: hidden;
+  height: 0;
+}
+
+.sd-board-sheet__row {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-board-sheet__cell {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sd-board-sheet .sd-board-results__item {
+  overflow: visible;
+}
+
+.sd-board-sheet__thumb {
+  display: block;
+  pointer-events: none;
+}
+
+/* The size slider, in the palette: a warm track filled up to the thumb. */
+.sd-board-sheet__size {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-right: 6px;
+  color: var(--sd-ink-muted);
+}
+
+.sd-board-sheet__size svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.sd-board-sheet__size input {
+  width: 110px;
+  height: 18px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.sd-board-sheet__size input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--sd-ink-muted) var(--sd-range-fill), var(--sd-card-border) var(--sd-range-fill));
+}
+
+.sd-board-sheet__size input::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sd-card-border);
+}
+
+.sd-board-sheet__size input::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sd-ink-muted);
+}
+
+.sd-board-sheet__size input::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 2px solid var(--sd-surface);
+  border-radius: 999px;
+  background: var(--sd-strong);
+  box-shadow: 0 1px 4px rgb(var(--sd-shadow-dark) / 0.3);
+  appearance: none;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-board-sheet__size input::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--sd-surface);
+  border-radius: 999px;
+  background: var(--sd-strong);
+  box-shadow: 0 1px 4px rgb(var(--sd-shadow-dark) / 0.3);
+}
+
+.sd-board-sheet__size input:focus-visible {
+  outline: none;
+}
+
+.sd-board-sheet__size input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 2px;
+}
+
+/* The green check stays about the same size on screen however small the thumbnails are drawn. */
+.sd-board-results[data-place='strip'] .sd-board-results__on {
+  width: 34px;
+  height: 34px;
+  border-width: 3px;
+}
+
+.sd-board-results[data-place='strip'] .sd-board-results__on svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sd-board-carousel .sd-board-results__on {
+  width: 22px;
+  height: 22px;
+}

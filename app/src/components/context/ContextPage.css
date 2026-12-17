@@ -1,0 +1,383 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * The Context page and a project's Memory tab, set like Projects and Rules:
+ * the same column, a short note under the tabs, then the fixed sections,
+ * each a quiet heading (which can't be changed) over its lines.
+ */
+.sd-ctx-intro {
+  max-width: 620px;
+  margin: 0 0 22px;
+  color: var(--sd-ink);
+  font-size: 12.2px;
+  line-height: 19px;
+}
+
+.sd-ctx-intro .sd-ctx-line__tag {
+  display: inline-block;
+  vertical-align: 1px;
+}
+
+.sd-ctx-sections {
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+}
+
+/* Each section under a thin line, as a category of its own. */
+.sd-ctx-section {
+  padding: 24px 0;
+}
+
+.sd-ctx-section + .sd-ctx-section {
+  border-top: 1px solid var(--sd-guide);
+}
+
+.sd-ctx-section:first-child {
+  padding-top: 4px;
+}
+
+.sd-ctx-section__head {
+  margin-bottom: 8px;
+}
+
+/* The header and, while it's pointed at, its "+". */
+.sd-ctx-section__head--add {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sd-ctx-section__titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.sd-ctx-section__heading {
+  margin: 0;
+  color: var(--sd-strong);
+  font-family: var(--sd-font-display);
+  font-size: 17.5px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.006em;
+}
+
+.sd-ctx-section__hint {
+  margin: 2px 0 0;
+  color: var(--sd-ink-muted);
+  font-size: 11.6px;
+  line-height: 17px;
+}
+
+.sd-ctx-section__add {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sd-icon);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--sd-fade), background-color var(--sd-fade), color var(--sd-fade);
+}
+
+.sd-ctx-section__head:hover .sd-ctx-section__add,
+.sd-ctx-section__add:focus-visible {
+  opacity: 1;
+}
+
+.sd-ctx-section__add:hover {
+  background: var(--sd-chip);
+  color: var(--sd-strong);
+}
+
+.sd-ctx-section__add:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 1px;
+}
+
+/* Past the budget, or a change refused. */
+.sd-ctx-over {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sd-flag-new) 9%, transparent);
+  color: color-mix(in srgb, var(--sd-flag-new) 55%, var(--sd-strong));
+  font-size: 11.6px;
+  line-height: 17px;
+}
+
+.sd-ctx-sections > .sd-ctx-over,
+.sd-ctx-intro + .sd-ctx-over {
+  margin: 0 0 18px;
+}
+
+.sd-ctx-section .sd-ctx-over {
+  margin-top: 10px;
+}
+
+/* What chats suggest changing in the person's own lines. */
+.sd-ctx-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 760px;
+  margin-bottom: 26px;
+}
+
+.sd-ctx-suggestion {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 11px 12px 11px 14px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--sd-chip) 55%, transparent);
+}
+
+.sd-ctx-suggestion__by {
+  grid-column: 1;
+  margin: 0;
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.sd-ctx-suggestion__text {
+  grid-column: 1;
+  margin: 0;
+  color: var(--sd-strong);
+  font-size: 12.8px;
+  line-height: 19px;
+}
+
+.sd-ctx-suggestion__old {
+  color: var(--sd-ink);
+}
+
+.sd-ctx-suggestion__old--gone {
+  text-decoration: line-through;
+  text-decoration-color: var(--sd-ink-muted);
+}
+
+.sd-ctx-suggestion__arrow {
+  margin: 0 7px;
+  color: var(--sd-ink-muted);
+}
+
+.sd-ctx-suggestion__actions {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  gap: 6px;
+}
+
+/* Lists: Never mention, History, backups. */
+.sd-ctx-list {
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sd-ctx-list__row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 40px;
+  padding: 6px 4px 6px 10px;
+  border-radius: 8px;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-ctx-list__row + .sd-ctx-list__row {
+  box-shadow: 0 -1px 0 var(--sd-guide);
+}
+
+.sd-ctx-list__row:hover {
+  background: color-mix(in srgb, var(--sd-chip) 55%, transparent);
+  box-shadow: none;
+}
+
+.sd-ctx-list__row:hover + .sd-ctx-list__row {
+  box-shadow: none;
+}
+
+.sd-ctx-list__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--sd-strong);
+  font-size: 12.8px;
+  line-height: 19px;
+}
+
+.sd-ctx-list__meta {
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.sd-ctx-history__what {
+  color: var(--sd-ink);
+  font-size: 12.2px;
+}
+
+.sd-ctx-history__line {
+  overflow: hidden;
+  color: var(--sd-strong);
+  text-overflow: ellipsis;
+}
+
+.sd-ctx-history__line s,
+.sd-ctx-history__line--gone {
+  color: var(--sd-ink-muted);
+  text-decoration: line-through;
+}
+
+.sd-ctx-history__more {
+  margin-top: 14px;
+}
+
+.sd-ctx-never__add {
+  display: flex;
+  gap: 8px;
+  max-width: 480px;
+  margin-bottom: 18px;
+}
+
+.sd-ctx-never__add .sd-rule-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 9px;
+}
+
+/* The delete dialog. */
+.sd-ctx-quote {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--sd-chip) 60%, transparent);
+  color: var(--sd-strong);
+  font-size: 12.8px;
+  line-height: 19px;
+}
+
+.sd-ctx-never-check {
+  margin-top: 14px;
+}
+
+.sd-ctx-never-field {
+  margin-top: 10px;
+}
+
+/* Settings. */
+.sd-ctx-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 4px 0 10px;
+}
+
+.sd-ctx-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sd-ctx-setting--sub {
+  padding-left: 16px;
+}
+
+/* A new group of settings, set apart from the one above. */
+.sd-ctx-setting--group {
+  margin-top: 4px;
+  padding-top: 20px;
+  border-top: 1px solid var(--sd-guide);
+}
+
+.sd-ctx-setting__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sd-ctx-setting__title {
+  color: var(--sd-strong);
+  font-size: 12.8px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.sd-ctx-setting--sub .sd-ctx-setting__title {
+  color: var(--sd-ink);
+  font-weight: 400;
+}
+
+.sd-ctx-setting__hint {
+  color: var(--sd-ink-muted);
+  font-size: 11.6px;
+  line-height: 17px;
+}
+
+.sd-ctx-backups {
+  max-height: 240px;
+  margin-top: -4px;
+  overflow: auto;
+}
+
+.sd-ctx-backups .sd-ctx-list__row {
+  min-height: 44px;
+  padding: 8px 8px 8px 12px;
+}
+
+/* As agents see it. */
+.sd-ctx-rendered {
+  max-height: min(60vh, 520px);
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--sd-chip) 55%, transparent);
+  color: var(--sd-strong);
+  font-family: var(--sd-font-citation, ui-monospace, monospace);
+  font-size: 11.6px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  outline: none;
+}
+
+.sd-ctx-rendered:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--sd-field-focus);
+}
+
+/* Inline Markdown outside the editor (History, suggestions). */
+.sd-ctx-list code,
+.sd-ctx-suggestion code {
+  padding: 0.5px 4px;
+  border-radius: 4px;
+  background: var(--sd-chip);
+  font-family: var(--sd-font-citation, ui-monospace, monospace);
+  font-size: 0.9em;
+}
+
+.sd-ctx-list strong,
+.sd-ctx-suggestion strong {
+  font-weight: 600;
+}
+
+.sd-ctx-list a,
+.sd-ctx-suggestion a {
+  color: inherit;
+  text-decoration-color: var(--sd-ink-muted);
+  text-underline-offset: 2px;
+}

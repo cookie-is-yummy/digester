@@ -1,0 +1,94 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * A template: no card behind it, only its tile filled (a shade darker than
+ * the rule cards, 34px, 8.5px corners) with its glyph, and the rule cards' type beside it
+ * (RuleCard.css).
+ */
+.sd-template-card {
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8.5px;
+  background: none;
+  color: var(--sd-ink-muted);
+  font-family: var(--sd-font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sd-template-card:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 4px;
+}
+
+.sd-template-card__tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8.5px;
+  background: var(--sd-chip-hover);
+  color: var(--sd-icon);
+  transition: background-color var(--sd-fade), color var(--sd-fade);
+}
+
+/* Pointed at: the tile darkens and the glyph rises 1px, one small move. */
+.sd-template-card__tile svg {
+  transition: translate 220ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.sd-template-card:hover .sd-template-card__tile {
+  background: color-mix(in srgb, var(--sd-ink) 12%, var(--sd-chip));
+  color: var(--sd-ink);
+}
+
+.sd-template-card:hover .sd-template-card__tile svg {
+  translate: 0 -1px;
+}
+
+.sd-template-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.sd-template-card__title {
+  overflow: hidden;
+  color: var(--sd-strong);
+  font-size: 12.4px;
+  font-weight: 450;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sd-template-card__text {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 12.4px;
+  line-height: 19px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.sd-template-card__when {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.sd-template-card__when-icon {
+  display: grid;
+  color: var(--sd-icon);
+}

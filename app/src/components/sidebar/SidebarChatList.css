@@ -1,0 +1,10 @@
+.sd-chat-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Titles line up with the section heading's text, as drawn; Inter Regular. */
+.sd-chat-list .sd-row__main {
+  padding-left: var(--sd-section-inset);
+  font-weight: var(--sd-label-weight-regular);
+}

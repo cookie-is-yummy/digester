@@ -1,0 +1,67 @@
+/* sd-scale: --sd-chrome-scale */
+
+/*
+ * The card in a result's place while more are found: sized as a landscape
+ * video's (FeedViewer.css sizes .sd-embed), its picture a glinting skeleton
+ * with the status over it, and under it the footer's mark and title as
+ * skeletons too.
+ */
+.sd-feed-next__media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: -1px -1px 0;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--sd-embed-media-radius);
+}
+
+.sd-feed-next__status {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sd-bg) 70%, transparent);
+}
+
+.sd-feed-next__foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: calc(var(--sd-embed-foot-height) - 1px);
+  padding: 0 12px 0 17.25px;
+}
+
+.sd-feed-next__mark {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+}
+
+.sd-feed-next__title {
+  flex: 0 1 220px;
+  height: 9px;
+  border-radius: 5px;
+}
+
+/* The offer (to look on the web too): a small rounded button at the footer's end. */
+.sd-feed-next__offer {
+  margin-left: auto;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--sd-prompt-border);
+  border-radius: 9px;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+  font: 12px / 1 var(--sd-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--sd-fade);
+}
+
+.sd-feed-next__offer:hover {
+  background: var(--sd-hover);
+}
+
+.sd-feed-next__offer:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sd-focus);
+}

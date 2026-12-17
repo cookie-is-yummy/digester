@@ -1,0 +1,66 @@
+/*
+ * The session history (session.svg): the wheel down the left edge, the
+ * carousel down the right edge (its rail as wide as on the self-feed, ending
+ * at the window's edge), the digest between them. Each runs the page's full
+ * height.
+ */
+.sd-history {
+  position: relative;
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sd-history--empty {
+  align-items: center;
+  justify-content: center;
+  color: var(--sd-ink-muted);
+  font-size: 12px;
+}
+
+.sd-history__wheel {
+  flex: none;
+  height: 100%;
+}
+
+.sd-history__digest {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+/*
+ * One session's digest, scrolling on its own; the words fade out towards the
+ * bottom edge, as drawn. The digest's column sits in the middle of the room
+ * between the wheel and the carousel, with up to 48px on its left and 24px
+ * on its right: with the sidebar open the room is narrow and the column moves
+ * away from the wheel; with it closed the extra room goes to both sides.
+ */
+.sd-history__digest-page {
+  grid-area: 1 / 1;
+  min-height: 0;
+  padding: 0 clamp(12px, 4%, 24px) 0 clamp(16px, 8%, 48px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 96px), transparent);
+}
+.sd-history__digest-page > .sd-digest {
+  margin-inline: auto;
+}
+.sd-history__digest-page::-webkit-scrollbar {
+  display: none;
+}
+
+/* As wide as the carousel itself (its rail); an outgoing and an incoming session's overlap in the one cell. */
+.sd-history__carousel {
+  display: grid;
+  flex: none;
+  height: 100%;
+}
+
+.sd-history__carousel-layer {
+  grid-area: 1 / 1;
+  min-height: 0;
+}

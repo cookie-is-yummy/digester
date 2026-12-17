@@ -1,0 +1,80 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * "How to get your file" (ExportGuideCard): a connection card whose title
+ * opens numbered steps, a note and the link to where the export is asked
+ * for. Colour fades and the chevron's turn only.
+ */
+.sd-export-guide__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-ink-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sd-export-guide__head svg {
+  transition: transform 180ms ease;
+}
+
+.sd-export-guide[data-open] .sd-export-guide__head svg {
+  transform: rotate(180deg);
+}
+
+.sd-export-guide__head:hover {
+  color: var(--sd-strong);
+}
+
+.sd-export-guide__head:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--sd-focus);
+}
+
+.sd-export-guide__clip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+}
+
+.sd-export-guide__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--sd-icon);
+  font-size: 11.6px;
+  line-height: 17px;
+}
+
+.sd-export-guide__steps li::marker {
+  color: var(--sd-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-export-guide__steps strong {
+  color: var(--sd-strong);
+  font-weight: 500;
+}
+
+.sd-export-guide__note {
+  margin-top: 8px;
+  color: var(--sd-ink-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.sd-export-guide__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 12px 0 2px;
+  text-decoration: none;
+}

@@ -42,6 +42,7 @@ flowchart LR
 | **Processor 2 · core** | Clean, understand, filter, index, organize, personalize; answer queries | Core tables | Derived tables (cards, embeddings, themes, reports) | No |
 | **Query API** | The processor's public face: JSON request in, JSON response out | Core + derived | Nothing (read-only), except caching | No |
 | **Interpreter** | Turn natural language into a validated request or rule using the action registry | Registry, query vocabulary | Draft rules, requests | No (it proposes; the executor acts) |
+| **Chat core** ([A-021](amendments.md), accepted 3 Dec 2026) | Answer a message: a model loops over the query API's read-only tools, and a verifier checks the answer | Query API, the personal context | Answers; pending cards | No (it proposes cards; the executor acts after a yes) |
 | **Rules and actions** | Fire triggers, run processor queries, deliver results, keep placements in sync | Rules, query API | `rule_runs`, `deliveries`, `placements`, external tools | **Yes, only here** |
 
 The two "processors" in founder conversations map to **Processor 1** (adapters: platform-specific → shared shape) and **Processor 2** (everything after, platform-agnostic).
@@ -103,4 +104,4 @@ Every job is **idempotent** (safe to run twice), retried with backoff, and logs 
 
 - **Hub** (web app): reads `*_view` database views and calls the query API. Includes **vision boards** (Pinterest-style boards mixing media from every platform) backed by `boards` / `board_items` and the `similar` / `suggest_for_board` query ops, and **semantic search** over the user's whole history.
 - **MCP server**: exposes `get_profile`, `get_context(task)`, `search`, `list_themes`, `get_items`, `what_changed`, `list_actions` and a few writes (`add_note`, `create_action`, `update_action`, `propose_goal_change`). Mostly database reads and query API calls; no LLM per request except an optional ranking pass in `get_context`.
-- **Local-first desktop app** (Electron or Tauri): storage moves to a local database behind the same `db/` interface. Scheduled rules then need either the machine on or a small cloud relay.
+- **Local-first desktop app** (Electron, [A-063](amendments.md), accepted 17 Dec; today a shell around the app and the prototype backend): storage moves to a local database behind the same `db/` interface. Scheduled rules then need either the machine on or a small cloud relay.

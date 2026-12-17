@@ -1,0 +1,83 @@
+/* sd-scale: --sd-chrome-scale */
+/*
+ * Buttons on a rule's page and in its editor, the "New task" button's size
+ * and corners (RulesActions.css): dark for the one thing to do ("Run now",
+ * "Save changes"), plain for the rest ("Cancel", a project's name).
+ */
+.sd-rule-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11.5px;
+  border: 0;
+  border-radius: 6.5px;
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+  font-family: var(--sd-font);
+  font-size: 11.2px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--sd-fade), color var(--sd-fade), opacity var(--sd-fade);
+}
+
+.sd-rule-btn:hover {
+  background: var(--sd-chip-hover);
+  color: var(--sd-strong);
+}
+
+.sd-rule-btn--strong {
+  background: var(--sd-strong);
+  color: var(--sd-on-strong);
+}
+
+.sd-rule-btn--strong:hover {
+  background: var(--sd-strong-hover);
+  color: var(--sd-on-strong);
+}
+
+/* Danger: red words on a light red fill, for what can't be undone ("Discard"). */
+.sd-rule-btn--danger {
+  background: var(--sd-danger-fill);
+  color: var(--sd-danger);
+}
+
+.sd-rule-btn--danger:hover {
+  background: var(--sd-danger-fill-hover);
+  color: var(--sd-danger);
+}
+
+/* Plain: no fill until pointed at. */
+.sd-rule-btn--plain {
+  background: transparent;
+}
+
+.sd-rule-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.sd-rule-btn--strong:disabled:hover {
+  background: var(--sd-strong);
+}
+
+.sd-rule-btn:disabled:not(.sd-rule-btn--strong):hover {
+  background: var(--sd-chip);
+  color: var(--sd-ink);
+}
+
+.sd-rule-btn:focus-visible {
+  outline: 2px solid var(--sd-focus);
+  outline-offset: 2px;
+}
+
+.sd-rule-btn svg {
+  flex: none;
+}
+
+.sd-rule-btn--danger:focus-visible {
+  outline-color: color-mix(in srgb, var(--sd-danger) 55%, transparent);
+}
