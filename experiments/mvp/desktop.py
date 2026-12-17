@@ -54,6 +54,12 @@ FOLDERS = (("MVP_HOME", "state"), ("MVP_INBOX", "inbox"), ("MVP_DERIVED_HOME", "
 SWITCHES = {"MVP_BRAIN": "1", "MVP_SMART": "1", "MVP_BRAIN_PEOPLE": HANDLE, "MVP_SESSIONS_LIVE": "1",
             "MVP_DIGESTS": "1", "MVP_TASKS": "1", "MVP_APP_PICKERS": "1", "MVP_HISTORY_DELETE": "1",
             "MVP_WEB_OFFER": "1"}
+# Limits of a desktop start. The person pays with their own keys on their own computer, so the founders' "two
+# library builds a day" (a guard on the founders' spend) does not fit: an import can be tried again the same day.
+# What still holds: one build's own cost cap, the same export is never built twice, and the Claude limit below
+# (the figure scripts/dev.sh uses for testing).
+LIMITS = {"MVP_IMPORTS_PER_DAY": "20", "MVP_CLAUDE_CAP_USD": "25"}
+
 # Nothing named MVP_* is taken from the shell's environment: a founder's terminal must not leak into a packaged
 # start. The one thing a shell may say that way is "0" for a switch above, to turn that part off.
 def scrub(env):
@@ -101,6 +107,7 @@ def bind_profile(folder, origin=ORIGIN, environ=None):
     env.update({"MVP_DESKTOP": "1", "MVP_APP_API": "1", "MVP_APP_HANDLE": HANDLE, "MVP_APP_ORIGINS": origin})
     for k, v in SWITCHES.items():
         env.setdefault(k, v)
+    env.update(LIMITS)
     return root, first
 
 

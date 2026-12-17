@@ -65,7 +65,18 @@ Run it from the repository's root. It needs a display; on a server it uses `xvfb
 
 Two things are not checked on the Electron window, because Playwright cannot do them on a custom address: the idle check (it moves the page's clock), and one step that puts a made-up reply in place of the backend's.
 
+## Limits of a desktop start
+
+| Limit | Value | Why |
+| --- | --- | --- |
+| Library builds a day | 20 | The founders' server allows 2; here the person's own keys pay |
+| The same export twice | Never built again | A build is paid for |
+| One build's embeddings | $1.50 | The code's own cap |
+| All Claude spend | $25 | The testing figure of `scripts/dev.sh` |
+
+They are fixed in `experiments/mvp/desktop.py` (`LIMITS`), not read from the environment.
+
 ## Not here yet
 
 - A packaged app with its own Python, an icon, signing and updates.
-- First-run screens ([A-064](../docs/amendments.md)), the in-app browser as a view of the shell (A-065), backups (A-066).
+- First-run screens ([A-064](../docs/amendments.md)), the in-app browser as a view of the shell (A-065), backups (A-066): accepted, not built.

@@ -18,7 +18,9 @@
 | A request through a custom address carries no length, and the backend reads a body by its length | The shell writes the body to a file first, then sends it with its length |
 | The window kept an old answer of `GET /app/rules` after a change | The shell marks every backend answer `no-store` |
 
-**Proposed, not built, each with open questions:** consent in onboarding (A-064), the in-app browser as a shell view that records activity (A-065), backups (A-066).
+**Accepted by both founders (17 Dec), not built:** consent in onboarding (A-064), the in-app browser as a shell view that records address, title and time (A-065), backups (A-066).
+
+**Fixed 17 Dec:** a desktop start refused the founder's imports as "too many today" (2 builds a day). It now allows 20; the app must be quit and started again to take it.
 
 **Only the founder's laptop can show:** that it starts on macOS at all, the keychain, YouTube and Instagram players on `digest://app`, a real import with real keys.
 

@@ -131,6 +131,8 @@ def test_a_profile_fixes_every_folder_and_takes_nothing_from_a_founders_terminal
     assert e["MVP_TASKS"] == "0" and e["MVP_WEB_OFFER"] == "1"       # the shell may turn a part off; the rest default
     # nothing else named MVP_* comes through from the shell's environment, whatever a founder's terminal had set
     assert not {"MVP_BOARD_AGENTS", "MVP_APP_PROJECTS", "MVP_BRAIN_SCOPE", "MVP_BRAIN_PROMPT", "MVP_TOTAL_CAP_USD"} & set(e)
+    # a desktop start has its own limits: an import can be tried again the same day (the person's own keys pay)
+    assert e["MVP_IMPORTS_PER_DAY"] == "20" and e["MVP_CLAUDE_CAP_USD"] == "25" and "MVP_IMPORT_CAP_USD" not in e
     assert e["MVP_BRAIN_PEOPLE"] == "local" and e["MVP_HOME"] == os.path.join(root, "state") and e["PATH"] == "/bin"
     assert oct(os.stat(os.path.join(root, "state")).st_mode & 0o777) == "0o700"
 

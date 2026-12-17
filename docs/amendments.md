@@ -60,7 +60,7 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 ### A-066 · Backups of the desktop app: on this computer, and in the cloud only with a yes
 - **Date:** 2026-12-17
 - **Requested by:** the founder: "backups can be stored locally, and there should be a consent option for cloud backups."
-- **Status:** **Proposed.** The requesting founder decided it; the co-founder has not said. Nothing is built.
+- **Status:** **Accepted** by both founders, 17 Dec 2026. Nothing is built. Its open questions are still open.
 - **Conflicts with:**
   - `docs/07-privacy-and-safety.md`: nothing derived from a person leaves their computer except what the consent names. A cloud copy is a new recipient.
   - `docs/00-vision.md`: "your data stays on your machine" is the desktop app's promise (A-063).
@@ -99,7 +99,7 @@ Docs: this entry; on acceptance `docs/07-privacy-and-safety.md`, `docs/12-app-ba
 ### A-065 · The in-app browser becomes a view of the shell, and what a person does in it is recorded
 - **Date:** 2026-12-17
 - **Requested by:** the founder: "should be kind of like we already have but a bit better so that we can also monitor their behaviour inside that browser and so it integrates cleanly into our app."
-- **Status:** **Proposed.** The requesting founder decided the direction; the co-founder has not said. Nothing is built: the panel is still a framed page.
+- **Status:** **Accepted** by both founders, 17 Dec 2026, as assessed below: the view, then level 1, then level 2 for players we already embed. Level 3 is not accepted and is not built. Nothing is built yet: the panel is still a framed page.
 - **Conflicts with:**
   - `AGENTS.md` rule 7: intake stays within platform terms; no logged-in bot accounts.
   - `AGENTS.md` rule 8 and `docs/07-privacy-and-safety.md`: what is read of a person's activity is named and limited. Pages of other sites are not an intake source today.
@@ -145,7 +145,7 @@ Docs: this entry; on acceptance `docs/04-intake.md`, `docs/07-privacy-and-safety
 ### A-064 · In the desktop app, consent is given in onboarding, not as the chat's first answer
 - **Date:** 2026-12-17
 - **Requested by:** the founder: "there will no longer be a consent text. that will be handled during onboarding."
-- **Status:** **Proposed.** The requesting founder decided it; the co-founder has not said. Nothing is built: a desktop start still answers a first message with the old text.
+- **Status:** **Accepted** by both founders, 17 Dec 2026, with the condition below: the yes is stored with a version. Nothing is built: a desktop start still answers a first message with the old text.
 - **Conflicts with:**
   - `docs/07-privacy-and-safety.md`: consent is a versioned text, shown in the chat, agreed to by replying "I agree". The stored version says what was shown.
   - A-053: consent may be assumed only for founders, under `scripts/dev.sh`.
@@ -1893,9 +1893,9 @@ Docs: this entry · Code: none · Contract change: no · Needs both founders: ye
 | The backend has | The app needs | Until then | From |
 | --- | --- | --- | --- |
 | The start line may carry the person's keys; no key of the shell's environment is used | Built on this branch: `src/desktop/shell.ts`, `src/desktop/KeysForm.tsx`, a "Model keys" group in Settings › Developer. Carry them to the app branch | In a browser the group says keys are set in the desktop app | A-063 |
-| No route gives consent; a typed "I agree" is the only way | First-run screens, and a route that stores the yes with its version | A desktop start answers a first message with the old consent text | A-064 (Proposed) |
-| Nothing records what happens in the in-app browser | A view owned by the shell in place of the framed page | The panel is a frame; sites that refuse frames show blank | A-065 (Proposed) |
-| Nothing makes a backup | A place in Settings to make and restore one | A damaged profile is refused, never replaced | A-066 (Proposed) |
+| No route gives consent; a typed "I agree" is the only way | First-run screens, and a route that stores the yes with its version | A desktop start answers a first message with the old consent text | A-064 |
+| Nothing records what happens in the in-app browser | A view owned by the shell in place of the framed page | The panel is a frame; sites that refuse frames show blank | A-065 |
+| Nothing makes a backup | A place in Settings to make and restore one | A damaged profile is refused, never replaced | A-066 |
 | An answer of the backend is never kept by the window (`Cache-Control: no-store`, set by the shell) | Nothing | Without it the window showed an old list after a change | A-063 |
 
 **Added 16 Dec 2026 (mvp115; A-063, accepted by both founders on 17 Dec: the preparation for a desktop app)**
