@@ -119,7 +119,9 @@ def test_the_secret_must_be_long_and_the_address_this_computers_own():
 def test_a_profile_fixes_every_folder_and_takes_nothing_from_a_founders_terminal(tmp_path):
     from mvp import desktop as D
     e = {"MVP_CONSENT_ASSUMED": "1", "MVP_OPERATOR": "someone", "MVP_PAGE_HOSTS": "*", "MVP_LIBRARY_ROOT": "/elsewhere",
-         "MVP_KEEP_FAILED_EXPORTS": "1", "MVP_TASKS": "0"}
+         "MVP_KEEP_FAILED_EXPORTS": "1", "MVP_TASKS": "0", "MVP_BOARD_AGENTS": "1", "MVP_APP_PROJECTS": "1",
+         "MVP_BRAIN_SCOPE": "1", "MVP_BRAIN_PROMPT": "brain_v12", "MVP_BRAIN_PEOPLE": "*", "MVP_HOME": "/elsewhere",
+         "MVP_TOTAL_CAP_USD": "999", "PATH": "/bin"}
     root, first = D.bind_profile(str(tmp_path / "a profile"), environ=e)
     assert first and root == str(tmp_path / "a profile")
     assert {e[k] for k, _ in D.FOLDERS} == {os.path.join(root, sub) for _, sub in D.FOLDERS}
@@ -127,7 +129,9 @@ def test_a_profile_fixes_every_folder_and_takes_nothing_from_a_founders_terminal
     assert all(k not in e for k in ("MVP_CONSENT_ASSUMED", "MVP_OPERATOR", "MVP_PAGE_HOSTS", "MVP_KEEP_FAILED_EXPORTS"))
     assert e["MVP_DESKTOP"] == "1" and e["MVP_APP_HANDLE"] == "local" and e["MVP_APP_ORIGINS"] == "digest://app"
     assert e["MVP_TASKS"] == "0" and e["MVP_WEB_OFFER"] == "1"       # the shell may turn a part off; the rest default
-    assert "MVP_BOARD_AGENTS" not in e and "MVP_APP_PROJECTS" not in e and "MVP_BRAIN_SCOPE" not in e
+    # nothing else named MVP_* comes through from the shell's environment, whatever a founder's terminal had set
+    assert not {"MVP_BOARD_AGENTS", "MVP_APP_PROJECTS", "MVP_BRAIN_SCOPE", "MVP_BRAIN_PROMPT", "MVP_TOTAL_CAP_USD"} & set(e)
+    assert e["MVP_BRAIN_PEOPLE"] == "local" and e["MVP_HOME"] == os.path.join(root, "state") and e["PATH"] == "/bin"
     assert oct(os.stat(os.path.join(root, "state")).st_mode & 0o777) == "0o700"
 
 

@@ -4,3 +4,4 @@ dist/
 .dev-data/
 dist-live
 dist-desktop
+dist-desktop-fault

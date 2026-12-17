@@ -29,7 +29,8 @@ so nothing falls back to the checkout's data/ folder or to another person's libr
 A folder that does not exist, or is empty, is a first run. A profile that was started before and has lost its
 database is not: it is refused ("profile_damaged") and never replaced with a blank one.
 
-What is on is the short list in SWITCHES, not the founders' scripts/dev.sh. Consent is never assumed here.
+What is on is the short list in SWITCHES, not the founders' scripts/dev.sh: every other MVP_* name in the
+shell's environment is dropped. Consent is never assumed here.
 """
 import argparse
 import json
@@ -51,8 +52,12 @@ FOLDERS = (("MVP_HOME", "state"), ("MVP_INBOX", "inbox"), ("MVP_DERIVED_HOME", "
 SWITCHES = {"MVP_BRAIN": "1", "MVP_SMART": "1", "MVP_BRAIN_PEOPLE": HANDLE, "MVP_SESSIONS_LIVE": "1",
             "MVP_DIGESTS": "1", "MVP_TASKS": "1", "MVP_APP_PICKERS": "1", "MVP_HISTORY_DELETE": "1",
             "MVP_WEB_OFFER": "1"}
-# Never taken from the shell's environment: a founder's terminal must not leak into a packaged start.
-NEVER = ("MVP_CONSENT_ASSUMED", "MVP_PAGE_HOSTS", "MVP_OPERATOR", "MVP_LIBRARY_ROOT", "MVP_KEEP_FAILED_EXPORTS")
+# Nothing named MVP_* is taken from the shell's environment: a founder's terminal must not leak into a packaged
+# start. The one thing a shell may say that way is "0" for a switch above, to turn that part off.
+def scrub(env):
+    for name in [k for k in env if k.startswith("MVP_")]:
+        if not (name in SWITCHES and env[name] == "0"):
+            del env[name]
 
 
 class Refused(Exception):
@@ -80,8 +85,7 @@ def bind_profile(folder, origin=ORIGIN, environ=None):
             raise Refused("profile_damaged", "This profile is of a kind this build does not open.")
         if not os.path.isfile(os.path.join(root, "state", "mvp.sqlite")):
             raise Refused("profile_damaged", "This profile's database is missing. Nothing was replaced.")
-    for name in NEVER:
-        env.pop(name, None)
+    scrub(env)
     for name, sub in FOLDERS:
         path = os.path.join(root, sub)
         os.makedirs(path, mode=0o700, exist_ok=True)

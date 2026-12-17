@@ -3,8 +3,8 @@
  *
  * A desktop shell loads this same app and passes each request under /app to the backend it started. Two things
  * differ from the browser's build:
- *  - nothing falls back to a stand-in: a store whose address is missing stops the app with its name, so a person
- *    never sees made-up records as their own;
+ *  - nothing falls back to a stand-in: with a store's address missing the app is never drawn, and the start-up
+ *    screen names what is missing (StartGate), so a person never sees made-up records as their own;
  *  - there are no demo accounts.
  * Nothing here knows which shell it is. What only a shell can do (open a link in the system's browser, choose a
  * file) stays out of the app until a shell exists: a shell answers `window.open` and new-tab links itself.
@@ -46,10 +46,4 @@ export function desktopFaults(values: Record<string, string | undefined> = env):
     else if (!value.startsWith('/app')) faults.push(`${name} must be a path under /app`);
   }
   return faults;
-}
-
-/** Stops the desktop build before any store is made, rather than let one start from stand-in records. */
-export function requireDesktopStores(): void {
-  const faults = desktopFaults();
-  if (faults.length) throw new Error(`The desktop build is not complete: ${faults.join('; ')}.`);
 }

@@ -13,7 +13,9 @@ PORT=8765
 CHECKS=("$@"); [ ${#CHECKS[@]} -eq 0 ] && CHECKS=(history chat stop scroll workspace plugins tracker rules boards offer web track idle delete)   # history first: it reads the imported sessions before any is measured
 mkdir -p "$OUT/shots" "$OUT/files/folder"
 rm -f "$OUT/port" "$OUT/stop"
-cleanup() { touch "$OUT/stop"; [ -n "${PREVIEW:-}" ] && kill "$PREVIEW" 2>/dev/null; wait 2>/dev/null; }
+cleanup() { touch "$OUT/stop"; [ -n "${PREVIEW:-}" ] && { pkill -P "$PREVIEW" 2>/dev/null; kill "$PREVIEW" 2>/dev/null; }; wait 2>/dev/null; }
+# a server left on 4173 by an earlier run would answer the checks in place of this build
+curl -s -o /dev/null http://127.0.0.1:4173/ && { echo "port 4173 is in use: stop what holds it first"; exit 1; }
 trap cleanup EXIT
 
 # made-up files for the workspace check

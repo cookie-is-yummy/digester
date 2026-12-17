@@ -31,6 +31,26 @@ function shell() {
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
+
+  // a build that lacks a store's address is never drawn: it says what is missing, and asks the backend nothing
+  const APPDIR = path.join(__dirname, '..', '..');
+  execSync('npx vite build --mode desktop --outDir dist-desktop-fault', { cwd: APPDIR, env: { ...process.env, VITE_SEARCH_URL: '', VITE_CHAT_URL: 'http://127.0.0.1:8765/app/chat' }, stdio: 'ignore' });
+  const bad = spawn('node', [path.join(__dirname, 'shell.cjs'), '--port', String(PORT), '--dist', 'dist-desktop-fault'], { env: { ...process.env, SHELL_ATTACH_PORT: '9', SHELL_ATTACH_SECRET: 'x' }, stdio: ['ignore', 'pipe', 'ignore'] });
+  await new Promise((resolve) => bad.stdout.on('data', (c) => String(c).includes('"serving"') && resolve()));
+  {
+    const b0 = await chromium.launch();
+    const p0 = await b0.newPage();
+    const calls = [];
+    p0.on('request', (r) => new URL(r.url()).pathname.startsWith('/app/') && calls.push(r.url()));
+    await p0.goto(APP);
+    await p0.waitForSelector('.sd-start[data-start="incomplete"]', { timeout: 15000 }).catch(() => {});
+    const said = await p0.locator('.sd-start').innerText().catch(() => '');
+    ok(said.includes('VITE_SEARCH_URL is not set') && said.includes('VITE_CHAT_URL must be a path under /app'), 'a build with an address missing says which, and is not drawn');
+    ok(await p0.locator('.sd-prompt__input').count() === 0 && calls.length === 0, 'and shows no stand-in app and asks the backend nothing');
+    await b0.close();
+  }
+  await new Promise((resolve) => { bad.on('exit', resolve); bad.kill('SIGTERM'); });
+  fs.rmSync(path.join(APPDIR, 'dist-desktop-fault'), { recursive: true, force: true });
   ok(!fs.existsSync(PROFILE), 'the profile folder does not exist yet');
   let sh = shell();
   await sh.serving;

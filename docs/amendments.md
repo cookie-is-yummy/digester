@@ -120,7 +120,7 @@ Each request the shell passes on carries `X-Digestr-Launch: <secret>`, `Origin: 
 Agree with the order, and with Electron over Tauri for now: the stand-in shows the shell's work is small, and Electron needs no second language. I would hold the first packaged build until three things exist: the new consent text, key storage, and an import that runs on the person's computer with their own keys. The 28 Oct reason ("scheduled rules, shared cache and phone capture need a server now") still stands for phone capture; a desktop app does not replace that.
 
 **Affected**
-Docs: this entry, `docs/10-decisions.md` (a row, as proposed), `docs/13-working-across-app-and-backend.md`, `RUNNING.md`, `app/README.md`, `experiments/STATE.md`. On acceptance: `docs/00-vision.md`, `docs/02-tech-stack.md`, `docs/01-architecture.md`, `docs/07-privacy-and-safety.md`, `AGENTS.md` · Code: the table above · Contract change: no · Needs both founders: yes (stack, architecture, the vision's scope)
+Docs: this entry, `docs/13-working-across-app-and-backend.md`, `RUNNING.md`, `app/README.md`, `experiments/STATE.md`. On acceptance: `docs/10-decisions.md`, `docs/00-vision.md`, `docs/02-tech-stack.md`, `docs/01-architecture.md`, `docs/07-privacy-and-safety.md`, `AGENTS.md` · Code: the table above · Contract change: no · Needs both founders: yes (stack, architecture, the vision's scope)
 
 ### A-062 · "Allow web search" is a button under an answer
 - **Date:** 2026-12-16

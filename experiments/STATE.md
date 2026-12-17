@@ -9,12 +9,16 @@
 | Part | What it does | Checked by |
 | --- | --- | --- |
 | `python -m mvp.desktop --profile <folder>` | The backend as a shell starts it: one folder, a system port, a secret on stdin, stops when the pipe closes | `test_brain_r115_desktop.py` (10 tests) |
-| `npm run build:desktop` | The app only, relative `/app` addresses, no stand-in records, a start-up screen | `e2e/desktop/live-desktop.cjs` (18 checks) |
-| `app/e2e/desktop/shell.cjs` | A Node stand-in for Electron's main process | `CHECK_DESKTOP=1 scripts/check-combined.sh` (the same 246 checks) |
+| `npm run build:desktop` | The app only, relative `/app` addresses, no stand-in records, a start-up screen | `e2e/desktop/live-desktop.cjs` (20 checks, on the real entry from an empty folder) |
+| `app/e2e/desktop/shell.cjs` | A Node stand-in for Electron's main process | `CHECK_DESKTOP=1 scripts/check-combined.sh`: the browser build's 246 checks, through the shell and the desktop channel |
+
+**What the 246 prove, and what they do not.** They prove the path: page, shell, secret, desktop channel, with uploads, event streams, chat streams and Stop. They run on the fixtures, which turn on board helpers and the offer of a task. A real desktop start leaves both off, and every other `MVP_*` name from the shell's environment is dropped. With no keys, a real start was only taken as far as a first chat and a restart; no import ran on it.
+
+**Kept outside the profile folder:** what the app itself keeps in the window's own storage (settings, the boards' local copy, the name). A shell must place that storage, or the app must move it to the backend.
 
 **Not proven here; needs a packaged build:** embedded players on a custom origin, a large upload through a custom scheme, many open event streams, focus and sleep events, a bundled Python.
 
-**Not built; each needs a decision:** consent text for a person's own computer (today's says "the founders' Mac"), key storage, first-run screens, the in-app browser inside a shell, backup and restore, updates, signing. A desktop start has no keys, so it imports and answers nothing real yet.
+**Not built; each needs a decision:** consent text for a person's own computer (today's says "the founders' Mac"), key storage (and no key passed on to the engine's child processes), first-run screens, more start-up states than ready or not, the in-app browser inside a shell, backup and restore, updates, signing. A desktop start has no keys, so it imports and answers nothing real yet.
 
 ## Founders' summary - the scope eval read, A-056 to A-061 accepted, and a button for web search (16 Dec 2026; mvp114)
 

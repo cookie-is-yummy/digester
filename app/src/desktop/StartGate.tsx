@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { DESKTOP, STATUS_URL } from './mode';
+import { DESKTOP, STATUS_URL, desktopFaults } from './mode';
 
 /*
  * The desktop build's first screen: the app is drawn once the backend the shell started says it is ready, so no
@@ -10,13 +10,16 @@ type State = { kind: 'waiting' } | { kind: 'ready' } | { kind: 'failed'; why: st
 const EVERY_MS = 400;
 const GIVE_UP_MS = 60_000;
 
+/** What the build lacks. With anything here the app is never drawn: its stores would hold stand-in records. */
+const FAULTS = desktopFaults();
+
 export function StartGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(DESKTOP ? { kind: 'waiting' } : { kind: 'ready' });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const url = STATUS_URL;
-    if (!DESKTOP || !url) return;
+    if (!DESKTOP || !url || FAULTS.length) return;
     let over = false;
     let timer: number | undefined;
     const started = Date.now();
@@ -45,6 +48,17 @@ export function StartGate({ children }: { children: ReactNode }) {
     };
   }, [attempt]);
 
+  if (FAULTS.length)
+    return (
+      <main className="sd-start" role="alert" data-start="incomplete">
+        <p>This build of the app is not complete, so it was not started.</p>
+        <ul>
+          {FAULTS.map((fault) => (
+            <li key={fault}>{fault}</li>
+          ))}
+        </ul>
+      </main>
+    );
   if (state.kind === 'ready') return <>{children}</>;
   return (
     <main className="sd-start" role="status" aria-live="polite" data-start={state.kind}>
