@@ -50,7 +50,7 @@ export type SettingsRow = Base &
     | { kind: 'select'; setting: TextSettingName; options: readonly { value: string; label: string; soon?: boolean }[]; look?: 'menu' | 'segments' }
     | { kind: 'button'; button: string; action?: SettingsAction; danger?: boolean }
     | { kind: 'value'; value: string }
-    | { kind: 'custom'; render: 'photo' | 'devices' | 'shortcuts' | 'accounts' }
+    | { kind: 'custom'; render: 'photo' | 'devices' | 'shortcuts' | 'accounts' | 'keys' }
   );
 
 export type SettingsGroup = { id: string; title?: string; rows: readonly SettingsRow[] };
@@ -384,6 +384,20 @@ export const SETTINGS_SECTIONS: readonly (readonly SettingsSection[])[] = [
       id: 'developer',
       label: 'Developer',
       groups: [
+        {
+          id: 'keys',
+          title: 'Model keys',
+          rows: [
+            {
+              id: 'keys',
+              kind: 'custom',
+              render: 'keys',
+              label: 'Your own keys',
+              description: 'For the desktop app while it is built: the app uses your keys, on this computer.',
+              keywords: 'api key openai anthropic claude gemini youtube token secret desktop',
+            },
+          ],
+        },
         {
           id: 'debug',
           rows: [

@@ -1,3 +1,4 @@
+import { KeysForm } from '../../desktop/KeysForm';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { Dialog } from '../dialog/Dialog';
@@ -236,6 +237,8 @@ function Control({ row, labelId, onAction, accounts }: { row: SettingsRow; label
         <Devices />
       ) : row.render === 'accounts' ? (
         <Accounts choice={accounts} labelId={labelId} />
+      ) : row.render === 'keys' ? (
+        <KeysForm labelId={labelId} />
       ) : (
         <Shortcuts />
       );

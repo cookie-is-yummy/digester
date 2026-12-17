@@ -3,6 +3,7 @@
 # fixtures (a made-up library, fake models), the app built against them, and the app's browser checks.
 #   scripts/check-combined.sh              every check
 #   CHECK_DESKTOP=1 scripts/check-combined.sh   the same checks on the desktop build, through the stand-in shell (A-063)
+#   CHECK_ELECTRON=1 scripts/check-combined.sh  the same checks on the real Electron window (desktop/), then the shell's own
 #   scripts/check-combined.sh boards chat  only these (boards chat delete history idle plugins rules scroll stop track tracker workspace; delete runs last: it removes part of the library)
 # Needs: python with experiments/mvp/requirements.txt, experiments/demo/requirements.txt and pytest; node;
 # `npm ci` run once in app/; Playwright with a Chromium. The browser may reach this computer only (offline.cjs).
@@ -32,6 +33,7 @@ echo "== backend (fixtures, fake models) on ${PORT/#0/a port the system gives}"
 for _ in $(seq 1 120); do [ -s "$OUT/port" ] && break; sleep 1; done
 [ -s "$OUT/port" ] || { echo "the backend did not start: $OUT/backend.log"; exit 1; }
 
+[ "${CHECK_ELECTRON:-}" = 1 ] && CHECK_DESKTOP=1   # the Electron window needs everything the stand-in run has
 if [ "${CHECK_DESKTOP:-}" = 1 ]; then
   # The desktop build through the stand-in shell (A-063): one address for the page and for /app, the backend
   # behind a secret on a port the system gave. The same checks must pass as in the browser's build.
@@ -52,17 +54,42 @@ PREVIEW=$!
 fi
 for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:4173/ && break; sleep 1; done
 
+# How one check is run: in a browser tab, or (CHECK_ELECTRON=1) on the real Electron window, where the page is on
+# digest://app and a check's own requests from Node go by the stand-in on 4173. Needs `npm ci` in desktop/ and a
+# display (xvfb-run where there is none). CHECK_NO_SANDBOX=1 only where Chromium's sandbox cannot run.
+run_check() {
+  if [ "${CHECK_ELECTRON:-}" = 1 ]; then
+    X=(); [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null && X=(xvfb-run -a -s "-screen 0 1920x1200x24")
+    DIGESTR_ATTACH_PORT="$(cat "$OUT/port")" DIGESTR_ATTACH_SECRET="$SECRET" SHIM_NO_SANDBOX="${CHECK_NO_SANDBOX:-}" \
+      SHIM_RELAY=http://127.0.0.1:4173 APP_URL=digest://app/ BACKEND_URL=digest://app CHECK_NO_FULFIL=1 \
+      "${X[@]}" node --require ../desktop/tests/electron-shim.cjs "$@"
+  else
+    node --require ./e2e/backend/offline.cjs "$@"
+  fi
+}
 fail=0
 for c in "${CHECKS[@]}"; do
   extra=(); [ "$c" = workspace ] && extra=("$OUT/files")
+  # idle moves the page's clock, which Playwright cannot do on an Electron window
+  [ "${CHECK_ELECTRON:-}" = 1 ] && [ "$c" = idle ] && { echo "== idle: not on the Electron window (it needs a made-up clock)"; continue; }
   echo "== $c"
-  if ( cd "$ROOT/app" && node --require ./e2e/backend/offline.cjs "e2e/backend/live-$c.cjs" "$OUT/shots" "${extra[@]}" ) \
+  if ( cd "$ROOT/app" && run_check "e2e/backend/live-$c.cjs" "$OUT/shots" "${extra[@]}" ) \
        > "$OUT/$c.log" 2>&1; then
     echo "passed: $(grep -c "^ok " "$OUT/$c.log") checks"
   else
     fail=1; echo "FAILED: $OUT/$c.log"; tail -n 6 "$OUT/$c.log"
   fi
 done
+if [ "${CHECK_ELECTRON:-}" = 1 ] && [ $# -eq 0 ]; then
+  # the shell itself on the backend's real entry: window, keys form, restart, Quit
+  echo "== shell (Electron on the real entry)"
+  X=(); [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null && X=(xvfb-run -a -s "-screen 0 1920x1200x24")
+  if ( cd "$ROOT/desktop" && SHIM_NO_SANDBOX="${CHECK_NO_SANDBOX:-}" "${X[@]}" node tests/shell-check.cjs "$OUT/shots" ) > "$OUT/shell.log" 2>&1; then
+    echo "passed: $(grep -c "^ok " "$OUT/shell.log") checks"
+  else
+    fail=1; echo "FAILED: $OUT/shell.log"; grep "^FAIL" "$OUT/shell.log" | head -n 6
+  fi
+fi
 if [ "${CHECK_DESKTOP:-}" = 1 ] && [ $# -eq 0 ]; then
   # the backend's real desktop entry, started by the stand-in shell in an empty profile folder (no fixtures)
   echo "== desktop (the real entry: first run, restart, stop)"

@@ -57,10 +57,142 @@ Docs: … · Code: … · Contract change: yes/no · Needs both founders: yes/no
 
 ## Log
 
+### A-066 · Backups of the desktop app: on this computer, and in the cloud only with a yes
+- **Date:** 2026-12-17
+- **Requested by:** the founder: "backups can be stored locally, and there should be a consent option for cloud backups."
+- **Status:** **Proposed.** The requesting founder decided it; the co-founder has not said. Nothing is built.
+- **Conflicts with:**
+  - `docs/07-privacy-and-safety.md`: nothing derived from a person leaves their computer except what the consent names. A cloud copy is a new recipient.
+  - `docs/00-vision.md`: "your data stays on your machine" is the desktop app's promise (A-063).
+
+**What is requested**
+
+| Kind | What | Consent |
+| --- | --- | --- |
+| Local backup | A copy of the profile folder, made on this computer | None beyond using the app |
+| Cloud backup | The same copy, kept by a service | Off until the person turns it on, with the recipient named |
+
+**Why it is better than the current approach**
+
+Today a damaged profile is refused and never replaced, which is safe but leaves the person with nothing. A local copy gives a way back. A cloud copy also survives a lost computer.
+
+**Costs and risks**
+
+- A backup must be a consistent copy: the databases are open while the app runs. The backend must make it, not a file copy by the shell.
+- A cloud copy holds the whole history. It needs encryption with a key the service does not hold, a named recipient, and a way to delete it.
+- Keys must never be in a backup. They stay in the keychain.
+- What the window itself keeps is outside the profile folder (A-063). A backup of the profile alone does not hold it.
+
+**Open questions for the founders**
+
+1. Where does a local backup go: beside the profile, or a folder the person picks?
+2. Which service holds a cloud copy, and who holds the key?
+3. How many copies are kept, and for how long?
+
+**Agent's assessment**
+
+Agree with local backups, and they should come before the first tester imports real data. Cloud backup should wait: it is the first time a whole history leaves a person's computer, and it needs its own design.
+
+**Affected**
+Docs: this entry; on acceptance `docs/07-privacy-and-safety.md`, `docs/12-app-backend.md` · Code: none yet · Contract change: no · Needs both founders: yes (privacy, a new recipient)
+
+### A-065 · The in-app browser becomes a view of the shell, and what a person does in it is recorded
+- **Date:** 2026-12-17
+- **Requested by:** the founder: "should be kind of like we already have but a bit better so that we can also monitor their behaviour inside that browser and so it integrates cleanly into our app."
+- **Status:** **Proposed.** The requesting founder decided the direction; the co-founder has not said. Nothing is built: the panel is still a framed page.
+- **Conflicts with:**
+  - `AGENTS.md` rule 7: intake stays within platform terms; no logged-in bot accounts.
+  - `AGENTS.md` rule 8 and `docs/07-privacy-and-safety.md`: what is read of a person's activity is named and limited. Pages of other sites are not an intake source today.
+  - A-043: a session measures time and focus on our own pages only.
+  - `docs/04-intake.md`: no intake path reads a page a person browses.
+
+**What is requested**
+
+The in-app browser keeps its place and look. Inside the desktop app it is a separate web view owned by the shell, not a frame in the app's page. The app records what the person does there.
+
+**What "monitor" could mean**
+
+| Level | What is recorded | Reads the page? |
+| --- | --- | --- |
+| 1 | Address, title, time opened, time in focus | No |
+| 2 | Level 1, plus scroll depth and play or pause of a known player | Only our own player controls |
+| 3 | Level 2, plus the page's text or what was clicked | Yes |
+
+**Why it is better than the current approach**
+
+A framed page cannot be seen into, many sites refuse to be framed, and the app cannot tell what was watched there. A view the shell owns loads any site, and makes a browsing session part of the history the person asks about.
+
+**Costs and risks**
+
+- A remote page must never reach the app's operations, the profile or the keys. The view needs its own storage, no preload with powers, and no access to `digest://app`.
+- If a person signs in to a site inside the view, we hold their session for that site. Level 3 would then read pages only they can see. That is close to the logged-in access rule 7 forbids.
+- Recording browsing is a new kind of personal data. Onboarding (A-064) must name it, and it needs its own off switch and delete.
+- Friends' posts and DM text can appear on such pages. Rule 8 forbids reading them.
+
+**Open questions for the founders**
+
+1. Which level? I recommend level 1 first, then level 2 for players we already embed.
+2. May a person sign in to a site inside the view?
+3. Is a browsing session shown in History like a scroll session, and can one be deleted alone?
+
+**Agent's assessment**
+
+Agree with the view and with levels 1 and 2. I would not build level 3: it reads third-party pages behind a person's own sign-in, which rules 7 and 8 were written to prevent. The view itself is worth building early, because the framed panel shows blank for sites that refuse frames.
+
+**Affected**
+Docs: this entry; on acceptance `docs/04-intake.md`, `docs/07-privacy-and-safety.md`, `docs/03-data-contract.md` (a browsing record) · Code: none yet · Contract change: yes, on acceptance · Needs both founders: yes
+
+### A-064 · In the desktop app, consent is given in onboarding, not as the chat's first answer
+- **Date:** 2026-12-17
+- **Requested by:** the founder: "there will no longer be a consent text. that will be handled during onboarding."
+- **Status:** **Proposed.** The requesting founder decided it; the co-founder has not said. Nothing is built: a desktop start still answers a first message with the old text.
+- **Conflicts with:**
+  - `docs/07-privacy-and-safety.md`: consent is a versioned text, shown in the chat, agreed to by replying "I agree". The stored version says what was shown.
+  - A-053: consent may be assumed only for founders, under `scripts/dev.sh`.
+  - The text itself: it says the library "stays on the founders' Mac", which is false on a person's own computer.
+
+**What is requested**
+
+No consent text in the chat. The onboarding screens say what leaves the computer and to whom, and the person's yes there is the consent.
+
+**How it could work**
+
+| Step | Who | What |
+| --- | --- | --- |
+| 1 | App | First-run screens name each recipient and what it receives, for the keys the person has set |
+| 2 | Person | Confirms they are 18 or over, and agrees |
+| 3 | App | Sends the yes to the backend with the version of the screens shown |
+| 4 | Backend | Stores that version and the time, as it does today for a typed "I agree" |
+| 5 | Backend | Until then, answers and imports nothing, and says so plainly |
+
+**Why it is better than the current approach**
+
+A wall of text as the first answer is a poor first minute, and its words are about the founders' computer. Screens can show one recipient at a time, and match the keys actually set.
+
+**Costs and risks**
+
+- The yes must still be recorded with a version. "No consent text" must not become "no consent".
+- The desktop start must never assume consent (it does not: `MVP_DESKTOP` turns that off).
+- The backend needs a route for the yes. Today only a chat message can give it.
+- Later consents (web lookup, video, a project's texts, board notes) each have their own yes today. Onboarding must not swallow them into one.
+- The screens become the privacy text. A change to them is a new version, and people who agreed to an older one must be asked again.
+
+**Open questions for the founders**
+
+1. Is the 18-or-over line kept?
+2. Does onboarding ask for each later consent, or only the first?
+
+**Agent's assessment**
+
+Agree, with one condition: the yes is stored with a version, exactly as now. I would build the route and the stored version first, then the screens.
+
+**Affected**
+Docs: this entry; on acceptance `docs/07-privacy-and-safety.md`, `docs/12-app-backend.md`, `docs/11-app-mvp.md` · Code: none yet · Contract change: no · Needs both founders: yes (privacy)
+
 ### A-063 · A desktop app: an Electron shell around the app and the backend
 - **Date:** 2026-12-16
 - **Requested by:** the founder: "an electron app would be crucial for continuing to develop the mvp. prepare our web app so that we will be able to turn it into a desktop app. once that is done, we can move onto using the electron desktop framework."
-- **Status:** **Accepted** by both founders, 17 Dec 2026. The preparation is built (mvp115). The shell itself is not: no Electron dependency yet, nothing packaged or signed.
+- **Status:** **Accepted** by both founders, 17 Dec 2026. The preparation (mvp115) and a first shell (mvp116, `desktop/`) are built. Nothing is packaged or signed: the shell runs from the checkout with the computer's own Python.
 - **Conflicts with:**
   - `docs/10-decisions.md`, 28 Oct: "Local database / desktop app (Electron) is a future direction, not MVP".
   - `docs/00-vision.md`, out of scope: "Desktop app and local-first storage ... do not build for it now".
@@ -96,6 +228,33 @@ A desktop app for the MVP. It is the same app and the same Python backend, start
 | Backend to shell | `{"event":"stopped"}` | It has stopped |
 
 Each request the shell passes on carries `X-Digestr-Launch: <secret>`, `Origin: digest://app` and `Host: 127.0.0.1:<port>`.
+
+**The shell (mvp116)**
+
+| Part | What | Where |
+| --- | --- | --- |
+| Address | The app is served on `digest://app`, fixed for good: what the window keeps is kept under it | `desktop/src/main.cjs`, `desktop/src/serve.cjs` |
+| Requests | Everything under `/app` is passed to the backend with the secret. A request body is written to a file first, because the backend reads a body by its length | `desktop/src/serve.cjs` |
+| Backend child | Started with a new secret each time, restarted once if it ends, stopped on Quit | `desktop/src/backend.cjs` |
+| Start-up | A small window in the middle of the screen until the backend is ready | `desktop/src/splash.html` |
+| Window | Sandboxed, no Node, one preload with named operations. No second window, no leaving the app's address, no permission but a player's full screen | `desktop/src/main.cjs`, `desktop/src/preload.cjs` |
+| Keys | A form in Settings › Developer. Page to preload to shell; sealed with the system's keychain; handed to the backend on its start line. The page can learn only "set" or "not set" | `desktop/src/keys.cjs`, `app/src/desktop/KeysForm.tsx` |
+| Data | One folder: `profile/` for the backend, `window/` for what the window keeps, `keys.bin` | `desktop/src/main.cjs` |
+
+**Decisions of 17 Dec (the founder)**
+
+| Question | Decision |
+| --- | --- |
+| Imports on a real desktop start | Not until the Electron app exists and the founder tests with their own data |
+| Packaged build checks (players, uploads) | The founder runs them on their own laptop |
+| Key storage | A form in the app's developer settings for now |
+| First run | A small loading window in the middle; the animation is refined later |
+| Web search card | Stays on |
+| Updates | New binaries by hand for now |
+| Signing | Later |
+| Consent text | Replaced by onboarding: A-064 |
+| In-app browser | A-065 |
+| Backups | A-066 |
 
 **Why it is better than the current approach**
 
@@ -1728,6 +1887,16 @@ Agree. Keep it as the one place, and keep the detail in the entry each row names
 
 **Affected**
 Docs: this entry · Code: none · Contract change: no · Needs both founders: yes (it is the app's work list)
+
+**Added 17 Dec 2026 (mvp116; A-063: the Electron shell)**
+
+| The backend has | The app needs | Until then | From |
+| --- | --- | --- | --- |
+| The start line may carry the person's keys; no key of the shell's environment is used | Built on this branch: `src/desktop/shell.ts`, `src/desktop/KeysForm.tsx`, a "Model keys" group in Settings › Developer. Carry them to the app branch | In a browser the group says keys are set in the desktop app | A-063 |
+| No route gives consent; a typed "I agree" is the only way | First-run screens, and a route that stores the yes with its version | A desktop start answers a first message with the old consent text | A-064 (Proposed) |
+| Nothing records what happens in the in-app browser | A view owned by the shell in place of the framed page | The panel is a frame; sites that refuse frames show blank | A-065 (Proposed) |
+| Nothing makes a backup | A place in Settings to make and restore one | A damaged profile is refused, never replaced | A-066 (Proposed) |
+| An answer of the backend is never kept by the window (`Cache-Control: no-store`, set by the shell) | Nothing | Without it the window showed an old list after a change | A-063 |
 
 **Added 16 Dec 2026 (mvp115; A-063, accepted by both founders on 17 Dec: the preparation for a desktop app)**
 

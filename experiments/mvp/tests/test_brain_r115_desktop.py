@@ -239,3 +239,18 @@ def test_no_secret_no_start(tmp_path):
                          env={k: v for k, v in os.environ.items() if not k.startswith("MVP_")})
     out, _ = p.communicate(json.dumps({"secret": "too short"}) + "\n", timeout=30)
     assert p.returncode == 3 and json.loads(out)["code"] == "no_secret" and not (tmp_path / "p").exists()
+
+
+def test_the_start_line_carries_the_persons_keys_and_no_key_of_the_shells_environment_is_used():
+    import io
+    from mvp import desktop as D
+    line = json.dumps({"secret": SECRET, "keys": {"OPENAI_API_KEY": "made-up-1", "ANTHROPIC_API_KEY": " ", "PATH": "/x",
+                                                 "MVP_OPERATOR": "x", "GEMINI_API_KEY": 7}})
+    secret, keys = D.read_start(io.StringIO(line + "\n"))
+    assert secret == SECRET and keys == {"OPENAI_API_KEY": "made-up-1"}       # only known names, only real strings
+    assert D.read_start(io.StringIO(json.dumps({"secret": SECRET}) + "\n")) == (SECRET, {})
+    assert D.read_start(io.StringIO(json.dumps({"secret": SECRET, "keys": ["x"]}) + "\n")) == (SECRET, {})
+    e = {"OPENAI_API_KEY": "the-terminals-own", "YOUTUBE_API_KEY": "the-terminals-own", "DIGESTER_ANTHROPIC_API_KEY": "x",
+         "HOME": "/h"}
+    D.bind_keys(keys, environ=e)
+    assert e == {"OPENAI_API_KEY": "made-up-1", "HOME": "/h"}

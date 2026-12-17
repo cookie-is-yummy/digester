@@ -1,5 +1,27 @@
 # State
 
+## Founders' summary - a first Electron shell, run from the checkout (17 Dec 2026; mvp116)
+
+- **A-063 is accepted by both founders.** The shell is in `desktop/`. How to run it: `desktop/README.md`.
+- **Not packaged.** It runs from the checkout with this computer's Python. No icon, no signing, no updates.
+
+| Built | What |
+| --- | --- |
+| Window on `digest://app` | The app's desktop build, with `/app` passed to the backend behind the launch secret |
+| Start-up window | Small, in the middle, until the backend is ready. The animation is a placeholder |
+| Keys | Settings › Developer. Sealed by the system's keychain, handed to the backend at its start, never readable from the page |
+| One data folder | `profile/` for the backend, `window/` for what the window keeps, `keys.bin` |
+| Locks | Sandboxed page, no Node, no second window, no leaving the app's address, no permission but full screen |
+
+| Found while building | Fix |
+| --- | --- |
+| A request through a custom address carries no length, and the backend reads a body by its length | The shell writes the body to a file first, then sends it with its length |
+| The window kept an old answer of `GET /app/rules` after a change | The shell marks every backend answer `no-store` |
+
+**Proposed, not built, each with open questions:** consent in onboarding (A-064), the in-app browser as a shell view that records activity (A-065), backups (A-066).
+
+**Only the founder's laptop can show:** that it starts on macOS at all, the keychain, YouTube and Instagram players on `digest://app`, a real import with real keys.
+
 ## Founders' summary - both ends prepared for a desktop app; no shell yet (16 Dec 2026; mvp115)
 
 - **A-062 is accepted by both founders.** Its eval passed (68 of 68). It is on under `scripts/dev.sh`.

@@ -6,8 +6,10 @@
 Not for a terminal: a shell (Electron's main process, or the stand-in in app/e2e/desktop/shell.cjs) starts it as a
 child and talks to it over the child's own pipes.
 
-  stdin    first line: {"secret": "<at least 32 characters>"}, made by the shell for this one start. It is never in
-           the arguments, the environment, a URL or a log. After that the pipe only has to stay open: when it
+  stdin    first line: {"secret": "<at least 32 characters>", "keys": {"OPENAI_API_KEY": "...", ...}}. The secret
+           is made by the shell for this one start; the keys are the person's own, as the shell keeps them (may
+           be absent). Neither is ever in the arguments, a URL or a log, and no *_API_KEY of the shell's own
+           environment is used. After that the pipe only has to stay open: when it
            closes (the shell quit or crashed), or says {"cmd": "quit"}, this process stops its listener, its
            scheduler and its search engines, and exits.
   stdout   one JSON object a line, and nothing else (every other print of the backend goes to stderr):
@@ -123,15 +125,35 @@ def _mark(root):
             json.dump({"version": 1, "handle": HANDLE, "created": datetime.now(timezone.utc).isoformat()}, f)
 
 
-def read_secret(stream):
+KEYS = ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "YOUTUBE_API_KEY")
+
+
+def read_start(stream):
+    """The shell's first line -> (secret, {key name: key}). Only the names in KEYS are taken."""
     line = stream.readline()
     try:
-        secret = json.loads(line).get("secret")
+        said = json.loads(line)
+        secret, keys = said.get("secret"), said.get("keys") or {}
     except (ValueError, AttributeError):
-        secret = None
+        secret, keys = None, {}
     if not isinstance(secret, str) or len(secret) < 32:
         raise Refused("no_secret", "No launch secret came on the pipe.")
-    return secret
+    if not isinstance(keys, dict):
+        keys = {}
+    return secret, {k: v for k, v in keys.items() if k in KEYS and isinstance(v, str) and v.strip()}
+
+
+def read_secret(stream):
+    return read_start(stream)[0]
+
+
+def bind_keys(keys, environ=None):
+    """The person's keys, as the shell holds them, and no key of the shell's own environment: a founder's terminal
+    must not pay for, or read, a tester's library."""
+    env = os.environ if environ is None else environ
+    for name in [k for k in env if k.endswith("_API_KEY")]:
+        del env[name]
+    env.update(keys)
 
 
 def main(argv=None, stdin=None, control=None):
@@ -153,8 +175,9 @@ def main(argv=None, stdin=None, control=None):
             control.flush()
 
     try:
-        secret = read_secret(stdin)
+        secret, keys = read_start(stdin)
         root, first = bind_profile(a.profile, a.origin)
+        bind_keys(keys)
     except Refused as e:
         say(event="error", code=e.code, message=e.message)
         return 3

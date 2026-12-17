@@ -70,12 +70,15 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.waitForSelector('.sd-board-agent[data-kind="answer"]', { state: 'detached' });
 
   // 3b. a helper's refusal (its daily cap: 429 with a line) is shown in the server's words
-  await p.route('**/app/board-agents/ask', (r) => r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'That’s all the questions for today.' }) }));
-  await prompt('what else is here?');
-  const refused = p.locator('.sd-board-prompt [role="alert"]');
-  await refused.waitFor({ timeout: 15000 });
-  ok(/That’s all the questions for today\./.test(await refused.innerText()), 'a helper’s refusal is shown in its words');
-  await p.unroute('**/app/board-agents/ask');
+  // (not on the Electron window: Playwright cannot put a made-up reply in place of one on a custom address)
+  if (!process.env.CHECK_NO_FULFIL) {
+    await p.route('**/app/board-agents/ask', (r) => r.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'That’s all the questions for today.' }) }));
+    await prompt('what else is here?');
+    const refused = p.locator('.sd-board-prompt [role="alert"]');
+    await refused.waitFor({ timeout: 15000 });
+    ok(/That’s all the questions for today\./.test(await refused.innerText()), 'a helper’s refusal is shown in its words');
+    await p.unroute('**/app/board-agents/ask');
+  }
   await p.keyboard.press('Escape');
 
   // 4. a change: the change helper's proposal, accepted

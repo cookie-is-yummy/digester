@@ -48,12 +48,22 @@ The backend's real desktop entry, from an empty profile folder, has its own chec
 cd app && node --require ./e2e/backend/offline.cjs e2e/desktop/live-desktop.cjs /tmp/desktop-check
 ```
 
+The real Electron window (`desktop/`, mvp116) runs the same checks, then the shell's own on the backend's real entry:
+
+```bash
+CHECK_ELECTRON=1 scripts/check-combined.sh
+```
+
+It needs `npm ci` in `desktop/` and a display (`xvfb-run` on a server). The idle check and one made-up reply are left out there: Playwright cannot move the clock or replace a reply on a custom address.
+
 | Rule | Why |
 | --- | --- |
 | A new store in `app/src/backend.ts` gets a line in `.env.desktop` and in `NEEDED` (`src/desktop/mode.ts`) | The desktop build must stop, not fall back to stand-in records |
 | A new route lives under `/app/` | The desktop channel answers nothing else |
 | A live check reads `BACKEND_URL` and `APP_URL`, never a fixed port | The desktop build has one address for the page and for `/app` |
 | A new switch is added to `SWITCHES` in `mvp/desktop.py` only once accepted, with its consent line | A desktop start does not read `scripts/dev.sh` |
+| The page asks the shell only through `window.digestr` (`app/src/desktop/shell.ts`, `desktop/src/preload.cjs`), and both change together | The page has no Node and no other way to the shell |
+| A key never goes over `/app` | Keys go page to shell to the backend's start line |
 
 On 16 Dec (mvp115) these were added or changed in `app/`, to carry to the app branch (A-063, accepted 17 Dec): `.env.desktop`, `src/desktop/mode.ts`, `src/desktop/StartGate.tsx`, `e2e/desktop/shell.cjs`, `e2e/desktop/live-desktop.cjs` (new); `src/backend.ts`, `src/main.tsx`, `vite.config.ts`, `package.json`, `.gitignore`, `e2e/backend/harness_test.py`, every `e2e/backend/live-*.cjs` (changed).
 
@@ -181,3 +191,5 @@ The app has no screen yet for own accounts or for the tidy. Both are rows in A-0
 
 Note on the board helpers: A-048 also asks that the consent text name what is typed on a board.
 That text is not written yet. The switch is on for the founders' own run only, not for testers.
+
+On 17 Dec (mvp116) these were added or changed in `app/`, to carry to the app branch: `src/desktop/shell.ts`, `src/desktop/KeysForm.tsx`, `src/desktop/KeysForm.css` (new); `src/settings/sections.ts`, `src/components/settings/SettingsDialog.tsx`, `e2e/backend/live-boards.cjs` (changed).
