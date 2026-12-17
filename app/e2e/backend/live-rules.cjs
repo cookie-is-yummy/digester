@@ -70,7 +70,9 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   const created = reqs.find((r) => r.method === 'POST' && r.path === '/app/rules' && r.body.kind !== 'task');
   ok(created && created.body.text === 'send me watercolor ideas', 'it’s sent (POST /app/rules)');
   ok(/created/.test(await toast().innerText()), `the toast comes after the answer (“${(await toast().innerText()).split('\n')[0]}”)`);
-  const rule = await one(created.body.id);
+  let rule = await one(created.body.id);
+  for (let i = 0; !rule && i < 20; i++) { await p.waitForTimeout(250); rule = await one(created.body.id); }
+  if (!rule) console.log('not listed:', created.body.id, JSON.stringify((await get('/rules')).rules.map((r) => r.id)));
   ok(rule && rule.status === 'draft' && rule.preview && rule.preview.text, `the backend holds it as a draft with a preview`);
 
   // 3. its page shows the preview; it can't run or be switched on before it starts
@@ -93,14 +95,17 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   ok(/Active/.test(await p.locator('.sd-rule-page__switch').innerText()), 'the page says Active');
 
   // 5. Run now: waits for the backend, then the run is listed. The made-up run is quick, so its answer is held a second.
-  await p.route('**/app/rules/*/run', async (route) => {
-    await new Promise((done) => setTimeout(done, 1000));
-    await route.continue();
-  });
+  // (not on the Electron window: once Playwright holds a request there, it no longer reports the page's requests)
+  const HELD = !process.env.CHECK_NO_FULFIL;
+  if (HELD)
+    await p.route('**/app/rules/*/run', async (route) => {
+      await new Promise((done) => setTimeout(done, 1000));
+      await route.continue();
+    });
   n = reqs.length;
   await p.getByRole('button', { name: /Run now/ }).click();
   await p.waitForTimeout(300);
-  ok(/Running/.test(await p.locator('.sd-rule-page__controls .sd-rule-btn--strong').innerText()), 'the button says Running… while the run is out');
+  if (HELD) ok(/Running/.test(await p.locator('.sd-rule-page__controls .sd-rule-btn--strong').innerText()), 'the button says Running… while the run is out');
   await p.waitForSelector('.sd-rule-run', { timeout: 30000 });
   await p.waitForTimeout(500);
   ok(reqs.slice(n).some((r) => r.method === 'POST' && r.path.endsWith('/run')), 'it’s sent (POST …/run)');

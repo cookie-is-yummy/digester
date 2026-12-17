@@ -11,6 +11,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${CHECK_OUT:-$(mktemp -d)}"
 PORT=8765
+[ "${CHECK_ELECTRON:-}" = 1 ] && CHECK_DESKTOP=1   # the Electron window needs everything the stand-in run has
 CHECKS=("$@"); [ ${#CHECKS[@]} -eq 0 ] && CHECKS=(history chat stop scroll workspace plugins tracker rules boards offer web track idle delete)   # history first: it reads the imported sessions before any is measured
 mkdir -p "$OUT/shots" "$OUT/files/folder"
 rm -f "$OUT/port" "$OUT/stop"
@@ -33,7 +34,6 @@ echo "== backend (fixtures, fake models) on ${PORT/#0/a port the system gives}"
 for _ in $(seq 1 120); do [ -s "$OUT/port" ] && break; sleep 1; done
 [ -s "$OUT/port" ] || { echo "the backend did not start: $OUT/backend.log"; exit 1; }
 
-[ "${CHECK_ELECTRON:-}" = 1 ] && CHECK_DESKTOP=1   # the Electron window needs everything the stand-in run has
 if [ "${CHECK_DESKTOP:-}" = 1 ]; then
   # The desktop build through the stand-in shell (A-063): one address for the page and for /app, the backend
   # behind a secret on a port the system gave. The same checks must pass as in the browser's build.
@@ -49,7 +49,7 @@ echo "== app build (mode backend) and preview on 4173"
 # VITE_HISTORY_DELETE: the harness serves delete by date (A-054); .env.backend sets it too
 ( cd "$ROOT/app" && VITE_HISTORY_DELETE=1 npx vite build --mode backend --outDir dist-live > "$OUT/build.log" 2>&1 ) \
   || { echo "the app did not build: $OUT/build.log"; exit 1; }
-( cd "$ROOT/app" && exec npx vite preview --mode backend --outDir dist-live --port 4173 --strictPort > "$OUT/preview.log" 2>&1 ) &
+( cd "$ROOT/app" && exec node node_modules/.bin/vite preview --mode backend --outDir dist-live --port 4173 --strictPort > "$OUT/preview.log" 2>&1 ) &
 PREVIEW=$!
 fi
 for _ in $(seq 1 30); do curl -s -o /dev/null http://localhost:4173/ && break; sleep 1; done
