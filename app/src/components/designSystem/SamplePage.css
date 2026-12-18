@@ -1,34 +1,36 @@
 /*
- * The design system's sample page (SamplePage.tsx). Only tokens and the
+ * The design system's sample page (SamplePage.tsx): a window with a slice of
+ * the sidebar, drawn to the sidebar's own measures, and a page spaced as
+ * Rules and Plugins are (--sd-page-*, --sd-gap-*). Only tokens and the
  * system's pieces; sizes as they show (not drawn at --sd-chrome-scale).
  */
 .sd-sample {
   display: grid;
-  grid-template-columns: 208px minmax(0, 1fr);
+  grid-template-columns: var(--sd-sidebar-width) minmax(0, 1fr);
   overflow: hidden;
   border-radius: var(--sd-radius-xl);
+  /* A border, not an inset shadow: the sidebar's fill would paint over a shadow. */
+  border: 1px solid var(--sd-border);
   background: var(--sd-bg);
-  box-shadow: inset 0 0 0 1px var(--sd-border);
   color: var(--sd-text);
 }
 
-/* A slice of the sidebar, its rows on the one hover and selected tints. */
+/* ── A slice of the sidebar: its padding, row height, insets and corners ── */
 .sd-sample__sidebar {
   display: grid;
   align-content: start;
-  gap: 1px;
-  padding: var(--sd-space-6) var(--sd-space-4);
+  padding: calc(var(--sd-sidebar-content-top) + var(--sd-space-6)) var(--sd-sidebar-pad) var(--sd-space-6);
   border-right: 1px solid var(--sd-guide);
   background: var(--sd-sidebar-bg);
 }
 .sd-sample__row {
   display: flex;
   align-items: center;
-  gap: var(--sd-space-4);
-  height: var(--sd-control-lg);
-  padding: 0 var(--sd-space-4);
+  gap: var(--sd-icon-gap);
+  height: var(--sd-row-height);
+  padding: 0 var(--sd-row-inset);
   border: 0;
-  border-radius: var(--sd-radius-md);
+  border-radius: var(--sd-radius-row);
   background: transparent;
   color: var(--sd-text);
   font: var(--sd-type-body);
@@ -40,8 +42,8 @@
 }
 .sd-sample__row svg {
   flex: none;
-  width: 13px;
-  height: 13px;
+  width: var(--sd-icon-size);
+  height: var(--sd-icon-size);
   color: var(--sd-text-secondary);
 }
 .sd-sample__row:hover {
@@ -57,14 +59,19 @@
   white-space: nowrap;
 }
 .sd-sample__side-heading {
-  margin: var(--sd-space-6) var(--sd-space-4) var(--sd-space-2);
+  display: flex;
+  align-items: center;
+  height: var(--sd-section-height);
+  margin: var(--sd-space-5) 0 0;
+  padding: 0 var(--sd-section-inset);
   color: var(--sd-text-muted);
 }
 
+/* ── The page: a page's padding, then title, toolbar, sections ── */
 .sd-sample__main {
   min-width: 0;
-  max-width: 920px;
-  padding: 40px 48px 56px;
+  max-width: var(--sd-page-width);
+  padding: var(--sd-page-pad-top) var(--sd-page-pad-x) var(--sd-page-pad-bottom);
 }
 .sd-sample__crumb {
   margin: 0 0 var(--sd-space-2);
@@ -84,18 +91,18 @@
   gap: var(--sd-space-3);
 }
 .sd-sample__title h3 {
-  margin: 0 var(--sd-space-2) 0 0;
+  margin: 0 var(--sd-space-3) 0 0;
   color: var(--sd-text-strong);
 }
 .sd-sample__actions {
   display: flex;
-  margin-left: auto;
   align-items: center;
   gap: var(--sd-space-3);
+  margin-left: auto;
 }
 .sd-sample__lede {
   max-width: 560px;
-  margin: var(--sd-space-4) 0 0;
+  margin: var(--sd-space-3) 0 0;
   color: var(--sd-text-secondary);
 }
 
@@ -104,18 +111,18 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sd-space-3);
-  margin: var(--sd-space-8) 0 var(--sd-space-7);
+  margin: var(--sd-gap-title) 0 0;
 }
 .sd-sample__search {
   position: relative;
   flex: 1 1 160px;
-  max-width: 260px;
+  max-width: 240px;
   margin-left: auto;
 }
 .sd-sample__search svg {
   position: absolute;
   top: 50%;
-  left: 8px;
+  left: var(--sd-space-4);
   width: 11px;
   height: 11px;
   color: var(--sd-text-muted);
@@ -124,36 +131,40 @@
 }
 .sd-sample__search .sd-input {
   height: var(--sd-control-md);
-  padding-left: 24px;
+  padding-left: calc(var(--sd-space-4) + 11px + var(--sd-space-3));
 }
 
+/* Sections: a section's gap apart; a heading a little above what it heads. */
 .sd-sample__columns {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: var(--sd-space-8);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--sd-gap-section);
   align-items: start;
+  margin-top: var(--sd-gap-section);
 }
 .sd-sample__heading {
   margin: 0 0 var(--sd-space-4);
   color: var(--sd-text-strong);
 }
 .sd-sample__heading--gap {
-  margin-top: var(--sd-space-8);
+  margin-top: var(--sd-gap-section);
 }
 .sd-sample__meta {
   color: var(--sd-text-secondary);
 }
 
+/* Runs: rows, as Settings', each a row's padding above and below. */
 .sd-sample__runs {
   display: grid;
   gap: 1px;
+  margin-inline: calc(-1 * var(--sd-space-4));
 }
 .sd-sample__run {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sd-space-4);
-  padding: var(--sd-space-4) var(--sd-space-5);
+  gap: var(--sd-space-6);
+  padding: var(--sd-pad-row) var(--sd-space-4);
   border: 0;
   border-radius: var(--sd-radius-md);
   background: transparent;
@@ -173,16 +184,16 @@
 }
 .sd-sample__run-text {
   display: grid;
-  gap: 1px;
+  gap: var(--sd-gap-label);
   min-width: 0;
 }
 .sd-sample__note {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--sd-space-3) var(--sd-space-4);
-  margin-top: var(--sd-space-5);
-  padding: var(--sd-space-4) var(--sd-space-5);
+  gap: var(--sd-space-4) var(--sd-space-5);
+  margin-top: var(--sd-gap-group);
+  padding: var(--sd-pad-card);
   border-radius: var(--sd-radius-lg);
   background: var(--sd-warning-soft);
   color: var(--sd-warning-text);
@@ -194,8 +205,9 @@
   flex: 1 1 180px;
 }
 
+/* Cards: a card's padding; a form's panel is a Settings pane's. */
 .sd-sample__card {
-  padding: var(--sd-space-7);
+  padding: var(--sd-pad-panel);
   border-radius: var(--sd-radius-xl);
   background: var(--sd-surface);
   box-shadow: inset 0 0 0 1px var(--sd-border);
@@ -207,44 +219,51 @@
 .sd-sample__field {
   display: grid;
   justify-items: start;
-  gap: var(--sd-space-2);
+  gap: var(--sd-space-3);
 }
 .sd-sample__field .sd-input {
   width: 100%;
+}
+.sd-sample__field .sd-sample__meta {
+  margin-top: calc(var(--sd-gap-label) - var(--sd-space-3));
 }
 .sd-sample__footer {
   display: flex;
   justify-content: flex-end;
   gap: var(--sd-space-3);
-  margin-top: var(--sd-space-6);
-  padding-top: var(--sd-space-5);
+  margin-top: var(--sd-gap-group);
+  padding-top: var(--sd-space-6);
   border-top: 1px solid var(--sd-guide);
 }
 
 .sd-sample__reading {
-  margin-top: var(--sd-space-8);
+  margin-top: var(--sd-gap-section);
 }
 .sd-sample__reading p {
   margin: 0;
   color: var(--sd-text-strong);
 }
 .sd-sample__reading .sd-sample__meta {
-  margin-top: var(--sd-space-4);
+  margin-top: var(--sd-space-5);
   color: var(--sd-text-muted);
 }
 
-/* Suggestions: every card the same height, its buttons on the same line. */
+/* Suggestions: cards side by side, one height, their buttons on one line. */
 .sd-sample__suggestions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sd-space-6);
+  gap: var(--sd-gap-cards);
 }
 .sd-sample__suggestion {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--sd-space-3);
-  padding: var(--sd-space-6);
+  gap: var(--sd-space-2);
+  padding: var(--sd-pad-card);
+  padding-bottom: var(--sd-space-5);
+}
+.sd-sample__suggestion .sd-badge {
+  margin-bottom: var(--sd-space-3);
 }
 .sd-sample__suggestion p {
   margin: 0;
@@ -254,16 +273,21 @@
 }
 .sd-sample__suggestion-actions {
   display: flex;
-  gap: var(--sd-space-2);
+  gap: var(--sd-space-3);
   margin-top: auto;
-  padding-top: var(--sd-space-3);
+  padding-top: var(--sd-space-5);
 }
+
 /* An older run still loading, in the skeleton colours. */
 .sd-sample__run--loading {
   cursor: default;
 }
 .sd-sample__run--loading:hover {
   background: transparent;
+}
+.sd-sample__run--loading > span:first-child {
+  display: grid;
+  gap: var(--sd-space-3);
 }
 .sd-sample__skeleton {
   display: block;
@@ -273,14 +297,13 @@
 }
 .sd-sample__skeleton--short {
   width: 90px;
-  margin-top: 5px;
 }
 .sd-sample__skeleton--tag {
   width: 42px;
   height: 16px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .sd-sample,
   .sd-sample__columns,
   .sd-sample__suggestions {

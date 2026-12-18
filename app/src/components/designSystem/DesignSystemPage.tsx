@@ -12,6 +12,7 @@ import {
   DROPDOWNS_IN_USE,
   FIELDS_IN_USE,
   RADII,
+  LAYOUT,
   SPACE,
   HOVERS_NOW,
   STATES,
@@ -614,16 +615,49 @@ function Shape() {
           </div>
         ))}
       </div>
+      <NowHeading>Space: the steps the app’s pages already use</NowHeading>
       <div className="sd-ds-space">
         {SPACE.map((t) => (
-          <div key={t} className="sd-ds-space__step">
-            <span className="sd-ds-space__bar" style={{ width: `var(${t})` }} />
-            <code className="sd-ds__token">{t}</code>
+          <div key={t.token} className="sd-ds-space__step">
+            <span className="sd-ds-space__bar" style={{ width: `var(${t.token})` }} />
+            <code className="sd-ds__token">
+              {t.token} · {t.px}px
+            </code>
+            <span className="sd-ds__use sd-type--small">{t.from}</span>
+          </div>
+        ))}
+      </div>
+      <NowHeading>The same steps, named by what they space</NowHeading>
+      <div className="sd-ds-chips">
+        {LAYOUT.map((l) => (
+          <div key={l.token} className="sd-ds-chip">
+            <code className="sd-ds__token">{l.token}</code>
+            <span className="sd-ds__use sd-type--small">{l.use}</span>
           </div>
         ))}
       </div>
     </>
   );
+}
+
+/**
+ * The sticky jump nav's height, kept on the page as --sd-ds-jump, so a section jumped to lands with its hairline under
+ * the nav's rather than a second line a gap below it. The nav wraps to two lines on a narrow window.
+ */
+function useJumpHeight() {
+  const root = useRef<HTMLDivElement | null>(null);
+  const nav = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const page = root.current;
+    const bar = nav.current;
+    if (!page || !bar) return;
+    const set = () => page.style.setProperty('--sd-ds-jump', `${bar.getBoundingClientRect().height}px`);
+    set();
+    const observer = new ResizeObserver(set);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
+  return { root, nav };
 }
 
 /**
@@ -635,8 +669,9 @@ export function DesignSystemPage({ onToast }: DesignSystemPageProps) {
   const grounds = useGrounds(tick);
   const [theme, setTheme] = useStoredText('theme');
   const colours = inventory.textColours.slice(0, 12);
+  const jumpHeight = useJumpHeight();
   return (
-    <div className="sd-ds sd-scroll">
+    <div className="sd-ds sd-scroll" ref={jumpHeight.root}>
       {grounds.probes}
       <div className="sd-ds__column">
         <header className="sd-ds__head">
@@ -657,7 +692,7 @@ export function DesignSystemPage({ onToast }: DesignSystemPageProps) {
           sizes, {inventory.weights.length} weights and {inventory.textColours.length} text colours.
           {inventory.unknownTokens.length ? ` ${inventory.unknownTokens.length} tokens are read but never defined.` : ' Every token read is defined.'}
         </p>
-        <nav className="sd-ds__jump" aria-label="Sections">
+        <nav className="sd-ds__jump" aria-label="Sections" ref={jumpHeight.nav}>
           {SECTIONS.map(([id, label]) => (
             <a key={id} className="sd-btn sd-btn--sm sd-btn--ghost" href={`#sd-ds-${id}`}>
               {label}

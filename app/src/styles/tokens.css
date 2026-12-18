@@ -280,15 +280,34 @@
   --sd-radius-lg: 11.8px;  /* menus, popovers, toasts, dialogs */
   --sd-radius-xl: 16px;    /* cards, the prompt box */
 
-  /* Space, in steps. */
-  --sd-space-1: 2px;
-  --sd-space-2: 4px;
-  --sd-space-3: 6px;
-  --sd-space-4: 8px;
-  --sd-space-5: 12px;
-  --sd-space-6: 16px;
-  --sd-space-7: 24px;
-  --sd-space-8: 32px;
+  /*
+   * Space, in steps: the steps the app's pages already use, as they show
+   * (Rules, Plugins and Settings are drawn at 0.85x, so their 10px shows at
+   * 8.5). Each grows by about a third. Where each comes from:
+   */
+  --sd-space-1: 2px;     /* a label to its description (Settings) */
+  --sd-space-2: 4px;     /* a heading to what it heads (Plugins' sections) */
+  --sd-space-3: 6px;     /* between buttons in a row; an icon to its word */
+  --sd-space-4: 8.5px;   /* a Settings row's padding, above and below (10) */
+  --sd-space-5: 13px;    /* a card's padding at the side (Rules' cards, 15.5) */
+  --sd-space-6: 17px;    /* a page's title to its toolbar (Rules, 20); a row's two columns (Settings, 20) */
+  --sd-space-7: 22px;    /* between groups (Settings, 26); between rows of cards (Rules, 26) */
+  --sd-space-8: 29px;    /* between a page's sections (Plugins, 34) */
+  --sd-space-9: 40px;    /* a page's top (Rules and Plugins, 48) */
+
+  /* Layout: the same steps, by what they space. */
+  --sd-page-width: 888px;  /* a page's column, padding included (Rules and Plugins, 1045) */
+  --sd-page-pad-top: var(--sd-space-9);
+  --sd-page-pad-x: clamp(16px, 6.5%, 58px); /* (68) */
+  --sd-page-pad-bottom: 54px; /* (64) */
+  --sd-gap-title: var(--sd-space-6);   /* a page's title block to its toolbar or first content */
+  --sd-gap-group: var(--sd-space-7);   /* between groups in a section; between rows of cards */
+  --sd-gap-section: var(--sd-space-8); /* between a page's sections */
+  --sd-gap-cards: var(--sd-space-6);   /* between cards side by side (Rules, 20.9) */
+  --sd-gap-label: var(--sd-space-1);   /* a label to its description */
+  --sd-pad-row: var(--sd-space-4);     /* a row's padding, above and below */
+  --sd-pad-card: var(--sd-space-5) var(--sd-space-6);  /* a card */
+  --sd-pad-panel: var(--sd-space-6) var(--sd-space-7) var(--sd-space-7); /* a panel with a form in it (Settings' pane, 20 26 28) */
 
   color-scheme: light;
 }

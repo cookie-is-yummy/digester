@@ -118,7 +118,33 @@ export const RADII = [
   { token: '--sd-radius-xl', name: 'Extra large', use: 'Dialogs, cards' },
 ] as const;
 
-export const SPACE = ['--sd-space-1', '--sd-space-2', '--sd-space-3', '--sd-space-4', '--sd-space-5', '--sd-space-6', '--sd-space-7', '--sd-space-8'] as const;
+/** The space steps: the ones the app's pages already use, as they show. `from` is where each is drawn now. */
+export const SPACE = [
+  { token: '--sd-space-1', px: 2, from: 'A label to its description (Settings)' },
+  { token: '--sd-space-2', px: 4, from: 'A heading to what it heads (Plugins’ sections)' },
+  { token: '--sd-space-3', px: 6, from: 'Between buttons in a row; an icon to its word' },
+  { token: '--sd-space-4', px: 8.5, from: 'A Settings row’s padding, above and below' },
+  { token: '--sd-space-5', px: 13, from: 'A card’s padding at the side (Rules’ cards)' },
+  { token: '--sd-space-6', px: 17, from: 'A page’s title to its toolbar (Rules); a row’s two columns (Settings)' },
+  { token: '--sd-space-7', px: 22, from: 'Between groups (Settings); between rows of cards (Rules)' },
+  { token: '--sd-space-8', px: 29, from: 'Between a page’s sections (Plugins)' },
+  { token: '--sd-space-9', px: 40, from: 'A page’s top (Rules, Plugins)' },
+] as const;
+
+/** The same steps, named by what they space. */
+export const LAYOUT = [
+  { token: '--sd-page-width', use: 'A page’s column, padding included: Rules and Plugins' },
+  { token: '--sd-page-pad-top', use: 'Above a page’s title' },
+  { token: '--sd-page-pad-x', use: 'A page’s sides (less in a narrow window)' },
+  { token: '--sd-gap-title', use: 'A page’s title block to its toolbar or first content' },
+  { token: '--sd-gap-section', use: 'Between a page’s sections' },
+  { token: '--sd-gap-group', use: 'Between groups in a section; between rows of cards' },
+  { token: '--sd-gap-cards', use: 'Between cards side by side' },
+  { token: '--sd-pad-row', use: 'A row’s padding, above and below' },
+  { token: '--sd-pad-card', use: 'Inside a card' },
+  { token: '--sd-pad-panel', use: 'Inside a panel with a form in it' },
+  { token: '--sd-gap-label', use: 'A label to its description' },
+] as const;
 
 export const BUTTON_KINDS = [
   { id: 'primary', name: 'Primary', use: 'The one main thing in a place: “Save”, “Set it up”' },
