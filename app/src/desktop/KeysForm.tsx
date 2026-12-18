@@ -24,7 +24,7 @@ export function KeysForm({ labelId }: { labelId: string }) {
     void SHELL?.keys.status().then(setStatus);
   }, []);
 
-  if (!SHELL) return <p className="sd-keys__note">Keys are set in the desktop app.</p>;
+  if (!SHELL) return <p className="sd-keys__note sd-keys__note--alone sd-type--small">Keys are set in the desktop app.</p>;
 
   const run = async (name: KeyName, act: () => Promise<KeysStatus | null>) => {
     setBusy(name);
@@ -57,15 +57,15 @@ export function KeysForm({ labelId }: { labelId: string }) {
             }}
           >
             <label className="sd-keys__words" htmlFor={`sd-key-${name}`}>
-              <span className="sd-keys__label">
+              <span className="sd-keys__label sd-type--body">
                 {label}
-                <span className="sd-keys__state">{isSet ? 'Set' : 'Not set'}</span>
+                <span className={`sd-keys__state sd-badge${isSet ? ' sd-badge--success' : ''}`}>{isSet ? 'Set' : 'Not set'}</span>
               </span>
-              <span className="sd-keys__what">{what}</span>
+              <span className="sd-keys__what sd-type--small">{what}</span>
             </label>
             <input
               id={`sd-key-${name}`}
-              className="sd-keys__input"
+              className="sd-keys__input sd-input"
               type="password"
               autoComplete="off"
               spellCheck={false}
@@ -74,21 +74,21 @@ export function KeysForm({ labelId }: { labelId: string }) {
               disabled={busy !== null}
               onChange={(e) => setTyped((t) => ({ ...t, [name]: e.target.value }))}
             />
-            <button type="submit" className="sd-keys__button" disabled={busy !== null || !value.trim()}>
+            <button type="submit" className="sd-keys__button sd-btn" disabled={busy !== null || !value.trim()}>
               {busy === name ? 'Saving…' : 'Save'}
             </button>
-            <button type="button" className="sd-keys__button" disabled={busy !== null || !isSet} onClick={() => void run(name, () => SHELL!.keys.clear(name))}>
+            <button type="button" className="sd-keys__button sd-btn sd-btn--ghost" disabled={busy !== null || !isSet} onClick={() => void run(name, () => SHELL!.keys.clear(name))}>
               Remove
             </button>
           </form>
         );
       })}
       {fault && (
-        <p className="sd-keys__note" role="alert">
+        <p className="sd-keys__note sd-keys__note--fault sd-type--small" role="alert">
           {fault}
         </p>
       )}
-      <p className="sd-keys__note">
+      <p className="sd-keys__note sd-type--small">
         {status?.kept === 'run'
           ? 'This computer has no keychain the app can use, so keys last until you quit.'
           : 'Keys are sealed with this computer’s keychain. Saving one starts the app’s server again; an answer being written stops.'}

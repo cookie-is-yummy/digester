@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { Dialog } from '../dialog/Dialog';
 import { DialogCloseGlyph } from '../rules/glyphs';
 import { Switch } from '../switch/Switch';
+import { Dropdown } from '../dropdown/Dropdown';
 import { modKey } from '../sidebar/SidebarButton';
 import {
   AccountGlyph,
@@ -104,9 +105,10 @@ export function SettingsDialog({ open, onClose, section, onSection, onAction, ac
         <nav className="sd-settings__nav" aria-label="Settings">
           <label className="sd-settings__find">
             <span className="sd-settings__find-icon" aria-hidden="true">
-              <FindGlyph size={13.5} />
+              <FindGlyph size={12} />
             </span>
             <input
+              className="sd-input"
               type="search"
               placeholder="Search"
               aria-label="Search settings"
@@ -133,7 +135,7 @@ export function SettingsDialog({ open, onClose, section, onSection, onAction, ac
                     animate="rest"
                     whileHover="hover"
                     whileFocus="hover"
-                    className="sd-settings__nav-item"
+                    className="sd-settings__nav-item sd-type--body"
                     aria-current={current ? 'page' : undefined}
                     data-dim={(searching && !found.some((f) => f.section.id === s.id)) || undefined}
                     onClick={() => go(s.id)}
@@ -153,26 +155,36 @@ export function SettingsDialog({ open, onClose, section, onSection, onAction, ac
             found.length ? (
               found.map(({ section: s, rows }) => (
                 <section key={s.id} className="sd-settings__group">
-                  <button type="button" className="sd-settings__found-in" onClick={() => go(s.id)}>
+                  <button type="button" className="sd-settings__found-in sd-type--small" onClick={() => go(s.id)}>
                     {s.label}
                   </button>
                   {rows.map((row) => (
-                    <Row key={row.id} row={row.kind === 'value' && values?.[row.id] ? { ...row, value: values[row.id] } : waiting?.has(row.id) ? { ...row, soon: true } : row} onAction={onAction} accounts={accounts} />
+                    <Row
+                      key={row.id}
+                      row={row.kind === 'value' && values?.[row.id] ? { ...row, value: values[row.id] } : waiting?.has(row.id) ? { ...row, soon: true } : row}
+                      onAction={onAction}
+                      accounts={accounts}
+                    />
                   ))}
                 </section>
               ))
             ) : (
-              <p className="sd-settings__empty">No setting matches “{query.trim()}”.</p>
+              <p className="sd-settings__empty sd-type--body">No setting matches “{query.trim()}”.</p>
             )
           ) : (
             <>
-              <h3 className="sd-settings__title">{shown.label}</h3>
-              {shown.intro && <p className="sd-settings__intro">{shown.intro}</p>}
+              <h3 className="sd-settings__title sd-type--section">{shown.label}</h3>
+              {shown.intro && <p className="sd-settings__intro sd-type--small">{shown.intro}</p>}
               {shown.groups.map((g) => (
                 <section key={g.id} className="sd-settings__group" aria-label={g.title}>
-                  {g.title && <h4 className="sd-settings__group-title">{g.title}</h4>}
+                  {g.title && <h4 className="sd-settings__group-title sd-type--heading">{g.title}</h4>}
                   {g.rows.map((row) => (
-                    <Row key={row.id} row={row.kind === 'value' && values?.[row.id] ? { ...row, value: values[row.id] } : waiting?.has(row.id) ? { ...row, soon: true } : row} onAction={onAction} accounts={accounts} />
+                    <Row
+                      key={row.id}
+                      row={row.kind === 'value' && values?.[row.id] ? { ...row, value: values[row.id] } : waiting?.has(row.id) ? { ...row, soon: true } : row}
+                      onAction={onAction}
+                      accounts={accounts}
+                    />
                   ))}
                 </section>
               ))}
@@ -185,7 +197,7 @@ export function SettingsDialog({ open, onClose, section, onSection, onAction, ac
 }
 
 function Soon() {
-  return <span className="sd-settings__soon">Soon</span>;
+  return <span className="sd-settings__soon sd-badge">Soon</span>;
 }
 
 /** One setting: its words on the left, what sets it on the right (or under, for a list). */
@@ -195,11 +207,11 @@ function Row({ row, onAction, accounts }: { row: SettingsRow; onAction: (action:
   return (
     <div className="sd-settings__row" data-kind={row.kind} data-wide={wide || undefined} data-soon={row.soon || undefined}>
       <div className="sd-settings__words">
-        <span id={labelId} className="sd-settings__label">
+        <span id={labelId} className="sd-settings__label sd-type--body">
           {row.label}
           {row.soon && <Soon />}
         </span>
-        {row.description && <span className="sd-settings__description">{row.description}</span>}
+        {row.description && <span className="sd-settings__description sd-type--small">{row.description}</span>}
       </div>
       <div className="sd-settings__control">
         <Control row={row} labelId={labelId} onAction={onAction} accounts={accounts} />
@@ -211,7 +223,11 @@ function Row({ row, onAction, accounts }: { row: SettingsRow; onAction: (action:
 function Control({ row, labelId, onAction, accounts }: { row: SettingsRow; labelId: string; onAction: (action: SettingsAction) => void; accounts?: AccountChoice }) {
   switch (row.kind) {
     case 'switch':
-      return row.setting && !row.soon ? <StoredSwitch name={row.setting} labelId={labelId} /> : <Switch checked={false} onChange={() => {}} labelledBy={labelId} disabled />;
+      return row.setting && !row.soon ? (
+        <StoredSwitch name={row.setting} labelId={labelId} />
+      ) : (
+        <Switch size="md" checked={false} onChange={() => {}} labelledBy={labelId} disabled />
+      );
     case 'text':
       return <StoredText row={row} labelId={labelId} />;
     case 'select':
@@ -220,7 +236,7 @@ function Control({ row, labelId, onAction, accounts }: { row: SettingsRow; label
       return (
         <button
           type="button"
-          className={`sd-rule-btn${row.danger ? ' sd-rule-btn--danger' : ''}`}
+          className={`sd-btn${row.danger ? ' sd-btn--danger' : ''}`}
           disabled={row.soon}
           aria-describedby={labelId}
           onClick={() => row.action && onAction(row.action)}
@@ -229,7 +245,7 @@ function Control({ row, labelId, onAction, accounts }: { row: SettingsRow; label
         </button>
       );
     case 'value':
-      return <span className="sd-settings__value">{row.value}</span>;
+      return <span className="sd-settings__value sd-type--body">{row.value}</span>;
     case 'custom':
       return row.render === 'photo' ? (
         <Photo />
@@ -247,14 +263,14 @@ function Control({ row, labelId, onAction, accounts }: { row: SettingsRow; label
 
 function StoredSwitch({ name, labelId }: { name: NonNullable<Extract<SettingsRow, { kind: 'switch' }>['setting']>; labelId: string }) {
   const [on, setOn] = useStoredSetting(name);
-  return <Switch checked={on} onChange={setOn} labelledBy={labelId} />;
+  return <Switch size="md" checked={on} onChange={setOn} labelledBy={labelId} />;
 }
 
 function StoredText({ row, labelId }: { row: Extract<SettingsRow, { kind: 'text' }>; labelId: string }) {
   const [value, setValue] = useStoredText(row.setting);
   return (
     <input
-      className="sd-field__input sd-settings__input"
+      className="sd-input sd-settings__input"
       aria-labelledby={labelId}
       placeholder={row.placeholder}
       maxLength={row.maxLength}
@@ -287,14 +303,15 @@ function StoredChoice({ row, labelId }: { row: Extract<SettingsRow, { kind: 'sel
       </div>
     );
   }
+  // The design system's one dropdown (F60). A "Choose…" option is what it shows before a choice, not a choice.
   return (
-    <select className="sd-settings__select" aria-labelledby={labelId} value={value} onChange={(e) => setValue(e.target.value)} disabled={row.options.length < 2}>
-      {row.options.map((o) => (
-        <option key={o.value} value={o.value} disabled={o.soon}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <Dropdown
+      label={row.label}
+      value={value}
+      options={row.options.filter((o) => o.value !== '').map((o) => ({ value: o.value, label: o.label, disabled: o.soon }))}
+      onChange={setValue}
+      disabled={row.options.filter((o) => o.value !== '' && !o.soon).length < 2}
+    />
   );
 }
 
@@ -309,18 +326,18 @@ function Photo() {
 
 function Devices() {
   return (
-    <div className="sd-settings__table" role="table" aria-label="Where you’re logged in">
-      <div className="sd-settings__tr sd-settings__tr--head" role="row">
+    <div className="sd-settings__table sd-type--body" role="table" aria-label="Where you’re logged in">
+      <div className="sd-settings__tr sd-settings__tr--head sd-type--small" role="row">
         <span role="columnheader">Device</span>
         <span role="columnheader">Last active</span>
       </div>
       <div className="sd-settings__tr" role="row">
         <span role="cell">
-          This browser <span className="sd-settings__current">Current</span>
+          This browser <span className="sd-settings__current sd-badge sd-badge--info">Current</span>
         </span>
         <span role="cell">Now</span>
       </div>
-      <p className="sd-settings__note">Your other devices are listed here once you sign in.</p>
+      <p className="sd-settings__note sd-type--small">Your other devices are listed here once you sign in.</p>
     </div>
   );
 }
@@ -352,11 +369,11 @@ function Accounts({ choice, labelId }: { choice?: AccountChoice; labelId: string
                 {a.label.charAt(0)}
               </span>
               <span className="sd-settings__words">
-                <span className="sd-settings__label">
+                <span className="sd-settings__label sd-type--body">
                   {a.label}
-                  {on && <span className="sd-settings__current">Current</span>}
+                  {on && <span className="sd-settings__current sd-badge sd-badge--info">Current</span>}
                 </span>
-                <span className="sd-settings__description">{a.blurb}</span>
+                <span className="sd-settings__description sd-type--small">{a.blurb}</span>
               </span>
             </button>
           );
@@ -365,17 +382,17 @@ function Accounts({ choice, labelId }: { choice?: AccountChoice; labelId: string
       {shown && (
         <div className="sd-settings__row" data-kind="button">
           <div className="sd-settings__words">
-            <span className="sd-settings__label">Start this demo again</span>
-            <span className="sd-settings__description">What you’ve changed in “{shown.label}” on this device goes, and it starts again from its data.</span>
+            <span className="sd-settings__label sd-type--body">Start this demo again</span>
+            <span className="sd-settings__description sd-type--small">What you’ve changed in “{shown.label}” on this device goes, and it starts again from its data.</span>
           </div>
           <div className="sd-settings__control">
-            <button type="button" className="sd-rule-btn" onClick={() => choice.onReset(shown.id)}>
+            <button type="button" className="sd-btn" onClick={() => choice.onReset(shown.id)}>
               Reset
             </button>
           </div>
         </div>
       )}
-      <p className="sd-settings__note">
+      <p className="sd-settings__note sd-type--small">
         {choice.backend
           ? 'This app reads from a backend, so a demo shows what the backend has for it. Load a demo into the backend first, and start the backend as it (README › Demo accounts).'
           : 'Switching loads the page again as that account. What you change in a demo stays on this device.'}
@@ -390,12 +407,12 @@ function Shortcuts() {
     <div className="sd-settings__shortcuts">
       {SHORTCUTS.map((g) => (
         <section key={g.id} aria-label={g.title}>
-          <h4 className="sd-settings__group-title">{g.title}</h4>
+          <h4 className="sd-settings__group-title sd-type--heading">{g.title}</h4>
           {g.shortcuts.map((s) => (
             <div key={s.label} className="sd-settings__shortcut">
               <span className="sd-settings__words">
-                <span className="sd-settings__label">{s.label}</span>
-                {s.note && <span className="sd-settings__description">{s.note}</span>}
+                <span className="sd-settings__label sd-type--body">{s.label}</span>
+                {s.note && <span className="sd-settings__description sd-type--small">{s.note}</span>}
               </span>
               <span className="sd-settings__keys">
                 {s.keys.map((k, i) => (

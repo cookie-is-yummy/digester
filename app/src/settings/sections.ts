@@ -399,7 +399,8 @@ export const SETTINGS_SECTIONS: readonly (readonly SettingsSection[])[] = [
           ],
         },
         {
-          id: 'design',
+          id: 'tools',
+          title: 'While the app is built',
           rows: [
             {
               id: 'design-system',
@@ -410,11 +411,6 @@ export const SETTINGS_SECTIONS: readonly (readonly SettingsSection[])[] = [
               description: 'Every text colour, type step, button and field, beside what the app uses now.',
               keywords: 'tokens colours fonts type buttons dropdowns fields styles',
             },
-          ],
-        },
-        {
-          id: 'debug',
-          rows: [
             {
               id: 'show-costs',
               kind: 'switch',

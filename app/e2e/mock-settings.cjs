@@ -47,6 +47,19 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   ok((await p.locator('.sd-account__name').innerText()).trim() === 'Sam', 'a full name typed in Settings is the sidebar’s');
   await dialog.getByRole('textbox', { name: 'Full name' }).fill('');
 
+  // On the design system: its one dropdown (never the browser's list), its type steps, its one selected tint
+  ok((await dialog.locator('select').count()) === 0, 'no browser list: a choice is the design system’s dropdown');
+  await dialog.getByRole('button', { name: /What best describes your work/ }).click();
+  await p.getByRole('menuitemradio', { name: 'Student' }).or(p.getByRole('menuitem', { name: 'Student' })).first().click();
+  await p.waitForTimeout(200);
+  ok((await p.evaluate(() => localStorage.getItem('sd.settings.work'))) === 'Student'.toLowerCase(), 'a choice made in its menu is kept');
+  ok(/Student/.test(await dialog.getByRole('button', { name: /What best describes your work/ }).innerText()), 'and shows on the dropdown');
+  const font = await dialog.locator('.sd-settings__label').first().evaluate((e) => getComputedStyle(e).fontSize);
+  const body = await p.evaluate(() => { const e = document.createElement('span'); e.className = 'sd-type--body'; document.body.append(e); const f = getComputedStyle(e).fontSize; e.remove(); return f; });
+  ok(font === body, `a row’s label is the body step (${font})`);
+  const tint = await dialog.locator('.sd-settings__nav-item[aria-current]').evaluate((e) => getComputedStyle(e).backgroundColor);
+  ok(/0\.09\)$/.test(tint), `the chosen section takes the one selected tint (${tint})`);
+
   // The search
   await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('autoplay');
   const auto = dialog.getByRole('switch', { name: /Autoplay videos and audio/ });
