@@ -32,10 +32,10 @@
   color: var(--sd-text-strong);
 }
 
-/* The cross is half its glyph's box. */
+/* The cross is half its glyph's box. The glyph sets its size inline (rules/glyphs.tsx), so this must win over it. */
 .sd-settings .sd-dialog__close svg {
-  width: 18px;
-  height: 18px;
+  width: 18px !important;
+  height: 18px !important;
 }
 
 .sd-settings .sd-dialog__body {
