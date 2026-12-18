@@ -31,7 +31,18 @@ export function grade(ratio: number): 'AA' | 'Large only' | 'Fails' {
   return ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'Large only' : 'Fails';
 }
 
+/** A colour's alpha (1 when it is solid). */
+function alpha(css: string): number {
+  const a = css.match(/\/\s*([\d.]+)(%?)\s*\)/) ?? css.match(/rgba\([^)]*,\s*([\d.]+)\s*\)/);
+  if (!a) return 1;
+  return a[2] === '%' ? Number(a[1]) / 100 : Number(a[1]);
+}
+
+/** "#6a4f3f", or "#6a4f3f at 5%" for a tint. */
 export function hex(css: string): string {
   const c = parseColour(css);
-  return c ? `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}` : css;
+  if (!c) return css;
+  const h = `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+  const a = alpha(css);
+  return a < 1 ? `${h} at ${Math.round(a * 100)}%` : h;
 }

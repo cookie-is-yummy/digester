@@ -1,0 +1,42 @@
+/*
+ * Every popover (menus, pickers) fades in with a small move from its anchor, and fades out where it is.
+ * CSS, not motion: see Popover.tsx. Not drawn at --sd-chrome-scale.
+ */
+[data-sd-popover] {
+  animation: sd-popover-in 0.14s ease-out both;
+}
+[data-sd-popover][data-side='right'] {
+  animation-name: sd-popover-in-side;
+}
+[data-sd-popover][data-closing] {
+  animation: sd-popover-out 0.12s ease-out both;
+  pointer-events: none;
+}
+@keyframes sd-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes sd-popover-in-side {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+@keyframes sd-popover-out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sd-popover],
+  [data-sd-popover][data-side='right'] {
+    animation-name: sd-popover-fade;
+  }
+  @keyframes sd-popover-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}

@@ -1,10 +1,8 @@
-import {
-  useCallback, useEffect, useLayoutEffect, useRef, useState,
-  type KeyboardEvent, type ReactNode, type RefObject,
-} from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, usePresence } from 'motion/react';
 import { scaled } from '../../styles/scale';
+import './Popover.css';
 
 /** Closest a popover comes to the window's edge. */
 const MARGIN = 8; // design px between a popover and the window's edge
@@ -62,11 +60,7 @@ function moveFocus(root: HTMLElement, key: string) {
   if (!items.length) return;
   const i = items.indexOf(document.activeElement as HTMLElement);
   const last = items.length - 1;
-  const next =
-    key === 'Home' ? 0
-    : key === 'End' ? last
-    : key === 'ArrowDown' ? (i < 0 || i === last ? 0 : i + 1)
-    : i <= 0 ? last : i - 1;
+  const next = key === 'Home' ? 0 : key === 'End' ? last : key === 'ArrowDown' ? (i < 0 || i === last ? 0 : i + 1) : i <= 0 ? last : i - 1;
   items[next].focus({ preventScroll: true });
   items[next].scrollIntoView({ block: 'nearest' });
 }
@@ -77,18 +71,26 @@ function moveFocus(root: HTMLElement, key: string) {
  * between its [data-menu-item] elements.
  */
 export function Popover(props: PopoverProps) {
-  return createPortal(
-    <AnimatePresence>{props.open && <PopoverPanel {...props} />}</AnimatePresence>,
-    document.body,
-  );
+  return createPortal(<AnimatePresence>{props.open && <PopoverPanel {...props} />}</AnimatePresence>, document.body);
 }
 
-function PopoverPanel({
-  anchorRef, onClose, placement = 'bottom-start', offset = 5, alignOffset = 0,
-  className, role, initialFocus, onKeyDown, children, ...aria
-}: PopoverProps) {
+function PopoverPanel({ anchorRef, onClose, placement = 'bottom-start', offset = 5, alignOffset = 0, className, role, initialFocus, onKeyDown, children, ...aria }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<Pos | null>(null);
+  // Opening and closing are CSS fades (Popover.css), not motion's: motion ran the closing fade on the
+  // browser's animation engine and, when it ended, the panel's own style still said full opacity, so the
+  // menu flashed back for a frame on every close. AnimatePresence keeps the panel until its fade has ended.
+  const [present, safeToRemove] = usePresence();
+  const [faded, setFaded] = useState(false);
+  useEffect(() => {
+    if (faded) safeToRemove?.();
+  }, [faded, safeToRemove]);
+  // If the browser never reports the fade's end (a hidden window), remove it anyway.
+  useEffect(() => {
+    if (present) return;
+    const t = window.setTimeout(() => setFaded(true), 300);
+    return () => window.clearTimeout(t);
+  }, [present]);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -159,21 +161,22 @@ function PopoverPanel({
 
   const beside = placement === 'right-start';
   return (
-    <motion.div
+    <div
       ref={ref}
       data-sd-popover=""
+      data-side={beside ? 'right' : 'below'}
+      data-closing={present ? undefined : ''}
       className={className}
       role={role}
       aria-label={aria['aria-label']}
       tabIndex={-1}
-      style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos ? undefined : 'hidden' }}
-      initial={{ opacity: 0, x: beside ? -4 : 0, y: beside ? 0 : -4 }}
-      animate={{ opacity: 1, x: 0, y: 0 }}
-      exit={{ opacity: 0, transition: { duration: 0.1 } }}
-      transition={{ duration: 0.14, ease: 'easeOut' }}
+      style={{ left: pos?.left ?? 0, top: pos?.top ?? 0, visibility: pos && !faded ? undefined : 'hidden' }}
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget && !present) setFaded(true);
+      }}
       onKeyDown={handleKeyDown}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

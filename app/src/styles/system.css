@@ -57,7 +57,7 @@
   transition: background-color var(--sd-fade), color var(--sd-fade);
 }
 .sd-btn:hover {
-  background: var(--sd-chip-hover);
+  background: var(--sd-fill-hover);
   color: var(--sd-text-strong);
 }
 .sd-btn--primary {
@@ -71,6 +71,15 @@
 .sd-btn--ghost {
   background: transparent;
 }
+/* The one hover: the same tint as a sidebar row or a menu item. */
+.sd-btn--ghost:hover {
+  background: var(--sd-state-hover);
+}
+.sd-btn--ghost[aria-pressed='true'],
+.sd-btn--ghost[aria-current] {
+  background: var(--sd-state-selected);
+  color: var(--sd-text-strong);
+}
 .sd-btn--danger {
   background: var(--sd-danger-fill);
   color: var(--sd-danger);
@@ -81,8 +90,9 @@
 }
 .sd-btn--sm {
   height: var(--sd-control-sm);
-  padding: 0 7px;
-  font: var(--sd-type-caption);
+  padding: 0 7.5px;
+  font: var(--sd-type-small);
+  font-weight: var(--sd-weight-medium);
 }
 .sd-btn--lg {
   height: var(--sd-control-lg);
@@ -104,8 +114,8 @@
 }
 .sd-btn svg {
   flex: none;
-  width: 11px;
-  height: 11px;
+  width: 11.5px;
+  height: 11.5px;
 }
 .sd-btn:disabled,
 .sd-btn:disabled:hover {
@@ -130,7 +140,7 @@
   padding: 0 8.5px;
   border: 0;
   border-radius: var(--sd-radius-md);
-  background: color-mix(in srgb, var(--sd-chip) 62%, var(--sd-bg));
+  background: var(--sd-field-fill);
   box-shadow: inset 0 0 0 1px transparent;
   color: var(--sd-text-strong);
   font: var(--sd-type-body);
@@ -147,11 +157,11 @@ textarea.sd-input {
   color: var(--sd-text-muted);
 }
 .sd-input:hover:not(:disabled) {
-  background: var(--sd-chip);
+  background: color-mix(in srgb, var(--sd-ink) 5%, var(--sd-field-fill)); /* its fill plus the one hover tint */
 }
 .sd-input:focus {
   background: var(--sd-surface);
-  box-shadow: inset 0 0 0 1px var(--sd-field-focus);
+  box-shadow: inset 0 0 0 1px var(--sd-field-line);
 }
 .sd-input:disabled {
   color: var(--sd-text-disabled);
@@ -188,11 +198,15 @@ textarea.sd-input {
 }
 .sd-select:hover:not(:disabled),
 .sd-select[aria-expanded='true'] {
-  background: var(--sd-chip-hover);
+  background: var(--sd-fill-hover);
   color: var(--sd-text-strong);
 }
 .sd-select--ghost {
   background: transparent;
+}
+.sd-select--ghost:hover:not(:disabled),
+.sd-select--ghost[aria-expanded='true'] {
+  background: var(--sd-state-hover);
 }
 .sd-select__value {
   overflow: hidden;
@@ -218,8 +232,8 @@ textarea.sd-input {
 .sd-badge {
   display: inline-flex;
   align-items: center;
-  height: 13.5px;
-  padding: 0 5px;
+  height: 16px;
+  padding: 0 6px;
   border-radius: var(--sd-radius-sm);
   background: var(--sd-chip);
   color: var(--sd-text-secondary);
@@ -227,20 +241,36 @@ textarea.sd-input {
   white-space: nowrap;
 }
 .sd-badge--info {
-  background: color-mix(in srgb, var(--sd-info) 12%, var(--sd-surface));
-  color: var(--sd-info);
+  background: var(--sd-info-soft);
+  color: var(--sd-info-text);
 }
 .sd-badge--success {
-  background: color-mix(in srgb, var(--sd-success) 14%, var(--sd-surface));
-  color: color-mix(in srgb, var(--sd-success) 80%, var(--sd-text-strong));
+  background: var(--sd-success-soft);
+  color: var(--sd-success-text);
 }
 .sd-badge--warning {
-  background: color-mix(in srgb, var(--sd-warning) 16%, var(--sd-surface));
-  color: color-mix(in srgb, var(--sd-warning) 55%, var(--sd-text-strong));
+  background: var(--sd-warning-soft);
+  color: var(--sd-warning-text);
 }
 .sd-badge--danger {
-  background: var(--sd-danger-fill);
-  color: var(--sd-danger);
+  background: var(--sd-danger-soft);
+  color: var(--sd-danger-text);
+}
+
+/* ── Switch: the shared Switch at size="md", a step up from the one under the
+ * query bar, with its words at the small step ── */
+.sd-switch.sd-switch--md {
+  --sd-switch-width: 29px;
+  --sd-switch-height: 16.5px;
+  --sd-switch-knob: 15px;
+  --sd-switch-inset: 2px;
+  gap: var(--sd-space-4);
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-small);
+}
+.sd-switch.sd-switch--md:hover,
+.sd-switch.sd-switch--md[aria-checked='true'] {
+  color: var(--sd-text);
 }
 
 /* ── Empty state: what this place is for, and the one thing to do first ── */

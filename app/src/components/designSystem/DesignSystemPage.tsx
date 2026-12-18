@@ -13,6 +13,8 @@ import {
   FIELDS_IN_USE,
   RADII,
   SPACE,
+  HOVERS_NOW,
+  STATES,
   STATUS,
   SURFACES,
   TEXT_TIERS,
@@ -23,6 +25,7 @@ import {
   type TypeStep,
 } from '../../designSystem/spec';
 import inventory from '../../designSystem/inventory.json';
+import { SamplePage } from './SamplePage';
 import './DesignSystemPage.css';
 
 export type DesignSystemPageProps = {
@@ -33,6 +36,7 @@ export type DesignSystemPageProps = {
 const SECTIONS = [
   ['text', 'Text colours'],
   ['colours', 'Status and surfaces'],
+  ['states', 'States'],
   ['type', 'Type'],
   ['buttons', 'Buttons'],
   ['dropdowns', 'Dropdowns'],
@@ -40,6 +44,7 @@ const SECTIONS = [
   ['controls', 'Switches and badges'],
   ['feedback', 'Toasts, skeletons, empty states'],
   ['shape', 'Sizes, corners, space'],
+  ['sample', 'Sample page'],
 ] as const;
 
 /** Bumps when the theme changes, so values read from the live tokens are read again. */
@@ -120,7 +125,7 @@ function TextTier({ tier, tick, page, surface }: { tier: Swatch; tick: number; p
       <div className="sd-ds-tier__meta">
         <span className="sd-ds__name sd-type--heading">{tier.name}</span>
         <code className="sd-ds__token">{tier.token}</code>
-        {tier.was && <span className="sd-ds__was sd-type--caption">now {tier.was}</span>}
+        {tier.was && <span className="sd-ds__was sd-type--caption">from {tier.was}</span>}
         <span className="sd-ds__use sd-type--small">{tier.use}</span>
         <span className="sd-ds__values sd-type--caption">
           <code>{hex(value)}</code>
@@ -142,7 +147,93 @@ function Chip({ swatch, tick }: { swatch: Swatch; tick: number }) {
       <span className="sd-ds__use sd-type--caption">
         {swatch.use} · {hex(value)}
       </span>
+      {swatch.soft && swatch.onSoft && <Soft soft={swatch.soft} onSoft={swatch.onSoft} name={swatch.name} tick={tick} />}
     </div>
+  );
+}
+
+/** A status colour's soft tint, with its text on it and that text's contrast. */
+function Soft({ soft, onSoft, name, tick }: { soft: string; onSoft: string; name: string; tick: number }) {
+  const [bgRef, bg] = useComputed(soft, tick, 'backgroundColor');
+  const [fgRef, fg] = useComputed(onSoft, tick);
+  return (
+    <span className="sd-ds-soft" data-soft={soft}>
+      <span ref={bgRef} className="sd-ds-soft__tint" style={{ background: `var(${soft})` }}>
+        <span ref={fgRef} className="sd-type--small" style={{ color: `var(${onSoft})`, fontWeight: 500 }}>
+          {name} on its tint
+        </span>
+      </span>
+      <code className="sd-ds__token">
+        {soft} · {onSoft}
+      </code>
+      <span className="sd-ds__values sd-type--caption">
+        <Ratio fg={fg} bg={bg} label="text" />
+      </span>
+    </span>
+  );
+}
+
+/** The one hover, on each thing that takes it, and the selected tint; then the hovers the app has now. */
+function States({ tick }: { tick: number }) {
+  return (
+    <>
+      <div className="sd-ds-chips">
+        {STATES.map((s) => (
+          <Chip key={s.token} swatch={s} tick={tick} />
+        ))}
+      </div>
+      <NowHeading>Point at each: they share one hover</NowHeading>
+      <div className="sd-ds-states">
+        <div className="sd-ds-states__list">
+          <button type="button" className="sd-ds-state-row">
+            A sidebar row
+          </button>
+          <button type="button" className="sd-ds-state-row" aria-current="true">
+            The row you are on
+          </button>
+        </div>
+        <div className="sd-ds-states__menu sd-menu">
+          <div className="sd-menu__body">
+            <button type="button" className="sd-menu__item">
+              <span className="sd-menu__text">
+                <span className="sd-menu__title">A menu item</span>
+              </span>
+            </button>
+            <button type="button" className="sd-menu__item">
+              <span className="sd-menu__text">
+                <span className="sd-menu__title">Another</span>
+              </span>
+            </button>
+          </div>
+        </div>
+        <div className="sd-ds-states__buttons">
+          <button type="button" className="sd-btn sd-btn--ghost">
+            Ghost button
+          </button>
+          <button type="button" className="sd-btn sd-btn--ghost sd-btn--sm">
+            Small ghost
+          </button>
+          <button type="button" className="sd-btn sd-btn--ghost" aria-pressed="true">
+            Pressed
+          </button>
+          <button type="button" className="sd-btn">
+            Filled
+          </button>
+        </div>
+      </div>
+      <NowHeading>The hovers the app has now, on the page colour</NowHeading>
+      <div className="sd-ds-chips">
+        {HOVERS_NOW.map((h) => (
+          <div key={h.name} className="sd-ds-chip">
+            <span className="sd-ds-chip__colour sd-ds-chip__colour--on-page">
+              <span style={{ background: h.colour }} />
+            </span>
+            <span className="sd-ds__name sd-type--body">{h.name}</span>
+            <span className="sd-ds__use sd-type--caption">{h.where}</span>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -428,8 +519,8 @@ function Controls() {
   return (
     <>
       <div className="sd-ds-row">
-        <Switch checked={on} onChange={setOn} label="Show what things cost" />
-        <Switch checked={false} onChange={() => {}} label="Disabled" disabled />
+        <Switch size="md" checked={on} onChange={setOn} label="Show what things cost" />
+        <Switch size="md" checked={false} onChange={() => {}} label="Disabled" disabled />
         <Checkbox checked={checked} onChange={setChecked} label="Include completed" />
       </div>
       <div className="sd-ds-row">
@@ -440,6 +531,9 @@ function Controls() {
         <span className="sd-badge sd-badge--danger">Removed</span>
       </div>
       <NowHeading>In the app now</NowHeading>
+      <div className="sd-ds-row">
+        <Switch checked={on} onChange={setOn} label="The switch under the query bar" />
+      </div>
       <div className="sd-ds-row">
         <span className="sd-settings__soon">Soon</span>
         <span className="sd-ds__use sd-type--caption">Settings’ own “Soon”, and each page has its own (Plugins’ “Included”, Rules’ flags, Settings’ “Current”).</span>
@@ -585,7 +679,11 @@ export function DesignSystemPage({ onToast }: DesignSystemPageProps) {
           </div>
         </Section>
 
-        <Section id="colours" title="Status and surfaces" intro="A status colour always goes with words or an icon, never alone.">
+        <Section
+          id="colours"
+          title="Status and surfaces"
+          intro="A status colour always goes with words or an icon, never alone. Each has a soft tint, for a badge or a note, and a text colour that reads on it."
+        >
           <div className="sd-ds-chips">
             {STATUS.map((s) => (
               <Chip key={s.token} swatch={s} tick={tick} />
@@ -596,6 +694,14 @@ export function DesignSystemPage({ onToast }: DesignSystemPageProps) {
               <Chip key={s.token} swatch={s} tick={tick} />
             ))}
           </div>
+        </Section>
+
+        <Section
+          id="states"
+          title="States"
+          intro="One hover tint for everything you can point at (the sidebar’s), and one for what is selected. A tint, so it looks the same on the page, a card or a menu."
+        >
+          <States tick={tick} />
         </Section>
 
         <Section
@@ -618,7 +724,11 @@ export function DesignSystemPage({ onToast }: DesignSystemPageProps) {
           <Fields />
         </Section>
 
-        <Section id="controls" title="Switches and badges" intro="Switches and checkboxes are shared already. Badges are a word in a small tinted pill.">
+        <Section
+          id="controls"
+          title="Switches and badges"
+          intro="Switches and checkboxes are shared already; the switch gains a size a step up (size “md”), its words at the small step. A badge is a word on a status colour’s soft tint."
+        >
           <Controls />
         </Section>
 
@@ -628,6 +738,12 @@ export function DesignSystemPage({ onToast }: DesignSystemPageProps) {
 
         <Section id="shape" title="Sizes, corners, space">
           <Shape />
+        </Section>
+      </div>
+      {/* Wider than the column above, so the sample has the room a real page has. */}
+      <div className="sd-ds__column sd-ds__column--wide">
+        <Section id="sample" title="Sample page" intro="The pieces above put together into one page of the app, a task’s page, to see how they sit beside each other.">
+          <SamplePage onToast={onToast} />
         </Section>
       </div>
     </div>

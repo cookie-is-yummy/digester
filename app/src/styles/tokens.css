@@ -133,7 +133,7 @@
   --sd-menu-item-radius: 6.76px;
   --sd-menu-text-size: 11.82px;
   --sd-menu-small-size: 10.98px;
-  --sd-menu-hover: color-mix(in srgb, var(--sd-ink) 6%, transparent);
+  --sd-menu-hover: var(--sd-state-hover); /* the one hover tint (was ink 6%) */
 
   --sd-scrollbar: var(--sd-guide);  /* faint thumb, as in the sidebar design */
   --sd-selection: color-mix(in srgb, var(--sd-icon) 28%, #fff); /* light brown text highlight */
@@ -219,16 +219,36 @@
    * what the app uses now). New and changed CSS takes these; the older tokens
    * above stay as the values they point at.
    */
-  /* Text, strongest to faintest. */
+  /* Text, strongest to faintest. Secondary keeps the icons' warmer brown,
+     a step darker so it passes 4.5 on the page; muted is in its family. */
   --sd-text-strong: var(--sd-strong);       /* headings, titles, the chosen item, a value that matters */
   --sd-text: var(--sd-ink);                 /* labels, menu items, body text */
-  --sd-text-secondary: var(--sd-icon);      /* descriptions, meta, icons */
-  --sd-text-muted: var(--sd-ink-muted);     /* placeholders, hints, section headings */
-  --sd-text-disabled: color-mix(in srgb, var(--sd-ink-muted) 55%, var(--sd-bg)); /* what can't be used yet */
+  --sd-text-secondary: #906a5d;             /* descriptions, meta, icons (was --sd-icon, #9a7466) */
+  --sd-text-muted: #a48377;                 /* placeholders, hints, section headings (was --sd-ink-muted, #b89d92) */
+  --sd-text-disabled: color-mix(in srgb, var(--sd-text-muted) 55%, var(--sd-bg)); /* what can't be used yet */
   /* What something is doing. Each goes with words or an icon, never colour alone. */
   --sd-success: var(--sd-flag-ok);
   --sd-warning: var(--sd-flag-inactive);
-  /* --sd-info and --sd-danger are above. */
+  /* --sd-info and --sd-danger are above. Each has a soft tint, for a badge or
+     a note's background, and a text colour that reads on that tint. */
+  --sd-soft-mix: 12%;
+  --sd-info-soft: color-mix(in srgb, var(--sd-info) var(--sd-soft-mix), var(--sd-surface));
+  --sd-success-soft: color-mix(in srgb, var(--sd-success) var(--sd-soft-mix), var(--sd-surface));
+  --sd-warning-soft: color-mix(in srgb, var(--sd-warning) calc(var(--sd-soft-mix) + 4%), var(--sd-surface));
+  --sd-danger-soft: color-mix(in srgb, var(--sd-danger) var(--sd-soft-mix), var(--sd-surface));
+  --sd-info-text: color-mix(in srgb, var(--sd-info) 88%, var(--sd-text-strong));
+  --sd-success-text: color-mix(in srgb, var(--sd-success) 62%, var(--sd-text-strong));
+  --sd-warning-text: color-mix(in srgb, var(--sd-warning) 46%, var(--sd-text-strong));
+  --sd-danger-text: color-mix(in srgb, var(--sd-danger) 76%, var(--sd-text-strong));
+
+  /* States: one hover and one selected tint for everything you can point at
+     (sidebar rows, menu items, ghost buttons, dropdowns), the same as the
+     sidebar's. A tint, so it reads the same on the page, a card or a fill. */
+  --sd-state-hover: color-mix(in srgb, var(--sd-ink) 5%, transparent);
+  --sd-state-selected: color-mix(in srgb, var(--sd-ink) 9%, transparent);
+  --sd-fill-hover: color-mix(in srgb, var(--sd-ink) 5%, var(--sd-chip)); /* a filled button, pointed at: its fill plus the same tint */
+  --sd-field-line: color-mix(in srgb, var(--sd-text-strong) 22%, transparent); /* the line round a field being typed in */
+  --sd-field-fill: color-mix(in srgb, var(--sd-chip) 62%, var(--sd-bg)); /* a field's fill, on the page or a card */
 
   /*
    * Type: eight steps, each a family, size, line and weight together. Sizes
@@ -241,18 +261,18 @@
   --sd-type-section: 500 12.75px / 18px var(--sd-font-display); /* a dialog's or a Settings section's title */
   --sd-type-heading: 500 11px / 15.5px var(--sd-font);         /* a group's or a card's title */
   --sd-type-reading: 400 14.49px / 19.45px var(--sd-font-response); /* an answer, a digest: text to read */
-  --sd-type-body: 400 10.4px / 14.5px var(--sd-font);          /* rows, fields, menu items */
-  --sd-type-small: 400 9.5px / 13.6px var(--sd-font);          /* descriptions, meta; buttons at medium weight */
-  --sd-type-caption: 500 8.5px / 12px var(--sd-font);          /* badges, counts, "Soon" */
+  --sd-type-body: 400 10.8px / 15px var(--sd-font);            /* rows, fields, menu items (was 10.4) */
+  --sd-type-small: 400 10px / 14.2px var(--sd-font);           /* descriptions, meta; buttons at medium weight (was 9.5) */
+  --sd-type-caption: 500 9.2px / 13px var(--sd-font);          /* badges, counts, "Soon" (was 8.5) */
   --sd-weight-regular: 400;
   --sd-weight-medium: 500;
   --sd-weight-strong: 550; /* titles in the display faces */
   --sd-weight-bold: 600;
 
   /* Controls: buttons, fields and dropdowns in a row share a height. */
-  --sd-control-sm: 19px;
-  --sd-control-md: 22px;   /* the buttons in Rules and Settings now */
-  --sd-control-lg: 27px;
+  --sd-control-sm: 20.5px; /* was 19 */
+  --sd-control-md: 23px;   /* the buttons in Rules and Settings now are 22 */
+  --sd-control-lg: 28px;   /* was 27 */
 
   /* Corners. */
   --sd-radius-sm: 3.5px;   /* badges, chips */
@@ -290,6 +310,11 @@
   --sd-focus: rgb(224 209 199 / 0.4);
   --sd-surface: #25201d;
   --sd-border: rgb(224 209 199 / 0.12);
+  /* The design system's text tiers keep the dark theme's own browns; soft tints go a little stronger. */
+  --sd-text-secondary: var(--sd-icon);
+  --sd-text-muted: var(--sd-ink-muted);
+  --sd-soft-mix: 15%;
+  --sd-field-fill: color-mix(in srgb, var(--sd-ink) 6%, var(--sd-surface)); /* lighter than a card, so a field shows on one */
 
   --sd-prompt-border: #3b322d;
   --sd-prompt-border-focus: color-mix(in srgb, #3b322d 82%, var(--sd-ink));
@@ -302,7 +327,7 @@
   --sd-card-border: #362e29;
   --sd-card-border-low: #463a32;
   --sd-card-rule: #362e29;
-  --sd-menu-hover: color-mix(in srgb, var(--sd-ink) 8%, transparent);
+  --sd-menu-hover: var(--sd-state-hover); /* the one hover tint (was ink 8%) */
   --sd-scrollbar: #40362f;
   --sd-selection: color-mix(in srgb, var(--sd-icon) 38%, var(--sd-bg));
 

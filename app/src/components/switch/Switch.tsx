@@ -9,6 +9,8 @@ export type SwitchProps = {
   /** The id of what names it, when that isn't its own label. */
   labelledBy?: string;
   disabled?: boolean;
+  /** 'sm', as under the query bar; 'md', the design system's (styles/system.css), a step bigger. */
+  size?: 'sm' | 'md';
   className?: string;
 };
 
@@ -18,7 +20,7 @@ export type SwitchProps = {
  * slides across. Off, the track is the guide-line colour; on, it fills with
  * ink. The whole row is one button (role "switch").
  */
-export function Switch({ checked, onChange, label, labelledBy, disabled = false, className }: SwitchProps) {
+export function Switch({ checked, onChange, label, labelledBy, disabled = false, size = 'sm', className }: SwitchProps) {
   return (
     <button
       type="button"
@@ -26,7 +28,7 @@ export function Switch({ checked, onChange, label, labelledBy, disabled = false,
       aria-checked={checked}
       aria-labelledby={labelledBy}
       disabled={disabled}
-      className={`sd-switch${className ? ` ${className}` : ''}`}
+      className={`sd-switch${size === 'md' ? ' sd-switch--md' : ''}${className ? ` ${className}` : ''}`}
       onClick={() => onChange(!checked)}
     >
       <span className="sd-switch__track" aria-hidden="true">
