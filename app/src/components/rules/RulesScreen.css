@@ -70,6 +70,22 @@
   align-items: center;
 }
 
+.sd-page-panel[data-enter] {
+  animation: sd-page-panel-in 160ms ease-out;
+}
+
+@keyframes sd-page-panel-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-page-panel[data-enter] {
+    animation: none;
+  }
+}
+
 .sd-rules__panel {
   margin-top: 18.61px;
 }

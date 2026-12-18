@@ -37,6 +37,8 @@ export type RulesMenuTool = {
   keepOpen?: boolean;
   /** The menu's width in design px. */
   width?: number;
+  /** Not for this tab: the button folds away (and back) rather than popping out, so nothing beside it jumps. */
+  hidden?: boolean;
 };
 
 export type RulesNewChoice = {
@@ -82,11 +84,14 @@ function MenuToolButton({ tool }: { tool: RulesMenuTool }) {
         aria-expanded={open}
         data-open={open || undefined}
         data-active={tool.active || undefined}
+        data-gone={tool.hidden || undefined}
+        aria-hidden={tool.hidden || undefined}
+        inert={tool.hidden || undefined}
         onClick={() => setOpen((o) => !o)}
       >
         {tool.icon}
       </HintButton>
-      <Menu anchorRef={ref} open={open} onClose={() => setOpen(false)} placement="bottom-end" aria-label={tool.label} width={tool.width ?? 190}>
+      <Menu anchorRef={ref} open={open && !tool.hidden} onClose={() => setOpen(false)} placement="bottom-end" aria-label={tool.label} width={tool.width ?? 190}>
         {tool.groups.map((group, k) => (
           <Fragment key={group.id}>
             {k > 0 && <MenuDivider />}

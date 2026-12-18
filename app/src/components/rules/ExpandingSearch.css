@@ -1,16 +1,23 @@
 /*
- * The search bar the search button opens into: as tall as the button
- * (28px), widening from it to 236px as it fades in, and folding back the
- * same way. Its outline darkens a little while it has focus.
+ * The search bar the search button opens into. It starts as the button
+ * exactly (its size, its hover tint and ink, the magnifier at the same size and
+ * place), so opening it moves nothing: it only widens to 236px and fills in,
+ * and opens a little room between itself and the tool on its right. It
+ * folds back the same way. Its outline darkens a little while it has focus.
  */
 .sd-search {
+  --sd-search-glyph: 12.75px; /* the toolbar glyph's own size (glyphs.tsx TOOL, 15 at 0.85) */
   display: flex;
   align-items: center;
   gap: 5.1px;
   width: 200.6px;
-  height: 23.8px;
-  padding: 0 3.4px 0 var(--sd-space-3);
-  overflow: hidden;
+  height: var(--sd-control-md);
+  /* Room before the filter button, beyond the toolbar's 2px gap. */
+  margin-right: var(--sd-space-3);
+  /* The magnifier where the button had it: centred in the button's square. */
+  padding: 0 3.4px 0 calc((var(--sd-control-md) - var(--sd-search-glyph)) / 2);
+  /* Clipped, not scrollable: the field taking focus while the bar is still narrow can't scroll its contents aside. */
+  overflow: clip;
   border-radius: var(--sd-radius-md);
   background: var(--sd-chip);
   box-shadow: inset 0 0 0 1px transparent;
@@ -18,19 +25,24 @@
   cursor: text;
   transition:
     width 260ms cubic-bezier(0.3, 0, 0.2, 1),
+    margin-right 260ms cubic-bezier(0.3, 0, 0.2, 1),
     background-color var(--sd-fade),
+    color var(--sd-fade),
     box-shadow var(--sd-fade);
 }
 
 @starting-style {
   .sd-search {
-    width: 23.8px;
-    background: transparent;
+    width: var(--sd-control-md);
+    margin-right: 0;
+    background: var(--sd-state-hover);
+    color: var(--sd-text-strong);
   }
 }
 
 .sd-search[data-closing] {
-  width: 23.8px;
+  width: var(--sd-control-md);
+  margin-right: 0;
   background: transparent;
   transition-duration: 200ms;
 }

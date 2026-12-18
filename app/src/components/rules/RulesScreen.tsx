@@ -1,5 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import './RulesScreen.css';
 
 export type RulesTab = { id: string; label: string };
@@ -54,31 +53,33 @@ export function PageTabs({ id, label, tabs, value, onChange }: { id: string; lab
   );
 }
 
-/** What the chosen tab shows, faded across when the tab changes. */
+/**
+ * What the chosen tab shows. When the tab changes the new one fades in where
+ * the old one was, with nothing in between: no fade out first (it left a
+ * blank beat, and a frame of the old tab at full strength), and no fade on
+ * the page's first showing.
+ */
 export function PagePanel({ id, value, className, children }: { id: string; value: string; className?: string; children: ReactNode }) {
+  const [shown, setShown] = useState({ value, changed: false });
+  if (shown.value !== value) setShown({ value, changed: true });
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={value}
-        id={`${id}-panel`}
-        role="tabpanel"
-        aria-labelledby={`${id}-tab-${value}`}
-        className={className}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.14, ease: 'easeOut' }}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <div
+      key={value}
+      id={`${id}-panel`}
+      role="tabpanel"
+      aria-labelledby={`${id}-tab-${value}`}
+      className={['sd-page-panel', className].filter(Boolean).join(' ')}
+      data-enter={shown.changed || undefined}
+    >
+      {children}
+    </div>
   );
 }
 
 /**
  * The Rules page, as in rules.svg: its heading, the tabs ("Yours",
  * "Templates") with the actions at the right, and what the tab shows,
- * faded across when the tab changes. The page scrolls as a whole.
+ * faded in when the tab changes. The page scrolls as a whole.
  */
 export function RulesScreen({ heading = 'Rules and scheduled tasks', tabs, value, onChange, actions, children }: RulesScreenProps) {
   return (

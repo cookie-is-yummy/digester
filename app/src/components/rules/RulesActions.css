@@ -15,6 +15,23 @@
 }
 
 /* The icon tools are ghost icon buttons and "New task" the primary button (styles/system.css). */
+.sd-rules-actions__tool {
+  overflow: hidden;
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade),
+    width 220ms cubic-bezier(0.3, 0, 0.2, 1),
+    margin 220ms cubic-bezier(0.3, 0, 0.2, 1),
+    opacity 160ms ease;
+}
+
+/* Not for this tab (filter and sort on Templates): it narrows to nothing as it fades, taking its gap with it. */
+.sd-rules-actions__tool[data-gone] {
+  width: 0;
+  margin-left: calc(-1 * var(--sd-space-1));
+  opacity: 0;
+}
+
 .sd-rules-actions__tool[data-open] {
   background: var(--sd-state-selected);
   color: var(--sd-text-strong);
@@ -43,4 +60,12 @@
 /* Open: the chevron turns over, one small move. */
 .sd-rules-actions__new[data-open] .sd-rules-actions__chevron {
   rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-rules-actions__tool {
+    transition:
+      background-color var(--sd-fade),
+      color var(--sd-fade);
+  }
 }

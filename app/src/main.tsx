@@ -1577,11 +1577,11 @@ function Playground() {
                     value: rulesQuery.search,
                     onChange: (search) => setQuery({ search }),
                   }}
-                  menus={
-                    rulesTab === 'yours'
-                      ? [
+                  // Filter and sort are for your own; on Templates they fold away (A-013 F74).
+                  menus={[
                           {
                             id: 'filter',
+                            hidden: rulesTab !== 'yours',
                             label: 'Filter rules and tasks',
                             icon: <FilterToolGlyph />,
                             active: isFiltered(rulesQuery),
@@ -1606,6 +1606,7 @@ function Playground() {
                           },
                           {
                             id: 'sort',
+                            hidden: rulesTab !== 'yours',
                             label: 'Sort rules and tasks',
                             icon: <SortToolGlyph />,
                             width: 170,
@@ -1614,9 +1615,7 @@ function Playground() {
                               { id: 'completed', label: 'Include completed', checked: rulesQuery.includeCompleted, onChange: (includeCompleted) => setQuery({ includeCompleted }) },
                             ],
                           },
-                        ]
-                      : []
-                  }
+                        ]}
                   // Without tasks (on the backend, A-013 F33) the button makes a rule; templates are offered when there are some.
                   newLabel={RULES_TASKS ? 'New task' : 'New rule'}
                   newChoices={[

@@ -4917,7 +4917,7 @@
   },
   {
    "value": "var(--sd-text-strong)",
-   "count": 67,
+   "count": 68,
    "uses": [
     {
      "file": "src/components/plugins/ExportGuideCard.css",
@@ -5066,6 +5066,10 @@
     {
      "file": "src/components/plugins/plugins.css",
      "selector": ".sd-plugin-more:hover .sd-plugin-more__text, .sd-plugin-more:hover .sd-plugin-more__chevron"
+    },
+    {
+     "file": "src/components/rules/ExpandingSearch.css",
+     "selector": ".sd-search"
     },
     {
      "file": "src/components/rules/ExpandingSearch.css",
