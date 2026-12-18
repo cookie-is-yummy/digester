@@ -50,7 +50,7 @@ export function DayPanel({
       <header className="sd-day__head">
         <h3 className="sd-day__title">{title}</h3>
         {day && <span className="sd-day__count">{day.total.toLocaleString()} in all</span>}
-        <button type="button" className="sd-day__close" aria-label="Close this day" onClick={onClose}>
+        <button type="button" className="sd-btn sd-btn--ghost sd-btn--icon sd-btn--sm sd-day__close" aria-label="Close this day" onClick={onClose}>
           <CloseGlyph />
         </button>
       </header>

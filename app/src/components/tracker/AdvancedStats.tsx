@@ -85,21 +85,22 @@ export function AdvancedStats({ store, action, filters, colourBy, version }: Adv
   return (
     <div className="sd-advanced">
       <div className="sd-advanced__bar">
-        <div className="sd-segments" role="group" aria-label="Period">
+        <div className="sd-segmented sd-advanced__periods" role="radiogroup" aria-label="Period">
           {PERIODS.map((p) => (
-            <button key={p.id} type="button" className="sd-segment" aria-pressed={p.id === period} onClick={() => setPeriod(p.id)}>
+            <button key={p.id} type="button" role="radio" className="sd-segmented__option" aria-checked={p.id === period} onClick={() => setPeriod(p.id)}>
               {p.label}
             </button>
           ))}
         </div>
-        <div className="sd-segments sd-segments--small" role="group" aria-label="Count">
-          <button type="button" className="sd-segment" aria-pressed={metric === 'count'} onClick={() => setMetric('count')}>
+        <div className="sd-segmented" role="radiogroup" aria-label="Count">
+          <button type="button" role="radio" className="sd-segmented__option" aria-checked={metric === 'count'} onClick={() => setMetric('count')}>
             Things
           </button>
           <button
             type="button"
-            className="sd-segment"
-            aria-pressed={metric === 'minutes'}
+            role="radio"
+            className="sd-segmented__option"
+            aria-checked={metric === 'minutes'}
             onClick={() => setMetric('minutes')}
             title="Estimated from what kind of media each thing was"
           >

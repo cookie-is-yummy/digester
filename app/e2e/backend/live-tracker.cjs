@@ -91,7 +91,7 @@ const num = (t) => Number(String(t).replace(/[^\d]/g, ''));
 
   // 6. the advanced section's own period
   n = reqs.length;
-  await p.getByRole('button', { name: 'Last 3 months' }).click();
+  await p.getByRole('radio', { name: 'Last 3 months' }).click();
   await p.waitForTimeout(1000);
   const byPeriod = reqs.slice(n).find((r) => r.op === 'history_trends');
   ok(byPeriod && byPeriod.body.period === 'last_3_months', 'the trends are asked for their own period (last_3_months)');

@@ -30,22 +30,6 @@
    ]
   },
   {
-   "value": "7.23",
-   "count": 2,
-   "uses": [
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-heatmap__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__trend--new",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
    "value": "7.41",
    "count": 1,
    "uses": [
@@ -109,7 +93,7 @@
   },
   {
    "value": "8.5",
-   "count": 4,
+   "count": 3,
    "uses": [
     {
      "file": "src/components/boards/BoardColour.css",
@@ -124,11 +108,6 @@
     {
      "file": "src/components/history/SessionWheel.css",
      "selector": ".sd-wheel__time",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__trend",
      "scaled": 0.85
     }
    ]
@@ -182,7 +161,7 @@
   },
   {
    "value": "8.92",
-   "count": 10,
+   "count": 2,
    "uses": [
     {
      "file": "src/components/search/SearchDialog.css",
@@ -192,46 +171,6 @@
     {
      "file": "src/components/search/SearchDialog.css",
      "selector": ".sd-finder__key",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tile__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tile__detail",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__meta",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__axis",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars:not([data-slant]) .sd-bars__name > span",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-record__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-overtime__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-year__name small",
      "scaled": 0.85
     }
    ]
@@ -318,7 +257,7 @@
   },
   {
    "value": "9.35",
-   "count": 17,
+   "count": 9,
    "uses": [
     {
      "file": "src/components/ask/PromptBox.css",
@@ -363,46 +302,6 @@
     {
      "file": "src/components/search/SearchDialog.css",
      "selector": ".sd-finder__heading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-heat-legend",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__foot",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__more",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-record__detail",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bignum__sub",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-year__rate",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-year__change",
      "scaled": 0.85
     }
    ]
@@ -465,7 +364,7 @@
   },
   {
    "value": "9.78",
-   "count": 13,
+   "count": 2,
    "uses": [
     {
      "file": "src/components/boards/BoardCard.css",
@@ -475,61 +374,6 @@
     {
      "file": "src/components/boards/BoardColour.css",
      "selector": ".sd-colour__field input",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__notice",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chips",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chip",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-kind",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__count",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-stack-legend",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__key",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-sources-in",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-source-in",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-toggle",
      "scaled": 0.85
     }
    ]
@@ -690,7 +534,7 @@
   },
   {
    "value": "10.2",
-   "count": 19,
+   "count": 13,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -755,36 +599,6 @@
     {
      "file": "src/components/history/SessionDigest.css",
      "selector": ".sd-digest__chat",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__pending, .sd-tracker__empty",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-picker--quiet",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__item",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-segment",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bignum__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-year",
      "scaled": 0.85
     }
    ]
@@ -938,7 +752,7 @@
   },
   {
    "value": "10.63",
-   "count": 7,
+   "count": 6,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -968,11 +782,6 @@
     {
      "file": "src/components/search/SearchDialog.css",
      "selector": ".sd-finder__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-advanced__change",
      "scaled": 0.85
     }
    ]
@@ -1114,7 +923,7 @@
   },
   {
    "value": "11.05",
-   "count": 9,
+   "count": 7,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -1149,16 +958,6 @@
     {
      "file": "src/components/boards/Comments.css",
      "selector": ".sd-comment__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__subtitle",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__title",
      "scaled": 0.85
     }
    ]
@@ -1248,7 +1047,7 @@
   },
   {
    "value": "11.9",
-   "count": 6,
+   "count": 5,
    "uses": [
     {
      "file": "src/components/boards/BoardFind.css",
@@ -1273,11 +1072,6 @@
     {
      "file": "src/components/boards/Comments.css",
      "selector": ".sd-comment__input",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-picker",
      "scaled": 0.85
     }
    ]
@@ -1375,7 +1169,7 @@
   },
   {
    "value": "12.75",
-   "count": 3,
+   "count": 2,
    "uses": [
     {
      "file": "src/components/boards/BoardStyleBar.css",
@@ -1385,11 +1179,6 @@
     {
      "file": "src/components/context/editor/editor.css",
      "selector": ".sd-ctx-editor--free h2",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__title",
      "scaled": 0.85
     }
    ]
@@ -1457,16 +1246,11 @@
   },
   {
    "value": "14.45",
-   "count": 2,
+   "count": 1,
    "uses": [
     {
      "file": "src/components/context/editor/editor.css",
      "selector": ".sd-ctx-editor--free h1",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__title",
      "scaled": 0.85
     }
    ]
@@ -1503,28 +1287,6 @@
    ]
   },
   {
-   "value": "15.3",
-   "count": 1,
-   "uses": [
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-record__value",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
-   "value": "17.85",
-   "count": 1,
-   "uses": [
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tile__value",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
    "value": "21.04",
    "count": 1,
    "uses": [
@@ -1556,19 +1318,8 @@
    ]
   },
   {
-   "value": "22.1",
-   "count": 1,
-   "uses": [
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bignum[data-small] .sd-bignum__value",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
    "value": "22.95",
-   "count": 4,
+   "count": 3,
    "uses": [
     {
      "file": "src/components/projects/ProjectPage.css",
@@ -1584,11 +1335,6 @@
      "file": "src/components/projects/ProjectsScreen.css",
      "selector": ".sd-projects__heading",
      "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__heading",
-     "scaled": 0.85
     }
    ]
   },
@@ -1599,17 +1345,6 @@
     {
      "file": "src/components/history/SessionDigest.css",
      "selector": ".sd-digest__title",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
-   "value": "30.6",
-   "count": 1,
-   "uses": [
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bignum__value",
      "scaled": 0.85
     }
    ]
@@ -1701,7 +1436,7 @@
  "weights": [
   {
    "value": "500",
-   "count": 25,
+   "count": 22,
    "uses": [
     {
      "file": "src/components/ask/AskHero.css",
@@ -1796,28 +1531,11 @@
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tile__value",
-     "scaled": 0.85
+     "selector": ".sd-chart-tip__title"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chart-tip__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chart-tip__row b",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-record__value",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bignum__value",
-     "scaled": 0.85
+     "selector": ".sd-chart-tip__row b"
     },
     {
      "file": "src/history-preview.css",
@@ -1827,7 +1545,7 @@
   },
   {
    "value": "600",
-   "count": 21,
+   "count": 17,
    "uses": [
     {
      "file": "src/components/boards/BoardCanvas.css",
@@ -1902,39 +1620,17 @@
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__title",
-     "scaled": 0.85
+     "selector": ".sd-advanced__change b"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__subtitle",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-advanced__change b",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-year__name",
-     "scaled": 0.85
+     "selector": ".sd-year__name"
     }
    ]
   },
   {
    "value": "400",
-   "count": 14,
+   "count": 13,
    "uses": [
     {
      "file": "src/chat-preview.css",
@@ -1986,11 +1682,6 @@
      "selector": ".sd-hint"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-year__name small",
-     "scaled": 0.85
-    },
-    {
      "file": "src/history-preview.css",
      "selector": ".hp__heading"
     },
@@ -2002,7 +1693,7 @@
   },
   {
    "value": "var(--sd-weight-medium)",
-   "count": 11,
+   "count": 13,
    "uses": [
     {
      "file": "src/components/plugins/PluginDetail.css",
@@ -2047,36 +1738,68 @@
     {
      "file": "src/components/settings/SettingsDialog.css",
      "selector": ".sd-settings__keys kbd"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tile__value"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-record__value"
     }
    ]
   },
   {
-   "value": "550",
-   "count": 5,
+   "value": "var(--sd-weight-regular)",
+   "count": 12,
    "uses": [
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-about strong"
+     "selector": ".sd-plugin-chip"
     },
     {
-     "file": "src/components/projects/ProjectPage.css",
-     "selector": ".sd-project-page__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/projects/ProjectSetup.css",
-     "selector": ".sd-setup__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/projects/ProjectsScreen.css",
-     "selector": ".sd-projects__heading",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__more code"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__heading",
-     "scaled": 0.85
+     "selector": ".sd-tile__label"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tile__detail"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-day__meta"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-bars__axis"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-bars:not([data-slant]) .sd-bars__name > span"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-bars__trend"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-bars__trend--new"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-record__label"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-overtime__label"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-year__name small"
     }
    ]
   },
@@ -2103,6 +1826,31 @@
     {
      "file": "src/components/sidebar/SidebarSubList.css",
      "selector": ".sd-sub-list .sd-row__main"
+    }
+   ]
+  },
+  {
+   "value": "550",
+   "count": 4,
+   "uses": [
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-about strong"
+    },
+    {
+     "file": "src/components/projects/ProjectPage.css",
+     "selector": ".sd-project-page__name",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/projects/ProjectSetup.css",
+     "selector": ".sd-setup__title",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/projects/ProjectsScreen.css",
+     "selector": ".sd-projects__heading",
+     "scaled": 0.85
     }
    ]
   },
@@ -2141,20 +1889,6 @@
    ]
   },
   {
-   "value": "var(--sd-weight-regular)",
-   "count": 2,
-   "uses": [
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-chip"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__more code"
-    }
-   ]
-  },
-  {
    "value": "560",
    "count": 1,
    "uses": [
@@ -2168,7 +1902,7 @@
  "families": [
   {
    "value": "var(--sd-font)",
-   "count": 67,
+   "count": 53,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -2401,83 +2135,11 @@
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__title",
-     "scaled": 0.85
+     "selector": ".sd-tile"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__subtitle",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tile",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chip",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-picker",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-kind",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-heatmap__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__more",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__key",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-record",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-source-in",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-segment",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-overtime__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-toggle",
-     "scaled": 0.85
+     "selector": ".sd-record"
     },
     {
      "file": "src/history-preview.css",
@@ -2491,7 +2153,7 @@
   },
   {
    "value": "var(--sd-font-response)",
-   "count": 11,
+   "count": 10,
    "uses": [
     {
      "file": "src/components/boards/BoardElements.css",
@@ -2537,46 +2199,6 @@
     {
      "file": "src/components/projects/ProjectsScreen.css",
      "selector": ".sd-projects__heading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__heading",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
-   "value": "var(--sd-font-display)",
-   "count": 6,
-   "uses": [
-    {
-     "file": "src/components/ask/AskHero.css",
-     "selector": ".sd-ask-hero__heading"
-    },
-    {
-     "file": "src/components/context/ContextPage.css",
-     "selector": ".sd-ctx-section__heading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/dialog/Dialog.css",
-     "selector": ".sd-dialog__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tile__value",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-record__value",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bignum__value",
      "scaled": 0.85
     }
    ]
@@ -2636,6 +2258,26 @@
    ]
   },
   {
+   "value": "var(--sd-font-display)",
+   "count": 3,
+   "uses": [
+    {
+     "file": "src/components/ask/AskHero.css",
+     "selector": ".sd-ask-hero__heading"
+    },
+    {
+     "file": "src/components/context/ContextPage.css",
+     "selector": ".sd-ctx-section__heading",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/dialog/Dialog.css",
+     "selector": ".sd-dialog__title",
+     "scaled": 0.85
+    }
+   ]
+  },
+  {
    "value": "inherit",
    "count": 1,
    "uses": [
@@ -2650,7 +2292,7 @@
  "textColours": [
   {
    "value": "var(--sd-ink-muted)",
-   "count": 150,
+   "count": 133,
    "uses": [
     {
      "file": "src/chat-preview.css",
@@ -3228,91 +2870,6 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__notice",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__pending, .sd-tracker__empty",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tile__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-kind[data-faded]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chart-tip__note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__time",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__name--link:hover, .sd-day__name--link:focus-visible",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__foot",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__more",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__key[data-faded]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-record__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-sources-in",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-source-in[data-adding]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-toggle",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bignum__sub",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-year__name small",
-     "scaled": 0.85
-    },
-    {
      "file": "src/history-preview.css",
      "selector": ".hp__button:disabled"
     },
@@ -3356,7 +2913,7 @@
   },
   {
    "value": "var(--sd-ink)",
-   "count": 119,
+   "count": 105,
    "uses": [
     {
      "file": "src/chat-preview.css",
@@ -3817,76 +3374,6 @@
      "selector": ".sd-hint"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__tool:hover, .sd-tracker__tool[data-open]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__link",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__subtitle",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tile",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-picker",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-kind:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chart-tip__row",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__more:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-stack-legend",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__key",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-record",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-source-in",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-segment",
-     "scaled": 0.85
-    },
-    {
      "file": "src/history-preview.css",
      "selector": ".hp"
     },
@@ -3917,8 +3404,366 @@
    ]
   },
   {
+   "value": "var(--sd-text-strong)",
+   "count": 88,
+   "uses": [
+    {
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__head:hover"
+    },
+    {
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__steps strong"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-stage[data-status='running'] .sd-import-stage__label"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-now__label"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import__toggle:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-head__name"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-tabs__tab:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-tabs__tab[aria-selected='true']"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-about strong"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-overview__title, .sd-plugin-detail__related .sd-plugin-section__title"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__name"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__icon:hover, .sd-plugin-conn__icon[data-open]"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__detail dd"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-step__title"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact .sd-plugin-chip--button:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__value"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__info[data-engaged]"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__line"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__link:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-group__title"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__name"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__toggle:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-permission-select:hover, .sd-permission-select[data-open]"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__back:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__more:hover, .sd-plugins__more[data-open]"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__heading"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-section__title"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-section__all:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-category:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__clear:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginsToolbar.css",
+     "selector": ".sd-plugins-search__input"
+    },
+    {
+     "file": "src/components/plugins/PluginsToolbar.css",
+     "selector": ".sd-plugins-search__clear:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginsToolbar.css",
+     "selector": ".sd-plugins-toolbar__tool[data-open], .sd-plugins-toolbar__tool[data-active]"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin__name"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-row__more:hover, .sd-plugin-row__more[data-open]"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-card__add:hover"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-more:hover .sd-plugin-more__text, .sd-plugin-more:hover .sd-plugin-more__chevron"
+    },
+    {
+     "file": "src/components/rules/ExpandingSearch.css",
+     "selector": ".sd-search"
+    },
+    {
+     "file": "src/components/rules/ExpandingSearch.css",
+     "selector": ".sd-search__input"
+    },
+    {
+     "file": "src/components/rules/RuleCard.css",
+     "selector": ".sd-rule-card__title"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-page__title"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-page__switch[aria-checked='true']"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-preview__title"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-history__title, .sd-rule-side__title"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-history__more:hover"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-side__item:hover"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-allowed__remove[data-engaged]"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-form__label"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-prompt__text"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-advanced:hover"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-tabs__tab[aria-selected='true']"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-setting__open[data-engaged]"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-form__chat:hover"
+    },
+    {
+     "file": "src/components/rules/RuleTopBar.css",
+     "selector": ".sd-rule-top__current"
+    },
+    {
+     "file": "src/components/rules/RulesActions.css",
+     "selector": ".sd-rules-actions__tool[data-open]"
+    },
+    {
+     "file": "src/components/rules/RulesActions.css",
+     "selector": ".sd-rules-actions__tool[data-active]"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__heading"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__tab[aria-selected='true']"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__clear:hover"
+    },
+    {
+     "file": "src/components/rules/RunRequestDialog.css",
+     "selector": ".sd-run-request__detail"
+    },
+    {
+     "file": "src/components/rules/TemplateCard.css",
+     "selector": ".sd-template-card__title"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings .sd-dialog__close:hover"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__nav-item[aria-current='page']"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__title"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__group-title"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__found-in:hover"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__account[aria-checked='true'] .sd-settings__label"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__account-mark"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__heading"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__tool[data-open]"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__link:hover"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__title"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tile__value"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-chip"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-kind[aria-pressed=\"true\"]"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-chart-tip__title"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-chart-tip__row b"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-day__title"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-day__name"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-bars__button:hover .sd-bars__name, .sd-bars__button[data-selected] .sd-bars__name"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-breakdown__key[aria-pressed=\"true\"]"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-record__value"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-source-in[aria-pressed=\"true\"]"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-toggle[aria-pressed=\"true\"]"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-advanced__change b"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-bignum__value"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-year__name"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-year__value"
+    }
+   ]
+  },
+  {
    "value": "var(--sd-icon)",
-   "count": 108,
+   "count": 86,
    "uses": [
     {
      "file": "src/components/ask/PromptBox.css",
@@ -4323,122 +4168,346 @@
      "file": "src/components/toast/Toast.css",
      "selector": ".sd-toast__close",
      "scaled": 0.85
+    }
+   ]
+  },
+  {
+   "value": "var(--sd-text-secondary)",
+   "count": 82,
+   "uses": [
+    {
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__steps"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-stage__label"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-now[data-status='pending'] .sd-import-now__label"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import__ask"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-head__line"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-tabs__tab"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__status"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__icon"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__detail dt"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-step__text"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__label"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-trust"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__info"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-permissions__intro"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-group__chevron"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__text"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__toggle"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-permission-select__icon, .sd-permission-select__chevron"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-permission-select[data-value='blocked'] .sd-permission-select__label"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__back"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__more"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-category__icon"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__clear"
+    },
+    {
+     "file": "src/components/plugins/PluginsToolbar.css",
+     "selector": ".sd-plugins-search"
+    },
+    {
+     "file": "src/components/plugins/PluginsToolbar.css",
+     "selector": ".sd-plugins-search__clear"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-badge"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-meta__chip"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-row__more"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-card[data-added] .sd-plugin-card__add"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-more__tile"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-more__text"
+    },
+    {
+     "file": "src/components/rules/ExpandingSearch.css",
+     "selector": ".sd-search"
+    },
+    {
+     "file": "src/components/rules/ExpandingSearch.css",
+     "selector": ".sd-search__clear"
+    },
+    {
+     "file": "src/components/rules/RuleCard.css",
+     "selector": ".sd-rule-card__dot"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-history__more"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-side__tick"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-side__tile"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-allowed__icon"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-allowed__remove"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-note__icon"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-advanced__chevron"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-tabs__tab"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-setting__open"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-connectors__icon"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-form__chat"
+    },
+    {
+     "file": "src/components/rules/RuleTopBar.css",
+     "selector": ".sd-rule-top__parent"
+    },
+    {
+     "file": "src/components/rules/RuleTopBar.css",
+     "selector": ".sd-rule-top__chevron"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__tab"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__clear"
+    },
+    {
+     "file": "src/components/rules/RunRequestDialog.css",
+     "selector": ".sd-run-request__icon"
+    },
+    {
+     "file": "src/components/rules/TemplateCard.css",
+     "selector": ".sd-template-card__tile"
+    },
+    {
+     "file": "src/components/rules/TemplateCard.css",
+     "selector": ".sd-template-card__when-icon"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings .sd-dialog__close"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__nav-icon"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__intro"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__found-in"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__empty"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__description"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__row[data-soon] .sd-settings__label"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__value"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__tr--head"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__note"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__tool",
-     "scaled": 0.85
+     "selector": ".sd-title-picker svg"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-title-picker svg",
-     "scaled": 0.85
+     "selector": ".sd-tile__detail"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tile__detail",
-     "scaled": 0.85
+     "selector": ".sd-chip svg"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chip svg",
-     "scaled": 0.85
+     "selector": ".sd-picker--quiet"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-picker svg",
-     "scaled": 0.85
+     "selector": ".sd-kind"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-picker--quiet",
-     "scaled": 0.85
+     "selector": ".sd-heat-legend"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-kind",
-     "scaled": 0.85
+     "selector": ".sd-chart-tip__sub"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-heat-legend",
-     "scaled": 0.85
+     "selector": ".sd-day__count"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chart-tip__sub",
-     "scaled": 0.85
+     "selector": ".sd-day__mark"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__count",
-     "scaled": 0.85
+     "selector": ".sd-day__meta"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__close",
-     "scaled": 0.85
+     "selector": ".sd-bars__axis"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__mark",
-     "scaled": 0.85
+     "selector": ".sd-bars__trend"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__meta",
-     "scaled": 0.85
+     "selector": ".sd-bars__name"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__axis",
-     "scaled": 0.85
+     "selector": ".sd-breakdown__share"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__trend",
-     "scaled": 0.85
+     "selector": ".sd-record__detail"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__name",
-     "scaled": 0.85
+     "selector": ".sd-advanced__change"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__share",
-     "scaled": 0.85
+     "selector": ".sd-bignum__label"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-record__detail",
-     "scaled": 0.85
+     "selector": ".sd-year__rate"
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-advanced__change",
-     "scaled": 0.85
+     "selector": ".sd-year__change"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bignum__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-year__rate",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-year__change",
-     "scaled": 0.85
+     "file": "src/desktop/KeysForm.css",
+     "selector": ".sd-keys__what, .sd-keys__note"
     }
    ]
   },
   {
    "value": "var(--sd-strong)",
-   "count": 96,
+   "count": 77,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -4817,643 +4886,210 @@
      "file": "src/components/toast/Toast.css",
      "selector": ".sd-toast__action",
      "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__heading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__link:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tile__value",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chip",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-kind[aria-pressed='true']",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chart-tip__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chart-tip__row b",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-day__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__button:hover .sd-bars__name, .sd-bars__button[data-selected] .sd-bars__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__key[aria-pressed='true']",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-record__value",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-source-in[aria-pressed='true']",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-toggle[aria-pressed='true']",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-advanced__change b",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bignum__value",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-year__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-year__value",
-     "scaled": 0.85
     }
    ]
   },
   {
-   "value": "var(--sd-text-strong)",
-   "count": 68,
+   "value": "var(--sd-text-muted)",
+   "count": 48,
    "uses": [
     {
      "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__head:hover"
+     "selector": ".sd-export-guide__head"
     },
     {
      "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__steps strong"
+     "selector": ".sd-export-guide__steps li::marker"
     },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage[data-status='running'] .sd-import-stage__label"
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-now__label"
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import__toggle:hover"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__name"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-tabs__tab:hover"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-tabs__tab[aria-selected='true']"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-about strong"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-overview__title, .sd-plugin-detail__related .sd-plugin-section__title"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__name"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__icon:hover, .sd-plugin-conn__icon[data-open]"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__detail dd"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step__title"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact .sd-plugin-chip--button:hover"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__value"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__info[data-engaged]"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__line"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__link:hover"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-group__title"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__name"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__toggle:hover"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select:hover, .sd-permission-select[data-open]"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__back:hover"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__more:hover, .sd-plugins__more[data-open]"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__heading"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-section__title"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-section__all:hover"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-category:hover"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__clear:hover"
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search__input"
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search__clear:hover"
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-toolbar__tool[data-open], .sd-plugins-toolbar__tool[data-active]"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin__name"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-row__more:hover, .sd-plugin-row__more[data-open]"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-card__add:hover"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-more:hover .sd-plugin-more__text, .sd-plugin-more:hover .sd-plugin-more__chevron"
-    },
-    {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search"
-    },
-    {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search__input"
-    },
-    {
-     "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card__title"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__title"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__switch[aria-checked='true']"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-preview__title"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-history__title, .sd-rule-side__title"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-history__more:hover"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__item:hover"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-allowed__remove[data-engaged]"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form__label"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-prompt__text"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-advanced:hover"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-tabs__tab[aria-selected='true']"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-setting__open[data-engaged]"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form__chat:hover"
-    },
-    {
-     "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__current"
-    },
-    {
-     "file": "src/components/rules/RulesActions.css",
-     "selector": ".sd-rules-actions__tool[data-open]"
-    },
-    {
-     "file": "src/components/rules/RulesActions.css",
-     "selector": ".sd-rules-actions__tool[data-active]"
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__heading"
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__tab[aria-selected='true']"
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__clear:hover"
-    },
-    {
-     "file": "src/components/rules/RunRequestDialog.css",
-     "selector": ".sd-run-request__detail"
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card__title"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings .sd-dialog__close:hover"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__nav-item[aria-current='page']"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__title"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__group-title"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__found-in:hover"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__account[aria-checked='true'] .sd-settings__label"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__account-mark"
-    }
-   ]
-  },
-  {
-   "value": "var(--sd-text-secondary)",
-   "count": 63,
-   "uses": [
     {
      "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__steps"
+     "selector": ".sd-export-guide__note"
     },
     {
      "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage__label"
+     "selector": ".sd-import-stage[data-status='pending'] .sd-import-stage__label, .sd-import-stage[data-status='skipped'] .sd-import-stage__label"
     },
     {
      "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-now[data-status='pending'] .sd-import-now__label"
+     "selector": ".sd-import-stage__meta"
     },
     {
      "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import__ask"
+     "selector": ".sd-import-now__count"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-now__meta"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import__toggle"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__line"
+     "selector": ".sd-plugin-head__state[data-off]"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-tabs__tab"
+     "selector": ".sd-plugin-about li::marker"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__status"
+     "selector": ".sd-plugin-conn__status[data-status='not_connected']"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__icon"
+     "selector": ".sd-plugin-step[data-status='pending'] .sd-plugin-step__mark"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__detail dt"
+     "selector": ".sd-plugin-action__more code"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step__text"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__label"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-trust"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__info"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-permissions__intro"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-group__chevron"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__text"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__toggle"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select__icon, .sd-permission-select__chevron"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select[data-value='blocked'] .sd-permission-select__label"
+     "selector": ".sd-override__step"
     },
     {
      "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__back"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__more"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-category__icon"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__clear"
+     "selector": ".sd-plugins__note"
     },
     {
      "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search"
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search__clear"
+     "selector": ".sd-plugins-search__input::placeholder"
     },
     {
      "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-badge"
+     "selector": ".sd-plugin-meta"
     },
     {
      "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-meta__chip"
+     "selector": ".sd-plugin-row[data-off] .sd-plugin__name"
     },
     {
      "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-row__more"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-card[data-added] .sd-plugin-card__add"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-more__tile"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-more__text"
+     "selector": ".sd-plugin-more__chevron"
     },
     {
      "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search"
-    },
-    {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search__clear"
+     "selector": ".sd-search__input::placeholder"
     },
     {
      "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card__dot"
+     "selector": ".sd-rule-card"
     },
     {
      "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-history__more"
+     "selector": ".sd-rule-page__column"
     },
     {
      "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__tick"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__tile"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-allowed__icon"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-allowed__remove"
+     "selector": ".sd-rule-preview__lead"
     },
     {
      "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-note__icon"
+     "selector": ".sd-rule-form"
     },
     {
      "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-advanced__chevron"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-tabs__tab"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-setting__open"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-connectors__icon"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form__chat"
+     "selector": ".sd-rule-count"
     },
     {
      "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__parent"
-    },
-    {
-     "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__chevron"
+     "selector": ".sd-rule-top__slash"
     },
     {
      "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__tab"
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__clear"
+     "selector": ".sd-rules__note"
     },
     {
      "file": "src/components/rules/RunRequestDialog.css",
-     "selector": ".sd-run-request__icon"
+     "selector": ".sd-run-request"
     },
     {
      "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card__tile"
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card__when-icon"
+     "selector": ".sd-template-card"
     },
     {
      "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings .sd-dialog__close"
+     "selector": ".sd-settings__find-icon"
     },
     {
      "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__nav-icon"
+     "selector": ".sd-settings__row[data-soon] .sd-settings__description"
     },
     {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__intro"
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__notice"
     },
     {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__found-in"
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__pending, .sd-tracker__empty"
     },
     {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__empty"
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__note"
     },
     {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__description"
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tile__label"
     },
     {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__row[data-soon] .sd-settings__label"
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-kind[data-faded]"
     },
     {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__value"
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-chart-tip__note"
     },
     {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__tr--head"
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-day__time"
     },
     {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__note"
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-day__name--link:hover, .sd-day__name--link:focus-visible"
     },
     {
-     "file": "src/desktop/KeysForm.css",
-     "selector": ".sd-keys__what, .sd-keys__note"
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-day__foot"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-bars__more"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-breakdown__key[data-faded]"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-record__label"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-sources-in"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-source-in[data-adding]"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-toggle"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-bignum__sub"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-year__name small"
     }
    ]
   },
   {
    "value": "var(--sd-text)",
-   "count": 34,
+   "count": 45,
    "uses": [
     {
      "file": "src/components/plugins/PluginDetail.css",
@@ -5588,138 +5224,52 @@
      "selector": ".sd-settings__keys kbd"
     },
     {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__link"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__subtitle"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tile"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-kind:hover"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-chart-tip__row"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-bars__more:hover"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-stack-legend"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-breakdown__title"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-breakdown__key"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-record"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-source-in"
+    },
+    {
      "file": "src/desktop/KeysForm.css",
      "selector": ".sd-keys__label"
-    }
-   ]
-  },
-  {
-   "value": "var(--sd-text-muted)",
-   "count": 31,
-   "uses": [
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__head"
-    },
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__steps li::marker"
-    },
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__note"
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage[data-status='pending'] .sd-import-stage__label, .sd-import-stage[data-status='skipped'] .sd-import-stage__label"
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage__meta"
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-now__count"
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-now__meta"
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import__toggle"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__state[data-off]"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-about li::marker"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__status[data-status='not_connected']"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step[data-status='pending'] .sd-plugin-step__mark"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__more code"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-override__step"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__note"
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search__input::placeholder"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-meta"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-row[data-off] .sd-plugin__name"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-more__chevron"
-    },
-    {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search__input::placeholder"
-    },
-    {
-     "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__column"
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-preview__lead"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form"
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-count"
-    },
-    {
-     "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__slash"
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__note"
-    },
-    {
-     "file": "src/components/rules/RunRequestDialog.css",
-     "selector": ".sd-run-request"
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__find-icon"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__row[data-soon] .sd-settings__description"
     }
    ]
   },
@@ -5798,8 +5348,7 @@
     },
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-title-picker",
-     "scaled": 0.85
+     "selector": ".sd-title-picker"
     }
    ]
   },
@@ -5845,7 +5394,7 @@
   },
   {
    "value": "var(--sd-on-strong)",
-   "count": 7,
+   "count": 6,
    "uses": [
     {
      "file": "src/components/ask/PromptBox.css",
@@ -5875,11 +5424,6 @@
     {
      "file": "src/components/selffeed/FeedQuery.css",
      "selector": ".sd-feed-query__edit",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-segment[aria-pressed='true']",
      "scaled": 0.85
     }
    ]
@@ -6198,8 +5742,7 @@
    "uses": [
     {
      "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-toggle i[data-dashed]",
-     "scaled": 0.85
+     "selector": ".sd-toggle i[data-dashed]"
     }
    ]
   },
@@ -6349,6 +5892,8 @@
     "src/components/rules/RuleEditor.tsx",
     "src/components/rules/RulesActions.tsx",
     "src/components/rules/RunRequestDialog.tsx",
+    "src/components/tracker/DayPanel.tsx",
+    "src/components/tracker/TrackerScreen.tsx",
     "src/desktop/KeysForm.tsx"
    ]
   },

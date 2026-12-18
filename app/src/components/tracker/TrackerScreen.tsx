@@ -106,7 +106,7 @@ export function TrackerScreen({ store, platformName, onOpenRules, notice = true 
           <button
             ref={optionsRef}
             type="button"
-            className="sd-tracker__tool"
+            className="sd-btn sd-btn--ghost sd-btn--icon sd-tracker__tool"
             aria-label="Tracker options"
             aria-haspopup="menu"
             aria-expanded={menu === 'options'}
@@ -251,14 +251,16 @@ export function TrackerScreen({ store, platformName, onOpenRules, notice = true 
                 <button
                   ref={rangeRef}
                   type="button"
-                  className="sd-picker"
+                  className="sd-select sd-select--ghost sd-picker"
                   aria-haspopup="menu"
                   aria-expanded={menu === 'range'}
                   data-open={menu === 'range' || undefined}
                   onClick={() => setMenu((m) => (m === 'range' ? null : 'range'))}
                 >
-                  {rangeLabel(range)}
-                  <ChevronDownGlyph />
+                  <span className="sd-select__value">{rangeLabel(range)}</span>
+                  <span className="sd-select__chevron">
+                    <ChevronDownGlyph />
+                  </span>
                 </button>
                 <Menu
                   anchorRef={rangeRef}
@@ -276,14 +278,16 @@ export function TrackerScreen({ store, platformName, onOpenRules, notice = true 
                 <button
                   ref={actionRef}
                   type="button"
-                  className="sd-picker sd-picker--quiet"
+                  className="sd-select sd-select--ghost sd-picker sd-picker--quiet"
                   aria-haspopup="menu"
                   aria-expanded={menu === 'action'}
                   data-open={menu === 'action' || undefined}
                   onClick={() => setMenu((m) => (m === 'action' ? null : 'action'))}
                 >
-                  {ACTIONS.find((a) => a.id === action)!.label.toLowerCase()}
-                  <ChevronDownGlyph />
+                  <span className="sd-select__value">{ACTIONS.find((a) => a.id === action)!.label.toLowerCase()}</span>
+                  <span className="sd-select__chevron">
+                    <ChevronDownGlyph />
+                  </span>
                 </button>
                 <Menu
                   anchorRef={actionRef}
