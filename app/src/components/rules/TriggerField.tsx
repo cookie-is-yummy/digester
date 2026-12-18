@@ -126,7 +126,7 @@ export function TriggerField({ value, onChange, noun, offered }: TriggerFieldPro
             )}
             {schedule && (
               <input
-                className="sd-rule-field sd-rule-field--time"
+                className="sd-input sd-rule-field--time"
                 type="time"
                 aria-label="Time"
                 value={`${pad(schedule.hour)}:${pad(schedule.minute)}`}
@@ -167,7 +167,7 @@ export function TriggerField({ value, onChange, noun, offered }: TriggerFieldPro
         )}
         {value.type === 'once' && (
           <input
-            className="sd-rule-field sd-rule-field--when"
+            className="sd-input sd-rule-field--when"
             type="datetime-local"
             aria-label="When"
             value={localInput(value.at)}

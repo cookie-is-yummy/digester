@@ -50,7 +50,7 @@ export function ExpandingSearch({ value, onChange, label, placeholder = `${label
 
   if (phase === 'closed') {
     return (
-      <HintButton anchorRef={button} label={label} placement={hintPlacement} className="sd-rules-actions__tool" onClick={() => setPhase('open')}>
+      <HintButton anchorRef={button} label={label} placement={hintPlacement} className="sd-btn sd-btn--ghost sd-btn--icon sd-rules-actions__tool" onClick={() => setPhase('open')}>
         <SearchToolGlyph />
       </HintButton>
     );

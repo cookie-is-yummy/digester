@@ -3,7 +3,6 @@ import { Switch } from '../switch/Switch';
 import { HintButton } from '../tooltip/HintButton';
 import { IntegrationGlyph, PermissionGlyph, PlayGlyph, ProjectGlyph, TickGlyph, TrashGlyph, WarningGlyph } from './glyphs';
 import type { RuleDetailData, RunRowData } from './types';
-import './buttons.css';
 import './RuleDetail.css';
 
 /** The parts of a rule the side column opens the editor at. */
@@ -129,7 +128,7 @@ export function RuleDetail({
             <div className="sd-rule-page__controls">
               <button
                 type="button"
-                className="sd-rule-btn sd-rule-btn--strong"
+                className="sd-btn sd-btn--primary"
                 onClick={onRunNow}
                 disabled={running || !rule.canRun}
                 title={rule.canRun ? undefined : rule.preview ? 'It runs once you’ve started it.' : undefined}
@@ -138,6 +137,7 @@ export function RuleDetail({
                 {running ? 'Running…' : 'Run now'}
               </button>
               <Switch
+                size="md"
                 className="sd-rule-page__switch"
                 checked={rule.active}
                 disabled={!rule.canToggle}
@@ -153,8 +153,8 @@ export function RuleDetail({
               <p className="sd-rule-preview__lead">This is what it would send you now. It starts once you’ve seen it.</p>
               <p className="sd-rule-preview__text"><Linked text={rule.preview} /></p>
               <div className="sd-rule-preview__actions">
-                <button type="button" className="sd-rule-btn sd-rule-btn--strong" onClick={onStart} disabled={!onStart}>Start it</button>
-                <button type="button" className="sd-rule-btn" onClick={onChangeWaiting ?? (() => onEdit('instructions'))}>
+                <button type="button" className="sd-btn sd-btn--primary" onClick={onStart} disabled={!onStart}>Start it</button>
+                <button type="button" className="sd-btn" onClick={onChangeWaiting ?? (() => onEdit('instructions'))}>
                   Change it
                 </button>
               </div>

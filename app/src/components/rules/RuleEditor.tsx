@@ -12,7 +12,6 @@ import { SelectField } from './SelectField';
 import { TriggerField, type TriggerOffer } from './TriggerField';
 import { HintButton } from '../tooltip/HintButton';
 import type { ConnectorRowData } from './types';
-import './buttons.css';
 import './RuleEditor.css';
 
 /** What the editor changes. */
@@ -85,7 +84,7 @@ function Setting({ label, description, children }: { label: string; description?
 
 /** A switch with its name for screen readers only: the setting's label says it. */
 const Toggle = ({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) => (
-  <Switch className="sd-rule-setting__switch" checked={checked} onChange={onChange} disabled={disabled} label={<span className="sd-visually-hidden">{label}</span>} />
+  <Switch size="md" className="sd-rule-setting__switch" checked={checked} onChange={onChange} disabled={disabled} label={<span className="sd-visually-hidden">{label}</span>} />
 );
 
 const same = (a: RuleDraft, b: RuleDraft) => JSON.stringify(a) === JSON.stringify(b);
@@ -180,10 +179,10 @@ export function RuleEditor({
       closeIcon={<DialogCloseGlyph />}
       footer={
         <>
-          <button type="button" className={`sd-rule-btn${creating ? '' : ' sd-rule-btn--plain'}`} onClick={requestClose}>
+          <button type="button" className={`sd-btn${creating ? '' : ' sd-btn--ghost'}`} onClick={requestClose}>
             Cancel
           </button>
-          <button type="button" className="sd-rule-btn sd-rule-btn--strong" disabled={!ready} onClick={save}>
+          <button type="button" className="sd-btn sd-btn--primary" disabled={!ready} onClick={save}>
             {creating ? 'Create' : 'Save changes'}
           </button>
         </>
@@ -204,7 +203,7 @@ export function RuleEditor({
         <label className="sd-rule-form__label" htmlFor={`${ids}-name`}>Name</label>
         <input
           id={`${ids}-name`}
-          className="sd-rule-field"
+          className="sd-input"
           data-field="name"
           value={draft.title}
           placeholder={PLACEHOLDERS[noun].name}

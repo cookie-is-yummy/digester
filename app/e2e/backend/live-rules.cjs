@@ -105,7 +105,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   n = reqs.length;
   await p.getByRole('button', { name: /Run now/ }).click();
   await p.waitForTimeout(300);
-  if (HELD) ok(/Running/.test(await p.locator('.sd-rule-page__controls .sd-rule-btn--strong').innerText()), 'the button says Running… while the run is out');
+  if (HELD) ok(/Running/.test(await p.locator('.sd-rule-page__controls .sd-btn--primary').innerText()), 'the button says Running… while the run is out');
   await p.waitForSelector('.sd-rule-run', { timeout: 30000 });
   await p.waitForTimeout(500);
   ok(reqs.slice(n).some((r) => r.method === 'POST' && r.path.endsWith('/run')), 'it’s sent (POST …/run)');

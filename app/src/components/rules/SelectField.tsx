@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { Menu, MenuOption } from '../menu/Menu';
-import { ChevronDownGlyph } from '../menu/glyphs';
 
 export type SelectChoice = { id: string; label: string; description?: string };
 
@@ -19,9 +18,9 @@ export type SelectFieldProps = {
 };
 
 /**
- * A choice in a form ("Schedule ⌄", "Daily ⌄"): a filled field showing the
- * chosen option, opening a menu of the rest. The chevron turns over while
- * the menu is open.
+ * A choice in a form ("Schedule ⌄", "Daily ⌄"): the design system's dropdown
+ * (`.sd-select`, as `<Dropdown>`), kept for its `field` mark, its placeholder
+ * and the ↓ key that opens it.
  */
 export function SelectField({ label, value, options, onChange, placeholder = 'Choose', width = 180, field }: SelectFieldProps) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -32,7 +31,7 @@ export function SelectField({ label, value, options, onChange, placeholder = 'Ch
       <button
         ref={ref}
         type="button"
-        className="sd-rule-select"
+        className="sd-select"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`${label}: ${chosen?.label ?? placeholder}`}
@@ -46,8 +45,13 @@ export function SelectField({ label, value, options, onChange, placeholder = 'Ch
           }
         }}
       >
-        <span className="sd-rule-select__value">{chosen?.label ?? placeholder}</span>
-        <span className="sd-rule-select__chevron"><ChevronDownGlyph /></span>
+        <span className="sd-select__value">{chosen?.label ?? placeholder}</span>
+        <span className="sd-select__chevron" aria-hidden="true">
+          {/* The system dropdown's own chevron (Dropdown.tsx), so the two sit alike. */}
+          <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2.5 3.75L5 6.25L7.5 3.75" />
+          </svg>
+        </span>
       </button>
       <Menu
         anchorRef={ref}

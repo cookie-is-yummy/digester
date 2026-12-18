@@ -1,4 +1,3 @@
-/* sd-scale: --sd-chrome-scale */
 /*
  * As the chat's top bar (ChatTopBar.css): 50.25px tall over a 0.65px
  * hairline across the main area. The breadcrumb starts 20px in, or clear of
@@ -9,8 +8,8 @@
   display: flex;
   flex: none;
   align-items: center;
-  height: 50.25px;
-  padding: 0 20px 0 max(20px, var(--sd-nav-clear, 0px));
+  height: 42.71px;
+  padding: 0 var(--sd-space-6) 0 max(var(--sd-space-6), var(--sd-nav-clear, 0px));
 }
 
 .sd-rule-top::after {
@@ -26,43 +25,43 @@
 .sd-rule-top__crumbs {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--sd-space-1);
   min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-family: var(--sd-font);
-  font-size: 12.2px;
-  line-height: 16px;
+  font: var(--sd-type-body);
 }
 
 .sd-rule-top__parent,
 .sd-rule-top__current {
   display: flex;
   align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 6px;
+  gap: 3.4px;
+  height: 22.1px;
+  padding: 0 5.1px;
   border: 0;
-  border-radius: 6.5px;
+  border-radius: var(--sd-radius-md);
   background: transparent;
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--sd-fade), color var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
 }
 
 .sd-rule-top__parent {
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
 }
 
 .sd-rule-top__parent:hover {
-  background: var(--sd-chip);
-  color: var(--sd-ink);
+  background: var(--sd-state-hover);
+  color: var(--sd-text);
 }
 
 .sd-rule-top__slash {
-  color: var(--sd-ink-muted);
+  color: var(--sd-text-muted);
 }
 
 .sd-rule-top__current-cell {
@@ -71,12 +70,12 @@
 
 .sd-rule-top__current {
   max-width: 100%;
-  color: var(--sd-strong);
+  color: var(--sd-text-strong);
 }
 
 .sd-rule-top__current:hover,
 .sd-rule-top__current[data-open] {
-  background: var(--sd-chip);
+  background: var(--sd-state-hover);
 }
 
 .sd-rule-top__parent:focus-visible,
@@ -93,7 +92,7 @@
 .sd-rule-top__chevron {
   display: grid;
   flex: none;
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
   transition: rotate 220ms cubic-bezier(0.3, 0, 0.2, 1);
 }
 
@@ -106,7 +105,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
+  gap: 3.4px;
   margin-left: auto;
-  padding-left: 12px;
+  padding-left: 10.2px;
 }

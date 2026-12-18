@@ -77,7 +77,7 @@ function MenuToolButton({ tool }: { tool: RulesMenuTool }) {
         anchorRef={ref}
         label={tool.label}
         placement="above"
-        className="sd-rules-actions__tool"
+        className="sd-btn sd-btn--ghost sd-btn--icon sd-rules-actions__tool"
         aria-haspopup="menu"
         aria-expanded={open}
         data-open={open || undefined}
@@ -137,14 +137,14 @@ export function RulesActions({ search, menus = [], buttons = [], newLabel = 'New
             <MenuToolButton key={tool.id} tool={tool} />
           ))}
           {buttons.map((tool) => (
-            <HintButton key={tool.id} label={tool.label} placement="above" className="sd-rules-actions__tool" onClick={tool.onClick}>
+            <HintButton key={tool.id} label={tool.label} placement="above" className="sd-btn sd-btn--ghost sd-btn--icon sd-rules-actions__tool" onClick={tool.onClick}>
               {tool.icon}
             </HintButton>
           ))}
         </div>
       )}
       {!onNew && newChoices.length === 0 ? null : onNew ? (
-        <button type="button" className="sd-rules-actions__new sd-rules-actions__new--plain" onClick={onNew}>
+        <button type="button" className="sd-btn sd-btn--primary sd-rules-actions__new" onClick={onNew}>
           {newLabel}
         </button>
       ) : (
@@ -152,7 +152,7 @@ export function RulesActions({ search, menus = [], buttons = [], newLabel = 'New
           <button
             ref={ref}
             type="button"
-            className="sd-rules-actions__new"
+            className="sd-btn sd-btn--primary sd-rules-actions__new"
             aria-haspopup="menu"
             aria-expanded={open}
             data-open={open || undefined}

@@ -1,9 +1,8 @@
-/* sd-scale: --sd-chrome-scale */
 /* Two columns 20.9px apart, rows about 26px apart, as in rules.svg. */
 .sd-rule-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
-  gap: 26px 20.9px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280.5px), 1fr));
+  gap: var(--sd-space-7) 17.76px;
   margin: 0;
   padding: 0;
   list-style: none;

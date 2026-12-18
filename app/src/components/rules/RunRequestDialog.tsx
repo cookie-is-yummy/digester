@@ -2,7 +2,6 @@ import type { RequestAnswer } from '../../rules/types';
 import { Dialog } from '../dialog/Dialog';
 import { DialogCloseGlyph, IntegrationGlyph } from './glyphs';
 import type { RunRequestData } from './types';
-import './buttons.css';
 import './RunRequestDialog.css';
 
 export type RunRequestDialogProps = {
@@ -29,17 +28,17 @@ export function RunRequestDialog({ open, onClose, request, rule, when, onAnswer 
       onClose={onClose}
       title="Allow this action?"
       width={440}
-      initialFocus=".sd-rule-btn--strong"
+      initialFocus=".sd-btn--primary"
       closeIcon={<DialogCloseGlyph />}
       footer={
         <>
-          <button type="button" className="sd-rule-btn sd-rule-btn--plain" onClick={() => onAnswer('deny')}>
+          <button type="button" className="sd-btn sd-btn--ghost" onClick={() => onAnswer('deny')}>
             Don’t allow
           </button>
-          <button type="button" className="sd-rule-btn" onClick={() => onAnswer('allow_once')}>
+          <button type="button" className="sd-btn" onClick={() => onAnswer('allow_once')}>
             Allow once
           </button>
-          <button type="button" className="sd-rule-btn sd-rule-btn--strong" onClick={() => onAnswer('always')}>
+          <button type="button" className="sd-btn sd-btn--primary" onClick={() => onAnswer('always')}>
             Always allow
           </button>
         </>

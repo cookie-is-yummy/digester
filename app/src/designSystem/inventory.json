@@ -318,7 +318,7 @@
   },
   {
    "value": "9.35",
-   "count": 22,
+   "count": 17,
    "uses": [
     {
      "file": "src/components/ask/PromptBox.css",
@@ -358,31 +358,6 @@
     {
      "file": "src/components/projects/ProjectDialogs.css",
      "selector": ".sd-project-instructions__note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card__meta",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__failed",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__waiting",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__running",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card__when",
      "scaled": 0.85
     },
     {
@@ -434,7 +409,7 @@
   },
   {
    "value": "9.52",
-   "count": 10,
+   "count": 8,
    "uses": [
     {
      "file": "src/components/boards/BoardCard.css",
@@ -467,16 +442,6 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__line",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesActions.css",
-     "selector": ".sd-rules-actions__new",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/rules/buttons.css",
      "selector": ".sd-rule-btn",
      "scaled": 0.85
@@ -500,7 +465,7 @@
   },
   {
    "value": "9.78",
-   "count": 20,
+   "count": 13,
    "uses": [
     {
      "file": "src/components/boards/BoardCard.css",
@@ -510,41 +475,6 @@
     {
      "file": "src/components/boards/BoardColour.css",
      "selector": ".sd-colour__field input",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-allowed__action",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form__hint",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-setting__description",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-connectors__description",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-count",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RunRequestDialog.css",
-     "selector": ".sd-run-request__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RunRequestDialog.css",
-     "selector": ".sd-run-request__note",
      "scaled": 0.85
     },
     {
@@ -606,7 +536,7 @@
   },
   {
    "value": "9.86",
-   "count": 21,
+   "count": 19,
    "uses": [
     {
      "file": "src/components/context/ContextPage.css",
@@ -699,16 +629,6 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form__chat",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/search/SearchDialog.css",
      "selector": ".sd-finder__meta",
      "scaled": 0.85
@@ -748,13 +668,8 @@
   },
   {
    "value": "10.03",
-   "count": 2,
+   "count": 1,
    "uses": [
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-tabs__tab",
-     "scaled": 0.85
-    },
     {
      "file": "src/components/search/SearchDialog.css",
      "selector": ".sd-finder__snippet",
@@ -775,7 +690,7 @@
   },
   {
    "value": "10.2",
-   "count": 23,
+   "count": 19,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -843,26 +758,6 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search__input",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-history__more",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-allowed__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-editor__until",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/tracker/TrackerScreen.css",
      "selector": ".sd-tracker__pending, .sd-tracker__empty",
      "scaled": 0.85
@@ -906,7 +801,7 @@
   },
   {
    "value": "10.37",
-   "count": 38,
+   "count": 23,
    "uses": [
     {
      "file": "src/components/boards/BoardCard.css",
@@ -1014,81 +909,6 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__next",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__switch",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__error",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-preview__lead",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-history__empty",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-field, .sd-rule-select",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-prompt__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-advanced",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__crumbs",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RunRequestDialog.css",
-     "selector": ".sd-run-request",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/search/SearchDialog.css",
      "selector": ".sd-finder__empty",
      "scaled": 0.85
@@ -1112,52 +932,6 @@
     {
      "file": "src/components/embed/MediaEmbedCard.css",
      "selector": ".sd-embed__creator",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
-   "value": "10.54",
-   "count": 8,
-   "uses": [
-    {
-     "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-preview__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-history__title, .sd-rule-side__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__when",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card__text",
      "scaled": 0.85
     }
    ]
@@ -1241,13 +1015,8 @@
   },
   {
    "value": "10.97",
-   "count": 2,
+   "count": 1,
    "uses": [
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-preview__text",
-     "scaled": 0.85
-    },
     {
      "file": "src/components/search/SearchDialog.css",
      "selector": ".sd-finder__row",
@@ -1799,7 +1568,7 @@
   },
   {
    "value": "22.95",
-   "count": 6,
+   "count": 4,
    "uses": [
     {
      "file": "src/components/projects/ProjectPage.css",
@@ -1814,16 +1583,6 @@
     {
      "file": "src/components/projects/ProjectsScreen.css",
      "selector": ".sd-projects__heading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__heading",
      "scaled": 0.85
     },
     {
@@ -1942,7 +1701,7 @@
  "weights": [
   {
    "value": "500",
-   "count": 32,
+   "count": 25,
    "uses": [
     {
      "file": "src/components/ask/AskHero.css",
@@ -2014,41 +1773,6 @@
     {
      "file": "src/components/projects/fields.css",
      "selector": ".sd-field__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-preview__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-history__title, .sd-rule-side__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__failed",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__waiting",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-advanced",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesActions.css",
-     "selector": ".sd-rules-actions__new",
      "scaled": 0.85
     },
     {
@@ -2277,8 +2001,58 @@
    ]
   },
   {
+   "value": "var(--sd-weight-medium)",
+   "count": 11,
+   "uses": [
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-head__state"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-trust"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__back"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-section__all"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-preview__title"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-history__title, .sd-rule-side__title"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-run__failed"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-run__waiting"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-form__label"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-advanced"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__keys kbd"
+    }
+   ]
+  },
+  {
    "value": "550",
-   "count": 7,
+   "count": 5,
    "uses": [
     {
      "file": "src/components/plugins/PluginDetail.css",
@@ -2300,54 +2074,8 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__heading",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/tracker/TrackerScreen.css",
      "selector": ".sd-tracker__heading",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
-   "value": "450",
-   "count": 6,
-   "uses": [
-    {
-     "file": "src/components/projects/ModeToggle.css",
-     "selector": ".sd-mode-toggle__choice",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/projects/ProjectPage.css",
-     "selector": ".sd-project-page__subheading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-tabs__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card__title",
      "scaled": 0.85
     }
    ]
@@ -2379,32 +2107,6 @@
    ]
   },
   {
-   "value": "var(--sd-weight-medium)",
-   "count": 5,
-   "uses": [
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__state"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-trust"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__back"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-section__all"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__keys kbd"
-    }
-   ]
-  },
-  {
    "value": "var(--sd-label-weight)",
    "count": 3,
    "uses": [
@@ -2419,6 +2121,22 @@
     {
      "file": "src/components/sidebar/row.css",
      "selector": ".sd-row__main"
+    }
+   ]
+  },
+  {
+   "value": "450",
+   "count": 2,
+   "uses": [
+    {
+     "file": "src/components/projects/ModeToggle.css",
+     "selector": ".sd-mode-toggle__choice",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/projects/ProjectPage.css",
+     "selector": ".sd-project-page__subheading",
+     "scaled": 0.85
     }
    ]
   },
@@ -2450,7 +2168,7 @@
  "families": [
   {
    "value": "var(--sd-font)",
-   "count": 76,
+   "count": 67,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -2643,64 +2361,16 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search__input",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card",
-     "scaled": 0.85
+     "selector": ".sd-rule-card"
     },
     {
      "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__column",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-history__more",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-field, .sd-rule-select",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-prompt__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-advanced",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-tabs__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__crumbs",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesActions.css",
-     "selector": ".sd-rules-actions__new",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__tab",
-     "scaled": 0.85
+     "selector": ".sd-rule-page__column"
     },
     {
      "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card",
-     "scaled": 0.85
+     "selector": ".sd-template-card"
     },
     {
      "file": "src/components/rules/buttons.css",
@@ -2821,7 +2491,7 @@
   },
   {
    "value": "var(--sd-font-response)",
-   "count": 13,
+   "count": 11,
    "uses": [
     {
      "file": "src/components/boards/BoardElements.css",
@@ -2867,16 +2537,6 @@
     {
      "file": "src/components/projects/ProjectsScreen.css",
      "selector": ".sd-projects__heading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__heading",
      "scaled": 0.85
     },
     {
@@ -2990,7 +2650,7 @@
  "textColours": [
   {
    "value": "var(--sd-ink-muted)",
-   "count": 160,
+   "count": 150,
    "uses": [
     {
      "file": "src/chat-preview.css",
@@ -3479,56 +3139,6 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search__input::placeholder",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__column",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-preview__lead",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-count",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__slash",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RunRequestDialog.css",
-     "selector": ".sd-run-request",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/search/SearchDialog.css",
      "selector": ".sd-finder__field::placeholder",
      "scaled": 0.85
@@ -3746,7 +3356,7 @@
   },
   {
    "value": "var(--sd-ink)",
-   "count": 136,
+   "count": 119,
    "uses": [
     {
      "file": "src/chat-preview.css",
@@ -4122,91 +3732,6 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search__clear:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__error",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-preview__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__when",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__item",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-allowed__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-advanced",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-tabs__tab:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-setting__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-connectors__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__parent:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesActions.css",
-     "selector": ".sd-rules-actions__tool[data-engaged], .sd-rules-actions__tool[data-open]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__tab:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RunRequestDialog.css",
-     "selector": ".sd-run-request__integration",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card:hover .sd-template-card__tile",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/rules/buttons.css",
      "selector": ".sd-rule-btn",
      "scaled": 0.85
@@ -4393,7 +3918,7 @@
   },
   {
    "value": "var(--sd-icon)",
-   "count": 131,
+   "count": 108,
    "uses": [
     {
      "file": "src/components/ask/PromptBox.css",
@@ -4760,121 +4285,6 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search__clear",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card__dot",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-history__more",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__tick",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__tile",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-allowed__icon",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-allowed__remove",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-select__chevron",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-note__icon",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-advanced__chevron",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-tabs__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-setting__open",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-connectors__icon",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form__chat",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__parent",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__chevron",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesActions.css",
-     "selector": ".sd-rules-actions__tool",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__clear",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RunRequestDialog.css",
-     "selector": ".sd-run-request__icon",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card__tile",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card__when-icon",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/search/SearchDialog.css",
      "selector": ".sd-finder__icon",
      "scaled": 0.85
@@ -5028,7 +4438,7 @@
   },
   {
    "value": "var(--sd-strong)",
-   "count": 119,
+   "count": 96,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -5364,121 +4774,6 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search__input",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__switch[aria-checked='true']",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-preview__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-history__title, .sd-rule-side__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-history__more:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__item:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-allowed__remove[data-engaged]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-field, .sd-rule-select",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-prompt__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-advanced:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-tabs__tab[aria-selected='true']",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-setting__open[data-engaged]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-form__chat:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__current",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesActions.css",
-     "selector": ".sd-rules-actions__tool[data-active]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__heading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__tab[aria-selected='true']",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__clear:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RunRequestDialog.css",
-     "selector": ".sd-run-request__detail",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card__title",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/rules/buttons.css",
      "selector": ".sd-rule-btn:hover",
      "scaled": 0.85
@@ -5622,7 +4917,7 @@
   },
   {
    "value": "var(--sd-text-strong)",
-   "count": 43,
+   "count": 67,
    "uses": [
     {
      "file": "src/components/plugins/ExportGuideCard.css",
@@ -5635,6 +4930,10 @@
     {
      "file": "src/components/plugins/ImportCard.css",
      "selector": ".sd-import-stage[data-status='running'] .sd-import-stage__label"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-now__label"
     },
     {
      "file": "src/components/plugins/ImportCard.css",
@@ -5769,6 +5068,98 @@
      "selector": ".sd-plugin-more:hover .sd-plugin-more__text, .sd-plugin-more:hover .sd-plugin-more__chevron"
     },
     {
+     "file": "src/components/rules/ExpandingSearch.css",
+     "selector": ".sd-search__input"
+    },
+    {
+     "file": "src/components/rules/RuleCard.css",
+     "selector": ".sd-rule-card__title"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-page__title"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-page__switch[aria-checked='true']"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-preview__title"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-history__title, .sd-rule-side__title"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-history__more:hover"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-side__item:hover"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-allowed__remove[data-engaged]"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-form__label"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-prompt__text"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-advanced:hover"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-tabs__tab[aria-selected='true']"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-setting__open[data-engaged]"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-form__chat:hover"
+    },
+    {
+     "file": "src/components/rules/RuleTopBar.css",
+     "selector": ".sd-rule-top__current"
+    },
+    {
+     "file": "src/components/rules/RulesActions.css",
+     "selector": ".sd-rules-actions__tool[data-open]"
+    },
+    {
+     "file": "src/components/rules/RulesActions.css",
+     "selector": ".sd-rules-actions__tool[data-active]"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__heading"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__tab[aria-selected='true']"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__clear:hover"
+    },
+    {
+     "file": "src/components/rules/RunRequestDialog.css",
+     "selector": ".sd-run-request__detail"
+    },
+    {
+     "file": "src/components/rules/TemplateCard.css",
+     "selector": ".sd-template-card__title"
+    },
+    {
      "file": "src/components/settings/SettingsDialog.css",
      "selector": ".sd-settings .sd-dialog__close:hover"
     },
@@ -5800,7 +5191,7 @@
   },
   {
    "value": "var(--sd-text-secondary)",
-   "count": 41,
+   "count": 63,
    "uses": [
     {
      "file": "src/components/plugins/ExportGuideCard.css",
@@ -5809,6 +5200,10 @@
     {
      "file": "src/components/plugins/ImportCard.css",
      "selector": ".sd-import-stage__label"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-now[data-status='pending'] .sd-import-now__label"
     },
     {
      "file": "src/components/plugins/ImportCard.css",
@@ -5923,6 +5318,90 @@
      "selector": ".sd-plugin-more__text"
     },
     {
+     "file": "src/components/rules/ExpandingSearch.css",
+     "selector": ".sd-search"
+    },
+    {
+     "file": "src/components/rules/ExpandingSearch.css",
+     "selector": ".sd-search__clear"
+    },
+    {
+     "file": "src/components/rules/RuleCard.css",
+     "selector": ".sd-rule-card__dot"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-history__more"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-side__tick"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-side__tile"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-allowed__icon"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-allowed__remove"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-note__icon"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-advanced__chevron"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-tabs__tab"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-setting__open"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-connectors__icon"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-form__chat"
+    },
+    {
+     "file": "src/components/rules/RuleTopBar.css",
+     "selector": ".sd-rule-top__parent"
+    },
+    {
+     "file": "src/components/rules/RuleTopBar.css",
+     "selector": ".sd-rule-top__chevron"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__tab"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__clear"
+    },
+    {
+     "file": "src/components/rules/RunRequestDialog.css",
+     "selector": ".sd-run-request__icon"
+    },
+    {
+     "file": "src/components/rules/TemplateCard.css",
+     "selector": ".sd-template-card__tile"
+    },
+    {
+     "file": "src/components/rules/TemplateCard.css",
+     "selector": ".sd-template-card__when-icon"
+    },
+    {
      "file": "src/components/settings/SettingsDialog.css",
      "selector": ".sd-settings .sd-dialog__close"
     },
@@ -5969,90 +5448,8 @@
    ]
   },
   {
-   "value": "var(--sd-text-muted)",
-   "count": 19,
-   "uses": [
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__head"
-    },
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__steps li::marker"
-    },
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__note"
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage[data-status='pending'] .sd-import-stage__label, .sd-import-stage[data-status='skipped'] .sd-import-stage__label"
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage__meta"
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import__toggle"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__state[data-off]"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-about li::marker"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__status[data-status='not_connected']"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step[data-status='pending'] .sd-plugin-step__mark"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__more code"
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-override__step"
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__note"
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search__input::placeholder"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-meta"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-row[data-off] .sd-plugin__name"
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-more__chevron"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__find-icon"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__row[data-soon] .sd-settings__description"
-    }
-   ]
-  },
-  {
    "value": "var(--sd-text)",
-   "count": 18,
+   "count": 34,
    "uses": [
     {
      "file": "src/components/plugins/PluginDetail.css",
@@ -6107,6 +5504,70 @@
      "selector": ".sd-plugin-uninstall"
     },
     {
+     "file": "src/components/rules/ExpandingSearch.css",
+     "selector": ".sd-search__clear:hover"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-page__error"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-preview__text"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-run__when"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-side__item"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-side__name"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-allowed__name"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-note"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-advanced"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-tabs__tab:hover"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-setting__label"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-connectors__name"
+    },
+    {
+     "file": "src/components/rules/RuleTopBar.css",
+     "selector": ".sd-rule-top__parent:hover"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__tab:hover"
+    },
+    {
+     "file": "src/components/rules/RunRequestDialog.css",
+     "selector": ".sd-run-request__integration"
+    },
+    {
+     "file": "src/components/rules/TemplateCard.css",
+     "selector": ".sd-template-card:hover .sd-template-card__tile"
+    },
+    {
      "file": "src/components/settings/SettingsDialog.css",
      "selector": ".sd-settings__nav-item"
     },
@@ -6125,6 +5586,136 @@
     {
      "file": "src/desktop/KeysForm.css",
      "selector": ".sd-keys__label"
+    }
+   ]
+  },
+  {
+   "value": "var(--sd-text-muted)",
+   "count": 31,
+   "uses": [
+    {
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__head"
+    },
+    {
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__steps li::marker"
+    },
+    {
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__note"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-stage[data-status='pending'] .sd-import-stage__label, .sd-import-stage[data-status='skipped'] .sd-import-stage__label"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-stage__meta"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-now__count"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-now__meta"
+    },
+    {
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import__toggle"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-head__state[data-off]"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-about li::marker"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__status[data-status='not_connected']"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-step[data-status='pending'] .sd-plugin-step__mark"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__more code"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-override__step"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__note"
+    },
+    {
+     "file": "src/components/plugins/PluginsToolbar.css",
+     "selector": ".sd-plugins-search__input::placeholder"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-meta"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-row[data-off] .sd-plugin__name"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-more__chevron"
+    },
+    {
+     "file": "src/components/rules/ExpandingSearch.css",
+     "selector": ".sd-search__input::placeholder"
+    },
+    {
+     "file": "src/components/rules/RuleCard.css",
+     "selector": ".sd-rule-card"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-page__column"
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-preview__lead"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-form"
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-count"
+    },
+    {
+     "file": "src/components/rules/RuleTopBar.css",
+     "selector": ".sd-rule-top__slash"
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__note"
+    },
+    {
+     "file": "src/components/rules/RunRequestDialog.css",
+     "selector": ".sd-run-request"
+    },
+    {
+     "file": "src/components/rules/TemplateCard.css",
+     "selector": ".sd-template-card"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__find-icon"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__row[data-soon] .sd-settings__description"
     }
    ]
   },
@@ -6183,18 +5774,15 @@
     },
     {
      "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-preview__link",
-     "scaled": 0.85
+     "selector": ".sd-rule-preview__link"
     },
     {
      "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__button",
-     "scaled": 0.85
+     "selector": ".sd-rule-run__button"
     },
     {
      "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__block",
-     "scaled": 0.85
+     "selector": ".sd-rule-side__block"
     },
     {
      "file": "src/components/settings/SettingsDialog.css",
@@ -6207,52 +5795,6 @@
     {
      "file": "src/components/tracker/TrackerScreen.css",
      "selector": ".sd-title-picker",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
-   "value": "var(--sd-on-strong)",
-   "count": 8,
-   "uses": [
-    {
-     "file": "src/components/ask/PromptBox.css",
-     "selector": ".sd-prompt__voice",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/checkbox/Checkbox.css",
-     "selector": ".sd-checkbox__box",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesActions.css",
-     "selector": ".sd-rules-actions__new",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/buttons.css",
-     "selector": ".sd-rule-btn--strong",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/buttons.css",
-     "selector": ".sd-rule-btn--strong:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/selffeed/FeedQuery.css",
-     "selector": ".sd-feed-query__edit",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-segment[aria-pressed='true']",
      "scaled": 0.85
     }
    ]
@@ -6298,6 +5840,47 @@
    ]
   },
   {
+   "value": "var(--sd-on-strong)",
+   "count": 7,
+   "uses": [
+    {
+     "file": "src/components/ask/PromptBox.css",
+     "selector": ".sd-prompt__voice",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-label",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/checkbox/Checkbox.css",
+     "selector": ".sd-checkbox__box",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/buttons.css",
+     "selector": ".sd-rule-btn--strong",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/buttons.css",
+     "selector": ".sd-rule-btn--strong:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/selffeed/FeedQuery.css",
+     "selector": ".sd-feed-query__edit",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-segment[aria-pressed='true']",
+     "scaled": 0.85
+    }
+   ]
+  },
+  {
    "value": "var(--sd-danger)",
    "count": 5,
    "uses": [
@@ -6312,8 +5895,7 @@
     },
     {
      "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-count[data-over]",
-     "scaled": 0.85
+     "selector": ".sd-rule-count[data-over]"
     },
     {
      "file": "src/components/rules/buttons.css",
@@ -6345,8 +5927,7 @@
     },
     {
      "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__failed",
-     "scaled": 0.85
+     "selector": ".sd-rule-run__failed"
     }
    ]
   },
@@ -6537,8 +6118,7 @@
    "uses": [
     {
      "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__waiting",
-     "scaled": 0.85
+     "selector": ".sd-rule-run__waiting"
     }
    ]
   },
@@ -6677,8 +6257,7 @@
    "uses": [
     {
      "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-editor__until",
-     "scaled": 0.85
+     "selector": ".sd-rule-editor__until"
     }
    ]
   }
@@ -6762,6 +6341,10 @@
     "src/components/plugins/ImportCard.tsx",
     "src/components/plugins/OverrideDialog.tsx",
     "src/components/plugins/PluginsToolbar.tsx",
+    "src/components/rules/ExpandingSearch.tsx",
+    "src/components/rules/RuleEditor.tsx",
+    "src/components/rules/RulesActions.tsx",
+    "src/components/rules/RunRequestDialog.tsx",
     "src/desktop/KeysForm.tsx"
    ]
   },
@@ -6838,9 +6421,6 @@
     "src/components/projects/InstructionsDialog.tsx",
     "src/components/projects/ProjectSetup.tsx",
     "src/components/projects/ScheduledDialog.tsx",
-    "src/components/rules/RuleDetail.tsx",
-    "src/components/rules/RuleEditor.tsx",
-    "src/components/rules/RunRequestDialog.tsx",
     "src/components/sessions/DeleteSessionDialog.tsx"
    ]
   },
@@ -6865,9 +6445,7 @@
     "src/components/context/ContextDialogs.tsx",
     "src/components/context/ContextPanels.tsx",
     "src/components/projects/ContextDialog.tsx",
-    "src/components/projects/ScheduledDialog.tsx",
-    "src/components/rules/RuleEditor.tsx",
-    "src/components/rules/RunRequestDialog.tsx"
+    "src/components/projects/ScheduledDialog.tsx"
    ]
   },
   {
@@ -6882,10 +6460,7 @@
     "src/components/projects/CreateProjectDialog.tsx",
     "src/components/projects/EditProjectDialog.tsx",
     "src/components/projects/InstructionsDialog.tsx",
-    "src/components/projects/ProjectSetup.tsx",
-    "src/components/rules/RuleDetail.tsx",
-    "src/components/rules/RuleEditor.tsx",
-    "src/components/rules/RunRequestDialog.tsx"
+    "src/components/projects/ProjectSetup.tsx"
    ]
   },
   {
@@ -6959,13 +6534,6 @@
    "file": "src/components/tracker/TrackerScreen.css",
    "usedIn": [
     "src/components/tracker/TrackerScreen.tsx"
-   ]
-  },
-  {
-   "className": "sd-rule-select",
-   "file": "src/components/rules/RuleEditor.css",
-   "usedIn": [
-    "src/components/rules/SelectField.tsx"
    ]
   },
   {
