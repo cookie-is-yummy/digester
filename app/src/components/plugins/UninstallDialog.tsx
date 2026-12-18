@@ -1,6 +1,5 @@
 import { Dialog } from '../dialog/Dialog';
 import { DialogCloseGlyph } from '../rules/glyphs';
-import '../rules/buttons.css';
 
 export type UninstallDialogProps = {
   open: boolean;
@@ -24,10 +23,10 @@ export function UninstallDialog({ open, onClose, name, usedBy = [], onUninstall 
       closeIcon={<DialogCloseGlyph />}
       footer={
         <>
-          <button type="button" className="sd-rule-btn" data-cancel onClick={onClose}>
+          <button type="button" className="sd-btn" data-cancel onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="sd-rule-btn sd-rule-btn--danger" onClick={onUninstall}>
+          <button type="button" className="sd-btn sd-btn--danger" onClick={onUninstall}>
             Uninstall
           </button>
         </>

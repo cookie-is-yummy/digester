@@ -4,7 +4,6 @@ import { AddGlyph, MoreDotsGlyph, SmallTickGlyph } from './glyphs';
 import { VerifiedBadge } from './PluginBadge';
 import { PluginLogo } from './PluginLogo';
 import type { PluginCardData } from './types';
-import '../rules/buttons.css';
 import './PluginDetail.css';
 
 export type PluginHeaderProps = {
@@ -45,7 +44,7 @@ export function PluginHeader({ plugin, tagline, onAdd, onSetEnabled, onUninstall
       </div>
       <div className="sd-plugin-head__end">
         {!added ? (
-          <button type="button" className="sd-rule-btn sd-rule-btn--strong" onClick={onAdd}>
+          <button type="button" className="sd-btn sd-btn--primary" onClick={onAdd}>
             <AddGlyph />
             Add
           </button>

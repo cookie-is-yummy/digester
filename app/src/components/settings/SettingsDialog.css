@@ -280,50 +280,6 @@
   width: 220px;
 }
 
-/* Theme: a few choices side by side, the chosen one raised. */
-.sd-settings__segments {
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--sd-radius-md);
-  background: var(--sd-chip);
-}
-
-.sd-settings__segment {
-  height: var(--sd-control-sm);
-  padding: 0 var(--sd-space-4);
-  border: 0;
-  border-radius: calc(var(--sd-radius-md) - 1.5px);
-  background: transparent;
-  color: var(--sd-text-secondary);
-  font: var(--sd-type-small);
-  font-weight: var(--sd-weight-medium);
-  cursor: pointer;
-  transition:
-    background-color var(--sd-fade),
-    color var(--sd-fade),
-    box-shadow var(--sd-fade);
-}
-
-.sd-settings__segment:hover:not(:disabled) {
-  color: var(--sd-text-strong);
-}
-
-.sd-settings__segment[aria-checked='true'] {
-  background: var(--sd-surface);
-  box-shadow: 0 1px 2.5px rgb(var(--sd-shadow-deep) / 0.12);
-  color: var(--sd-text-strong);
-}
-
-.sd-settings__segment:disabled {
-  color: var(--sd-text-disabled);
-  cursor: default;
-}
-
-.sd-settings__segment:focus-visible {
-  outline: 2px solid var(--sd-focus);
-}
-
 .sd-settings__avatar {
   display: grid;
   place-items: center;

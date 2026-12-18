@@ -234,6 +234,50 @@ textarea.sd-input {
   cursor: default;
 }
 
+/* ── Segments: one of a few, side by side in a well; the chosen one raised ── */
+.sd-segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--sd-radius-md);
+  background: var(--sd-chip);
+}
+
+.sd-segmented__option {
+  height: var(--sd-control-sm);
+  padding: 0 var(--sd-space-4);
+  border: 0;
+  border-radius: calc(var(--sd-radius-md) - 1.5px);
+  background: transparent;
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-small);
+  font-weight: var(--sd-weight-medium);
+  cursor: pointer;
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade),
+    box-shadow var(--sd-fade);
+}
+
+.sd-segmented__option:hover:not(:disabled) {
+  color: var(--sd-text-strong);
+}
+
+.sd-segmented__option[aria-checked='true'] {
+  background: var(--sd-surface);
+  box-shadow: 0 1px 2.5px rgb(var(--sd-shadow-deep) / 0.12);
+  color: var(--sd-text-strong);
+}
+
+.sd-segmented__option:disabled {
+  color: var(--sd-text-disabled);
+  cursor: default;
+}
+
+.sd-segmented__option:focus-visible {
+  outline: 2px solid var(--sd-focus);
+}
+
 /* ── Badges: a word in a small tinted pill ── */
 .sd-badge {
   display: inline-flex;

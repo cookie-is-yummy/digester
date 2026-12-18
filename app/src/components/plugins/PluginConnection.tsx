@@ -8,7 +8,6 @@ import { HistoryOffDialog } from './HistoryOffDialog';
 import { ImportCard } from './ImportCard';
 import { PluginLogo } from './PluginLogo';
 import type { ConnectionStepData, ImportCardData, PluginCardData, PluginConnectionData } from './types';
-import '../rules/buttons.css';
 import './PluginDetail.css';
 
 export type PluginConnectionProps = {
@@ -69,7 +68,7 @@ function Step({ step, busy, sending, onAction }: { step: ConnectionStepData; bus
       {step.action && (
         <button
           type="button"
-          className={`sd-rule-btn${strong ? ' sd-rule-btn--strong' : ''}`}
+          className={`sd-btn${strong ? ' sd-btn--primary' : ''}`}
           disabled={step.action.kind === 'import' ? sending : busy}
           onClick={() => onAction(step.action!.kind)}
         >
@@ -136,12 +135,12 @@ export function PluginConnection({
             {!added ? 'Add it to connect' : off ? 'History off' : connection.label}
           </span>
           {off && switchable && (
-            <button type="button" className="sd-rule-btn sd-rule-btn--strong" onClick={() => onSetHistory?.(true)} disabled={busy}>
+            <button type="button" className="sd-btn sd-btn--primary" onClick={() => onSetHistory?.(true)} disabled={busy}>
               Turn it back on
             </button>
           )}
           {connection.status === 'not_connected' && added && signIn && (
-            <button type="button" className="sd-rule-btn sd-rule-btn--strong" onClick={onConnect} disabled={busy}>
+            <button type="button" className="sd-btn sd-btn--primary" onClick={onConnect} disabled={busy}>
               {busy ? 'Connecting…' : 'Connect'}
             </button>
           )}

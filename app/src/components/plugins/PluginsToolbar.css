@@ -1,48 +1,51 @@
-/* sd-scale: --sd-chrome-scale */
 /*
- * The bar under a Plugins page's heading, as in the design: the search
- * fills the row; the toggles, the filter and "Add" keep their size at its
- * right, all 27px tall. Narrow, the search takes a row of its own.
+ * The bar under a Plugins page's heading, on the design system: the search
+ * (a field) fills the row; the type segments, the filter (a ghost icon
+ * button) and "Add" (the primary button) keep their size at its right, all
+ * one control tall. Narrow, the search takes a row of its own.
  */
 .sd-plugins-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: var(--sd-space-3) var(--sd-space-4);
 }
 
 .sd-plugins-toolbar__end {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: var(--sd-space-3);
   margin-left: auto;
 }
 
-/* ── The search ─────────────────────────────────────────────────────────── */
+/* ── The search: a field, with its icon inside ──────────────────────────── */
 
 .sd-plugins-search {
   display: flex;
-  flex: 1 1 260px;
+  flex: 1 1 220px;
   align-items: center;
-  gap: 8px;
+  gap: var(--sd-space-3);
   min-width: 0;
-  height: 27px;
-  padding: 0 5px 0 10px;
-  border-radius: 7.5px;
-  background: var(--sd-chip);
+  height: var(--sd-control-md);
+  padding: 0 var(--sd-space-2) 0 var(--sd-space-4);
+  border-radius: var(--sd-radius-md);
+  background: var(--sd-field-fill);
   box-shadow: inset 0 0 0 1px transparent;
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
   cursor: text;
-  transition: background-color var(--sd-fade), box-shadow var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    box-shadow var(--sd-fade);
 }
 
 .sd-plugins-search:hover {
-  background: color-mix(in srgb, var(--sd-ink) 3%, var(--sd-chip));
+  background: color-mix(in srgb, var(--sd-ink) 5%, var(--sd-field-fill));
 }
 
 .sd-plugins-search:focus-within {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sd-icon) 45%, transparent);
+  background: var(--sd-surface);
+  box-shadow: inset 0 0 0 1px var(--sd-field-line);
 }
 
 .sd-plugins-search__icon {
@@ -57,13 +60,12 @@
   border: 0;
   outline: none;
   background: none;
-  color: var(--sd-strong);
-  font-family: var(--sd-font);
-  font-size: 12.2px;
+  color: var(--sd-text-strong);
+  font: var(--sd-type-body);
 }
 
 .sd-plugins-search__input::placeholder {
-  color: var(--sd-ink-muted);
+  color: var(--sd-text-muted);
 }
 
 /* The browser's own clear button: ours stands in for it. */
@@ -75,78 +77,67 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 19px;
-  height: 19px;
+  width: 16px;
+  height: 16px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--sd-radius-sm);
   background: transparent;
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
   cursor: pointer;
-  transition: background-color var(--sd-fade), color var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
 }
 
 .sd-plugins-search__clear:hover {
-  background: var(--sd-chip-hover);
-  color: var(--sd-strong);
+  background: var(--sd-state-hover);
+  color: var(--sd-text-strong);
 }
 
 .sd-plugins-search__clear:focus-visible {
   outline: 2px solid var(--sd-focus);
 }
 
-/* ── The type toggles: buttons in a well, the chosen one raised ─────────── */
+/* ── The type segments, as tall as the rest ─────────────────────────────── */
 
-.sd-plugins-toggles {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 27px;
-  padding: 2px;
-  border-radius: 7.5px;
-  background: var(--sd-chip);
+.sd-plugins-toolbar .sd-segmented {
+  height: var(--sd-control-md);
 }
 
-.sd-plugins-toggles__option {
+.sd-plugins-toolbar .sd-segmented__option {
   height: 100%;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  box-shadow: 0 0 0 0.65px transparent;
-  color: var(--sd-ink);
-  font-family: var(--sd-font);
-  font-size: 11.8px;
-  font-weight: 450;
   white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--sd-fade), color var(--sd-fade), box-shadow var(--sd-fade);
 }
 
-.sd-plugins-toggles__option:hover {
-  color: var(--sd-strong);
+/* ── The filter: shaded while a filter is on ────────────────────────────── */
+
+.sd-plugins-toolbar__tool[data-open],
+.sd-plugins-toolbar__tool[data-active] {
+  background: var(--sd-state-selected);
+  color: var(--sd-text-strong);
 }
 
-.sd-plugins-toggles__option[aria-checked='true'] {
-  background: var(--sd-surface);
-  box-shadow: 0 0 0 0.65px var(--sd-guide), 0 1px 2px rgb(var(--sd-shadow-strong) / 0.04);
-  color: var(--sd-strong);
-}
-
-.sd-plugins-toggles__option:focus-visible {
-  outline: 2px solid var(--sd-focus);
-  outline-offset: 1px;
-}
-
-/* ── The filter and "Add", as tall as the rest ──────────────────────────── */
-
-.sd-plugins-toolbar__tool {
-  width: 27px;
-  height: 27px;
-}
+/* ── "Add ⌄": its chevron turns over while the menu is open ─────────────── */
 
 .sd-plugins-toolbar__add {
-  height: 27px;
-  padding: 0 11px 0 12px;
-  font-size: 11.8px;
+  padding: 0 var(--sd-space-4) 0 10px;
+}
+
+.sd-plugins-toolbar__add[data-open] {
+  background: var(--sd-strong-hover);
+}
+
+.sd-plugins-toolbar__chevron {
+  display: grid;
+  transition: rotate 220ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.sd-plugins-toolbar__add .sd-plugins-toolbar__chevron svg {
+  width: 9px;
+  height: 9px;
+}
+
+.sd-plugins-toolbar__add[data-open] .sd-plugins-toolbar__chevron {
+  rotate: 180deg;
 }

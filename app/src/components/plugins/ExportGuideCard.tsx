@@ -40,7 +40,7 @@ export function ExportGuideCard({ guide, open: initial = false }: ExportGuideCar
                 ))}
               </ol>
               <span className="sd-export-guide__note">{guide.note}</span>
-              <a className="sd-rule-btn sd-export-guide__link" href={guide.link.url} target="_blank" rel="noopener noreferrer">
+              <a className="sd-btn sd-export-guide__link" href={guide.link.url} target="_blank" rel="noopener noreferrer">
                 {guide.link.label}
                 <ExternalGlyph />
               </a>

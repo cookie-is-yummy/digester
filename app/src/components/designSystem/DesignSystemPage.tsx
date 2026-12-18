@@ -40,7 +40,7 @@ const SECTIONS = [
   ['states', 'States'],
   ['type', 'Type'],
   ['buttons', 'Buttons'],
-  ['dropdowns', 'Dropdowns'],
+  ['dropdowns', 'Segments and dropdowns'],
   ['fields', 'Fields'],
   ['controls', 'Switches and badges'],
   ['feedback', 'Toasts, skeletons, empty states'],
@@ -452,11 +452,23 @@ const RANGES = [
   { value: 'year', label: 'Last 12 months', description: 'Every day since this time last year' },
 ] as const;
 
+const KINDS = ['All', 'Social media', 'Integrations'] as const;
+
 function Dropdowns() {
   const [range, setRange] = useState<(typeof RANGES)[number]['value']>('year');
   const [quiet, setQuiet] = useState<(typeof RANGES)[number]['value']>('month');
+  const [kind, setKind] = useState<(typeof KINDS)[number]>('All');
   return (
     <>
+      <div className="sd-ds-row">
+        <div className="sd-segmented" role="radiogroup" aria-label="Segments">
+          {KINDS.map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={k === kind} className="sd-segmented__option" onClick={() => setKind(k)}>
+              {k}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="sd-ds-row">
         <Dropdown label="Range" value={range} options={RANGES} onChange={setRange} />
         <Dropdown label="Range" value={quiet} options={RANGES} onChange={setQuiet} variant="ghost" />
@@ -751,7 +763,7 @@ export function DesignSystemPage({ onToast }: DesignSystemPageProps) {
           <Buttons />
         </Section>
 
-        <Section id="dropdowns" title="Dropdowns" intro="One dropdown for every one-of-several choice: a button with the choice and a chevron, opening the app’s own menu.">
+        <Section id="dropdowns" title="Segments and dropdowns" intro="Two to four short choices that stay in view: segments, the chosen one raised. More, or longer: one dropdown, a button with the choice and a chevron, opening the app’s own menu.">
           <Dropdowns />
         </Section>
 

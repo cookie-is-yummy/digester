@@ -4,7 +4,6 @@ import { Menu, MenuDivider, MenuItem, MenuOption } from '../menu/Menu';
 import { ChevronDownGlyph } from '../menu/glyphs';
 import { CloseGlyph, FilterToolGlyph } from '../rules/glyphs';
 import { SearchGlyph } from './glyphs';
-import '../rules/RulesActions.css';
 import './PluginsToolbar.css';
 
 export type ToolbarChoice = { id: string; label: string };
@@ -28,8 +27,8 @@ export type PluginsToolbarProps = {
 
 /**
  * The bar under a Plugins page's heading: the search, which takes the room
- * left; the type toggles; the filter (shaded while it's on); and the dark
- * "Add ⌄". Each part is left out when not given. All from data.
+ * left; the type segments; the filter (shaded while it's on); and the
+ * primary "Add ⌄". Each part is left out when not given. All from data.
  */
 export function PluginsToolbar({ search, kinds, filters, add }: PluginsToolbarProps) {
   return (
@@ -50,7 +49,9 @@ function SearchBar({ value, onChange, placeholder = 'Search' }: PluginsToolbarPr
   const input = useRef<HTMLInputElement>(null);
   return (
     <label className="sd-plugins-search">
-      <span className="sd-plugins-search__icon"><SearchGlyph /></span>
+      <span className="sd-plugins-search__icon">
+        <SearchGlyph />
+      </span>
       <input
         ref={input}
         className="sd-plugins-search__input"
@@ -95,7 +96,7 @@ function Toggles({ options, value, onChange }: NonNullable<PluginsToolbarProps['
     (e.currentTarget.querySelector(`[data-id="${next.id}"]`) as HTMLElement | null)?.focus();
   };
   return (
-    <div className="sd-plugins-toggles" role="radiogroup" aria-label="Type" onKeyDown={onKeyDown}>
+    <div className="sd-segmented" role="radiogroup" aria-label="Type" onKeyDown={onKeyDown}>
       {options.map((o) => (
         <button
           key={o.id}
@@ -104,7 +105,7 @@ function Toggles({ options, value, onChange }: NonNullable<PluginsToolbarProps['
           data-id={o.id}
           aria-checked={o.id === value}
           tabIndex={o.id === value ? 0 : -1}
-          className="sd-plugins-toggles__option"
+          className="sd-segmented__option"
           onClick={() => onChange(o.id)}
         >
           {o.label}
@@ -123,7 +124,7 @@ function FilterButton({ label, options, value, onChange }: NonNullable<PluginsTo
         anchorRef={ref}
         label={label}
         placement="above"
-        className="sd-rules-actions__tool sd-plugins-toolbar__tool"
+        className="sd-btn sd-btn--ghost sd-btn--icon sd-plugins-toolbar__tool"
         aria-haspopup="menu"
         aria-expanded={open}
         data-open={open || undefined}
@@ -134,14 +135,7 @@ function FilterButton({ label, options, value, onChange }: NonNullable<PluginsTo
       </HintButton>
       <Menu anchorRef={ref} open={open} onClose={() => setOpen(false)} placement="bottom-end" offset={6} aria-label={label} width={150}>
         {options.map((o) => (
-          <MenuOption
-            key={o.id}
-            role="menuitemcheckbox"
-            keepOpen
-            title={o.label}
-            checked={value.has(o.id)}
-            onSelect={() => onChange(o.id, !value.has(o.id))}
-          />
+          <MenuOption key={o.id} role="menuitemcheckbox" keepOpen title={o.label} checked={value.has(o.id)} onSelect={() => onChange(o.id, !value.has(o.id))} />
         ))}
       </Menu>
     </>
@@ -156,14 +150,16 @@ function AddButton({ label = 'Add', groups }: NonNullable<PluginsToolbarProps['a
       <button
         ref={ref}
         type="button"
-        className="sd-rules-actions__new sd-plugins-toolbar__add"
+        className="sd-btn sd-btn--primary sd-plugins-toolbar__add"
         aria-haspopup="menu"
         aria-expanded={open}
         data-open={open || undefined}
         onClick={() => setOpen((o) => !o)}
       >
         {label}
-        <span className="sd-rules-actions__chevron"><ChevronDownGlyph /></span>
+        <span className="sd-plugins-toolbar__chevron">
+          <ChevronDownGlyph />
+        </span>
       </button>
       <Menu anchorRef={ref} open={open} onClose={() => setOpen(false)} placement="bottom-end" offset={6} aria-label={label} width={210}>
         {groups.map((group, k) => (

@@ -98,17 +98,6 @@
    ]
   },
   {
-   "value": "8.16",
-   "count": 1,
-   "uses": [
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-meta__chip",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
    "value": "8.23",
    "count": 1,
    "uses": [
@@ -259,7 +248,7 @@
   },
   {
    "value": "9.01",
-   "count": 3,
+   "count": 2,
    "uses": [
     {
      "file": "src/components/context/editor/editor.css",
@@ -269,11 +258,6 @@
     {
      "file": "src/components/context/editor/editor.css",
      "selector": ".sd-ctx-line__until",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__more code",
      "scaled": 0.85
     }
    ]
@@ -312,13 +296,8 @@
   },
   {
    "value": "9.18",
-   "count": 2,
+   "count": 1,
    "uses": [
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-chip",
-     "scaled": 0.85
-    },
     {
      "file": "src/components/projects/ProjectDialogs.css",
      "selector": ".sd-scheduled__status",
@@ -339,7 +318,7 @@
   },
   {
    "value": "9.35",
-   "count": 28,
+   "count": 22,
    "uses": [
     {
      "file": "src/components/ask/PromptBox.css",
@@ -374,36 +353,6 @@
     {
      "file": "src/components/history/SessionDigest.css",
      "selector": ".sd-digest__quota",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage__meta",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import__toggle",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-trust",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-override__step",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-meta",
      "scaled": 0.85
     },
     {
@@ -485,26 +434,11 @@
   },
   {
    "value": "9.52",
-   "count": 13,
+   "count": 10,
    "uses": [
     {
      "file": "src/components/boards/BoardCard.css",
      "selector": ".sd-board-tile__meta",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__state",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-list__more",
      "scaled": 0.85
     },
     {
@@ -672,7 +606,7 @@
   },
   {
    "value": "9.86",
-   "count": 27,
+   "count": 21,
    "uses": [
     {
      "file": "src/components/context/ContextPage.css",
@@ -692,36 +626,6 @@
     {
      "file": "src/components/context/ContextPage.css",
      "selector": ".sd-ctx-rendered",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__steps",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import__ask",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact .sd-plugin-chip",
      "scaled": 0.85
     },
     {
@@ -844,58 +748,8 @@
   },
   {
    "value": "10.03",
-   "count": 12,
+   "count": 2,
    "uses": [
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__status",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__detail",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__more",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__back",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-section__all",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-toggles__option",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-toolbar__add",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-card__text",
-     "scaled": 0.85
-    },
     {
      "file": "src/components/rules/RuleEditor.css",
      "selector": ".sd-rule-tabs__tab",
@@ -921,7 +775,7 @@
   },
   {
    "value": "10.2",
-   "count": 27,
+   "count": 23,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -989,26 +843,6 @@
      "scaled": 0.85
     },
     {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__line",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-permissions__intro",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-override",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-uninstall",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/rules/ExpandingSearch.css",
      "selector": ".sd-search__input",
      "scaled": 0.85
@@ -1072,7 +906,7 @@
   },
   {
    "value": "10.37",
-   "count": 44,
+   "count": 38,
    "uses": [
     {
      "file": "src/components/boards/BoardCard.css",
@@ -1097,36 +931,6 @@
     {
      "file": "src/components/dialog/Dialog.css",
      "selector": ".sd-dialog__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-tabs__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__value",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-category",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search__input",
      "scaled": 0.85
     },
     {
@@ -1314,28 +1118,8 @@
   },
   {
    "value": "10.54",
-   "count": 12,
+   "count": 8,
    "uses": [
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-section__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin__name",
-     "scaled": 0.85
-    },
     {
      "file": "src/components/rules/RuleCard.css",
      "selector": ".sd-rule-card__title",
@@ -1415,17 +1199,6 @@
     {
      "file": "src/components/tracker/TrackerScreen.css",
      "selector": ".sd-advanced__change",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
-   "value": "10.71",
-   "count": 1,
-   "uses": [
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-about",
      "scaled": 0.85
     }
    ]
@@ -1572,7 +1345,7 @@
   },
   {
    "value": "11.05",
-   "count": 11,
+   "count": 9,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -1607,16 +1380,6 @@
     {
      "file": "src/components/boards/Comments.css",
      "selector": ".sd-comment__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-overview__title, .sd-plugin-detail__related .sd-plugin-section__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-group__title",
      "scaled": 0.85
     },
     {
@@ -1993,17 +1756,6 @@
    ]
   },
   {
-   "value": "18.7",
-   "count": 1,
-   "uses": [
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__name",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
    "value": "21.04",
    "count": 1,
    "uses": [
@@ -2047,13 +1799,8 @@
   },
   {
    "value": "22.95",
-   "count": 7,
+   "count": 6,
    "uses": [
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__heading",
-     "scaled": 0.85
-    },
     {
      "file": "src/components/projects/ProjectPage.css",
      "selector": ".sd-project-page__name",
@@ -2195,7 +1942,7 @@
  "weights": [
   {
    "value": "500",
-   "count": 38,
+   "count": 32,
    "uses": [
     {
      "file": "src/components/ask/AskHero.css",
@@ -2252,38 +1999,7 @@
     },
     {
      "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__steps strong",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__state",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-overview__title, .sd-plugin-detail__related .sd-plugin-section__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-trust",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-group__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-section__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-meta__chip",
-     "scaled": 0.85
+     "selector": ".sd-export-guide__steps strong"
     },
     {
      "file": "src/components/projects/ProjectDialogs.css",
@@ -2494,7 +2210,7 @@
   },
   {
    "value": "400",
-   "count": 15,
+   "count": 14,
    "uses": [
     {
      "file": "src/chat-preview.css",
@@ -2522,11 +2238,6 @@
     {
      "file": "src/components/history/SessionDigest.css",
      "selector": ".sd-digest__title, .sd-digest__heading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-category",
      "scaled": 0.85
     },
     {
@@ -2566,104 +2277,12 @@
    ]
   },
   {
-   "value": "450",
-   "count": 15,
-   "uses": [
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-tabs__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-chip",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__back",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-section__all",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-toggles__option",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/projects/ModeToggle.css",
-     "selector": ".sd-mode-toggle__choice",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/projects/ProjectPage.css",
-     "selector": ".sd-project-page__subheading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleCard.css",
-     "selector": ".sd-rule-card__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-tabs__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card__title",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
    "value": "550",
-   "count": 9,
+   "count": 7,
    "uses": [
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-about strong",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__heading",
-     "scaled": 0.85
+     "selector": ".sd-plugin-about strong"
     },
     {
      "file": "src/components/projects/ProjectPage.css",
@@ -2698,6 +2317,42 @@
    ]
   },
   {
+   "value": "450",
+   "count": 6,
+   "uses": [
+    {
+     "file": "src/components/projects/ModeToggle.css",
+     "selector": ".sd-mode-toggle__choice",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/projects/ProjectPage.css",
+     "selector": ".sd-project-page__subheading",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleCard.css",
+     "selector": ".sd-rule-card__title",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-tabs__tab",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__tab",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/TemplateCard.css",
+     "selector": ".sd-template-card__title",
+     "scaled": 0.85
+    }
+   ]
+  },
+  {
    "value": "var(--sd-label-weight-regular)",
    "count": 5,
    "uses": [
@@ -2724,6 +2379,32 @@
    ]
   },
   {
+   "value": "var(--sd-weight-medium)",
+   "count": 5,
+   "uses": [
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-head__state"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-trust"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__back"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-section__all"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__keys kbd"
+    }
+   ]
+  },
+  {
    "value": "var(--sd-label-weight)",
    "count": 3,
    "uses": [
@@ -2742,16 +2423,16 @@
    ]
   },
   {
-   "value": "var(--sd-weight-medium)",
+   "value": "var(--sd-weight-regular)",
    "count": 2,
    "uses": [
     {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__segment"
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-chip"
     },
     {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__keys kbd"
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__more code"
     }
    ]
   },
@@ -2769,7 +2450,7 @@
  "families": [
   {
    "value": "var(--sd-font)",
-   "count": 87,
+   "count": 76,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -2935,61 +2616,6 @@
     {
      "file": "src/components/menu/Menu.css",
      "selector": ".sd-menu"
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import__toggle",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-tabs__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-chip",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-group__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__back",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-section__all",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-category",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search__input",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-toggles__option",
-     "scaled": 0.85
     },
     {
      "file": "src/components/projects/ModeToggle.css",
@@ -3195,7 +2821,7 @@
   },
   {
    "value": "var(--sd-font-response)",
-   "count": 14,
+   "count": 13,
    "uses": [
     {
      "file": "src/components/boards/BoardElements.css",
@@ -3226,11 +2852,6 @@
     {
      "file": "src/components/history/SessionDigest.css",
      "selector": ".sd-digest__title, .sd-digest__heading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__heading",
      "scaled": 0.85
     },
     {
@@ -3267,7 +2888,7 @@
   },
   {
    "value": "var(--sd-font-display)",
-   "count": 7,
+   "count": 6,
    "uses": [
     {
      "file": "src/components/ask/AskHero.css",
@@ -3281,11 +2902,6 @@
     {
      "file": "src/components/dialog/Dialog.css",
      "selector": ".sd-dialog__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__name",
      "scaled": 0.85
     },
     {
@@ -3307,7 +2923,7 @@
   },
   {
    "value": "var(--sd-font-citation)",
-   "count": 6,
+   "count": 5,
    "uses": [
     {
      "file": "src/components/chat/Citation.css",
@@ -3329,11 +2945,6 @@
     {
      "file": "src/components/history/SessionDigest.css",
      "selector": ".sd-digest__chip",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__more code",
      "scaled": 0.85
     }
    ]
@@ -3379,7 +2990,7 @@
  "textColours": [
   {
    "value": "var(--sd-ink-muted)",
-   "count": 177,
+   "count": 160,
    "uses": [
     {
      "file": "src/chat-preview.css",
@@ -3746,91 +3357,6 @@
     {
      "file": "src/components/menu/Menu.css",
      "selector": ".sd-menu__empty"
-    },
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__head",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__steps li::marker",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage[data-status='pending'] .sd-import-stage__label, .sd-import-stage[data-status='skipped'] .sd-import-stage__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage__meta",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import__toggle",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__state[data-off]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-about li::marker",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__status[data-status='not_connected']",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step[data-status='pending'] .sd-plugin-step__mark",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__more code",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-override__step",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__note",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search__input::placeholder",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-list__more",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-meta",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-row[data-off] .sd-plugin__name",
-     "scaled": 0.85
     },
     {
      "file": "src/components/projects/ContextFiles.css",
@@ -4219,8 +3745,655 @@
    ]
   },
   {
+   "value": "var(--sd-ink)",
+   "count": 136,
+   "uses": [
+    {
+     "file": "src/chat-preview.css",
+     "selector": ".cp__button"
+    },
+    {
+     "file": "src/components/ask/PromptBox.css",
+     "selector": ".sd-prompt__input",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/ask/PromptOptions.css",
+     "selector": ".sd-option-trigger",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/ask/pickers.css",
+     "selector": ".sd-project-menu__input"
+    },
+    {
+     "file": "src/components/boards/BoardAgentPanel.css",
+     "selector": ".sd-board-agent",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-link__label",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-link__count",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-frame-title:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-linkbar__button:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-label-edit__input",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-crumbs__title",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-crumbs__link:hover, .sd-board-crumbs__title:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-crumbs__input",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-chrome__pin:hover, .sd-board-chrome__pin[data-on]",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-zoom__snap:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardCanvas.css",
+     "selector": ".sd-board-zoom__button",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardColour.css",
+     "selector": ".sd-colour__field input",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardColour.css",
+     "selector": ".sd-colour__dropper:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardElements.css",
+     "selector": ".sd-board-card__title"
+    },
+    {
+     "file": "src/components/boards/BoardElements.css",
+     "selector": ".sd-board-coll__caption, .sd-board-coll__head"
+    },
+    {
+     "file": "src/components/boards/BoardElements.css",
+     "selector": ".sd-board-coll__caption .sd-board-coll__count"
+    },
+    {
+     "file": "src/components/boards/BoardFind.css",
+     "selector": ".sd-board-find__chip",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardPrompt.css",
+     "selector": ".sd-board-prompt__text",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardResults.css",
+     "selector": ".sd-board-results__title",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardStyleBar.css",
+     "selector": ".sd-style__button:hover, .sd-style__button[data-open]",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardStyleBar.css",
+     "selector": ".sd-style__font:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardStyleBar.css",
+     "selector": ".sd-style__sizes",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardStyleBar.css",
+     "selector": ".sd-style__step:hover, .sd-style__sizes:hover, .sd-style__sizes[data-open]",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardToolbar.css",
+     "selector": ".sd-board-tool:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/BoardToolbar.css",
+     "selector": ".sd-board-tool[data-active]",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/boards/DrawTools.css",
+     "selector": ".sd-ink__button:hover, .sd-ink__button[data-open], .sd-ink__width:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/browser/BrowserPanel.css",
+     "selector": ".sd-browser__button[data-engaged], a.sd-browser__button:hover"
+    },
+    {
+     "file": "src/components/browser/BrowserPanel.css",
+     "selector": ".sd-browser__input:focus"
+    },
+    {
+     "file": "src/components/browser/BrowserPanel.css",
+     "selector": ".sd-browser__tab[data-active]"
+    },
+    {
+     "file": "src/components/carousel/CarouselThumb.css",
+     "selector": ".sd-thumb__title",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/chat/AnswerNotes.css",
+     "selector": "button.sd-answer-note__text:not(:disabled):hover"
+    },
+    {
+     "file": "src/components/chat/AnswerNotes.css",
+     "selector": ".sd-answer-note__undo"
+    },
+    {
+     "file": "src/components/chat/ChatTopBar.css",
+     "selector": ".sd-chat-tab:hover, .sd-chat-tab--active",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/chat/Citation.css",
+     "selector": ".sd-citation"
+    },
+    {
+     "file": "src/components/chat/MediaCard.css",
+     "selector": ".sd-media"
+    },
+    {
+     "file": "src/components/chat/MediaCard.css",
+     "selector": ".sd-media__avatar"
+    },
+    {
+     "file": "src/components/chat/MediaCard.css",
+     "selector": ".sd-media__link"
+    },
+    {
+     "file": "src/components/chat/MediaCard.css",
+     "selector": ".sd-media__play-disc"
+    },
+    {
+     "file": "src/components/chat/MediaPopout.css",
+     "selector": ".sd-popout__caption"
+    },
+    {
+     "file": "src/components/chat/MediaPopout.css",
+     "selector": ".sd-popout__open"
+    },
+    {
+     "file": "src/components/chat/MediaPopout.css",
+     "selector": ".sd-popout__close"
+    },
+    {
+     "file": "src/components/chat/ResponseFooter.css",
+     "selector": ".sd-answer-foot"
+    },
+    {
+     "file": "src/components/chat/ResponseFooter.css",
+     "selector": ".sd-answer-foot__action[aria-pressed='true']"
+    },
+    {
+     "file": "src/components/chat/ResponseText.css",
+     "selector": ".sd-response"
+    },
+    {
+     "file": "src/components/chat/SentPrompt.css",
+     "selector": ".sd-sent-prompt__bubble"
+    },
+    {
+     "file": "src/components/chat/SourcesList.css",
+     "selector": ".sd-sources__prompt"
+    },
+    {
+     "file": "src/components/chat/SourcesList.css",
+     "selector": ".sd-source"
+    },
+    {
+     "file": "src/components/chat/StatusLine.css",
+     "selector": ".sd-status"
+    },
+    {
+     "file": "src/components/chat/ThinkingSteps.css",
+     "selector": ".sd-thinking__toggle:hover"
+    },
+    {
+     "file": "src/components/checkbox/Checkbox.css",
+     "selector": ".sd-checkbox",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/context/ContextPage.css",
+     "selector": ".sd-ctx-intro",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/context/ContextPage.css",
+     "selector": ".sd-ctx-suggestion__old",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/context/ContextPage.css",
+     "selector": ".sd-ctx-history__what",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/context/ContextPage.css",
+     "selector": ".sd-ctx-setting--sub .sd-ctx-setting__title",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/context/editor/editor.css",
+     "selector": ".sd-ctx-line__tag",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/context/editor/editor.css",
+     "selector": ".sd-ctx-editor--free blockquote",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/dialog/Dialog.css",
+     "selector": ".sd-dialog__card",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/dialog/Dialog.css",
+     "selector": ".sd-dialog__close:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/dialog/Dialog.css",
+     "selector": ".sd-dialog__text",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/embed/MediaEmbedCard.css",
+     "selector": ".sd-embed",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/embed/MediaEmbedCard.css",
+     "selector": ".sd-embed__open:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/embed/MediaEmbedCard.css",
+     "selector": ".sd-embed__excerpt",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/embed/MediaEmbedCard.css",
+     "selector": ".sd-embed__title",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/embed/MediaEmbedCard.css",
+     "selector": ".sd-embed__rate[aria-pressed='true']",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/history/SessionDigest.css",
+     "selector": ".sd-digest",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/history/SessionDigest.css",
+     "selector": ".sd-digest__title, .sd-digest__heading",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/history/SessionDigest.css",
+     "selector": ".sd-digest__retry:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/history/SessionDigest.css",
+     "selector": ".sd-digest__chat",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/menu/Menu.css",
+     "selector": ".sd-menu"
+    },
+    {
+     "file": "src/components/projects/ContextFiles.css",
+     "selector": ".sd-picked-file__name",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/projects/ModeToggle.css",
+     "selector": ".sd-mode-toggle__choice:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/projects/ProjectPage.css",
+     "selector": ".sd-project-delete",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/projects/ProjectsScreen.css",
+     "selector": ".sd-project-template__title",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/projects/ProjectsScreen.css",
+     "selector": ".sd-project-template__art",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/projects/fields.css",
+     "selector": ".sd-field__label",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/ExpandingSearch.css",
+     "selector": ".sd-search__clear:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-page__error",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-preview__text",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-run__when",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-side__item",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-side__name",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleDetail.css",
+     "selector": ".sd-rule-allowed__name",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-note",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-advanced",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-tabs__tab:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-setting__label",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleEditor.css",
+     "selector": ".sd-rule-connectors__name",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RuleTopBar.css",
+     "selector": ".sd-rule-top__parent:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RulesActions.css",
+     "selector": ".sd-rules-actions__tool[data-engaged], .sd-rules-actions__tool[data-open]",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RulesScreen.css",
+     "selector": ".sd-rules__tab:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/RunRequestDialog.css",
+     "selector": ".sd-run-request__integration",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/TemplateCard.css",
+     "selector": ".sd-template-card:hover .sd-template-card__tile",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/buttons.css",
+     "selector": ".sd-rule-btn",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/rules/buttons.css",
+     "selector": ".sd-rule-btn:disabled:not(.sd-rule-btn--strong):hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/search/SearchDialog.css",
+     "selector": ".sd-finder__tab",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/search/SearchDialog.css",
+     "selector": ".sd-finder__row",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/search/SearchDialog.css",
+     "selector": ".sd-finder__list[data-searching] .sd-finder__title",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/search/SearchDialog.css",
+     "selector": ".sd-finder__badge",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/search/SearchDialog.css",
+     "selector": ".sd-finder__snippet .sd-finder__match",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/search/SearchDialog.css",
+     "selector": ".sd-finder__more:hover, .sd-finder__row[data-menu-open] .sd-finder__more",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/search/SearchDialog.css",
+     "selector": ".sd-finder__key",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/selffeed/FeedEndPrompt.css",
+     "selector": ".sd-feed-end__button",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/selffeed/FeedLoading.css",
+     "selector": ".sd-feed-next__offer",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/selffeed/FeedQuery.css",
+     "selector": ".sd-feed-query__input",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/sessions/RecentSessions.css",
+     "selector": ".sd-recent-sessions__view-all:hover"
+    },
+    {
+     "file": "src/components/sessions/SessionCard.css",
+     "selector": ".sd-session-card"
+    },
+    {
+     "file": "src/components/sidebar/SidebarTooltip.css",
+     "selector": ".sd-tooltip__title"
+    },
+    {
+     "file": "src/components/sidebar/row.css",
+     "selector": ".sd-row"
+    },
+    {
+     "file": "src/components/switch/Switch.css",
+     "selector": ".sd-switch:hover, .sd-switch[aria-checked='true']",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tooltip/Tooltip.css",
+     "selector": ".sd-hint"
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__tool:hover, .sd-tracker__tool[data-open]",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__link",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tracker__subtitle",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-tile",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-picker",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-kind:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-chart-tip__row",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-bars__more:hover",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-stack-legend",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-breakdown__title",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-breakdown__key",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-record",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-source-in",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/components/tracker/TrackerScreen.css",
+     "selector": ".sd-segment",
+     "scaled": 0.85
+    },
+    {
+     "file": "src/history-preview.css",
+     "selector": ".hp"
+    },
+    {
+     "file": "src/history-preview.css",
+     "selector": ".hp__button"
+    },
+    {
+     "file": "src/history-preview.css",
+     "selector": ".hp__status strong"
+    },
+    {
+     "file": "src/selffeed-preview.css",
+     "selector": ".sf__button"
+    },
+    {
+     "file": "src/selffeed-preview.css",
+     "selector": ".sf__links"
+    },
+    {
+     "file": "src/styles/tokens.css",
+     "selector": "html, body"
+    },
+    {
+     "file": "src/styles/tokens.css",
+     "selector": "::selection"
+    }
+   ]
+  },
+  {
    "value": "var(--sd-icon)",
-   "count": 159,
+   "count": 131,
    "uses": [
     {
      "file": "src/components/ask/PromptBox.css",
@@ -4427,148 +4600,8 @@
      "selector": ".sd-menu__check"
     },
     {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__steps",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import__ask",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__line",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-tabs__tab",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__status",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__icon",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__detail dt",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-trust",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__info",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-permissions__intro",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-group__chevron",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__toggle",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select__icon, .sd-permission-select__chevron",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select[data-value='blocked'] .sd-permission-select__label",
-     "scaled": 0.85
-    },
-    {
      "file": "src/components/plugins/PluginLogo.css",
      "selector": ".sd-plugin-logo--tile",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__back",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__more",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-category__icon",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__clear",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search__clear",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-badge",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-meta__chip",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-row__more",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-card[data-added] .sd-plugin-card__add",
      "scaled": 0.85
     },
     {
@@ -4995,7 +5028,7 @@
   },
   {
    "value": "var(--sd-strong)",
-   "count": 155,
+   "count": 119,
    "uses": [
     {
      "file": "src/components/boards/BoardAgentPanel.css",
@@ -5198,186 +5231,6 @@
     {
      "file": "src/components/dialog/Dialog.css",
      "selector": ".sd-dialog__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__head:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ExportGuideCard.css",
-     "selector": ".sd-export-guide__steps strong",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import-stage[data-status='running'] .sd-import-stage__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/ImportCard.css",
-     "selector": ".sd-import__toggle:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-tabs__tab:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-tabs__tab[aria-selected='true']",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-about strong",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-overview__title, .sd-plugin-detail__related .sd-plugin-section__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__icon:hover, .sd-plugin-conn__icon[data-open]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__detail dd",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact .sd-plugin-chip--button:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__value",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__info[data-engaged]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__line",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__link:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-group__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__toggle:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select:hover, .sd-permission-select[data-open]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__back:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__more:hover, .sd-plugins__more[data-open]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__heading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-section__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-section__all:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-category:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugins__clear:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search__input",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-search__clear:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-toggles__option:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-toggles__option[aria-checked='true']",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin__name",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-row__more:hover, .sd-plugin-row__more[data-open]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-card__add:hover",
      "scaled": 0.85
     },
     {
@@ -5768,719 +5621,510 @@
    ]
   },
   {
-   "value": "var(--sd-ink)",
-   "count": 150,
+   "value": "var(--sd-text-strong)",
+   "count": 43,
    "uses": [
     {
-     "file": "src/chat-preview.css",
-     "selector": ".cp__button"
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__head:hover"
     },
     {
-     "file": "src/components/ask/PromptBox.css",
-     "selector": ".sd-prompt__input",
-     "scaled": 0.85
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__steps strong"
     },
     {
-     "file": "src/components/ask/PromptOptions.css",
-     "selector": ".sd-option-trigger",
-     "scaled": 0.85
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-stage[data-status='running'] .sd-import-stage__label"
     },
     {
-     "file": "src/components/ask/pickers.css",
-     "selector": ".sd-project-menu__input"
-    },
-    {
-     "file": "src/components/boards/BoardAgentPanel.css",
-     "selector": ".sd-board-agent",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-link__label",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-link__count",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-frame-title:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-linkbar__button:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-label-edit__input",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-crumbs__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-crumbs__link:hover, .sd-board-crumbs__title:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-crumbs__input",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-chrome__pin:hover, .sd-board-chrome__pin[data-on]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-zoom__snap:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardCanvas.css",
-     "selector": ".sd-board-zoom__button",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardColour.css",
-     "selector": ".sd-colour__field input",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardColour.css",
-     "selector": ".sd-colour__dropper:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardElements.css",
-     "selector": ".sd-board-card__title"
-    },
-    {
-     "file": "src/components/boards/BoardElements.css",
-     "selector": ".sd-board-coll__caption, .sd-board-coll__head"
-    },
-    {
-     "file": "src/components/boards/BoardElements.css",
-     "selector": ".sd-board-coll__caption .sd-board-coll__count"
-    },
-    {
-     "file": "src/components/boards/BoardFind.css",
-     "selector": ".sd-board-find__chip",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardPrompt.css",
-     "selector": ".sd-board-prompt__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardResults.css",
-     "selector": ".sd-board-results__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardStyleBar.css",
-     "selector": ".sd-style__button:hover, .sd-style__button[data-open]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardStyleBar.css",
-     "selector": ".sd-style__font:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardStyleBar.css",
-     "selector": ".sd-style__sizes",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardStyleBar.css",
-     "selector": ".sd-style__step:hover, .sd-style__sizes:hover, .sd-style__sizes[data-open]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardToolbar.css",
-     "selector": ".sd-board-tool:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/BoardToolbar.css",
-     "selector": ".sd-board-tool[data-active]",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/boards/DrawTools.css",
-     "selector": ".sd-ink__button:hover, .sd-ink__button[data-open], .sd-ink__width:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/browser/BrowserPanel.css",
-     "selector": ".sd-browser__button[data-engaged], a.sd-browser__button:hover"
-    },
-    {
-     "file": "src/components/browser/BrowserPanel.css",
-     "selector": ".sd-browser__input:focus"
-    },
-    {
-     "file": "src/components/browser/BrowserPanel.css",
-     "selector": ".sd-browser__tab[data-active]"
-    },
-    {
-     "file": "src/components/carousel/CarouselThumb.css",
-     "selector": ".sd-thumb__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/chat/AnswerNotes.css",
-     "selector": "button.sd-answer-note__text:not(:disabled):hover"
-    },
-    {
-     "file": "src/components/chat/AnswerNotes.css",
-     "selector": ".sd-answer-note__undo"
-    },
-    {
-     "file": "src/components/chat/ChatTopBar.css",
-     "selector": ".sd-chat-tab:hover, .sd-chat-tab--active",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/chat/Citation.css",
-     "selector": ".sd-citation"
-    },
-    {
-     "file": "src/components/chat/MediaCard.css",
-     "selector": ".sd-media"
-    },
-    {
-     "file": "src/components/chat/MediaCard.css",
-     "selector": ".sd-media__avatar"
-    },
-    {
-     "file": "src/components/chat/MediaCard.css",
-     "selector": ".sd-media__link"
-    },
-    {
-     "file": "src/components/chat/MediaCard.css",
-     "selector": ".sd-media__play-disc"
-    },
-    {
-     "file": "src/components/chat/MediaPopout.css",
-     "selector": ".sd-popout__caption"
-    },
-    {
-     "file": "src/components/chat/MediaPopout.css",
-     "selector": ".sd-popout__open"
-    },
-    {
-     "file": "src/components/chat/MediaPopout.css",
-     "selector": ".sd-popout__close"
-    },
-    {
-     "file": "src/components/chat/ResponseFooter.css",
-     "selector": ".sd-answer-foot"
-    },
-    {
-     "file": "src/components/chat/ResponseFooter.css",
-     "selector": ".sd-answer-foot__action[aria-pressed='true']"
-    },
-    {
-     "file": "src/components/chat/ResponseText.css",
-     "selector": ".sd-response"
-    },
-    {
-     "file": "src/components/chat/SentPrompt.css",
-     "selector": ".sd-sent-prompt__bubble"
-    },
-    {
-     "file": "src/components/chat/SourcesList.css",
-     "selector": ".sd-sources__prompt"
-    },
-    {
-     "file": "src/components/chat/SourcesList.css",
-     "selector": ".sd-source"
-    },
-    {
-     "file": "src/components/chat/StatusLine.css",
-     "selector": ".sd-status"
-    },
-    {
-     "file": "src/components/chat/ThinkingSteps.css",
-     "selector": ".sd-thinking__toggle:hover"
-    },
-    {
-     "file": "src/components/checkbox/Checkbox.css",
-     "selector": ".sd-checkbox",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/context/ContextPage.css",
-     "selector": ".sd-ctx-intro",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/context/ContextPage.css",
-     "selector": ".sd-ctx-suggestion__old",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/context/ContextPage.css",
-     "selector": ".sd-ctx-history__what",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/context/ContextPage.css",
-     "selector": ".sd-ctx-setting--sub .sd-ctx-setting__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/context/editor/editor.css",
-     "selector": ".sd-ctx-line__tag",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/context/editor/editor.css",
-     "selector": ".sd-ctx-editor--free blockquote",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/dialog/Dialog.css",
-     "selector": ".sd-dialog__card",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/dialog/Dialog.css",
-     "selector": ".sd-dialog__close:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/dialog/Dialog.css",
-     "selector": ".sd-dialog__text",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/embed/MediaEmbedCard.css",
-     "selector": ".sd-embed",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/embed/MediaEmbedCard.css",
-     "selector": ".sd-embed__open:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/embed/MediaEmbedCard.css",
-     "selector": ".sd-embed__excerpt",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/embed/MediaEmbedCard.css",
-     "selector": ".sd-embed__title",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/embed/MediaEmbedCard.css",
-     "selector": ".sd-embed__rate[aria-pressed='true']",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/history/SessionDigest.css",
-     "selector": ".sd-digest",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/history/SessionDigest.css",
-     "selector": ".sd-digest__title, .sd-digest__heading",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/history/SessionDigest.css",
-     "selector": ".sd-digest__retry:hover",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/history/SessionDigest.css",
-     "selector": ".sd-digest__chat",
-     "scaled": 0.85
-    },
-    {
-     "file": "src/components/menu/Menu.css",
-     "selector": ".sd-menu"
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import__toggle:hover"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-head__state",
-     "scaled": 0.85
+     "selector": ".sd-plugin-head__name"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-about",
-     "scaled": 0.85
+     "selector": ".sd-plugin-tabs__tab:hover"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-chip",
-     "scaled": 0.85
+     "selector": ".sd-plugin-tabs__tab[aria-selected='true']"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-fact__link",
-     "scaled": 0.85
+     "selector": ".sd-plugin-about strong"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__more",
-     "scaled": 0.85
+     "selector": ".sd-plugin-overview__title, .sd-plugin-detail__related .sd-plugin-section__title"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select",
-     "scaled": 0.85
+     "selector": ".sd-plugin-conn__name"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-override",
-     "scaled": 0.85
+     "selector": ".sd-plugin-conn__icon:hover, .sd-plugin-conn__icon[data-open]"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__detail dd"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-step__title"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact .sd-plugin-chip--button:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__value"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__info[data-engaged]"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__line"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__link:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-group__title"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__name"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__toggle:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-permission-select:hover, .sd-permission-select[data-open]"
     },
     {
      "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-section__all",
-     "scaled": 0.85
+     "selector": ".sd-plugins__back:hover"
     },
     {
      "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-category",
-     "scaled": 0.85
+     "selector": ".sd-plugins__more:hover, .sd-plugins__more[data-open]"
     },
     {
      "file": "src/components/plugins/PluginsPage.css",
-     "selector": ".sd-plugin-category:hover .sd-plugin-category__icon",
-     "scaled": 0.85
+     "selector": ".sd-plugins__heading"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-section__title"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-section__all:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-category:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__clear:hover"
     },
     {
      "file": "src/components/plugins/PluginsToolbar.css",
-     "selector": ".sd-plugins-toggles__option",
-     "scaled": 0.85
+     "selector": ".sd-plugins-search__input"
+    },
+    {
+     "file": "src/components/plugins/PluginsToolbar.css",
+     "selector": ".sd-plugins-search__clear:hover"
+    },
+    {
+     "file": "src/components/plugins/PluginsToolbar.css",
+     "selector": ".sd-plugins-toolbar__tool[data-open], .sd-plugins-toolbar__tool[data-active]"
     },
     {
      "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-card__text",
-     "scaled": 0.85
+     "selector": ".sd-plugin__name"
     },
     {
      "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-card__add",
-     "scaled": 0.85
+     "selector": ".sd-plugin-row__more:hover, .sd-plugin-row__more[data-open]"
     },
     {
      "file": "src/components/plugins/plugins.css",
-     "selector": ".sd-plugin-uninstall",
-     "scaled": 0.85
+     "selector": ".sd-plugin-card__add:hover"
     },
     {
-     "file": "src/components/projects/ContextFiles.css",
-     "selector": ".sd-picked-file__name",
-     "scaled": 0.85
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-more:hover .sd-plugin-more__text, .sd-plugin-more:hover .sd-plugin-more__chevron"
     },
     {
-     "file": "src/components/projects/ModeToggle.css",
-     "selector": ".sd-mode-toggle__choice:hover",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings .sd-dialog__close:hover"
     },
     {
-     "file": "src/components/projects/ProjectPage.css",
-     "selector": ".sd-project-delete",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__nav-item[aria-current='page']"
     },
     {
-     "file": "src/components/projects/ProjectsScreen.css",
-     "selector": ".sd-project-template__title",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__title"
     },
     {
-     "file": "src/components/projects/ProjectsScreen.css",
-     "selector": ".sd-project-template__art",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__group-title"
     },
     {
-     "file": "src/components/projects/fields.css",
-     "selector": ".sd-field__label",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__found-in:hover"
     },
     {
-     "file": "src/components/rules/ExpandingSearch.css",
-     "selector": ".sd-search__clear:hover",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__account[aria-checked='true'] .sd-settings__label"
     },
     {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-page__error",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__account-mark"
+    }
+   ]
+  },
+  {
+   "value": "var(--sd-text-secondary)",
+   "count": 41,
+   "uses": [
+    {
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__steps"
     },
     {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-preview__text",
-     "scaled": 0.85
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-stage__label"
     },
     {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-run__when",
-     "scaled": 0.85
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import__ask"
     },
     {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__item",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-head__line"
     },
     {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-side__name",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-tabs__tab"
     },
     {
-     "file": "src/components/rules/RuleDetail.css",
-     "selector": ".sd-rule-allowed__name",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__status"
     },
     {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-note",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__icon"
     },
     {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-advanced",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__detail dt"
     },
     {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-tabs__tab:hover",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-step__text"
     },
     {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-setting__label",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__label"
     },
     {
-     "file": "src/components/rules/RuleEditor.css",
-     "selector": ".sd-rule-connectors__name",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-trust"
     },
     {
-     "file": "src/components/rules/RuleTopBar.css",
-     "selector": ".sd-rule-top__parent:hover",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__info"
     },
     {
-     "file": "src/components/rules/RulesActions.css",
-     "selector": ".sd-rules-actions__tool[data-engaged], .sd-rules-actions__tool[data-open]",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-permissions__intro"
     },
     {
-     "file": "src/components/rules/RulesScreen.css",
-     "selector": ".sd-rules__tab:hover",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-group__chevron"
     },
     {
-     "file": "src/components/rules/RunRequestDialog.css",
-     "selector": ".sd-run-request__integration",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__text"
     },
     {
-     "file": "src/components/rules/TemplateCard.css",
-     "selector": ".sd-template-card:hover .sd-template-card__tile",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__toggle"
     },
     {
-     "file": "src/components/rules/buttons.css",
-     "selector": ".sd-rule-btn",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-permission-select__icon, .sd-permission-select__chevron"
     },
     {
-     "file": "src/components/rules/buttons.css",
-     "selector": ".sd-rule-btn:disabled:not(.sd-rule-btn--strong):hover",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-permission-select[data-value='blocked'] .sd-permission-select__label"
     },
     {
-     "file": "src/components/search/SearchDialog.css",
-     "selector": ".sd-finder__tab",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__back"
     },
     {
-     "file": "src/components/search/SearchDialog.css",
-     "selector": ".sd-finder__row",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__more"
     },
     {
-     "file": "src/components/search/SearchDialog.css",
-     "selector": ".sd-finder__list[data-searching] .sd-finder__title",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-category__icon"
     },
     {
-     "file": "src/components/search/SearchDialog.css",
-     "selector": ".sd-finder__badge",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__clear"
     },
     {
-     "file": "src/components/search/SearchDialog.css",
-     "selector": ".sd-finder__snippet .sd-finder__match",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginsToolbar.css",
+     "selector": ".sd-plugins-search"
     },
     {
-     "file": "src/components/search/SearchDialog.css",
-     "selector": ".sd-finder__more:hover, .sd-finder__row[data-menu-open] .sd-finder__more",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginsToolbar.css",
+     "selector": ".sd-plugins-search__clear"
     },
     {
-     "file": "src/components/search/SearchDialog.css",
-     "selector": ".sd-finder__key",
-     "scaled": 0.85
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-badge"
     },
     {
-     "file": "src/components/selffeed/FeedEndPrompt.css",
-     "selector": ".sd-feed-end__button",
-     "scaled": 0.85
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-meta__chip"
     },
     {
-     "file": "src/components/selffeed/FeedLoading.css",
-     "selector": ".sd-feed-next__offer",
-     "scaled": 0.85
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-row__more"
     },
     {
-     "file": "src/components/selffeed/FeedQuery.css",
-     "selector": ".sd-feed-query__input",
-     "scaled": 0.85
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-card[data-added] .sd-plugin-card__add"
     },
     {
-     "file": "src/components/sessions/RecentSessions.css",
-     "selector": ".sd-recent-sessions__view-all:hover"
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-more__tile"
     },
     {
-     "file": "src/components/sessions/SessionCard.css",
-     "selector": ".sd-session-card"
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-more__text"
     },
     {
-     "file": "src/components/sidebar/SidebarTooltip.css",
-     "selector": ".sd-tooltip__title"
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings .sd-dialog__close"
     },
     {
-     "file": "src/components/sidebar/row.css",
-     "selector": ".sd-row"
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__nav-icon"
     },
     {
-     "file": "src/components/switch/Switch.css",
-     "selector": ".sd-switch:hover, .sd-switch[aria-checked='true']",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__intro"
     },
     {
-     "file": "src/components/tooltip/Tooltip.css",
-     "selector": ".sd-hint"
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__found-in"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__tool:hover, .sd-tracker__tool[data-open]",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__empty"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__link",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__description"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tracker__subtitle",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__row[data-soon] .sd-settings__label"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-tile",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__value"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-picker",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__tr--head"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-kind:hover",
-     "scaled": 0.85
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__note"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-chart-tip__row",
-     "scaled": 0.85
+     "file": "src/desktop/KeysForm.css",
+     "selector": ".sd-keys__what, .sd-keys__note"
+    }
+   ]
+  },
+  {
+   "value": "var(--sd-text-muted)",
+   "count": 19,
+   "uses": [
+    {
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__head"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-bars__more:hover",
-     "scaled": 0.85
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__steps li::marker"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-stack-legend",
-     "scaled": 0.85
+     "file": "src/components/plugins/ExportGuideCard.css",
+     "selector": ".sd-export-guide__note"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__title",
-     "scaled": 0.85
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-stage[data-status='pending'] .sd-import-stage__label, .sd-import-stage[data-status='skipped'] .sd-import-stage__label"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-breakdown__key",
-     "scaled": 0.85
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import-stage__meta"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-record",
-     "scaled": 0.85
+     "file": "src/components/plugins/ImportCard.css",
+     "selector": ".sd-import__toggle"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-source-in",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-head__state[data-off]"
     },
     {
-     "file": "src/components/tracker/TrackerScreen.css",
-     "selector": ".sd-segment",
-     "scaled": 0.85
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-about li::marker"
     },
     {
-     "file": "src/history-preview.css",
-     "selector": ".hp"
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-conn__status[data-status='not_connected']"
     },
     {
-     "file": "src/history-preview.css",
-     "selector": ".hp__button"
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-step[data-status='pending'] .sd-plugin-step__mark"
     },
     {
-     "file": "src/history-preview.css",
-     "selector": ".hp__status strong"
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__more code"
     },
     {
-     "file": "src/selffeed-preview.css",
-     "selector": ".sf__button"
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-override__step"
     },
     {
-     "file": "src/selffeed-preview.css",
-     "selector": ".sf__links"
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugins__note"
     },
     {
-     "file": "src/styles/tokens.css",
-     "selector": "html, body"
+     "file": "src/components/plugins/PluginsToolbar.css",
+     "selector": ".sd-plugins-search__input::placeholder"
     },
     {
-     "file": "src/styles/tokens.css",
-     "selector": "::selection"
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-meta"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-row[data-off] .sd-plugin__name"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-more__chevron"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__find-icon"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__row[data-soon] .sd-settings__description"
+    }
+   ]
+  },
+  {
+   "value": "var(--sd-text)",
+   "count": 18,
+   "uses": [
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-head__state"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-about"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-chip"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-fact__link"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-action__more"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-permission-select"
+    },
+    {
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-override"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-section__all"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-category"
+    },
+    {
+     "file": "src/components/plugins/PluginsPage.css",
+     "selector": ".sd-plugin-category:hover .sd-plugin-category__icon"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-card__text"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-card__add"
+    },
+    {
+     "file": "src/components/plugins/plugins.css",
+     "selector": ".sd-plugin-uninstall"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__nav-item"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__label"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__tr"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__keys kbd"
+    },
+    {
+     "file": "src/desktop/KeysForm.css",
+     "selector": ".sd-keys__label"
     }
    ]
   },
@@ -6564,102 +6208,6 @@
      "file": "src/components/tracker/TrackerScreen.css",
      "selector": ".sd-title-picker",
      "scaled": 0.85
-    }
-   ]
-  },
-  {
-   "value": "var(--sd-text-secondary)",
-   "count": 12,
-   "uses": [
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings .sd-dialog__close"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__nav-icon"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__intro"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__found-in"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__empty"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__description"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__row[data-soon] .sd-settings__label"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__value"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__segment"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__tr--head"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__note"
-    },
-    {
-     "file": "src/desktop/KeysForm.css",
-     "selector": ".sd-keys__what, .sd-keys__note"
-    }
-   ]
-  },
-  {
-   "value": "var(--sd-text-strong)",
-   "count": 9,
-   "uses": [
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings .sd-dialog__close:hover"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__nav-item[aria-current='page']"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__title"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__group-title"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__found-in:hover"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__segment:hover:not(:disabled)"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__segment[aria-checked='true']"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__account[aria-checked='true'] .sd-settings__label"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__account-mark"
     }
    ]
   },
@@ -6780,49 +6328,20 @@
    ]
   },
   {
-   "value": "var(--sd-text)",
-   "count": 5,
-   "uses": [
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__nav-item"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__label"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__tr"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__keys kbd"
-    },
-    {
-     "file": "src/desktop/KeysForm.css",
-     "selector": ".sd-keys__label"
-    }
-   ]
-  },
-  {
    "value": "color-mix(in srgb, var(--sd-flag-inactive) 62%, var(--sd-strong))",
    "count": 4,
    "uses": [
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__status[data-status='attention']",
-     "scaled": 0.85
+     "selector": ".sd-plugin-conn__status[data-status='attention']"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-conn__note",
-     "scaled": 0.85
+     "selector": ".sd-plugin-conn__note"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-action__note",
-     "scaled": 0.85
+     "selector": ".sd-plugin-action__note"
     },
     {
      "file": "src/components/rules/RuleDetail.css",
@@ -6884,18 +6403,15 @@
    "uses": [
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step[data-status='warning'] .sd-plugin-step__mark",
-     "scaled": 0.85
+     "selector": ".sd-plugin-step[data-status='warning'] .sd-plugin-step__mark"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select[data-warn] .sd-permission-select__icon",
-     "scaled": 0.85
+     "selector": ".sd-permission-select[data-warn] .sd-permission-select__icon"
     },
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-override__warning svg",
-     "scaled": 0.85
+     "selector": ".sd-override__warning svg"
     }
    ]
   },
@@ -6958,20 +6474,6 @@
    ]
   },
   {
-   "value": "var(--sd-text-muted)",
-   "count": 2,
-   "uses": [
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__find-icon"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__row[data-soon] .sd-settings__description"
-    }
-   ]
-  },
-  {
    "value": "white",
    "count": 2,
    "uses": [
@@ -6993,8 +6495,7 @@
    "uses": [
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-override__warning",
-     "scaled": 0.85
+     "selector": ".sd-override__warning"
     }
    ]
   },
@@ -7004,8 +6505,7 @@
    "uses": [
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-permission-select[data-warn] .sd-permission-select__label",
-     "scaled": 0.85
+     "selector": ".sd-permission-select[data-warn] .sd-permission-select__label"
     }
    ]
   },
@@ -7038,17 +6538,6 @@
     {
      "file": "src/components/rules/RuleDetail.css",
      "selector": ".sd-rule-run__waiting",
-     "scaled": 0.85
-    }
-   ]
-  },
-  {
-   "value": "color-mix(in srgb, var(--sd-flag-new) 72%, var(--sd-strong))",
-   "count": 1,
-   "uses": [
-    {
-     "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-trust[data-verified]",
      "scaled": 0.85
     }
    ]
@@ -7157,8 +6646,7 @@
    "uses": [
     {
      "file": "src/components/plugins/PluginDetail.css",
-     "selector": ".sd-plugin-step__mark",
-     "scaled": 0.85
+     "selector": ".sd-plugin-step__mark"
     }
    ]
   },
@@ -7174,12 +6662,12 @@
    ]
   },
   {
-   "value": "var(--sd-text-disabled)",
+   "value": "var(--sd-info-text)",
    "count": 1,
    "uses": [
     {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__segment:disabled"
+     "file": "src/components/plugins/PluginDetail.css",
+     "selector": ".sd-plugin-trust[data-verified]"
     }
    ]
   },
@@ -7332,13 +6820,6 @@
     "src/components/dialog/RenameDialog.tsx",
     "src/components/history/DeleteByDateDialog.tsx",
     "src/components/history/SessionDigest.tsx",
-    "src/components/plugins/ExportGuideCard.tsx",
-    "src/components/plugins/HistoryOffDialog.tsx",
-    "src/components/plugins/ImportCard.tsx",
-    "src/components/plugins/OverrideDialog.tsx",
-    "src/components/plugins/PluginConnection.tsx",
-    "src/components/plugins/PluginHeader.tsx",
-    "src/components/plugins/UninstallDialog.tsx",
     "src/components/projects/AddTextDialog.tsx",
     "src/components/projects/ContextDialog.tsx",
     "src/components/projects/CreateProjectDialog.tsx",
@@ -7361,8 +6842,6 @@
     "src/components/context/DeleteLineDialog.tsx",
     "src/components/dialog/DiscardDialog.tsx",
     "src/components/history/DeleteByDateDialog.tsx",
-    "src/components/plugins/HistoryOffDialog.tsx",
-    "src/components/plugins/UninstallDialog.tsx",
     "src/components/projects/ContextDialog.tsx",
     "src/components/projects/DeleteProjectDialog.tsx",
     "src/components/sessions/DeleteSessionDialog.tsx"
@@ -7375,7 +6854,6 @@
     "src/components/chat/AnswerNotes.tsx",
     "src/components/context/ContextDialogs.tsx",
     "src/components/context/ContextPanels.tsx",
-    "src/components/plugins/OverrideDialog.tsx",
     "src/components/projects/ContextDialog.tsx",
     "src/components/projects/ScheduledDialog.tsx",
     "src/components/rules/RuleEditor.tsx",
@@ -7390,10 +6868,6 @@
     "src/components/context/ContextPanels.tsx",
     "src/components/dialog/RenameDialog.tsx",
     "src/components/history/DeleteByDateDialog.tsx",
-    "src/components/plugins/ImportCard.tsx",
-    "src/components/plugins/OverrideDialog.tsx",
-    "src/components/plugins/PluginConnection.tsx",
-    "src/components/plugins/PluginHeader.tsx",
     "src/components/projects/AddTextDialog.tsx",
     "src/components/projects/CreateProjectDialog.tsx",
     "src/components/projects/EditProjectDialog.tsx",

@@ -1,9 +1,17 @@
-/* sd-scale: --sd-chrome-scale */
 /*
- * The Plugins page's rows and cards, after the design's screenshots, in the
- * Rules page's type: a 23px logo, the text 13.5px right of it, the name over
- * a muted line, and a hairline under the text (not the logo) between them.
+ * The Plugins page's rows and cards, on the design system: the logo, the
+ * text a step right of it, the name (body) over a muted line (small), and a
+ * hairline under the text (not the logo) between them. The ones at the
+ * bottom of a list have no hairline: nothing is under them. Pointed at, a
+ * row or card fills with the one hover tint, a step past its logo and its
+ * button, so the fill is drawn there and pulled back.
  */
+
+.sd-plugin-row,
+.sd-plugin-card {
+  --sd-plugin-bleed: var(--sd-space-4);
+  --sd-plugin-indent: 31px; /* the logo, and the gap after it */
+}
 
 .sd-plugin-list-wrap {
   container-type: inline-size;
@@ -19,32 +27,33 @@
 
 .sd-plugin-list[data-columns='2'] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 32px;
+  column-gap: var(--sd-space-8);
+}
+
+/* The bottom of a list: no hairline under the last one, nor, two to a row, under the one beside it. */
+.sd-plugin-list > li:last-child::after,
+.sd-plugin-list[data-columns='2'] > li:nth-last-child(2)::after {
+  content: none;
 }
 
 @container (max-width: 620px) {
   .sd-plugin-list[data-columns='2'] {
     grid-template-columns: minmax(0, 1fr);
   }
-}
 
-.sd-plugin-list__more {
-  margin: 14px 0 0 36.5px;
-  color: var(--sd-ink-muted);
-  font-size: 11.2px;
-  line-height: 16px;
+  .sd-plugin-list[data-columns='2'] > li:nth-last-child(2)::after {
+    content: '';
+  }
 }
 
 /* The name, with the badge after it. */
 .sd-plugin__name {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sd-space-2);
   min-width: 0;
-  color: var(--sd-strong);
-  font-size: 12.4px;
-  font-weight: 450;
-  line-height: 16px;
+  color: var(--sd-text-strong);
+  font: var(--sd-type-body);
   transition: color var(--sd-fade);
 }
 
@@ -57,7 +66,7 @@
 .sd-plugin-badge {
   display: grid;
   flex: none;
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
 }
 
 .sd-plugin-meta {
@@ -65,9 +74,8 @@
   align-items: center;
   min-width: 0;
   overflow: hidden;
-  color: var(--sd-ink-muted);
-  font-size: 11px;
-  line-height: 15px;
+  color: var(--sd-text-muted);
+  font: var(--sd-type-small);
   white-space: nowrap;
 }
 
@@ -77,22 +85,20 @@
 }
 
 .sd-plugin-meta__dot {
-  margin: 0 6px;
+  margin: 0 var(--sd-space-3);
 }
 
 .sd-plugin-meta__chip {
   flex: none;
-  padding: 0 5px;
-  border-radius: 4px;
+  padding: 0 var(--sd-space-2);
+  border-radius: var(--sd-radius-sm);
   background: var(--sd-chip);
-  color: var(--sd-icon);
-  font-size: 9.6px;
-  font-weight: 500;
-  line-height: 14px;
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-caption);
 }
 
 .sd-plugin-meta__chip + .sd-plugin-meta__chip {
-  margin-left: 4px;
+  margin-left: var(--sd-space-2);
 }
 
 /* ── An installed plugin: a row ─────────────────────────────────────────── */
@@ -101,22 +107,21 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 13.5px;
+  gap: 11.5px;
   min-width: 0;
-  /* Its fill, when pointed at, reaches 11px past the logo and the "…", as a card's. */
-  margin: 0 -11px;
-  padding: 11.5px 11px;
-  border-radius: 9px;
+  margin: 0 calc(-1 * var(--sd-plugin-bleed));
+  padding: var(--sd-pad-row) var(--sd-plugin-bleed);
+  border-radius: var(--sd-radius-row);
   transition: background-color var(--sd-fade);
 }
 
 .sd-plugin-row::after,
 .sd-plugin-card::after {
   position: absolute;
-  right: 11px;
+  right: var(--sd-plugin-bleed);
   bottom: 0;
-  left: calc(11px + 36.5px);
-  border-bottom: 0.65px solid var(--sd-guide);
+  left: calc(var(--sd-plugin-bleed) + var(--sd-plugin-indent));
+  border-bottom: 1px solid var(--sd-guide);
   content: '';
   transition: opacity var(--sd-fade);
 }
@@ -125,7 +130,7 @@
 .sd-plugin-row[data-openable]:hover,
 .sd-plugin-row[data-openable][data-open],
 .sd-plugin-row:focus-within:has(.sd-plugin__open:focus-visible) {
-  background: var(--sd-chip);
+  background: var(--sd-state-hover);
 }
 
 .sd-plugin-row[data-openable]:hover::after,
@@ -171,13 +176,15 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--sd-gap-label);
   min-width: 0;
 }
 
 /* Turned off: the logo greys and the name mutes. */
 .sd-plugin-row .sd-plugin-logo {
-  transition: opacity var(--sd-fade), filter var(--sd-fade);
+  transition:
+    opacity var(--sd-fade),
+    filter var(--sd-fade);
 }
 
 .sd-plugin-row[data-off] .sd-plugin-logo {
@@ -186,28 +193,30 @@
 }
 
 .sd-plugin-row[data-off] .sd-plugin__name {
-  color: var(--sd-ink-muted);
+  color: var(--sd-text-muted);
 }
 
 .sd-plugin-row__more {
   display: grid;
   flex: none;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: var(--sd-control-sm);
+  height: var(--sd-control-sm);
   padding: 0;
   border: 0;
-  border-radius: 6.5px;
+  border-radius: var(--sd-radius-md);
   background: transparent;
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
   cursor: pointer;
-  transition: background-color var(--sd-fade), color var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
 }
 
 .sd-plugin-row__more:hover,
 .sd-plugin-row__more[data-open] {
-  background: var(--sd-chip-hover);
-  color: var(--sd-strong);
+  background: var(--sd-state-hover);
+  color: var(--sd-text-strong);
 }
 
 .sd-plugin-row__more:focus-visible {
@@ -217,25 +226,22 @@
 
 /* ── A plugin to add: a card ────────────────────────────────────────────── */
 
-/*
- * At rest only its logo and text show, lined up with the rows; its fill
- * reaches 11px past them on each side, so it's drawn there and pulled back.
- */
+/* At rest only its logo and text show, lined up with the rows. */
 .sd-plugin-card {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 13.5px;
+  gap: 11.5px;
   min-width: 0;
-  margin: 0 -11px;
-  padding: 12px 11px 13px;
-  border-radius: 9px;
+  margin: 0 calc(-1 * var(--sd-plugin-bleed));
+  padding: var(--sd-pad-row) var(--sd-plugin-bleed) calc(var(--sd-pad-row) + 1px);
+  border-radius: var(--sd-radius-row);
   transition: background-color var(--sd-fade);
 }
 
 .sd-plugin-card:hover,
 .sd-plugin-card:focus-within:has(:focus-visible) {
-  background: var(--sd-chip);
+  background: var(--sd-state-hover);
 }
 
 /* Its own hairline goes with the fill. */
@@ -256,17 +262,16 @@
 }
 
 .sd-plugin-card__text {
-  margin-top: 3px;
+  margin-top: var(--sd-gap-label);
   overflow: hidden;
-  color: var(--sd-ink);
-  font-size: 11.8px;
-  line-height: 18px;
+  color: var(--sd-text);
+  font: var(--sd-type-small);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .sd-plugin-card .sd-plugin-meta {
-  margin-top: 2px;
+  margin-top: var(--sd-space-1);
 }
 
 /* The "+" fades in with the fill; a tick, once added, stays. */
@@ -274,17 +279,20 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  margin-top: 2px;
+  width: var(--sd-control-md);
+  height: var(--sd-control-md);
+  margin-top: var(--sd-space-1);
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--sd-radius-md);
   background: var(--sd-chip-hover);
-  color: var(--sd-ink);
+  color: var(--sd-text);
   cursor: pointer;
   opacity: 0;
-  transition: background-color var(--sd-fade), color var(--sd-fade), opacity var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade),
+    opacity var(--sd-fade);
 }
 
 .sd-plugin-card:hover .sd-plugin-card__add,
@@ -295,7 +303,7 @@
 
 .sd-plugin-card__add:hover {
   background: color-mix(in srgb, var(--sd-ink) 14%, var(--sd-chip));
-  color: var(--sd-strong);
+  color: var(--sd-text-strong);
 }
 
 .sd-plugin-card__add svg {
@@ -308,7 +316,7 @@
 
 .sd-plugin-card[data-added] .sd-plugin-card__add {
   background: transparent;
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
   cursor: default;
 }
 
@@ -330,7 +338,51 @@
 
 .sd-plugin-uninstall {
   margin: 0;
-  color: var(--sd-ink);
-  font-size: 12px;
-  line-height: 19px;
+  color: var(--sd-text);
+  font: var(--sd-type-small);
+}
+
+/* ── The last line of a shortened list: the rest by name, opening them all ── */
+
+.sd-plugin-more__tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 19.5px;
+  height: 19.5px;
+  border-radius: 5px;
+  background: var(--sd-chip);
+  color: var(--sd-text-secondary);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
+}
+
+.sd-plugin-more__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-body);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color var(--sd-fade);
+}
+
+.sd-plugin-more__chevron {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--sd-control-sm);
+  color: var(--sd-text-muted);
+  transition: color var(--sd-fade);
+}
+
+.sd-plugin-more:hover .sd-plugin-more__tile {
+  background: var(--sd-fill-hover);
+}
+
+.sd-plugin-more:hover .sd-plugin-more__text,
+.sd-plugin-more:hover .sd-plugin-more__chevron {
+  color: var(--sd-text-strong);
 }

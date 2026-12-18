@@ -314,7 +314,7 @@ function StoredChoice({ row, labelId }: { row: Extract<SettingsRow, { kind: 'sel
   const [value, setValue] = useStoredText(row.setting);
   if (row.look === 'segments') {
     return (
-      <div className="sd-settings__segments" role="radiogroup" aria-labelledby={labelId}>
+      <div className="sd-segmented" role="radiogroup" aria-labelledby={labelId}>
         {row.options.map((o) => (
           <button
             key={o.value}
@@ -323,7 +323,7 @@ function StoredChoice({ row, labelId }: { row: Extract<SettingsRow, { kind: 'sel
             aria-checked={value === o.value}
             disabled={o.soon}
             title={o.soon ? 'Soon' : undefined}
-            className="sd-settings__segment"
+            className="sd-segmented__option"
             onClick={(e) => {
               if (row.setting !== 'theme' || o.value === value) return setValue(o.value);
               // A new theme spreads out in a circle from the choice.

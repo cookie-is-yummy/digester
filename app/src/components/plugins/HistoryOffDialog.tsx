@@ -1,6 +1,5 @@
 import { Dialog } from '../dialog/Dialog';
 import { DialogCloseGlyph } from '../rules/glyphs';
-import '../rules/buttons.css';
 
 export type HistoryOffDialogProps = {
   open: boolean;
@@ -26,10 +25,10 @@ export function HistoryOffDialog({ open, onClose, name, onTurnOff }: HistoryOffD
       closeIcon={<DialogCloseGlyph />}
       footer={
         <>
-          <button type="button" className="sd-rule-btn" data-cancel onClick={onClose}>
+          <button type="button" className="sd-btn" data-cancel onClick={onClose}>
             Keep it on
           </button>
-          <button type="button" className="sd-rule-btn sd-rule-btn--danger" onClick={onTurnOff}>
+          <button type="button" className="sd-btn sd-btn--danger" onClick={onTurnOff}>
             Turn it off
           </button>
         </>

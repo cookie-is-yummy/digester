@@ -49,7 +49,7 @@ import { DEFAULT_RULES_QUERY, isFiltered, queryRules, queryTemplates, type Rules
 import { DEFAULT_ACCESS, DEFAULT_NOTIFY, type RuleKind, type RulePermission, type RuleRecord, type RuleTemplate } from './rules/types';
 import { INTEGRATIONS } from './mock/integrations';
 import { PluginCard } from './components/plugins/PluginCard';
-import { PluginList, moreLine } from './components/plugins/PluginList';
+import { PluginList, moreLine, shownRows } from './components/plugins/PluginList';
 import { PluginsToolbar } from './components/plugins/PluginsToolbar';
 import { GlobeGlyph, LinkGlyph, UploadGlyph } from './components/plugins/glyphs';
 import { DEFAULT_PLUGINS_QUERY, isPluginsQueryActive, queryCategories, queryPlugins, type PluginTrust, type PluginsQuery } from './plugins/query';
@@ -175,8 +175,8 @@ const PLUGIN_TRUST = [
   { id: 'verified', label: 'Verified' },
   { id: 'community', label: 'Community' },
 ];
-/** Installed plugins listed on the page itself; the rest are named under them, and on "Your plugins". */
-const YOUR_PLUGINS_SHOWN = 4;
+/** Lines "Your plugins" takes on the page: all of them when they fit, else one fewer and a last line naming the rest, which opens "Your plugins". */
+const YOUR_PLUGINS_LINES = 5;
 /** Over a plugin's Permissions tab: what the three permissions mean (A-004's auto mode). */
 const PERMISSIONS_INTRO =
   'Choose when your rules and tasks may use each action, once you add this plugin to them. In auto mode, a separate check may approve an action set to “Needs approval”, but never one that deletes things or reaches other people: those ask you, unless you set them to “Always allow” yourself. Restricted actions never run.';
@@ -1532,14 +1532,20 @@ function Playground() {
                       empty ? nothingMatches : (
                         <>
                           {yours.length > 0 && (
-                            <PluginSection title="Your plugins" onShowAll={yours.length > YOUR_PLUGINS_SHOWN ? () => openPluginView({ kind: 'yours' }) : undefined}>
-                              <PluginList
-                                label="Your plugins"
-                                more={yours.length > YOUR_PLUGINS_SHOWN ? moreLine(yours.slice(YOUR_PLUGINS_SHOWN).map((p) => p.name)) : undefined}
-                              >
-                                {yours.slice(0, YOUR_PLUGINS_SHOWN).map(pluginRow)}
-                              </PluginList>
-                            </PluginSection>
+                            (() => {
+                              const shown = shownRows(yours.length, YOUR_PLUGINS_LINES);
+                              const openYours = () => openPluginView({ kind: 'yours' });
+                              return (
+                                <PluginSection title="Your plugins" onShowAll={shown < yours.length ? openYours : undefined}>
+                                  <PluginList
+                                    label="Your plugins"
+                                    more={shown < yours.length ? { text: moreLine(yours.slice(shown).map((p) => p.name)), label: 'Show all your plugins', onOpen: openYours } : undefined}
+                                  >
+                                    {yours.slice(0, shown).map(pluginRow)}
+                                  </PluginList>
+                                </PluginSection>
+                              );
+                            })()
                           )}
                           {toAdd.length > 0 && (
                             <PluginSection title="Add plugins">

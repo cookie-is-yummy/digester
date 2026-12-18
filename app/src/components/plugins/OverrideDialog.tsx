@@ -3,7 +3,6 @@ import { Checkbox } from '../checkbox/Checkbox';
 import { Dialog } from '../dialog/Dialog';
 import { DialogCloseGlyph } from '../rules/glyphs';
 import { AlertGlyph } from './glyphs';
-import '../rules/buttons.css';
 import './PluginDetail.css';
 
 export type OverrideDialogProps = {
@@ -39,19 +38,19 @@ export function OverrideDialog({ open, onClose, action, plugin, onConfirm }: Ove
       onClose={onClose}
       title={step === 1 ? `Let “${action}” run without asking?` : 'Are you sure?'}
       width={420}
-      initialFocus=".sd-rule-btn--plain"
+      initialFocus=".sd-btn--ghost"
       closeIcon={<DialogCloseGlyph />}
       footer={
         <>
-          <button type="button" className="sd-rule-btn sd-rule-btn--plain" onClick={onClose}>
+          <button type="button" className="sd-btn sd-btn--ghost" onClick={onClose}>
             {step === 1 ? 'Keep asking' : 'Cancel'}
           </button>
           {step === 1 ? (
-            <button type="button" className="sd-rule-btn" onClick={() => setStep(2)}>
+            <button type="button" className="sd-btn" onClick={() => setStep(2)}>
               Continue
             </button>
           ) : (
-            <button type="button" className="sd-rule-btn sd-rule-btn--strong" disabled={!understood} onClick={onConfirm}>
+            <button type="button" className="sd-btn sd-btn--primary" disabled={!understood} onClick={onConfirm}>
               Always allow
             </button>
           )}

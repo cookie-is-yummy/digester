@@ -2,7 +2,6 @@ import { useId, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDownGlyph, StepGlyph } from './glyphs';
 import type { ImportCardData, ImportStageData } from './types';
-import '../rules/buttons.css';
 import './ImportCard.css';
 
 export type ImportCardProps = {
@@ -78,7 +77,7 @@ export function ImportCard({ card, onResume, onSend, busy = false, onAllow, allo
         {card.ask && onAllow && (
           <span className="sd-import__ask">
             <span>{card.ask.text}</span>
-            <button type="button" className="sd-rule-btn" disabled={allowing} onClick={onAllow}>
+            <button type="button" className="sd-btn" disabled={allowing} onClick={onAllow}>
               {allowing ? 'Allowing…' : card.ask.label}
             </button>
           </span>
@@ -107,7 +106,7 @@ export function ImportCard({ card, onResume, onSend, busy = false, onAllow, allo
         </AnimatePresence>
       </span>
       {action && (
-        <button type="button" className={`sd-rule-btn${card.action === 'resume' ? ' sd-rule-btn--strong' : ''}`} disabled={busy} onClick={action.run}>
+        <button type="button" className={`sd-btn${card.action === 'resume' ? ' sd-btn--primary' : ''}`} disabled={busy} onClick={action.run}>
           {action.label}
         </button>
       )}

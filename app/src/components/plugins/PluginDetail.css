@@ -1,4 +1,3 @@
-/* sd-scale: --sd-chrome-scale */
 /*
  * A plugin's own page, after the design's screenshots in the Plugins page's
  * type: its logo on a tile, the name in the serif, the tabs on a hairline;
@@ -12,7 +11,7 @@
 .sd-plugin-head {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--sd-space-5);
   min-width: 0;
 }
 
@@ -20,15 +19,19 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 11px;
+  width: 39px;
+  height: 39px;
+  border-radius: var(--sd-radius-lg);
   background: var(--sd-surface);
-  box-shadow: 0 0 0 0.65px var(--sd-guide), 0 1px 2px rgb(var(--sd-shadow-strong) / 0.04);
+  box-shadow:
+    0 0 0 1px var(--sd-guide),
+    0 1px 2px rgb(var(--sd-shadow-strong) / 0.04);
 }
 
 .sd-plugin-head__logo .sd-plugin-logo {
-  transition: opacity var(--sd-fade), filter var(--sd-fade);
+  transition:
+    opacity var(--sd-fade),
+    filter var(--sd-fade);
 }
 
 .sd-plugin-head__logo[data-off] .sd-plugin-logo {
@@ -40,82 +43,76 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--sd-space-1);
   min-width: 0;
 }
 
 .sd-plugin-head__name {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--sd-space-3);
   margin: 0;
-  color: var(--sd-strong);
+  color: var(--sd-text-strong);
   /* Figtree, not the serif: the page heading is the plugin's name, not a page title. */
-  font-family: var(--sd-font-display);
-  font-size: 22px;
-  font-weight: 550;
-  line-height: 28px;
+  font: var(--sd-type-title);
   letter-spacing: -0.01em;
 }
 
 .sd-plugin-head__name .sd-plugin-badge svg {
-  width: 15px;
-  height: 15px;
+  width: 12.75px;
+  height: 12.75px;
 }
 
 .sd-plugin-head__line {
   margin: 0;
   word-spacing: 0.05em;
-  color: var(--sd-icon);
-  font-size: 12px;
-  line-height: 17px;
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-small);
 }
 
 .sd-plugin-head__end {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: var(--sd-space-3);
   align-self: flex-start;
-  margin-top: 4px;
+  margin-top: var(--sd-space-2);
 }
 
 .sd-plugin-head__state {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 6.5px;
+  gap: var(--sd-space-2);
+  height: var(--sd-control-md);
+  padding: 0 var(--sd-space-4);
+  border-radius: var(--sd-radius-md);
   background: var(--sd-chip);
-  color: var(--sd-ink);
-  font-size: 11.2px;
-  font-weight: 500;
+  color: var(--sd-text);
+  font: var(--sd-type-small);
+  font-weight: var(--sd-weight-medium);
 }
 
 .sd-plugin-head__state[data-off] {
-  color: var(--sd-ink-muted);
+  color: var(--sd-text-muted);
 }
 
 /* ── The tabs, on a hairline ────────────────────────────────────────────── */
 
 .sd-plugin-tabs {
   display: flex;
-  gap: 4px;
-  margin-top: 24px;
-  border-bottom: 0.65px solid var(--sd-guide);
+  gap: var(--sd-space-2);
+  margin-top: var(--sd-space-7);
+  border-bottom: 1px solid var(--sd-guide);
 }
 
 .sd-plugin-tabs__tab {
   position: relative;
-  height: 32px;
-  padding: 0 11px;
+  height: var(--sd-control-lg);
+  padding: 0 var(--sd-space-4);
   border: 0;
   background: transparent;
-  color: var(--sd-icon);
-  font-family: var(--sd-font);
-  font-size: 12.2px;
-  font-weight: 450;
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-body);
   cursor: pointer;
   transition: color var(--sd-fade);
 }
@@ -123,9 +120,9 @@
 .sd-plugin-tabs__tab::after {
   position: absolute;
   right: 0;
-  bottom: -0.65px;
+  bottom: -1px;
   left: 0;
-  height: 1.6px;
+  height: 1.5px;
   border-radius: 1px;
   background: var(--sd-strong);
   content: '';
@@ -134,11 +131,11 @@
 }
 
 .sd-plugin-tabs__tab:hover {
-  color: var(--sd-strong);
+  color: var(--sd-text-strong);
 }
 
 .sd-plugin-tabs__tab[aria-selected='true'] {
-  color: var(--sd-strong);
+  color: var(--sd-text-strong);
 }
 
 .sd-plugin-tabs__tab[aria-selected='true']::after {
@@ -146,15 +143,15 @@
 }
 
 .sd-plugin-tabs__tab:focus-visible {
-  border-radius: 6px;
+  border-radius: var(--sd-radius-md);
   outline: 2px solid var(--sd-focus);
   outline-offset: -2px;
 }
 
 .sd-plugin-detail__rule {
-  margin: 24px 0 0;
+  margin: var(--sd-space-7) 0 0;
   border: 0;
-  border-top: 0.65px solid var(--sd-guide);
+  border-top: 1px solid var(--sd-guide);
 }
 
 .sd-plugin-detail__panel {
@@ -169,57 +166,54 @@
 
 .sd-plugin-overview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
-  gap: 48px;
-  margin-top: 26px;
+  grid-template-columns: minmax(0, 1fr) 224px;
+  gap: var(--sd-space-9);
+  margin-top: var(--sd-space-7);
 }
 
 @container (max-width: 700px) {
   .sd-plugin-overview {
     grid-template-columns: minmax(0, 1fr);
-    gap: 30px;
+    gap: var(--sd-space-7);
   }
 }
 
 .sd-plugin-about {
-  color: var(--sd-ink);
-  font-size: 12.6px;
-  line-height: 20px;
+  color: var(--sd-text);
+  font: var(--sd-type-body);
 }
 
 .sd-plugin-about p {
-  margin: 0 0 12px;
+  margin: 0 0 var(--sd-space-4);
 }
 
 .sd-plugin-about ul {
-  margin: 0 0 12px;
-  padding-left: 18px;
+  margin: 0 0 var(--sd-space-4);
+  padding-left: 15.3px;
 }
 
 .sd-plugin-about li + li {
-  margin-top: 6px;
+  margin-top: var(--sd-space-3);
 }
 
 .sd-plugin-about li::marker {
-  color: var(--sd-ink-muted);
+  color: var(--sd-text-muted);
 }
 
 .sd-plugin-about strong {
-  color: var(--sd-strong);
+  color: var(--sd-text-strong);
   font-weight: 550;
 }
 
 .sd-plugin-overview__section {
-  margin-top: 30px;
+  margin-top: var(--sd-space-7);
 }
 
 .sd-plugin-overview__title,
 .sd-plugin-detail__related .sd-plugin-section__title {
-  margin: 0 0 12px;
-  color: var(--sd-strong);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 17px;
+  margin: 0 0 var(--sd-space-4);
+  color: var(--sd-text-strong);
+  font: var(--sd-type-heading);
 }
 
 /* ── The connection card and its steps ──────────────────────────────────── */
@@ -227,30 +221,29 @@
 .sd-plugin-connection {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sd-space-4);
 }
 
 .sd-plugin-conn,
 .sd-plugin-step {
-  border-radius: 11px;
+  border-radius: var(--sd-radius-lg);
   background: var(--sd-chip);
 }
 
 .sd-plugin-conn__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 46px;
-  padding: 8px 10px 8px 14px;
+  gap: var(--sd-space-4);
+  min-height: 39px;
+  padding: var(--sd-space-3) var(--sd-space-4) var(--sd-space-3) var(--sd-space-5);
 }
 
 .sd-plugin-conn__name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--sd-strong);
-  font-size: 12.4px;
-  font-weight: 450;
+  color: var(--sd-text-strong);
+  font: var(--sd-type-body);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -259,9 +252,9 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 5px;
-  color: var(--sd-icon);
-  font-size: 11.8px;
+  gap: var(--sd-space-2);
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-small);
 }
 
 .sd-plugin-conn__status[data-status='attention'] {
@@ -269,28 +262,30 @@
 }
 
 .sd-plugin-conn__status[data-status='not_connected'] {
-  color: var(--sd-ink-muted);
+  color: var(--sd-text-muted);
 }
 
 .sd-plugin-conn__icon {
   display: grid;
   flex: none;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: var(--sd-control-md);
+  height: var(--sd-control-md);
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--sd-radius-md);
   background: transparent;
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
   cursor: pointer;
-  transition: background-color var(--sd-fade), color var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
 }
 
 .sd-plugin-conn__icon:hover,
 .sd-plugin-conn__icon[data-open] {
-  background: var(--sd-chip-hover);
-  color: var(--sd-strong);
+  background: var(--sd-state-hover);
+  color: var(--sd-text-strong);
 }
 
 .sd-plugin-conn__icon:focus-visible,
@@ -314,10 +309,9 @@
 }
 
 .sd-plugin-conn__note {
-  margin: -2px 14px 12px 42px;
+  margin: calc(-1 * var(--sd-space-1)) var(--sd-space-5) 10.2px 35.7px;
   color: color-mix(in srgb, var(--sd-flag-inactive) 62%, var(--sd-strong));
-  font-size: 11.6px;
-  line-height: 17px;
+  font: var(--sd-type-small);
 }
 
 .sd-plugin-conn__clip,
@@ -328,32 +322,31 @@
 
 .sd-plugin-conn__details {
   display: grid;
-  gap: 10px;
+  gap: var(--sd-space-4);
   margin: 0;
-  padding: 4px 18px 16px 42px;
+  padding: var(--sd-space-2) 15.3px var(--sd-space-5) 35.7px;
 }
 
 .sd-plugin-conn__detail {
   display: grid;
-  grid-template-columns: 130px minmax(0, 1fr);
-  gap: 16px;
-  font-size: 11.8px;
-  line-height: 18px;
+  grid-template-columns: 110.5px minmax(0, 1fr);
+  gap: var(--sd-space-5);
+  font: var(--sd-type-small);
 }
 
 .sd-plugin-conn__detail dt {
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
 }
 
 .sd-plugin-conn__detail dd {
   margin: 0;
-  color: var(--sd-strong);
+  color: var(--sd-text-strong);
 }
 
 .sd-plugin-steps {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sd-space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -362,8 +355,8 @@
 .sd-plugin-step {
   display: flex;
   align-items: flex-start;
-  gap: 11px;
-  padding: 14px 12px 14px 14px;
+  gap: var(--sd-space-4);
+  padding: var(--sd-space-5) 10.2px var(--sd-space-5) var(--sd-space-5);
 }
 
 .sd-plugin-step__mark {
@@ -378,49 +371,46 @@
 }
 
 .sd-plugin-step[data-status='pending'] .sd-plugin-step__mark {
-  color: var(--sd-ink-muted);
+  color: var(--sd-text-muted);
 }
 
 .sd-plugin-step__body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--sd-space-1);
   min-width: 0;
 }
 
 .sd-plugin-step__title {
-  color: var(--sd-strong);
-  font-size: 12.4px;
-  font-weight: 450;
-  line-height: 17px;
+  color: var(--sd-text-strong);
+  font: var(--sd-type-body);
 }
 
 .sd-plugin-step__text {
-  color: var(--sd-icon);
-  font-size: 11.6px;
-  line-height: 17px;
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-small);
 }
 
 .sd-plugin-step__chips,
 .sd-plugin-fact__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 4px;
+  gap: var(--sd-space-2);
+  margin-top: var(--sd-space-2);
 }
 
-.sd-plugin-step .sd-rule-btn {
-  margin-top: -3px;
+.sd-plugin-step .sd-btn {
+  margin-top: calc(-1 * var(--sd-space-1));
 }
 
 /* On a card, a plain button is a shade deeper than the card. */
-.sd-plugin-step .sd-rule-btn:not(.sd-rule-btn--strong),
-.sd-plugin-step .sd-rule-btn:disabled:not(.sd-rule-btn--strong):hover {
-  background: var(--sd-chip-hover);
+.sd-plugin-step .sd-btn:not(.sd-btn--primary),
+.sd-plugin-step .sd-btn:disabled:not(.sd-btn--primary):hover {
+  background: var(--sd-state-hover);
 }
 
-.sd-plugin-step .sd-rule-btn:not(.sd-rule-btn--strong):hover {
+.sd-plugin-step .sd-btn:not(.sd-btn--primary):hover {
   background: color-mix(in srgb, var(--sd-ink) 13%, var(--sd-chip));
 }
 
@@ -428,32 +418,33 @@
 .sd-plugin-chip {
   display: inline-flex;
   align-items: center;
-  height: 20px;
-  padding: 0 7px;
+  height: 17px;
+  padding: 0 var(--sd-space-3);
   border: 0;
-  border-radius: 5.5px;
+  border-radius: var(--sd-radius-sm);
   background: var(--sd-chip-hover);
-  color: var(--sd-ink);
-  font-family: var(--sd-font);
-  font-size: 10.8px;
-  font-weight: 450;
+  color: var(--sd-text);
+  font: var(--sd-type-caption);
+  font-weight: var(--sd-weight-regular);
 }
 
 .sd-plugin-fact .sd-plugin-chip {
-  height: 24px;
-  padding: 0 9px;
+  height: var(--sd-control-sm);
+  padding: 0 var(--sd-space-4);
   background: var(--sd-chip);
-  font-size: 11.6px;
+  font: var(--sd-type-small);
 }
 
 .sd-plugin-chip--button {
   cursor: pointer;
-  transition: background-color var(--sd-fade), color var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
 }
 
 .sd-plugin-fact .sd-plugin-chip--button:hover {
-  background: var(--sd-chip-hover);
-  color: var(--sd-strong);
+  background: var(--sd-state-hover);
+  color: var(--sd-text-strong);
 }
 
 /* ── The facts at the right ─────────────────────────────────────────────── */
@@ -461,97 +452,99 @@
 .sd-plugin-facts {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--sd-space-6);
   margin: 0;
 }
 
 .sd-plugin-fact {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--sd-space-2);
 }
 
 .sd-plugin-fact__label {
-  color: var(--sd-icon);
-  font-size: 11.2px;
-  line-height: 15px;
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-small);
 }
 
 .sd-plugin-fact__value {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--sd-space-2);
   margin: 0;
-  color: var(--sd-strong);
-  font-size: 12.2px;
-  line-height: 18px;
+  color: var(--sd-text-strong);
+  font: var(--sd-type-body);
 }
 
 .sd-plugin-fact__developer {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: var(--sd-space-3);
 }
 
 /* "Verified" in the new-entries blue; "Community" plain. */
 .sd-plugin-trust {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 21px;
-  padding: 0 7px;
-  border-radius: 6px;
+  gap: var(--sd-space-2);
+  height: 17px;
+  padding: 0 var(--sd-space-3);
+  border-radius: var(--sd-radius-md);
   background: var(--sd-chip);
-  color: var(--sd-icon);
-  font-size: 11px;
-  font-weight: 500;
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-small);
+  font-weight: var(--sd-weight-medium);
 }
 
 .sd-plugin-trust[data-verified] {
-  background: color-mix(in srgb, var(--sd-flag-new) 11%, transparent);
-  color: color-mix(in srgb, var(--sd-flag-new) 72%, var(--sd-strong));
+  background: var(--sd-info-soft);
+  color: var(--sd-info-text);
 }
 
 .sd-plugin-fact__info {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  margin-left: -3px;
+  width: 17px;
+  height: 17px;
+  margin-left: calc(-1 * var(--sd-space-1));
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--sd-radius-md);
   background: transparent;
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
   cursor: help;
-  transition: background-color var(--sd-fade), color var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
 }
 
 .sd-plugin-fact__info[data-engaged] {
-  background: var(--sd-chip);
-  color: var(--sd-strong);
+  background: var(--sd-state-hover);
+  color: var(--sd-text-strong);
 }
 
 .sd-plugin-fact__line {
-  color: var(--sd-strong);
+  color: var(--sd-text-strong);
 }
 
 .sd-plugin-fact__link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  border-radius: 3px;
-  color: var(--sd-ink);
+  gap: var(--sd-space-2);
+  border-radius: var(--sd-radius-sm);
+  color: var(--sd-text);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--sd-ink) 30%, transparent);
-  text-underline-offset: 2.5px;
-  transition: color var(--sd-fade), text-decoration-color var(--sd-fade);
+  text-underline-offset: 2.13px;
+  transition:
+    color var(--sd-fade),
+    text-decoration-color var(--sd-fade);
 }
 
 .sd-plugin-fact__link:hover {
-  color: var(--sd-strong);
+  color: var(--sd-text-strong);
   text-decoration-color: currentColor;
 }
 
@@ -566,62 +559,59 @@
 /* ── Related plugins, under a hairline ──────────────────────────────────── */
 
 .sd-plugin-detail__related {
-  margin-top: 36px;
+  margin-top: var(--sd-gap-section);
   padding-top: 0;
-  border-top: 0.65px solid var(--sd-guide);
+  border-top: 1px solid var(--sd-guide);
 }
 
 /* ── Permissions ────────────────────────────────────────────────────────── */
 
 .sd-plugin-permissions {
-  margin-top: 22px;
+  margin-top: var(--sd-space-6);
 }
 
 .sd-plugin-permissions__intro {
-  max-width: 760px;
-  margin: 0 0 8px;
-  color: var(--sd-icon);
-  font-size: 12px;
-  line-height: 19px;
+  max-width: 646px;
+  margin: 0 0 var(--sd-space-3);
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-small);
 }
 
 .sd-plugin-group {
-  margin-top: 22px;
+  margin-top: var(--sd-space-6);
 }
 
 .sd-plugin-group__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: var(--sd-space-4);
+  margin-bottom: var(--sd-space-3);
 }
 
 .sd-plugin-group__title {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 26px;
-  margin-left: -7px;
-  padding: 0 7px;
+  gap: var(--sd-space-2);
+  height: var(--sd-control-md);
+  margin-left: calc(-1 * var(--sd-space-3));
+  padding: 0 var(--sd-space-3);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--sd-radius-md);
   background: transparent;
-  color: var(--sd-strong);
-  font-family: var(--sd-font);
-  font-size: 13px;
-  font-weight: 500;
+  color: var(--sd-text-strong);
+  font: var(--sd-type-heading);
   cursor: pointer;
   transition: background-color var(--sd-fade);
 }
 
 .sd-plugin-group__title:hover {
-  background: var(--sd-chip);
+  background: var(--sd-state-hover);
 }
 
 .sd-plugin-group__chevron {
   display: grid;
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
 }
 
 .sd-plugin-group[data-shut] .sd-plugin-group__chevron svg {
@@ -630,29 +620,29 @@
 
 .sd-plugin-group__list {
   margin: 0;
-  padding: 2px 14px;
-  border-radius: 11px;
+  padding: var(--sd-space-1) var(--sd-space-5);
+  border-radius: var(--sd-radius-lg);
   background: var(--sd-chip);
   list-style: none;
 }
 
 .sd-plugin-action + .sd-plugin-action {
-  border-top: 0.65px solid color-mix(in srgb, var(--sd-ink) 10%, var(--sd-chip));
+  border-top: 1px solid color-mix(in srgb, var(--sd-ink) 10%, var(--sd-chip));
 }
 
 .sd-plugin-action__row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 42px;
+  gap: var(--sd-space-5);
+  min-height: 35.7px;
 }
 
 .sd-plugin-action__name {
   flex: 0 0 30%;
   min-width: 0;
   overflow: hidden;
-  color: var(--sd-strong);
-  font-size: 12.2px;
+  color: var(--sd-text-strong);
+  font: var(--sd-type-body);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -661,8 +651,8 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--sd-icon);
-  font-size: 11.8px;
+  color: var(--sd-text-secondary);
+  font: var(--sd-type-small);
   white-space: nowrap;
   text-overflow: ellipsis;
   transition: opacity var(--sd-fade);
@@ -687,21 +677,23 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  margin-right: -4px;
+  width: 18.7px;
+  height: 18.7px;
+  margin-right: calc(-1 * var(--sd-space-2));
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--sd-radius-md);
   background: transparent;
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
   cursor: pointer;
-  transition: background-color var(--sd-fade), color var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
 }
 
 .sd-plugin-action__toggle:hover {
-  background: var(--sd-chip-hover);
-  color: var(--sd-strong);
+  background: var(--sd-state-hover);
+  color: var(--sd-text-strong);
 }
 
 .sd-plugin-action[data-open] .sd-plugin-action__toggle svg {
@@ -709,14 +701,13 @@
 }
 
 .sd-plugin-action__more {
-  padding: 0 40px 14px 0;
-  color: var(--sd-ink);
-  font-size: 11.8px;
-  line-height: 18px;
+  padding: 0 34px var(--sd-space-5) 0;
+  color: var(--sd-text);
+  font: var(--sd-type-small);
 }
 
 .sd-plugin-action__more p {
-  margin: 0 0 6px;
+  margin: 0 0 var(--sd-space-3);
 }
 
 .sd-plugin-action__note {
@@ -724,9 +715,9 @@
 }
 
 .sd-plugin-action__more code {
-  color: var(--sd-ink-muted);
-  font-family: var(--sd-font-citation);
-  font-size: 10.6px;
+  color: var(--sd-text-muted);
+  font: var(--sd-type-caption);
+  font-weight: var(--sd-weight-regular);
 }
 
 /* A permission: its glyph, its name and a chevron; plain until pointed at. */
@@ -734,40 +725,40 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 7px 0 8px;
+  gap: var(--sd-space-3);
+  height: var(--sd-control-md);
+  padding: 0 var(--sd-space-3) 0 var(--sd-space-3);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--sd-radius-md);
   background: transparent;
-  color: var(--sd-ink);
-  font-family: var(--sd-font);
-  font-size: 11.8px;
-  font-weight: 450;
+  color: var(--sd-text);
+  font: var(--sd-type-small);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--sd-fade), color var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
 }
 
 .sd-permission-select:hover,
 .sd-permission-select[data-open] {
-  background: var(--sd-chip-hover);
-  color: var(--sd-strong);
+  background: var(--sd-state-hover);
+  color: var(--sd-text-strong);
 }
 
 .sd-plugin-group__head .sd-permission-select:hover,
 .sd-plugin-group__head .sd-permission-select[data-open] {
-  background: var(--sd-chip);
+  background: var(--sd-state-hover);
 }
 
 .sd-permission-select__icon,
 .sd-permission-select__chevron {
   display: grid;
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
 }
 
 .sd-permission-select[data-value='blocked'] .sd-permission-select__label {
-  color: var(--sd-icon);
+  color: var(--sd-text-secondary);
 }
 
 .sd-permission-select__chevron svg {
@@ -791,11 +782,10 @@
 .sd-override {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sd-space-4);
   margin: 0;
-  color: var(--sd-ink);
-  font-size: 12px;
-  line-height: 19px;
+  color: var(--sd-text);
+  font: var(--sd-type-small);
 }
 
 .sd-override p {
@@ -803,22 +793,21 @@
 }
 
 .sd-override__step {
-  color: var(--sd-ink-muted);
-  font-size: 11px;
-  line-height: 15px;
+  color: var(--sd-text-muted);
+  font: var(--sd-type-small);
 }
 
 .sd-override__warning {
   display: flex;
-  gap: 8px;
-  padding: 9px 11px;
-  border-radius: 9px;
+  gap: var(--sd-space-3);
+  padding: var(--sd-space-4) var(--sd-space-4);
+  border-radius: 7.65px;
   background: color-mix(in srgb, var(--sd-flag-inactive) 10%, var(--sd-surface));
   color: color-mix(in srgb, var(--sd-flag-inactive) 45%, var(--sd-strong));
 }
 
 .sd-override__warning svg {
   flex: none;
-  margin-top: 3px;
+  margin-top: var(--sd-space-1);
   color: var(--sd-flag-inactive);
 }
