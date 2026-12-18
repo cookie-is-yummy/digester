@@ -85,6 +85,8 @@ export type ImportStageData = {
  * the file again.
  */
 export type ImportCardData = {
+  /** Which import it is (its job's id), when there are several. */
+  id?: string;
   status: 'working' | 'done' | 'warning';
   title: string;
   text?: string;
@@ -96,6 +98,8 @@ export type ImportCardData = {
   folded?: boolean;
   /** Stages that didn't run for want of the person's OK (A-013 F20): why, and the button that gives it. */
   ask?: { text: string; label: string };
+  /** Still moving: a button reads the list again now, rather than at the next look. */
+  refreshable?: boolean;
 };
 
 export type PluginConnectionData = {

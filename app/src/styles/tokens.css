@@ -297,7 +297,8 @@
 
   /* Layout: the same steps, by what they space. */
   --sd-page-width: 888px;  /* a page's column, padding included (Rules and Plugins, 1045) */
-  --sd-page-pad-top: var(--sd-space-9);
+  --sd-page-pad-top: calc(var(--sd-space-9) + var(--sd-space-5)); /* clear of the window's top bar (was 40, by request on 18 Dec) */
+  --sd-page-pad-top-sub: calc(var(--sd-space-9) + var(--sd-space-4)); /* a page that opens with a back button, or under its own top bar */
   --sd-page-pad-x: clamp(16px, 6.5%, 58px); /* (68) */
   --sd-page-pad-bottom: 54px; /* (64) */
   --sd-gap-title: var(--sd-space-6);   /* a page's title block to its toolbar or first content */

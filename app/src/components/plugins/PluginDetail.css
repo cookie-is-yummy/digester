@@ -224,6 +224,11 @@
   gap: var(--sd-space-4);
 }
 
+/* "Add another import", under the imports: as "Add another account" under a connector's accounts. */
+.sd-plugin-connection__more {
+  display: flex;
+}
+
 .sd-plugin-conn,
 .sd-plugin-step {
   border-radius: var(--sd-radius-lg);
@@ -400,17 +405,18 @@
   margin-top: var(--sd-space-2);
 }
 
-.sd-plugin-step .sd-btn {
+/* A step's action lines up with its title; the guide's outside link sits under its note instead (ExportGuideCard.css). */
+.sd-plugin-step .sd-btn:not(.sd-export-guide__link) {
   margin-top: calc(-1 * var(--sd-space-1));
 }
 
 /* On a card, a plain button is a shade deeper than the card. */
-.sd-plugin-step .sd-btn:not(.sd-btn--primary),
-.sd-plugin-step .sd-btn:disabled:not(.sd-btn--primary):hover {
+.sd-plugin-step .sd-btn:not(.sd-btn--primary, .sd-btn--ghost),
+.sd-plugin-step .sd-btn:disabled:not(.sd-btn--primary, .sd-btn--ghost):hover {
   background: var(--sd-state-hover);
 }
 
-.sd-plugin-step .sd-btn:not(.sd-btn--primary):hover {
+.sd-plugin-step .sd-btn:not(.sd-btn--primary, .sd-btn--ghost):hover {
   background: color-mix(in srgb, var(--sd-ink) 13%, var(--sd-chip));
 }
 

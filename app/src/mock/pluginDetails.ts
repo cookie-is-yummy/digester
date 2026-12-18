@@ -21,8 +21,8 @@ type Page = {
   /** The cards once connected, and before. */
   connected: ConnectionStep[];
   notConnected: ConnectionStep[];
-  /** How it starts out, installed: connected, or needing the person (a sign-in that expired). */
-  start?: { note: string; steps: ConnectionStep[] };
+  /** How it starts out, installed: connected, or needing the person (a sign-in that expired, or one not made yet). */
+  start?: { status?: PluginConnection['status']; note?: string; steps: ConnectionStep[] };
 };
 
 const GOOGLE_LINKS = [
@@ -58,9 +58,7 @@ function exported(name: string, what: string, where: string, last?: string): Pic
         action: { kind: 'import', label: 'Send a newer file' },
       },
     ],
-    notConnected: [
-      { id: 'export', status: 'pending', title: `Send your ${name} file`, text: where, action: { kind: 'import', label: 'Send the file' } },
-    ],
+    notConnected: [{ id: 'export', status: 'pending', title: `Send your ${name} file`, text: where, action: { kind: 'import', label: 'Send the file' } }],
   };
 }
 
@@ -72,26 +70,39 @@ const PAGES: Record<string, Page> = {
       {
         type: 'list',
         items: [
-          { lead: 'Your export', text: 'Saved posts, collections, likes and comments, from the file Instagram lets you download.' },
+          { lead: 'Your account', text: 'Connect it and new saves and likes come in by themselves.' },
+          { lead: 'Your export', text: 'Saved posts, collections, likes and comments from before you connected, from the file Instagram lets you download.' },
           { lead: 'Shares', text: 'Send a post or reel to our account in a DM and it comes in within a minute, with anything you typed with it.' },
           { lead: 'Friends', text: 'Posts friends send you count toward what you were sent, and reports show them as counts only.' },
         ],
       },
     ],
-    access: ['Reads the export you send, and the posts you share with our account.', 'Never reads your messages: only the posts in them.'],
+    access: [
+      'Reads your saves and likes once connected, the export you send, and the posts you share with our account.',
+      'Read only: never posts, likes or follows for you.',
+      'Never reads your messages: only the posts in them.',
+    ],
     authorization: 'export',
     listedAt: '2026-09-01T00:00:00Z',
     links: [{ label: 'Download your information', url: 'https://accountscenter.instagram.com/info_and_permissions/' }],
     details: [
       { label: 'Brings in', value: 'Saved posts, collections, likes, comments and shared posts' },
-      { label: 'Sign-in', value: 'None: you send the export, and share posts to our account' },
+      { label: 'Sign-in', value: 'Optional, read only: or send the export, and share posts to our account' },
     ],
     connected: [
+      {
+        id: 'account',
+        status: 'done',
+        title: 'Your Instagram account is connected',
+        text: 'New saves and likes come in by themselves, about once a day.',
+        chips: ['Read only'],
+        action: { kind: 'disconnect', label: 'Disconnect' },
+      },
       {
         id: 'export',
         status: 'done',
         title: 'Your export is in',
-        text: 'Brought in on Nov 20. Send a newer one to catch up on what you saved since.',
+        text: 'Brought in on Nov 20: everything you saved and liked before then.',
         chips: ['JSON', 'All time'],
         action: { kind: 'import', label: 'Send a newer export' },
       },
@@ -104,6 +115,13 @@ const PAGES: Record<string, Page> = {
       },
     ],
     notConnected: [
+      {
+        id: 'account',
+        status: 'pending',
+        title: 'Connect your Instagram account',
+        text: 'New saves and likes come in by themselves, so you only send an export for what came before.',
+        action: { kind: 'connect', label: 'Connect' },
+      },
       {
         id: 'export',
         status: 'pending',
@@ -119,6 +137,34 @@ const PAGES: Record<string, Page> = {
         action: { kind: 'connect', label: 'Link' },
       },
     ],
+    // Installed with its export in and shares linked; the direct connection not made yet.
+    start: {
+      status: 'connected',
+      steps: [
+        {
+          id: 'account',
+          status: 'pending',
+          title: 'Connect your Instagram account',
+          text: 'New saves and likes come in by themselves, so you only send an export for what came before.',
+          action: { kind: 'connect', label: 'Connect' },
+        },
+        {
+          id: 'export',
+          status: 'done',
+          title: 'Your export is in',
+          text: 'Brought in on Nov 20: everything you saved and liked before then.',
+          chips: ['JSON', 'All time'],
+          action: { kind: 'import', label: 'Send a newer export' },
+        },
+        {
+          id: 'shares',
+          status: 'done',
+          title: 'Shares are linked',
+          text: 'Posts and reels you send our account in a DM come in as you share them.',
+          action: { kind: 'disconnect', label: 'Unlink' },
+        },
+      ],
+    },
   },
   youtube: {
     tagline: 'Your watch history, likes and the videos you add',
@@ -127,35 +173,59 @@ const PAGES: Record<string, Page> = {
       {
         type: 'list',
         items: [
-          { lead: 'Takeout', text: 'Your watch history and likes, from the file Google Takeout makes for you.' },
+          { lead: 'Your account', text: 'Signed in, your likes, playlists and subscriptions come in by themselves.' },
+          { lead: 'Takeout', text: 'Your watch history, which YouTube only gives out in the file Google Takeout makes for you.' },
           { lead: 'Your playlist', text: 'Add a video to the “Scroll Digest” playlist we make for you and it comes in as you add it.' },
         ],
       },
     ],
-    access: ['Reads your Takeout file, and the playlist we make for you, with read-only access.', 'Never changes anything on your account.', 'Can send data to googleapis.com'],
+    access: [
+      'Reads your likes, playlists and subscriptions, and the Takeout file you send, with read-only access.',
+      'Never changes anything on your account.',
+      'Can send data to googleapis.com',
+    ],
     authorization: 'sign_in',
     listedAt: '2026-09-01T00:00:00Z',
     links: [{ label: 'Google Takeout', url: 'https://takeout.google.com/' }, ...GOOGLE_LINKS],
     details: [
-      { label: 'Brings in', value: 'Watch history, likes and your Scroll Digest playlist' },
+      { label: 'Brings in', value: 'Likes, playlists and subscriptions once signed in; watch history from Takeout' },
       { label: 'Signs in with', value: 'Your Google account, read only' },
     ],
     connected: [
-      { id: 'account', status: 'done', title: 'Google account connected', chips: ['Read only'], action: { kind: 'disconnect', label: 'Disconnect' } },
+      {
+        id: 'account',
+        status: 'done',
+        title: 'Google account connected',
+        text: 'Likes, playlists, subscriptions and your playlist come in by themselves.',
+        chips: ['Read only'],
+        action: { kind: 'disconnect', label: 'Disconnect' },
+      },
       { id: 'takeout', status: 'done', title: 'Your Takeout is in', text: 'Brought in on Nov 21.', action: { kind: 'import', label: 'Send a newer one' } },
     ],
     notConnected: [
-      { id: 'account', status: 'pending', title: 'Sign in with Google', text: 'Read only: we make your playlist and read what you add to it.', action: { kind: 'connect', label: 'Connect' } },
-      { id: 'takeout', status: 'pending', title: 'Send your Takeout', text: 'Choose YouTube and YouTube Music, with history as JSON.', action: { kind: 'import', label: 'Send the file' } },
+      {
+        id: 'account',
+        status: 'pending',
+        title: 'Sign in with Google',
+        text: 'Read only: your likes, playlists and subscriptions come in by themselves, and we make a playlist for what you mean to come back to.',
+        action: { kind: 'connect', label: 'Connect' },
+      },
+      {
+        id: 'takeout',
+        status: 'pending',
+        title: 'Send your Takeout',
+        text: 'Choose YouTube and YouTube Music, with history as JSON.',
+        action: { kind: 'import', label: 'Send the file' },
+      },
     ],
     start: {
-      note: 'Sign-in expired on Nov 27: new videos on your playlist aren’t coming in.',
+      note: 'Sign-in expired on Nov 27: new likes and videos on your playlist aren’t coming in.',
       steps: [
         {
           id: 'account',
           status: 'warning',
           title: 'Sign-in expired',
-          text: 'Google stopped answering on Nov 27. Sign in again to keep your playlist coming in.',
+          text: 'Google stopped answering on Nov 27. Sign in again to keep your likes and playlist coming in.',
           action: { kind: 'reconnect', label: 'Reconnect' },
         },
         { id: 'takeout', status: 'done', title: 'Your Takeout is in', text: 'Brought in on Nov 21.', action: { kind: 'import', label: 'Send a newer one' } },
@@ -237,7 +307,13 @@ const PAGES: Record<string, Page> = {
         id: 'delete',
         title: 'Delete',
         actions: [
-          { id: 'calendar.delete_event', label: 'Delete an event it made', description: 'Removes an event it created, as when you undo a run.', permission: 'ask', alwaysAsks: true },
+          {
+            id: 'calendar.delete_event',
+            label: 'Delete an event it made',
+            description: 'Removes an event it created, as when you undo a run.',
+            permission: 'ask',
+            alwaysAsks: true,
+          },
         ],
       },
     ],
@@ -276,9 +352,7 @@ const PAGES: Record<string, Page> = {
   },
   notion: {
     tagline: 'Files what you save into a page or database',
-    about: [
-      { type: 'text', text: 'Rules can file what you save into Notion: a reading list in a database, a page of recipes, notes on a topic you keep coming back to.' },
-    ],
+    about: [{ type: 'text', text: 'Rules can file what you save into Notion: a reading list in a database, a page of recipes, notes on a topic you keep coming back to.' }],
     access: ['Can send data to api.notion.com', 'Only sees the pages you share with it in Notion.'],
     authorization: 'sign_in',
     listedAt: '2026-10-02T00:00:00Z',
@@ -308,9 +382,7 @@ const PAGES: Record<string, Page> = {
   },
   gmail: {
     tagline: 'Reads mail for context, and drafts replies',
-    about: [
-      { type: 'text', text: 'Connect Gmail so your digests know about a trip next week or a dinner that was cancelled, and so rules can draft a reply for you to send.' },
-    ],
+    about: [{ type: 'text', text: 'Connect Gmail so your digests know about a trip next week or a dinner that was cancelled, and so rules can draft a reply for you to send.' }],
     access: ['Can send data to gmail.googleapis.com', 'Never sends mail: drafts wait for you.'],
     authorization: 'sign_in',
     listedAt: '2026-11-03T00:00:00Z',
@@ -324,8 +396,16 @@ const PAGES: Record<string, Page> = {
           { id: 'gmail.read_thread', label: 'Read a thread', description: 'Reads a whole thread, for context.', permission: 'allow' },
         ],
       },
-      { id: 'write', title: 'Create and change', actions: [{ id: 'gmail.create_draft', label: 'Draft a reply', description: 'Writes a draft in Gmail for you to send. It never sends it.', permission: 'ask' }] },
-      { id: 'delete', title: 'Delete', actions: [{ id: 'gmail.delete_draft', label: 'Delete a draft it wrote', description: 'Removes a draft it made.', permission: 'ask', alwaysAsks: true }] },
+      {
+        id: 'write',
+        title: 'Create and change',
+        actions: [{ id: 'gmail.create_draft', label: 'Draft a reply', description: 'Writes a draft in Gmail for you to send. It never sends it.', permission: 'ask' }],
+      },
+      {
+        id: 'delete',
+        title: 'Delete',
+        actions: [{ id: 'gmail.delete_draft', label: 'Delete a draft it wrote', description: 'Removes a draft it made.', permission: 'ask', alwaysAsks: true }],
+      },
     ],
     details: [{ label: 'Signs in with', value: 'Your Google account' }],
     connected: [],
@@ -339,7 +419,11 @@ const PAGES: Record<string, Page> = {
     listedAt: '2026-11-20T00:00:00Z',
     links: GOOGLE_LINKS,
     actionGroups: [
-      { id: 'read', title: 'Read', actions: [{ id: 'drive.read_document', label: 'Read a document', description: 'Reads a document you chose, for context.', permission: 'allow' }] },
+      {
+        id: 'read',
+        title: 'Read',
+        actions: [{ id: 'drive.read_document', label: 'Read a document', description: 'Reads a document you chose, for context.', permission: 'allow' }],
+      },
       {
         id: 'write',
         title: 'Create and change',
@@ -348,7 +432,11 @@ const PAGES: Record<string, Page> = {
           { id: 'document.append', label: 'Add to a document', description: 'Adds a section to the end of a document.', permission: 'ask' },
         ],
       },
-      { id: 'share', title: 'Share', actions: [{ id: 'drive.share', label: 'Share a document', description: 'Gives someone else access to a document it made.', permission: 'blocked', alwaysAsks: true }] },
+      {
+        id: 'share',
+        title: 'Share',
+        actions: [{ id: 'drive.share', label: 'Share a document', description: 'Gives someone else access to a document it made.', permission: 'blocked', alwaysAsks: true }],
+      },
     ],
     details: [{ label: 'Signs in with', value: 'Your Google account' }],
     connected: [],
@@ -361,7 +449,11 @@ const PAGES: Record<string, Page> = {
     authorization: 'sign_in',
     listedAt: '2026-11-25T00:00:00Z',
     actionGroups: [
-      { id: 'read', title: 'Read', actions: [{ id: 'todoist.list_tasks', label: 'List tasks', description: 'Lists your open tasks, to avoid adding one twice.', permission: 'allow' }] },
+      {
+        id: 'read',
+        title: 'Read',
+        actions: [{ id: 'todoist.list_tasks', label: 'List tasks', description: 'Lists your open tasks, to avoid adding one twice.', permission: 'allow' }],
+      },
       {
         id: 'write',
         title: 'Create and change',
@@ -370,7 +462,11 @@ const PAGES: Record<string, Page> = {
           { id: 'todoist.complete_task', label: 'Complete a task', description: 'Ticks off a task it added, when you mark the item done here.', permission: 'ask' },
         ],
       },
-      { id: 'delete', title: 'Delete', actions: [{ id: 'todoist.delete_task', label: 'Delete a task it added', description: 'Removes a task it added.', permission: 'ask', alwaysAsks: true }] },
+      {
+        id: 'delete',
+        title: 'Delete',
+        actions: [{ id: 'todoist.delete_task', label: 'Delete a task it added', description: 'Removes a task it added.', permission: 'ask', alwaysAsks: true }],
+      },
     ],
     details: [{ label: 'Signs in with', value: 'Your Todoist account' }],
     connected: [],
@@ -384,7 +480,11 @@ const PAGES: Record<string, Page> = {
     listedAt: '2026-11-25T00:00:00Z',
     actionGroups: [
       { id: 'read', title: 'Read', actions: [{ id: 'obsidian.search', label: 'Search your vault', description: 'Finds notes in the folder you chose.', permission: 'allow' }] },
-      { id: 'write', title: 'Create and change', actions: [{ id: 'obsidian.write_note', label: 'Write a note', description: 'Adds a Markdown note to the folder you chose.', permission: 'ask' }] },
+      {
+        id: 'write',
+        title: 'Create and change',
+        actions: [{ id: 'obsidian.write_note', label: 'Write a note', description: 'Adds a Markdown note to the folder you chose.', permission: 'ask' }],
+      },
     ],
     details: [{ label: 'Writes to', value: 'A folder you choose' }],
     connected: [],
@@ -413,9 +513,11 @@ export function pluginConnection(plugin: PluginRecord, status: 'connected' | 'no
 export function pluginDetail(plugin: PluginRecord): PluginDetail {
   const page = PAGES[plugin.id] ?? fallback(plugin);
   const connection: PluginConnection =
-    plugin.state === 'available' ? pluginConnection(plugin, 'not_connected')
-    : page.start ? { status: 'attention', note: page.start.note, details: page.details, steps: structuredClone(page.start.steps) }
-    : pluginConnection(plugin, 'connected');
+    plugin.state === 'available'
+      ? pluginConnection(plugin, 'not_connected')
+      : page.start
+        ? { status: page.start.status ?? 'attention', ...(page.start.note ? { note: page.start.note } : {}), details: page.details, steps: structuredClone(page.start.steps) }
+        : pluginConnection(plugin, 'connected');
   return {
     id: plugin.id,
     tagline: page.tagline,

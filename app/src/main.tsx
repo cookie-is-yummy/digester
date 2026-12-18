@@ -63,13 +63,22 @@ import { UninstallDialog } from './components/plugins/UninstallDialog';
 import { OverrideDialog } from './components/plugins/OverrideDialog';
 import { usePlugins } from './plugins/usePlugins';
 import {
-  PERMISSION_CHOICES, availablePlugins, categoryGroups, categoryPlugins, featuredCategories, installedPlugins, relatedPlugins, sectionPlugins, toPluginCard, toPluginPage,
+  PERMISSION_CHOICES,
+  availablePlugins,
+  categoryGroups,
+  categoryPlugins,
+  featuredCategories,
+  installedPlugins,
+  relatedPlugins,
+  sectionPlugins,
+  toPluginCard,
+  toPluginPage,
 } from './plugins/view';
 import { PluginDetail } from './components/plugins/PluginDetail';
 import { PluginHeader } from './components/plugins/PluginHeader';
 import { usePluginDetail } from './plugins/usePluginDetail';
 import { useImports } from './imports/useImports';
-import { toImportCard } from './imports/view';
+import { toImportCards } from './imports/view';
 import { EXPORT_GUIDES } from './plugins/exportGuides';
 import type { FeedProgressHandle } from './components/selffeed/FeedProgress';
 import { Switch } from './components/switch/Switch';
@@ -92,15 +101,43 @@ import { BoardCard, BoardPicture } from './components/boards/BoardCard';
 import { useBoard } from './boards/useBoard';
 import { useBoardDocs } from './boards/useBoardDocs';
 import { DEFAULT_BOARDS_QUERY, queryBoards, type BoardsQuery } from './boards/query';
-import { BOARD_AGENTS, BOARDS, CONTEXT, CONTEXT_FILES, DEMO, ON_BACKEND, FEED_SEARCH, FEED_SESSIONS, FEEDBACK, HISTORY, CAN_STOP, IMPORTS, MESSAGES, PLUGINS, REVEAL, RULES, RULES_STAND_IN, RULES_TASKS, RULES_TRIGGERS, SEARCH, SESSIONS_TRACK, USAGE_TODAY, HISTORY_DELETE, SUGGESTION_FEEDBACK_URL, TRACKER, TRACKER_NOTICE, TRANSPORT, WEB_CONSENT, WORKSPACE, trackerPlatformName } from './backend';
+import {
+  BOARD_AGENTS,
+  BOARDS,
+  CONTEXT,
+  CONTEXT_FILES,
+  DEMO,
+  ON_BACKEND,
+  FEED_SEARCH,
+  FEED_SESSIONS,
+  FEEDBACK,
+  HISTORY,
+  CAN_STOP,
+  IMPORTS,
+  MESSAGES,
+  PLUGINS,
+  REVEAL,
+  RULES,
+  RULES_STAND_IN,
+  RULES_TASKS,
+  RULES_TRIGGERS,
+  SEARCH,
+  SESSIONS_TRACK,
+  USAGE_TODAY,
+  HISTORY_DELETE,
+  SUGGESTION_FEEDBACK_URL,
+  TRACKER,
+  TRACKER_NOTICE,
+  TRANSPORT,
+  WEB_CONSENT,
+  WORKSPACE,
+  trackerPlatformName,
+} from './backend';
 import { useKeptChat } from './chat/useKeptChat';
 import { RecentSessions } from './components/sessions/RecentSessions';
 import type { SessionCardData } from './components/sessions/types';
 import { PromptOptions } from './components/ask/PromptOptions';
-import {
-  ModelPicker, PermissionPicker, ProjectPicker,
-  type EffortChoice, type ModelChoice, type PermissionModeChoice,
-} from './components/ask/pickers';
+import { ModelPicker, PermissionPicker, ProjectPicker, type EffortChoice, type ModelChoice, type PermissionModeChoice } from './components/ask/pickers';
 import { Sidebar } from './components/sidebar/Sidebar';
 import { SidebarAccount } from './components/sidebar/SidebarAccount';
 import { SidebarButton, modKey } from './components/sidebar/SidebarButton';
@@ -159,12 +196,16 @@ import type { ProjectSideItemData } from './components/projects/types';
 import { ExpandingSearch } from './components/rules/ExpandingSearch';
 import { HintButton } from './components/tooltip/HintButton';
 import { PROJECT_TEMPLATES } from './mock/projectTemplates';
-import {
-  BoardsIcon, ContextIcon, FeedIcon, HistoryIcon, NewIcon, PluginsIcon, ProjectsIcon, RulesIcon, SearchIcon, TrackerIcon,
-} from './components/icons';
+import { BoardsIcon, ContextIcon, FeedIcon, HistoryIcon, NewIcon, PluginsIcon, ProjectsIcon, RulesIcon, SearchIcon, TrackerIcon } from './components/icons';
 
 /** What the Plugins page shows: itself, a section's or a category's page, the catalog of categories, or a plugin's own page. */
-type PluginView = { kind: 'home' } | { kind: 'yours' } | { kind: 'section'; id: string } | { kind: 'category'; id: string } | { kind: 'categories' } | { kind: 'plugin'; id: string };
+type PluginView =
+  | { kind: 'home' }
+  | { kind: 'yours' }
+  | { kind: 'section'; id: string }
+  | { kind: 'category'; id: string }
+  | { kind: 'categories' }
+  | { kind: 'plugin'; id: string };
 // The Plugins page's type toggles, filter, "Add ⌄" and "…" (plugins/query.ts).
 const PLUGIN_KINDS = [
   { id: 'all', label: 'All' },
@@ -294,8 +335,7 @@ const effortsFor = (model: string): EffortChoice[] => {
   const top = MAX_EFFORT[model];
   return top ? EFFORTS.slice(0, EFFORTS.findIndex((e) => e.id === top) + 1) : EFFORTS;
 };
-const effortWithin = (model: string, effort: string): string =>
-  effortsFor(model).some((e) => e.id === effort) ? effort : (MAX_EFFORT[model] ?? effort);
+const effortWithin = (model: string, effort: string): string => (effortsFor(model).some((e) => e.id === effort) ? effort : (MAX_EFFORT[model] ?? effort));
 const PERMISSION_MODES: PermissionModeChoice[] = [
   // What the backend does with them (docs/12-app-backend.md › Chat): Manual holds a rule the chat sets up until you say yes.
   { id: 'manual', name: 'Manual', description: 'Asks before starting a rule this chat sets up.' },
@@ -408,12 +448,17 @@ function Playground() {
     setPluginQuery(DEFAULT_PLUGINS_QUERY);
   };
   const pluginViewName = (view: PluginView | undefined) =>
-    !view || view.kind === 'home' ? 'Plugins'
-    : view.kind === 'yours' ? 'Your plugins'
-    : view.kind === 'categories' ? 'Categories'
-    : view.kind === 'plugin' ? (plugins.plugins.find((x) => x.id === view.id)?.name ?? 'Plugins')
-    : view.kind === 'section' ? (plugins.catalog.sections.find((x) => x.id === view.id)?.title ?? 'Plugins')
-    : (plugins.catalog.categories.find((x) => x.id === view.id)?.label ?? 'Plugins');
+    !view || view.kind === 'home'
+      ? 'Plugins'
+      : view.kind === 'yours'
+        ? 'Your plugins'
+        : view.kind === 'categories'
+          ? 'Categories'
+          : view.kind === 'plugin'
+            ? (plugins.plugins.find((x) => x.id === view.id)?.name ?? 'Plugins')
+            : view.kind === 'section'
+              ? (plugins.catalog.sections.find((x) => x.id === view.id)?.title ?? 'Plugins')
+              : (plugins.catalog.categories.find((x) => x.id === view.id)?.label ?? 'Plugins');
   const pluginBack = {
     label: pluginViewName(pluginViews[pluginViews.length - 2]),
     onBack: () => {
@@ -430,7 +475,11 @@ function Playground() {
         onChange: (search) => setPluginQuery((q) => ({ ...q, search })),
         placeholder: opts.placeholder ?? 'Search',
       }}
-      kinds={opts.plugins === false ? undefined : { options: PLUGIN_KINDS, value: pluginQuery.kind, onChange: (kind) => setPluginQuery((q) => ({ ...q, kind: kind as PluginsQuery['kind'] })) }}
+      kinds={
+        opts.plugins === false
+          ? undefined
+          : { options: PLUGIN_KINDS, value: pluginQuery.kind, onChange: (kind) => setPluginQuery((q) => ({ ...q, kind: kind as PluginsQuery['kind'] })) }
+      }
       filters={
         opts.plugins === false
           ? undefined
@@ -475,9 +524,7 @@ function Playground() {
     plugins.setEnabled(p.id, on);
     setLog(on ? `Enabled ${p.name}.` : `Disabled ${p.name}: it stays signed in, and rules that use it skip it.`);
   };
-  const pluginCard = (p: PluginRecord) => (
-    <PluginCard key={p.id} plugin={toPluginCard(p)} onInstall={() => installPlugin(p.id)} onOpen={() => openPlugin(p.id)} />
-  );
+  const pluginCard = (p: PluginRecord) => <PluginCard key={p.id} plugin={toPluginCard(p)} onInstall={() => installPlugin(p.id)} onOpen={() => openPlugin(p.id)} />;
   // The plugin whose page is open, loaded again as it's added, turned off or uninstalled.
   const openedPlugin = pluginView.kind === 'plugin' ? plugins.plugins.find((p) => p.id === pluginView.id) : undefined;
   const pluginPage = usePluginDetail(PLUGINS, pluginView.kind === 'plugin' ? pluginView.id : null, `${openedPlugin?.state}:${imports.settled}`);
@@ -501,13 +548,14 @@ function Playground() {
   );
   const pluginViewTitle = pluginViewName(pluginView);
   const pluginViewList =
-    pluginView.kind === 'section' ? sectionPlugins(plugins.catalog.sections.find((x) => x.id === pluginView.id) ?? { id: '', title: '', pluginIds: [] }, plugins.plugins)
-    : pluginView.kind === 'category' ? categoryPlugins(pluginView.id, plugins.plugins)
-    : [];
+    pluginView.kind === 'section'
+      ? sectionPlugins(plugins.catalog.sections.find((x) => x.id === pluginView.id) ?? { id: '', title: '', pluginIds: [] }, plugins.plugins)
+      : pluginView.kind === 'category'
+        ? categoryPlugins(pluginView.id, plugins.plugins)
+        : [];
   const pluginsShown = matchPlugins(pluginViewList);
   const uninstalling = plugins.plugins.find((p) => p.id === uninstallId);
-  const pluginUsers = (id: string) =>
-    rules.rules.filter((r) => r.connectors.includes(id) || r.allowed.some((a) => a.integration === id)).map((r) => r.title);
+  const pluginUsers = (id: string) => rules.rules.filter((r) => r.connectors.includes(id) || r.allowed.some((a) => a.integration === id)).map((r) => r.title);
   useEffect(() => {
     // The server's own words (a source that can't be turned off says why).
     if (plugins.error) toasts.show(`Couldn’t change that plugin: ${plugins.error}`);
@@ -555,7 +603,16 @@ function Playground() {
   const runRows = useMemo(() => ruleRuns.runs.map((r) => toRunRow(r, INTEGRATIONS)), [ruleRuns.runs]);
   const askRow = runRows.find((r) => r.id === askRunId);
   const ruleDraft: RuleDraft | null = openRule
-    ? { title: openRule.title, text: openRule.text, when: openRule.when, permission: openRule.permission, model: openRule.model, access: openRule.access, notify: openRule.notify, projectId: openRule.projectId }
+    ? {
+        title: openRule.title,
+        text: openRule.text,
+        when: openRule.when,
+        permission: openRule.permission,
+        model: openRule.model,
+        access: openRule.access,
+        notify: openRule.notify,
+        projectId: openRule.projectId,
+      }
     : null;
   // Leaving the Rules page leaves the rule open on it no longer.
   useEffect(() => {
@@ -668,10 +725,7 @@ function Playground() {
    * if it's made from one, or filled in from a template. A task starts daily
    * at this time, a rule on something saved; both ask before acting.
    */
-  const startRule = (
-    asked: RuleKind,
-    { projectId = null, template, like }: { projectId?: string | null; template?: RuleTemplate; like?: RuleRecord } = {},
-  ) => {
+  const startRule = (asked: RuleKind, { projectId = null, template, like }: { projectId?: string | null; template?: RuleTemplate; like?: RuleRecord } = {}) => {
     // Every "new task" makes a rule while tasks can't be made (on the backend: A-013 F33).
     const kind: RuleKind = RULES_TASKS ? asked : 'rule';
     const now = new Date();
@@ -948,8 +1002,31 @@ function Playground() {
       const Icon = NAV.find((n) => n.id === e.id)?.icon ?? SearchIcon;
       return <Icon />;
     }
-    if (e.kind === 'action') return e.id === 'new-scroll' ? <FeedIcon /> : e.id === 'new-board' ? <BoardsIcon /> : e.id === 'new-project' ? <ProjectsIcon /> : e.id === 'new-task' ? <RulesIcon /> : <NewIcon />;
-    return e.kind === 'chat' ? <ChatModeGlyph /> : e.kind === 'scroll' ? <FeedIcon /> : e.kind === 'board' ? <BoardsIcon /> : e.kind === 'project' ? <ProjectsIcon /> : e.kind === 'context' ? <ContextIcon /> : <RulesIcon />;
+    if (e.kind === 'action')
+      return e.id === 'new-scroll' ? (
+        <FeedIcon />
+      ) : e.id === 'new-board' ? (
+        <BoardsIcon />
+      ) : e.id === 'new-project' ? (
+        <ProjectsIcon />
+      ) : e.id === 'new-task' ? (
+        <RulesIcon />
+      ) : (
+        <NewIcon />
+      );
+    return e.kind === 'chat' ? (
+      <ChatModeGlyph />
+    ) : e.kind === 'scroll' ? (
+      <FeedIcon />
+    ) : e.kind === 'board' ? (
+      <BoardsIcon />
+    ) : e.kind === 'project' ? (
+      <ProjectsIcon />
+    ) : e.kind === 'context' ? (
+      <ContextIcon />
+    ) : (
+      <RulesIcon />
+    );
   };
   const searchRow = (e: SearchEntry, extra: Partial<SearchRowData> = {}): SearchRowData => ({
     key: `${e.kind}:${e.id}`,
@@ -1044,8 +1121,21 @@ function Playground() {
       const projects = (snapshot?.projects ?? []).filter((p) => p.archivedAt === null);
       return (
         <>
-          <MenuItem label="Open" onSelect={() => { leave(); openSession(id); }} />
-          <MenuItem label="Rename…" onSelect={() => { leave(); setRenameId(id); setRenameOpen(true); }} />
+          <MenuItem
+            label="Open"
+            onSelect={() => {
+              leave();
+              openSession(id);
+            }}
+          />
+          <MenuItem
+            label="Rename…"
+            onSelect={() => {
+              leave();
+              setRenameId(id);
+              setRenameOpen(true);
+            }}
+          />
           <MenuSubmenu id="move" label="Move to project" width={200}>
             {projects.map((p) => (
               <MenuOption key={p.id} title={p.name} checked={c.projectId === p.id} onSelect={() => moveSession(id, p.id)} />
@@ -1054,7 +1144,15 @@ function Playground() {
             <MenuOption title="No project" checked={c.projectId === null} onSelect={() => moveSession(id, null)} />
           </MenuSubmenu>
           <MenuDivider />
-          <MenuItem label="Delete…" danger onSelect={() => { leave(); setDeleteSessionId(id); setDeleteSessionOpen(true); }} />
+          <MenuItem
+            label="Delete…"
+            danger
+            onSelect={() => {
+              leave();
+              setDeleteSessionId(id);
+              setDeleteSessionOpen(true);
+            }}
+          />
         </>
       );
     }
@@ -1064,12 +1162,33 @@ function Playground() {
       const archived = p.archivedAt !== null;
       return (
         <>
-          <MenuItem label="Open" onSelect={() => { leave(); showProject(id); }} />
+          <MenuItem
+            label="Open"
+            onSelect={() => {
+              leave();
+              showProject(id);
+            }}
+          />
           {!archived && <MenuItem label={p.pinned ? 'Unpin' : 'Pin'} onSelect={() => pinProject(p, !p.pinned)} />}
-          <MenuItem label="Edit details…" onSelect={() => { leave(); setEditProjectId(id); setEditProjectOpen(true); }} />
+          <MenuItem
+            label="Edit details…"
+            onSelect={() => {
+              leave();
+              setEditProjectId(id);
+              setEditProjectOpen(true);
+            }}
+          />
           <MenuDivider />
           <MenuItem label={archived ? 'Unarchive' : 'Archive'} onSelect={() => archiveProject(p, !archived)} />
-          <MenuItem label="Delete…" danger onSelect={() => { leave(); setDeleteProjectId(id); setDeleteProjectOpen(true); }} />
+          <MenuItem
+            label="Delete…"
+            danger
+            onSelect={() => {
+              leave();
+              setDeleteProjectId(id);
+              setDeleteProjectOpen(true);
+            }}
+          />
         </>
       );
     }
@@ -1084,7 +1203,14 @@ function Playground() {
       return (
         <>
           <MenuItem label="Open" onSelect={open} />
-          <MenuItem label="Edit…" onSelect={() => { open(); setEditAt(undefined); setEditorOpen(true); }} />
+          <MenuItem
+            label="Edit…"
+            onSelect={() => {
+              open();
+              setEditAt(undefined);
+              setEditorOpen(true);
+            }}
+          />
           {(rule.status === 'active' || rule.status === 'paused') && (
             <MenuItem
               label={rule.status === 'active' ? 'Pause' : 'Resume'}
@@ -1124,7 +1250,14 @@ function Playground() {
     const count = rulesCountLabel(projectRules(p.id));
     return [
       { id: 'instructions', label: 'Instructions', icon: 'instructions', action: p.instructions ? 'Edit' : 'Add' },
-      { id: 'context', label: 'Context', icon: 'context', action: 'Add', expanded: contextMenuOpen && panel !== 'context' && panelProjectId === p.id, ...(files ? { meta: filesLabel(files) } : {}) },
+      {
+        id: 'context',
+        label: 'Context',
+        icon: 'context',
+        action: 'Add',
+        expanded: contextMenuOpen && panel !== 'context' && panelProjectId === p.id,
+        ...(files ? { meta: filesLabel(files) } : {}),
+      },
       { id: 'memory', label: 'Memory', icon: 'memory', action: 'View' },
       { id: 'rules', label: 'Rules and tasks', icon: 'rules', action: 'Add', ...(count ? { meta: count } : {}) },
     ];
@@ -1158,10 +1291,7 @@ function Playground() {
     toasts.show(`Couldn’t keep this chat: ${kept.error}`); // the server's own words (a chat over its cap, say)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kept.error]);
-  const sourceGroups = useMemo(
-    () => chat.turns.map((t) => ({ id: t.id, title: t.prompt, sources: collectSources(t.blocks) })),
-    [chat.turns],
-  );
+  const sourceGroups = useMemo(() => chat.turns.map((t) => ({ id: t.id, title: t.prompt, sources: collectSources(t.blocks) })), [chat.turns]);
 
   // Playground stand-in for the app's shortcuts. Browsers keep ⌘N/Ctrl+N for
   // a new window, so only ⌘K works here; the desktop app can take both.
@@ -1218,15 +1348,7 @@ function Playground() {
         end={
           <>
             <Reveal show={!box.scroll}>
-              <ModelPicker
-                models={MODELS}
-                moreModels={MORE_MODELS}
-                value={model}
-                onChange={setModel}
-                efforts={effortsFor(model)}
-                effort={effort}
-                onEffortChange={setEffort}
-              />
+              <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={effortsFor(model)} effort={effort} onEffortChange={setEffort} />
               <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
             </Reveal>
           </>
@@ -1284,7 +1406,14 @@ function Playground() {
                   item.action
                     ? {
                         label: item.action,
-                        onClick: item.id === 'projects' ? newProject : item.id === 'rules' ? () => startRule('task') : item.id === 'boards' ? () => newBoard(null) : () => setLog(`"${item.action}" clicked.`),
+                        onClick:
+                          item.id === 'projects'
+                            ? newProject
+                            : item.id === 'rules'
+                              ? () => startRule('task')
+                              : item.id === 'boards'
+                                ? () => newBoard(null)
+                                : () => setLog(`"${item.action}" clicked.`),
                       }
                     : undefined
                 }
@@ -1459,8 +1588,20 @@ function Playground() {
                             keepOpen: true,
                             groups: [
                               { id: 'kind', title: 'Type', value: rulesQuery.kind, onChange: (kind) => setQuery({ kind: kind as RulesQuery['kind'] }), options: RULES_KINDS },
-                              { id: 'source', title: 'Source', value: rulesQuery.source, onChange: (source) => setQuery({ source: source as RulesQuery['source'] }), options: RULES_SOURCES },
-                              { id: 'status', title: 'Status', value: rulesQuery.status, onChange: (status) => setQuery({ status: status as RulesQuery['status'] }), options: RULES_STATUSES },
+                              {
+                                id: 'source',
+                                title: 'Source',
+                                value: rulesQuery.source,
+                                onChange: (source) => setQuery({ source: source as RulesQuery['source'] }),
+                                options: RULES_SOURCES,
+                              },
+                              {
+                                id: 'status',
+                                title: 'Status',
+                                value: rulesQuery.status,
+                                onChange: (status) => setQuery({ status: status as RulesQuery['status'] }),
+                                options: RULES_STATUSES,
+                              },
                             ],
                           },
                           {
@@ -1469,7 +1610,9 @@ function Playground() {
                             icon: <SortToolGlyph />,
                             width: 170,
                             groups: [{ id: 'sort', value: rulesQuery.sort, onChange: (sort) => setQuery({ sort: sort as RulesQuery['sort'] }), options: RULES_SORTS }],
-                            toggles: [{ id: 'completed', label: 'Include completed', checked: rulesQuery.includeCompleted, onChange: (includeCompleted) => setQuery({ includeCompleted }) }],
+                            toggles: [
+                              { id: 'completed', label: 'Include completed', checked: rulesQuery.includeCompleted, onChange: (includeCompleted) => setQuery({ includeCompleted }) },
+                            ],
                           },
                         ]
                       : []
@@ -1488,7 +1631,9 @@ function Playground() {
               }
             >
               {rules.status === 'failed' ? (
-                <p className="sd-rules__note" role="alert">Couldn’t load your rules: {rules.error}</p>
+                <p className="sd-rules__note" role="alert">
+                  Couldn’t load your rules: {rules.error}
+                </p>
               ) : rules.status === 'loading' ? null : rulesTab === 'yours' ? (
                 <RuleGrid
                   rules={ruleCards}
@@ -1517,208 +1662,247 @@ function Playground() {
             </RulesScreen>
           ) : active === 'plugins' ? (
             <>
-              {pluginView.kind === 'home' ? (() => {
-                const yours = matchPlugins(installedPlugins(plugins.plugins));
-                const toAdd = matchPlugins(availablePlugins(plugins.plugins, justAdded));
-                const shelves = plugins.catalog.sections.map((section) => ({ section, list: matchPlugins(sectionPlugins(section, plugins.plugins)) }));
-                const featured = queryCategories(featuredCategories(plugins.catalog), pluginQuery.search);
-                const searching = isPluginsQueryActive(pluginQuery);
-                const empty = yours.length === 0 && toAdd.length === 0 && shelves.every((x) => x.list.length === 0) && (pluginQuery.kind !== 'all' || pluginQuery.trust.size > 0 || featured.length === 0);
-                return (
-                  <PluginsPage title="Plugins" more={pluginsMore} toolbar={pluginToolbar()}>
-                    {plugins.status === 'failed' ? (
-                      <p className="sd-plugins__note" role="alert">Couldn’t load the plugins: {plugins.error}</p>
-                    ) : plugins.status === 'ready' && (
-                      empty ? nothingMatches : (
-                        <>
-                          {yours.length > 0 && (
-                            (() => {
-                              const shown = shownRows(yours.length, YOUR_PLUGINS_LINES);
-                              const openYours = () => openPluginView({ kind: 'yours' });
-                              return (
-                                <PluginSection title="Your plugins" onShowAll={shown < yours.length ? openYours : undefined}>
-                                  <PluginList
-                                    label="Your plugins"
-                                    more={shown < yours.length ? { text: moreLine(yours.slice(shown).map((p) => p.name)), label: 'Show all your plugins', onOpen: openYours } : undefined}
-                                  >
-                                    {yours.slice(0, shown).map(pluginRow)}
+              {pluginView.kind === 'home' ? (
+                (() => {
+                  const yours = matchPlugins(installedPlugins(plugins.plugins));
+                  const toAdd = matchPlugins(availablePlugins(plugins.plugins, justAdded));
+                  const shelves = plugins.catalog.sections.map((section) => ({ section, list: matchPlugins(sectionPlugins(section, plugins.plugins)) }));
+                  const featured = queryCategories(featuredCategories(plugins.catalog), pluginQuery.search);
+                  const searching = isPluginsQueryActive(pluginQuery);
+                  const empty =
+                    yours.length === 0 &&
+                    toAdd.length === 0 &&
+                    shelves.every((x) => x.list.length === 0) &&
+                    (pluginQuery.kind !== 'all' || pluginQuery.trust.size > 0 || featured.length === 0);
+                  return (
+                    <PluginsPage title="Plugins" more={pluginsMore} toolbar={pluginToolbar()}>
+                      {plugins.status === 'failed' ? (
+                        <p className="sd-plugins__note" role="alert">
+                          Couldn’t load the plugins: {plugins.error}
+                        </p>
+                      ) : (
+                        plugins.status === 'ready' &&
+                        (empty ? (
+                          nothingMatches
+                        ) : (
+                          <>
+                            {yours.length > 0 &&
+                              (() => {
+                                const shown = shownRows(yours.length, YOUR_PLUGINS_LINES);
+                                const openYours = () => openPluginView({ kind: 'yours' });
+                                return (
+                                  <PluginSection title="Your plugins" onShowAll={shown < yours.length ? openYours : undefined}>
+                                    <PluginList
+                                      label="Your plugins"
+                                      more={
+                                        shown < yours.length
+                                          ? { text: moreLine(yours.slice(shown).map((p) => p.name)), label: 'Show all your plugins', onOpen: openYours }
+                                          : undefined
+                                      }
+                                    >
+                                      {yours.slice(0, shown).map(pluginRow)}
+                                    </PluginList>
+                                  </PluginSection>
+                                );
+                              })()}
+                            {toAdd.length > 0 && (
+                              <PluginSection title="Add plugins">
+                                <PluginList label="Plugins to add" columns={2}>
+                                  {toAdd.map(pluginCard)}
+                                </PluginList>
+                              </PluginSection>
+                            )}
+                            {/* Stashed until there are enough plugins for them; shown here only in the playground. */}
+                            <p className="pg-stash">Stashed for later: the dynamic and static categories, for when there are enough plugins.</p>
+                            {shelves.map(({ section, list }) => (
+                              <PluginShelf
+                                key={section.id}
+                                title={section.title}
+                                plugins={list.map(toPluginCard)}
+                                onShowAll={() => openPluginView({ kind: 'section', id: section.id })}
+                                onInstall={installPlugin}
+                                onOpen={openPlugin}
+                              />
+                            ))}
+                            {!(searching && (pluginQuery.kind !== 'all' || pluginQuery.trust.size > 0)) && (
+                              <PluginCategories
+                                categories={featured}
+                                onShowAll={plugins.catalog.categories.length > plugins.catalog.featured.length ? () => openPluginView({ kind: 'categories' }) : undefined}
+                                onOpen={(id) => openPluginView({ kind: 'category', id })}
+                              />
+                            )}
+                          </>
+                        ))
+                      )}
+                    </PluginsPage>
+                  );
+                })()
+              ) : pluginView.kind === 'categories' ? (
+                (() => {
+                  const groups = categoryGroups(plugins.catalog).map((g) => ({ ...g, categories: queryCategories(g.categories, pluginQuery.search) }));
+                  return (
+                    <PluginsPage key="categories" title="Categories" back={pluginBack} toolbar={pluginToolbar({ plugins: false, placeholder: 'Search categories' })}>
+                      {groups.every((g) => g.categories.length === 0) ? (
+                        nothingMatches
+                      ) : (
+                        <CategoryCatalog groups={groups} onOpen={(id) => openPluginView({ kind: 'category', id })} />
+                      )}
+                    </PluginsPage>
+                  );
+                })()
+              ) : pluginView.kind === 'yours' ? (
+                (() => {
+                  const yours = matchPlugins(installedPlugins(plugins.plugins));
+                  return (
+                    <PluginsPage key="yours" title="Your plugins" back={pluginBack} toolbar={pluginToolbar()}>
+                      {yours.length === 0 ? (
+                        nothingMatches
+                      ) : (
+                        <div className="sd-plugin-section">
+                          <PluginList label="Your plugins">{yours.map(pluginRow)}</PluginList>
+                        </div>
+                      )}
+                    </PluginsPage>
+                  );
+                })()
+              ) : pluginView.kind === 'plugin' ? (
+                (() => {
+                  const record = openedPlugin;
+                  const detail = pluginPage.detail;
+                  const page = record && detail?.id === record.id ? toPluginPage(record, detail, plugins.catalog) : null;
+                  const related = record ? relatedPlugins(record, plugins.plugins) : [];
+                  return (
+                    <PluginsPage
+                      key={`plugin:${pluginView.id}`}
+                      title={record?.name ?? 'Plugin'}
+                      back={pluginBack}
+                      header={
+                        page ? (
+                          <PluginHeader
+                            plugin={page.card}
+                            tagline={page.tagline}
+                            onAdd={() => installPlugin(page.card.id)}
+                            onSetEnabled={(on) => record && setPluginEnabled(record, on)}
+                            onUninstall={() => {
+                              setUninstallId(page.card.id);
+                              setUninstallOpen(true);
+                            }}
+                          />
+                        ) : (
+                          <span />
+                        )
+                      }
+                    >
+                      {!record ? (
+                        <p className="sd-plugins__note">That plugin isn’t listed any more.</p>
+                      ) : pluginPage.status === 'failed' && !page ? (
+                        <p className="sd-plugins__note" role="alert">
+                          Couldn’t load {record.name}: {pluginPage.error}{' '}
+                          <button type="button" className="sd-plugins__clear" onClick={pluginPage.reload}>
+                            Try again
+                          </button>
+                        </p>
+                      ) : (
+                        page && (
+                          <PluginDetail
+                            page={page}
+                            onOpenCategory={(id) => openPluginView({ kind: 'category', id })}
+                            connection={{
+                              busy: pluginPage.busy,
+                              onConnect: () => {
+                                pluginPage.connect();
+                                setLog(`Connecting ${record.name} (here a stand-in: nothing is signed in to).`);
+                              },
+                              onDisconnect: () => {
+                                pluginPage.disconnect();
+                                setLog(`Disconnected ${record.name}: it stays added; what it brought in stays in your history.`);
+                              },
+                              onImport: (files) => {
+                                imports.send(record.id, files);
+                                setLog(
+                                  files.length === 1
+                                    ? `Sending “${files[0].name}” to bring in your ${record.name} history.`
+                                    : `Sending ${files.length} files, the parts of one export, to bring in your ${record.name} history.`,
+                                );
+                              },
+                              importCards: page.byExport
+                                ? toImportCards(imports.jobsFor(record.id), imports.sending[record.id], { costs: showCosts, canAllow: imports.canAllow })
+                                : [],
+                              onRefreshImports: imports.refresh,
+                              ...(page.byExport && EXPORT_GUIDES[record.id] ? { guide: EXPORT_GUIDES[record.id] } : {}),
+                              onSetHistory: (enabled) => {
+                                pluginPage.setHistory(enabled);
+                                setLog(
+                                  enabled
+                                    ? `Turned your ${record.name} history back on: answers and digests use it again.`
+                                    : `Turned off your ${record.name} history: nothing is deleted, and nothing uses it until it’s back on.`,
+                                );
+                              },
+                              allowing,
+                              onAllow: () => {
+                                setAllowing(true);
+                                imports.allow('google').then(
+                                  () => {
+                                    setAllowing(false);
+                                    setLog('Allowed sending video ids to YouTube: its steps run now.');
+                                  },
+                                  (e: unknown) => {
+                                    setAllowing(false);
+                                    toasts.show(e instanceof Error ? e.message : 'Couldn’t allow that.');
+                                  },
+                                );
+                              },
+                              resuming,
+                              onResume: () => {
+                                setResuming(true);
+                                imports.resume().then(
+                                  () => setResuming(false),
+                                  (e: unknown) => {
+                                    setResuming(false);
+                                    toasts.show(e instanceof Error ? e.message : 'Couldn’t pick it up.');
+                                  },
+                                );
+                              },
+                            }}
+                            permissions={{
+                              choices: PERMISSION_CHOICES,
+                              intro: PERMISSIONS_INTRO,
+                              onSetAction: (id, permission) => pluginPage.setPermissions({ [id]: permission }),
+                              onSetGroup: (groupId, permission) => {
+                                const group = page.actionGroups.find((g) => g.id === groupId);
+                                if (!group) return;
+                                // "Always allow" for a heading leaves the actions that always ask as they are: each is overridden on its own.
+                                pluginPage.setPermissions(
+                                  Object.fromEntries(group.actions.filter((a) => !(permission === 'allow' && a.alwaysAsks)).map((a) => [a.id, permission])),
+                                );
+                              },
+                              onOverride: (actionId) => {
+                                setOverrideId(actionId);
+                                setOverrideOpen(true);
+                              },
+                            }}
+                            related={
+                              related.length > 0 && (
+                                <PluginSection title="Related plugins">
+                                  <PluginList label="Related plugins" columns={2}>
+                                    {related.map(pluginCard)}
                                   </PluginList>
                                 </PluginSection>
-                              );
-                            })()
-                          )}
-                          {toAdd.length > 0 && (
-                            <PluginSection title="Add plugins">
-                              <PluginList label="Plugins to add" columns={2}>
-                                {toAdd.map(pluginCard)}
-                              </PluginList>
-                            </PluginSection>
-                          )}
-                          {/* Stashed until there are enough plugins for them; shown here only in the playground. */}
-                          <p className="pg-stash">Stashed for later: the dynamic and static categories, for when there are enough plugins.</p>
-                          {shelves.map(({ section, list }) => (
-                            <PluginShelf
-                              key={section.id}
-                              title={section.title}
-                              plugins={list.map(toPluginCard)}
-                              onShowAll={() => openPluginView({ kind: 'section', id: section.id })}
-                              onInstall={installPlugin}
-                              onOpen={openPlugin}
-                            />
-                          ))}
-                          {!(searching && (pluginQuery.kind !== 'all' || pluginQuery.trust.size > 0)) && (
-                            <PluginCategories
-                              categories={featured}
-                              onShowAll={plugins.catalog.categories.length > plugins.catalog.featured.length ? () => openPluginView({ kind: 'categories' }) : undefined}
-                              onOpen={(id) => openPluginView({ kind: 'category', id })}
-                            />
-                          )}
-                        </>
-                      )
-                    )}
-                  </PluginsPage>
-                );
-              })() : pluginView.kind === 'categories' ? (() => {
-                const groups = categoryGroups(plugins.catalog).map((g) => ({ ...g, categories: queryCategories(g.categories, pluginQuery.search) }));
-                return (
-                  <PluginsPage key="categories" title="Categories" back={pluginBack} toolbar={pluginToolbar({ plugins: false, placeholder: 'Search categories' })}>
-                    {groups.every((g) => g.categories.length === 0) ? nothingMatches : (
-                      <CategoryCatalog groups={groups} onOpen={(id) => openPluginView({ kind: 'category', id })} />
-                    )}
-                  </PluginsPage>
-                );
-              })() : pluginView.kind === 'yours' ? (() => {
-                const yours = matchPlugins(installedPlugins(plugins.plugins));
-                return (
-                  <PluginsPage key="yours" title="Your plugins" back={pluginBack} toolbar={pluginToolbar()}>
-                    {yours.length === 0 ? nothingMatches : (
-                      <div className="sd-plugin-section">
-                        <PluginList label="Your plugins">{yours.map(pluginRow)}</PluginList>
-                      </div>
-                    )}
-                  </PluginsPage>
-                );
-              })() : pluginView.kind === 'plugin' ? (() => {
-                const record = openedPlugin;
-                const detail = pluginPage.detail;
-                const page = record && detail?.id === record.id ? toPluginPage(record, detail, plugins.catalog) : null;
-                const related = record ? relatedPlugins(record, plugins.plugins) : [];
-                return (
-                  <PluginsPage
-                    key={`plugin:${pluginView.id}`}
-                    title={record?.name ?? 'Plugin'}
-                    back={pluginBack}
-                    header={page ? (
-                      <PluginHeader
-                        plugin={page.card}
-                        tagline={page.tagline}
-                        onAdd={() => installPlugin(page.card.id)}
-                        onSetEnabled={(on) => record && setPluginEnabled(record, on)}
-                        onUninstall={() => {
-                          setUninstallId(page.card.id);
-                          setUninstallOpen(true);
-                        }}
-                      />
-                    ) : <span />}
-                  >
-                    {!record ? (
-                      <p className="sd-plugins__note">That plugin isn’t listed any more.</p>
-                    ) : pluginPage.status === 'failed' && !page ? (
-                      <p className="sd-plugins__note" role="alert">
-                        Couldn’t load {record.name}: {pluginPage.error}{' '}
-                        <button type="button" className="sd-plugins__clear" onClick={pluginPage.reload}>Try again</button>
-                      </p>
-                    ) : page && (
-                      <PluginDetail
-                        page={page}
-                        onOpenCategory={(id) => openPluginView({ kind: 'category', id })}
-                        connection={{
-                          busy: pluginPage.busy,
-                          onConnect: () => {
-                            pluginPage.connect();
-                            setLog(`Connecting ${record.name} (here a stand-in: nothing is signed in to).`);
-                          },
-                          onDisconnect: () => {
-                            pluginPage.disconnect();
-                            setLog(`Disconnected ${record.name}: it stays added; what it brought in stays in your history.`);
-                          },
-                          onImport: (files) => {
-                            imports.send(record.id, files);
-                            setLog(
-                              files.length === 1
-                                ? `Sending “${files[0].name}” to bring in your ${record.name} history.`
-                                : `Sending ${files.length} files, the parts of one export, to bring in your ${record.name} history.`,
-                            );
-                          },
-                          importCard: page.byExport
-                            ? toImportCard(imports.jobFor(record.id), imports.sending[record.id], { costs: showCosts, canAllow: imports.canAllow })
-                            : null,
-                          ...(page.byExport && EXPORT_GUIDES[record.id] ? { guide: EXPORT_GUIDES[record.id] } : {}),
-                          onSetHistory: (enabled) => {
-                            pluginPage.setHistory(enabled);
-                            setLog(
-                              enabled
-                                ? `Turned your ${record.name} history back on: answers and digests use it again.`
-                                : `Turned off your ${record.name} history: nothing is deleted, and nothing uses it until it’s back on.`,
-                            );
-                          },
-                          allowing,
-                          onAllow: () => {
-                            setAllowing(true);
-                            imports.allow('google').then(
-                              () => {
-                                setAllowing(false);
-                                setLog('Allowed sending video ids to YouTube: its steps run now.');
-                              },
-                              (e: unknown) => {
-                                setAllowing(false);
-                                toasts.show(e instanceof Error ? e.message : 'Couldn’t allow that.');
-                              },
-                            );
-                          },
-                          resuming,
-                          onResume: () => {
-                            setResuming(true);
-                            imports.resume().then(
-                              () => setResuming(false),
-                              (e: unknown) => {
-                                setResuming(false);
-                                toasts.show(e instanceof Error ? e.message : 'Couldn’t pick it up.');
-                              },
-                            );
-                          },
-                        }}
-                        permissions={{
-                          choices: PERMISSION_CHOICES,
-                          intro: PERMISSIONS_INTRO,
-                          onSetAction: (id, permission) => pluginPage.setPermissions({ [id]: permission }),
-                          onSetGroup: (groupId, permission) => {
-                            const group = page.actionGroups.find((g) => g.id === groupId);
-                            if (!group) return;
-                            // "Always allow" for a heading leaves the actions that always ask as they are: each is overridden on its own.
-                            pluginPage.setPermissions(
-                              Object.fromEntries(group.actions.filter((a) => !(permission === 'allow' && a.alwaysAsks)).map((a) => [a.id, permission])),
-                            );
-                          },
-                          onOverride: (actionId) => {
-                            setOverrideId(actionId);
-                            setOverrideOpen(true);
-                          },
-                        }}
-                        related={related.length > 0 && (
-                          <PluginSection title="Related plugins">
-                            <PluginList label="Related plugins" columns={2}>{related.map(pluginCard)}</PluginList>
-                          </PluginSection>
-                        )}
-                      />
-                    )}
-                  </PluginsPage>
-                );
-              })() : (
+                              )
+                            }
+                          />
+                        )
+                      )}
+                    </PluginsPage>
+                  );
+                })()
+              ) : (
                 <PluginsPage key={`${pluginView.kind}:${pluginView.id}`} title={pluginViewTitle} back={pluginBack} toolbar={pluginToolbar()}>
                   {pluginViewList.length === 0 ? (
                     <p className="sd-plugins__note">Nothing here yet.</p>
-                  ) : pluginsShown.length === 0 ? nothingMatches : (
+                  ) : pluginsShown.length === 0 ? (
+                    nothingMatches
+                  ) : (
                     <div className="sd-plugin-section">
                       <PluginList label={pluginViewTitle} columns={2}>
                         {pluginsShown.map(pluginCard)}
@@ -1727,24 +1911,25 @@ function Playground() {
                   )}
                 </PluginsPage>
               )}
-              {pluginView.kind === 'plugin' && (() => {
-                const action = pluginPage.detail?.actionGroups.flatMap((g) => g.actions).find((a) => a.id === overrideId);
-                return (
-                  <OverrideDialog
-                    open={overrideOpen && !!action}
-                    onClose={() => setOverrideOpen(false)}
-                    action={action?.label ?? ''}
-                    plugin={openedPlugin?.name ?? ''}
-                    onConfirm={() => {
-                      if (action) {
-                        pluginPage.setPermissions({ [action.id]: 'allow' }, [action.id]);
-                        setLog(`“${action.label}” now runs without asking. Set it back to Needs approval to be asked again.`);
-                      }
-                      setOverrideOpen(false);
-                    }}
-                  />
-                );
-              })()}
+              {pluginView.kind === 'plugin' &&
+                (() => {
+                  const action = pluginPage.detail?.actionGroups.flatMap((g) => g.actions).find((a) => a.id === overrideId);
+                  return (
+                    <OverrideDialog
+                      open={overrideOpen && !!action}
+                      onClose={() => setOverrideOpen(false)}
+                      action={action?.label ?? ''}
+                      plugin={openedPlugin?.name ?? ''}
+                      onConfirm={() => {
+                        if (action) {
+                          pluginPage.setPermissions({ [action.id]: 'allow' }, [action.id]);
+                          setLog(`“${action.label}” now runs without asking. Set it back to Needs approval to be asked again.`);
+                        }
+                        setOverrideOpen(false);
+                      }}
+                    />
+                  );
+                })()}
               <UninstallDialog
                 open={uninstallOpen && !!uninstalling}
                 onClose={() => setUninstallOpen(false)}
@@ -1758,272 +1943,317 @@ function Playground() {
                 }}
               />
             </>
-          ) : active === 'projects' && setup ? (() => {
-            const t = PROJECT_TEMPLATES.find((x) => x.id === setup.templateId);
-            if (!t) return null;
-            return setup.step === 1 || !setup.projectId ? (
-              <ProjectSetupName
-                key="name"
-                title={t.setupTitle}
-                question={t.question}
-                hint={t.questionHint}
-                onCancel={() => setSetup(null)}
-                onCreate={(name) => {
-                  const projectId = workspace.createProject(name, { description: t.projectDescription, instructions: t.instructions, pinned: true });
-                  setSetup({ ...setup, step: 2, projectId });
-                  toasts.show(`“${name}” created`);
-                  setLog(`Made “${name}” from “${t.title}”, with its instructions (kept in this browser, or sent to VITE_WORKSPACE_URL).`);
-                }}
-              />
-            ) : (
-              <ProjectSetupMaterials
-                key="materials"
-                onViewMemory={() => openPanel(setup.projectId!, 'memory')}
-                onContinue={(files) => {
-                  showProject(setup.projectId!);
-                  if (files.length) void addFilesTo(setup.projectId!, files.map((f) => f.file));
-                  else setLog('Set up.');
-                }}
-              />
-            );
-          })() : active === 'boards' ? (() => {
-            const projects = workspace.snapshot?.projects ?? [];
-            const names = new Map(projects.map((p) => [p.id, p.name]));
-            const list = queryBoards(workspace.snapshot, boardDocs, boardsQuery);
-            const filters = [
-              { id: 'all', label: 'All boards' },
-              { id: 'none', label: 'Not in a project' },
-              ...projects.filter((p) => p.archivedAt === null).map((p) => ({ id: p.id, label: p.name })),
-            ];
-            return (
-              <ProjectsScreen
-                heading="Boards"
-                actions={
-                  <RulesActions
-                    search={{ label: 'Search boards', value: boardsQuery.search, onChange: (search) => setBoardsQuery((q) => ({ ...q, search })) }}
-                    menus={[
-                      {
-                        id: 'filter',
-                        label: 'Filter boards',
-                        icon: <FilterToolGlyph />,
-                        width: 200,
-                        active: boardsQuery.project !== 'all',
-                        groups: [{ id: 'project', title: 'Project', value: boardsQuery.project, onChange: (project) => setBoardsQuery((q) => ({ ...q, project })), options: filters }],
-                      },
-                      {
-                        id: 'sort',
-                        label: 'Sort boards',
-                        icon: <SortToolGlyph />,
-                        width: 160,
-                        groups: [{ id: 'sort', value: boardsQuery.sort, onChange: (sort) => setBoardsQuery((q) => ({ ...q, sort: sort as BoardsQuery['sort'] })), options: BOARD_SORTS }],
-                      },
-                    ]}
-                    newLabel="New board"
-                    newChoices={[
-                      { id: 'empty', label: 'Empty board', description: 'Start with nothing on it.', onSelect: () => newBoard(boardsQuery.project === 'all' || boardsQuery.project === 'none' ? null : boardsQuery.project) },
-                      { id: 'scroll', label: 'From a scroll session', description: 'What you found, laid out to work with.', onSelect: () => toasts.show('Boards from a scroll session come with the side browser.') },
-                    ]}
-                  />
-                }
-              >
-                {!workspace.snapshot ? null : list.length === 0 ? (
-                  <p className="sd-projects__note">
-                    {boardsQuery.search || boardsQuery.project !== 'all' ? (
-                      <>
-                        Nothing matches.{' '}
-                        <button type="button" className="sd-projects__clear" onClick={() => setBoardsQuery((q) => ({ ...q, search: '', project: 'all' }))}>
-                          Show all boards
-                        </button>
-                      </>
-                    ) : (
-                      'No boards yet. A board is somewhere to lay out what inspires you and tie it together. Start one with “New board”.'
-                    )}
-                  </p>
-                ) : (
-                  <ul className="sd-board-grid" aria-label="Boards">
-                    {list.map(({ board: b, doc, editedAt }) => (
-                      <BoardCard
-                        key={b.id}
-                        board={{ id: b.id, name: b.title, project: b.projectId ? names.get(b.projectId) : undefined, date: relativeDay(new Date(editedAt)), dateTime: editedAt }}
-                        doc={doc}
-                        onOpen={() => openSession(b.id)}
-                        onRename={() => {
-                          setRenameId(b.id);
-                          setRenameOpen(true);
-                        }}
-                        onDuplicate={() => duplicateBoard(b.id)}
-                        onDelete={() => {
-                          setDeleteSessionId(b.id);
-                          setDeleteSessionOpen(true);
-                        }}
-                      />
-                    ))}
-                  </ul>
-                )}
-              </ProjectsScreen>
-            );
-          })() : active === 'projects' ? (() => {
-            const list = queryProjects(workspace.snapshot, projectsQuery);
-            const chats = workspace.snapshot?.chats ?? [];
-            return (
-              <ProjectsScreen
-                actions={
-                  <RulesActions
-                    search={{ label: 'Search projects', value: projectsQuery.search, onChange: (search) => setProjectsQuery((q) => ({ ...q, search })) }}
-                    menus={[
-                      {
-                        id: 'sort',
-                        label: 'Sort projects',
-                        icon: <SortToolGlyph />,
-                        width: 160,
-                        groups: [{ id: 'sort', value: projectsQuery.sort, onChange: (sort) => setProjectsQuery((q) => ({ ...q, sort: sort as ProjectsQuery['sort'] })), options: PROJECT_SORTS }],
-                      },
-                    ]}
-                    newLabel="New project"
-                    onNew={newProject}
-                  />
-                }
-                tabs={
-                  hasArchived
-                    ? {
-                        list: PROJECT_TABS,
-                        value: projectsQuery.archived ? 'archived' : 'yours',
-                        onChange: (tab) => setProjectsQuery((q) => ({ ...q, archived: tab === 'archived' })),
-                      }
-                    : undefined
-                }
-                templates={
-                  projectsQuery.search || projectsQuery.archived
-                    ? undefined
-                    : {
-                        intro: 'Set up a project for what you’re working toward',
-                        list: PROJECT_TEMPLATES,
-                        onUse: (id) => setSetup({ templateId: id, step: 1 }),
-                      }
-                }
-              >
-                {workspace.status === 'failed' && !workspace.snapshot ? (
-                  <p className="sd-projects__note" role="alert">Couldn’t load your projects: {workspace.error}</p>
-                ) : !workspace.snapshot ? null : list.length === 0 ? (
-                  <p className="sd-projects__note">
-                    {projectsQuery.search ? (
-                      <>
-                        Nothing matches.{' '}
-                        <button type="button" className="sd-projects__clear" onClick={() => setProjectsQuery((q) => ({ ...q, search: '' }))}>
-                          Clear the search
-                        </button>
-                      </>
-                    ) : projectsQuery.archived ? (
-                      'Nothing archived. Archive a project from its “…” menu to put it away without deleting it.'
-                    ) : (
-                      'No projects yet. Start one with “New project”, or from a template above.'
-                    )}
-                  </p>
-                ) : (
-                  <ProjectGrid>
-                    {list.map((p) => {
-                      const at = new Date(lastActivity(p, chats));
-                      return (
-                        <ProjectCard
-                          key={p.id}
-                          project={{ id: p.id, name: p.name, date: relativeDay(at), dateTime: at.toISOString(), pinned: p.pinned, archived: p.archivedAt !== null }}
-                          onOpen={() => showProject(p.id)}
-                          onPin={(pinned) => pinProject(p, pinned)}
-                          onEdit={() => {
-                            setEditProjectId(p.id);
-                            setEditProjectOpen(true);
+          ) : active === 'projects' && setup ? (
+            (() => {
+              const t = PROJECT_TEMPLATES.find((x) => x.id === setup.templateId);
+              if (!t) return null;
+              return setup.step === 1 || !setup.projectId ? (
+                <ProjectSetupName
+                  key="name"
+                  title={t.setupTitle}
+                  question={t.question}
+                  hint={t.questionHint}
+                  onCancel={() => setSetup(null)}
+                  onCreate={(name) => {
+                    const projectId = workspace.createProject(name, { description: t.projectDescription, instructions: t.instructions, pinned: true });
+                    setSetup({ ...setup, step: 2, projectId });
+                    toasts.show(`“${name}” created`);
+                    setLog(`Made “${name}” from “${t.title}”, with its instructions (kept in this browser, or sent to VITE_WORKSPACE_URL).`);
+                  }}
+                />
+              ) : (
+                <ProjectSetupMaterials
+                  key="materials"
+                  onViewMemory={() => openPanel(setup.projectId!, 'memory')}
+                  onContinue={(files) => {
+                    showProject(setup.projectId!);
+                    if (files.length)
+                      void addFilesTo(
+                        setup.projectId!,
+                        files.map((f) => f.file),
+                      );
+                    else setLog('Set up.');
+                  }}
+                />
+              );
+            })()
+          ) : active === 'boards' ? (
+            (() => {
+              const projects = workspace.snapshot?.projects ?? [];
+              const names = new Map(projects.map((p) => [p.id, p.name]));
+              const list = queryBoards(workspace.snapshot, boardDocs, boardsQuery);
+              const filters = [
+                { id: 'all', label: 'All boards' },
+                { id: 'none', label: 'Not in a project' },
+                ...projects.filter((p) => p.archivedAt === null).map((p) => ({ id: p.id, label: p.name })),
+              ];
+              return (
+                <ProjectsScreen
+                  heading="Boards"
+                  actions={
+                    <RulesActions
+                      search={{ label: 'Search boards', value: boardsQuery.search, onChange: (search) => setBoardsQuery((q) => ({ ...q, search })) }}
+                      menus={[
+                        {
+                          id: 'filter',
+                          label: 'Filter boards',
+                          icon: <FilterToolGlyph />,
+                          width: 200,
+                          active: boardsQuery.project !== 'all',
+                          groups: [
+                            { id: 'project', title: 'Project', value: boardsQuery.project, onChange: (project) => setBoardsQuery((q) => ({ ...q, project })), options: filters },
+                          ],
+                        },
+                        {
+                          id: 'sort',
+                          label: 'Sort boards',
+                          icon: <SortToolGlyph />,
+                          width: 160,
+                          groups: [
+                            { id: 'sort', value: boardsQuery.sort, onChange: (sort) => setBoardsQuery((q) => ({ ...q, sort: sort as BoardsQuery['sort'] })), options: BOARD_SORTS },
+                          ],
+                        },
+                      ]}
+                      newLabel="New board"
+                      newChoices={[
+                        {
+                          id: 'empty',
+                          label: 'Empty board',
+                          description: 'Start with nothing on it.',
+                          onSelect: () => newBoard(boardsQuery.project === 'all' || boardsQuery.project === 'none' ? null : boardsQuery.project),
+                        },
+                        {
+                          id: 'scroll',
+                          label: 'From a scroll session',
+                          description: 'What you found, laid out to work with.',
+                          onSelect: () => toasts.show('Boards from a scroll session come with the side browser.'),
+                        },
+                      ]}
+                    />
+                  }
+                >
+                  {!workspace.snapshot ? null : list.length === 0 ? (
+                    <p className="sd-projects__note">
+                      {boardsQuery.search || boardsQuery.project !== 'all' ? (
+                        <>
+                          Nothing matches.{' '}
+                          <button type="button" className="sd-projects__clear" onClick={() => setBoardsQuery((q) => ({ ...q, search: '', project: 'all' }))}>
+                            Show all boards
+                          </button>
+                        </>
+                      ) : (
+                        'No boards yet. A board is somewhere to lay out what inspires you and tie it together. Start one with “New board”.'
+                      )}
+                    </p>
+                  ) : (
+                    <ul className="sd-board-grid" aria-label="Boards">
+                      {list.map(({ board: b, doc, editedAt }) => (
+                        <BoardCard
+                          key={b.id}
+                          board={{ id: b.id, name: b.title, project: b.projectId ? names.get(b.projectId) : undefined, date: relativeDay(new Date(editedAt)), dateTime: editedAt }}
+                          doc={doc}
+                          onOpen={() => openSession(b.id)}
+                          onRename={() => {
+                            setRenameId(b.id);
+                            setRenameOpen(true);
                           }}
-                          onArchive={(archived) => archiveProject(p, archived)}
+                          onDuplicate={() => duplicateBoard(b.id)}
                           onDelete={() => {
-                            setDeleteProjectId(p.id);
-                            setDeleteProjectOpen(true);
+                            setDeleteSessionId(b.id);
+                            setDeleteSessionOpen(true);
                           }}
                         />
-                      );
-                    })}
-                  </ProjectGrid>
-                )}
-              </ProjectsScreen>
-            );
-          })() : openProject ? (() => {
-            const p = openProject;
-            const sessions = searchSessions(sessionsIn(workspace.snapshot, p.id), projectSearch);
-            return (
-              <ProjectPage
-                projectId={p.id}
-                top={
-                  <RuleTopBar
-                    parent="Projects"
-                    onBack={() => setActive('projects')}
-                    title={p.name}
-                    currentId={p.id}
-                    siblings={queryProjects(workspace.snapshot, DEFAULT_PROJECTS_QUERY).map((x) => ({ id: x.id, title: x.name }))}
-                    onSwitch={(id) => showProject(id)}
-                    end={
-                      <>
-                        <ExpandingSearch label={`Search ${p.name}`} value={projectSearch} onChange={setProjectSearch} hintPlacement="below" />
-                        <HintButton
-                          label={p.pinned ? 'Unpin' : 'Pin'}
-                          placement="below"
-                          className="sd-rules-actions__tool sd-project-top__pin"
-                          aria-pressed={p.pinned}
-                          onClick={() => pinProject(p, !p.pinned)}
-                        >
-                          <PinGlyph filled={p.pinned} />
-                        </HintButton>
-                      </>
-                    }
-                  />
-                }
-                name={p.name}
-                description={p.description}
-                onRename={(name) => {
-                  workspace.renameProject(p.id, name);
-                  setLog(`Renamed to “${name}”.`);
-                }}
-                onDescribe={(description) => {
-                  workspace.describeProject(p.id, description);
-                  setLog(description ? 'Saved the description.' : 'Took the description away.');
-                }}
-                focusName={nameFocusFor === p.id}
-                composer={
-                  <>
-                    <PromptBox
-                      placeholder={projectMode === 'scroll' ? `Search what you’ve watched and saved, for ${p.name}` : `New chat in ${p.name}`}
-                      submitIcon={projectMode === 'scroll' ? <SearchGlyph /> : undefined}
-                      submitLabel={projectMode === 'scroll' ? 'Search' : undefined}
-                      onSubmit={(text) => startInProject(p, text)}
-                      maxLength={projectMode === 'scroll' ? FEED_QUERY_MAX : CHAT_PROMPT_MAX}
-                      onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
-                      onDictate={() => setLog('Dictation')}
-                      onVoiceMode={() => setLog('Voice mode')}
-                      tools={<ModeToggle label="What the prompt box starts" choices={SESSION_MODES} value={projectMode} onChange={(m) => setProjectMode(m as 'chat' | 'scroll')} />}
+                      ))}
+                    </ul>
+                  )}
+                </ProjectsScreen>
+              );
+            })()
+          ) : active === 'projects' ? (
+            (() => {
+              const list = queryProjects(workspace.snapshot, projectsQuery);
+              const chats = workspace.snapshot?.chats ?? [];
+              return (
+                <ProjectsScreen
+                  actions={
+                    <RulesActions
+                      search={{ label: 'Search projects', value: projectsQuery.search, onChange: (search) => setProjectsQuery((q) => ({ ...q, search })) }}
+                      menus={[
+                        {
+                          id: 'sort',
+                          label: 'Sort projects',
+                          icon: <SortToolGlyph />,
+                          width: 160,
+                          groups: [
+                            {
+                              id: 'sort',
+                              value: projectsQuery.sort,
+                              onChange: (sort) => setProjectsQuery((q) => ({ ...q, sort: sort as ProjectsQuery['sort'] })),
+                              options: PROJECT_SORTS,
+                            },
+                          ],
+                        },
+                      ]}
+                      newLabel="New project"
+                      onNew={newProject}
                     />
-                    <PromptOptions
+                  }
+                  tabs={
+                    hasArchived
+                      ? {
+                          list: PROJECT_TABS,
+                          value: projectsQuery.archived ? 'archived' : 'yours',
+                          onChange: (tab) => setProjectsQuery((q) => ({ ...q, archived: tab === 'archived' })),
+                        }
+                      : undefined
+                  }
+                  templates={
+                    projectsQuery.search || projectsQuery.archived
+                      ? undefined
+                      : {
+                          intro: 'Set up a project for what you’re working toward',
+                          list: PROJECT_TEMPLATES,
+                          onUse: (id) => setSetup({ templateId: id, step: 1 }),
+                        }
+                  }
+                >
+                  {workspace.status === 'failed' && !workspace.snapshot ? (
+                    <p className="sd-projects__note" role="alert">
+                      Couldn’t load your projects: {workspace.error}
+                    </p>
+                  ) : !workspace.snapshot ? null : list.length === 0 ? (
+                    <p className="sd-projects__note">
+                      {projectsQuery.search ? (
+                        <>
+                          Nothing matches.{' '}
+                          <button type="button" className="sd-projects__clear" onClick={() => setProjectsQuery((q) => ({ ...q, search: '' }))}>
+                            Clear the search
+                          </button>
+                        </>
+                      ) : projectsQuery.archived ? (
+                        'Nothing archived. Archive a project from its “…” menu to put it away without deleting it.'
+                      ) : (
+                        'No projects yet. Start one with “New project”, or from a template above.'
+                      )}
+                    </p>
+                  ) : (
+                    <ProjectGrid>
+                      {list.map((p) => {
+                        const at = new Date(lastActivity(p, chats));
+                        return (
+                          <ProjectCard
+                            key={p.id}
+                            project={{ id: p.id, name: p.name, date: relativeDay(at), dateTime: at.toISOString(), pinned: p.pinned, archived: p.archivedAt !== null }}
+                            onOpen={() => showProject(p.id)}
+                            onPin={(pinned) => pinProject(p, pinned)}
+                            onEdit={() => {
+                              setEditProjectId(p.id);
+                              setEditProjectOpen(true);
+                            }}
+                            onArchive={(archived) => archiveProject(p, archived)}
+                            onDelete={() => {
+                              setDeleteProjectId(p.id);
+                              setDeleteProjectOpen(true);
+                            }}
+                          />
+                        );
+                      })}
+                    </ProjectGrid>
+                  )}
+                </ProjectsScreen>
+              );
+            })()
+          ) : openProject ? (
+            (() => {
+              const p = openProject;
+              const sessions = searchSessions(sessionsIn(workspace.snapshot, p.id), projectSearch);
+              return (
+                <ProjectPage
+                  projectId={p.id}
+                  top={
+                    <RuleTopBar
+                      parent="Projects"
+                      onBack={() => setActive('projects')}
+                      title={p.name}
+                      currentId={p.id}
+                      siblings={queryProjects(workspace.snapshot, DEFAULT_PROJECTS_QUERY).map((x) => ({ id: x.id, title: x.name }))}
+                      onSwitch={(id) => showProject(id)}
                       end={
                         <>
-                          {/* A scroll session's search doesn't read the model yet (A-013 F11): both fold away for one. */}
-                          <Reveal show={projectMode === 'chat'}>
-                            <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={effortsFor(model)} effort={effort} onEffortChange={setEffort} />
-                            <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
-                          </Reveal>
+                          <ExpandingSearch label={`Search ${p.name}`} value={projectSearch} onChange={setProjectSearch} hintPlacement="below" />
+                          <HintButton
+                            label={p.pinned ? 'Unpin' : 'Pin'}
+                            placement="below"
+                            className="sd-rules-actions__tool sd-project-top__pin"
+                            aria-pressed={p.pinned}
+                            onClick={() => pinProject(p, !p.pinned)}
+                          >
+                            <PinGlyph filled={p.pinned} />
+                          </HintButton>
                         </>
                       }
                     />
-                  </>
-                }
-                sessions={sessions.map((s) => {
-                  const at = new Date(s.updatedAt);
-                  return { id: s.id, title: s.title, kind: s.kind ?? 'chat', date: relativeDay(at), dateTime: s.updatedAt };
-                })}
-                onOpenSession={openSession}
-                empty={projectSearch ? 'Nothing in it matches.' : 'Chats and scroll sessions you start here show up here.'}
-                side={projectSide(p)}
-                onSideOpen={(id, anchor) => openSide(p, id, anchor)}
-                onSideAction={(id, anchor) => sideAction(p, id, anchor)}
-              />
-            );
-          })() : active === 'context' ? (
+                  }
+                  name={p.name}
+                  description={p.description}
+                  onRename={(name) => {
+                    workspace.renameProject(p.id, name);
+                    setLog(`Renamed to “${name}”.`);
+                  }}
+                  onDescribe={(description) => {
+                    workspace.describeProject(p.id, description);
+                    setLog(description ? 'Saved the description.' : 'Took the description away.');
+                  }}
+                  focusName={nameFocusFor === p.id}
+                  composer={
+                    <>
+                      <PromptBox
+                        placeholder={projectMode === 'scroll' ? `Search what you’ve watched and saved, for ${p.name}` : `New chat in ${p.name}`}
+                        submitIcon={projectMode === 'scroll' ? <SearchGlyph /> : undefined}
+                        submitLabel={projectMode === 'scroll' ? 'Search' : undefined}
+                        onSubmit={(text) => startInProject(p, text)}
+                        maxLength={projectMode === 'scroll' ? FEED_QUERY_MAX : CHAT_PROMPT_MAX}
+                        onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
+                        onDictate={() => setLog('Dictation')}
+                        onVoiceMode={() => setLog('Voice mode')}
+                        tools={
+                          <ModeToggle label="What the prompt box starts" choices={SESSION_MODES} value={projectMode} onChange={(m) => setProjectMode(m as 'chat' | 'scroll')} />
+                        }
+                      />
+                      <PromptOptions
+                        end={
+                          <>
+                            {/* A scroll session's search doesn't read the model yet (A-013 F11): both fold away for one. */}
+                            <Reveal show={projectMode === 'chat'}>
+                              <ModelPicker
+                                models={MODELS}
+                                moreModels={MORE_MODELS}
+                                value={model}
+                                onChange={setModel}
+                                efforts={effortsFor(model)}
+                                effort={effort}
+                                onEffortChange={setEffort}
+                              />
+                              <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
+                            </Reveal>
+                          </>
+                        }
+                      />
+                    </>
+                  }
+                  sessions={sessions.map((s) => {
+                    const at = new Date(s.updatedAt);
+                    return { id: s.id, title: s.title, kind: s.kind ?? 'chat', date: relativeDay(at), dateTime: s.updatedAt };
+                  })}
+                  onOpenSession={openSession}
+                  empty={projectSearch ? 'Nothing in it matches.' : 'Chats and scroll sessions you start here show up here.'}
+                  side={projectSide(p)}
+                  onSideOpen={(id, anchor) => openSide(p, id, anchor)}
+                  onSideAction={(id, anchor) => sideAction(p, id, anchor)}
+                />
+              );
+            })()
+          ) : active === 'context' ? (
             <ContextPage
               doc={context}
               store={CONTEXT}
@@ -2076,69 +2306,88 @@ function Playground() {
                 else setLog(`The chat “${chat.title}” is no longer kept.`);
               }}
             />
-          ) : activeSession?.kind === 'board' ? (() => {
-            const b = activeSession;
-            const parent = b.projectId ? workspace.snapshot?.projects.find((p) => p.id === b.projectId) : undefined;
-            return openBoard.doc ? (
-              <BoardPage
-                board={
-                  <BoardCanvas
-                    key={b.id}
-                    board={openBoard}
-                    title={b.title}
-                    trail={[
-                      { id: 'boards', name: 'Boards', onOpen: () => setActive('boards') },
-                      ...(parent ? [{ id: parent.id, name: parent.name, onOpen: () => showProject(parent.id) }] : []),
-                    ]}
-                    onRename={(title) => {
-                      workspace.renameChat(b.id, title);
-                      toasts.show('Renamed');
-                    }}
-                    onOpenLink={(url) => {
-                      boardBrowser.newTab(url);
-                      setLog(`Opened ${url} in the board's browser`);
-                    }}
-                    end={<BrowserToggle open={boardBrowser.open} onToggle={boardBrowser.toggle} controls="sd-board-browser" />}
-                    onNotice={(message) => toasts.show(message)}
-                    agents={BOARD_AGENTS}
-                    describeLink={async (url) => {
-                      const found = await enrichItem({ id: url, url, title: '' }, true);
-                      return { title: found.title || undefined, image: found.image, duration: found.duration };
-                    }}
-                    renderComposer={(submit) => (
-                      <>
-                        <PromptBox
-                          placeholder="Find media, ask about the board, or ask for a change"
-                          onSubmit={(text) => {
-                            submit(text, { model, effort });
-                            setLog(`Board prompt: “${text}”`);
-                          }}
-                          onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
-                          onDictate={() => setLog('Dictation')}
-                          onVoiceMode={() => setLog('Voice mode')}
-                        />
-                        <PromptOptions
-                          end={
-                            <>
-                              <ModelPicker models={MODELS} moreModels={MORE_MODELS} value={model} onChange={setModel} efforts={effortsFor(model)} effort={effort} onEffortChange={setEffort} />
-                              <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
-                            </>
-                          }
-                        />
-                      </>
-                    )}
-                  />
-                }
-                aside={<BrowserPanel browser={boardBrowser} id="sd-board-browser" tabbed empty="Pages open here. Type an address, or open a link from the board; drag a tab, or a link in the page, onto the board to add it." />}
-                asideOpen={boardBrowser.open}
-                asideWidth={boardBrowserWidth.width}
-                asideResizing={boardBrowserWidth.resizing}
-                asideHandle={<ResizeHandle panel={boardBrowserWidth} grow="left" label="Resize the browser" controls="sd-board-browser" />}
-              />
-            ) : openBoard.error ? (
-              <p className="sd-projects__note" role="alert">Couldn’t open the board: {openBoard.error}</p>
-            ) : null;
-          })() : activeSession?.kind === 'scroll' ? (
+          ) : activeSession?.kind === 'board' ? (
+            (() => {
+              const b = activeSession;
+              const parent = b.projectId ? workspace.snapshot?.projects.find((p) => p.id === b.projectId) : undefined;
+              return openBoard.doc ? (
+                <BoardPage
+                  board={
+                    <BoardCanvas
+                      key={b.id}
+                      board={openBoard}
+                      title={b.title}
+                      trail={[
+                        { id: 'boards', name: 'Boards', onOpen: () => setActive('boards') },
+                        ...(parent ? [{ id: parent.id, name: parent.name, onOpen: () => showProject(parent.id) }] : []),
+                      ]}
+                      onRename={(title) => {
+                        workspace.renameChat(b.id, title);
+                        toasts.show('Renamed');
+                      }}
+                      onOpenLink={(url) => {
+                        boardBrowser.newTab(url);
+                        setLog(`Opened ${url} in the board's browser`);
+                      }}
+                      end={<BrowserToggle open={boardBrowser.open} onToggle={boardBrowser.toggle} controls="sd-board-browser" />}
+                      onNotice={(message) => toasts.show(message)}
+                      agents={BOARD_AGENTS}
+                      describeLink={async (url) => {
+                        const found = await enrichItem({ id: url, url, title: '' }, true);
+                        return { title: found.title || undefined, image: found.image, duration: found.duration };
+                      }}
+                      renderComposer={(submit) => (
+                        <>
+                          <PromptBox
+                            placeholder="Find media, ask about the board, or ask for a change"
+                            onSubmit={(text) => {
+                              submit(text, { model, effort });
+                              setLog(`Board prompt: “${text}”`);
+                            }}
+                            onAdd={() => setLog('Add files, plugins, and more (the menu comes later).')}
+                            onDictate={() => setLog('Dictation')}
+                            onVoiceMode={() => setLog('Voice mode')}
+                          />
+                          <PromptOptions
+                            end={
+                              <>
+                                <ModelPicker
+                                  models={MODELS}
+                                  moreModels={MORE_MODELS}
+                                  value={model}
+                                  onChange={setModel}
+                                  efforts={effortsFor(model)}
+                                  effort={effort}
+                                  onEffortChange={setEffort}
+                                />
+                                <PermissionPicker modes={PERMISSION_MODES} value={permission} onChange={setPermission} />
+                              </>
+                            }
+                          />
+                        </>
+                      )}
+                    />
+                  }
+                  aside={
+                    <BrowserPanel
+                      browser={boardBrowser}
+                      id="sd-board-browser"
+                      tabbed
+                      empty="Pages open here. Type an address, or open a link from the board; drag a tab, or a link in the page, onto the board to add it."
+                    />
+                  }
+                  asideOpen={boardBrowser.open}
+                  asideWidth={boardBrowserWidth.width}
+                  asideResizing={boardBrowserWidth.resizing}
+                  asideHandle={<ResizeHandle panel={boardBrowserWidth} grow="left" label="Resize the browser" controls="sd-board-browser" />}
+                />
+              ) : openBoard.error ? (
+                <p className="sd-projects__note" role="alert">
+                  Couldn’t open the board: {openBoard.error}
+                </p>
+              ) : null;
+            })()
+          ) : activeSession?.kind === 'scroll' ? (
             <SelfFeedScreen
               search={feed.current}
               hero={<AskHero heading="Find it in what you've already seen." />}
@@ -2204,7 +2453,14 @@ function Playground() {
               }
               composer={composerFor({
                 placeholder: mode === 'chat' ? 'Ask a follow up' : newMode === 'scroll' ? 'Search what you’ve watched and saved' : undefined,
-                ...(mode === 'chat' && chat.busy && CAN_STOP && { onStop: () => { chat.stop(); setLog('Stopped the answer.'); } }),
+                ...(mode === 'chat' &&
+                  chat.busy &&
+                  CAN_STOP && {
+                    onStop: () => {
+                      chat.stop();
+                      setLog('Stopped the answer.');
+                    },
+                  }),
                 ...(mode === 'ask' && {
                   toggle: <ModeToggle label="What the prompt box starts" choices={SESSION_MODES} value={newMode} onChange={(m) => setNewMode(m as 'chat' | 'scroll')} />,
                   ...(newMode === 'scroll' && { scroll: true, submitIcon: <SearchGlyph />, submitLabel: 'Search' }),
@@ -2248,14 +2504,7 @@ function Playground() {
                   )}
                 </BlurSwap>
               }
-              top={
-                <ChatTopBar
-                  tabs={CHAT_TABS}
-                  value={tab}
-                  onChange={setTab}
-                  end={<BrowserToggle open={browser.open} onToggle={browser.toggle} controls="sd-browser" />}
-                />
-              }
+              top={<ChatTopBar tabs={CHAT_TABS} value={tab} onChange={setTab} end={<BrowserToggle open={browser.open} onToggle={browser.toggle} controls="sd-browser" />} />}
               aside={<BrowserPanel browser={browser} id="sd-browser" />}
               asideOpen={browser.open}
               asideWidth={browserWidth.width}
@@ -2297,7 +2546,8 @@ function Playground() {
                                   await WEB_CONSENT!.allow();
                                   setWebAllowed(true);
                                   setLog('Allowed web search.');
-                                  if (prompt.trim()) chat.send(prompt, { projectId: workspace.snapshot?.chats.find((c) => c.id === chat.chatId)?.projectId ?? null, model, effort, permission });
+                                  if (prompt.trim())
+                                    chat.send(prompt, { projectId: workspace.snapshot?.chats.find((c) => c.id === chat.chatId)?.projectId ?? null, model, effort, permission });
                                 }
                               : undefined,
                             // A task the answer offered (A-058): the editor opens with its draft; saving there is the yes.
@@ -2351,7 +2601,11 @@ function Playground() {
               showProject(id);
               toasts.show(`“${name}” created`);
               setLog(`Made “${name}” (kept in this browser, or sent to VITE_WORKSPACE_URL).`);
-              if (files.length) void addFilesTo(id, files.map((f) => f.file));
+              if (files.length)
+                void addFilesTo(
+                  id,
+                  files.map((f) => f.file),
+                );
             }}
           />
           <DeleteProjectDialog
@@ -2367,7 +2621,11 @@ function Playground() {
                 const memory = (context.snapshot?.lines ?? []).filter((l) => l.projectId === deletingProject.id);
                 context.change(memory.map((l) => (keepMemory ? { type: 'line.project' as const, id: l.id, projectId: null } : { type: 'line.remove' as const, id: l.id })));
                 // Its context goes with it, so the files kept for it do too.
-                forgetFiles(contextOf(workspace.snapshot, deletingProject.id).filter((c) => c.kind === 'file').map((c) => c.id));
+                forgetFiles(
+                  contextOf(workspace.snapshot, deletingProject.id)
+                    .filter((c) => c.kind === 'file')
+                    .map((c) => c.id),
+                );
                 workspace.deleteProject(deletingProject.id, 'keep');
                 toasts.show('Project deleted');
                 setLog(`Deleted “${deletingProject.name}”; what was in it moved to Recents.`);
@@ -2435,15 +2693,7 @@ function Playground() {
             }}
             values={usageValues}
           />
-          <Menu
-            open={sidebarMenu !== null}
-            onClose={closeSidebarMenu}
-            anchorRef={sidebarMenuAnchor}
-            placement="bottom-start"
-            offset={4}
-            width={180}
-            aria-label="Options"
-          >
+          <Menu open={sidebarMenu !== null} onClose={closeSidebarMenu} anchorRef={sidebarMenuAnchor} placement="bottom-start" offset={4} width={180} aria-label="Options">
             {sidebarMenu && itemMenu(sidebarMenu.kind, sidebarMenu.id)}
           </Menu>
           {HISTORY_DELETE && (
@@ -2456,7 +2706,9 @@ function Playground() {
                 setDeleteOpen(false);
                 history.reload();
                 toasts.show(done.deleted ? `Deleted ${done.items.toLocaleString()} ${done.items === 1 ? 'item' : 'items'} from your history` : 'Nothing was in those days');
-                setLog(`Deleted what was kept from ${done.from} to ${done.to}.${done.olderCopyKept ? ' An older copy of the library set up by hand is still on this computer.' : ''}`);
+                setLog(
+                  `Deleted what was kept from ${done.from} to ${done.to}.${done.olderCopyKept ? ' An older copy of the library set up by hand is still on this computer.' : ''}`,
+                );
               }}
             />
           )}
@@ -2482,7 +2734,8 @@ function Playground() {
               if (deletingSession) {
                 const { id, kind } = deletingSession;
                 workspace.deleteChat(id);
-                if (kind === 'board') void BOARDS.remove(id); // what's on it goes with it
+                if (kind === 'board')
+                  void BOARDS.remove(id); // what's on it goes with it
                 else void MESSAGES.remove([id]); // its kept turns go with it
                 if (active === id) {
                   if (!kind) chat.reset();
@@ -2662,7 +2915,9 @@ function Playground() {
           )}
           <ToastStack toasts={toasts.toasts} onDismiss={toasts.dismiss} />
         </LinkOpenerProvider>
-        <p className="pg__log" aria-live="polite">{log}</p>
+        <p className="pg__log" aria-live="polite">
+          {log}
+        </p>
       </main>
     </SidebarFrame>
   );

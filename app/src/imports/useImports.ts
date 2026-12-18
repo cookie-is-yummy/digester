@@ -59,20 +59,23 @@ export function useImports(store: ImportsStore | null) {
     });
   }, []);
 
-  const refresh = useCallback(() => {
-    store?.list().then(
-      (s) => merge(s.imports, true),
-      () => {
-        // Kept as it is; the next look tries again.
-      },
-    );
-  }, [store, merge]);
+  /** Reads the list again. Resolves either way: on a failure the list is kept as it is, and the next look tries again. */
+  const refresh = useCallback(
+    (): Promise<void> =>
+      store
+        ? store.list().then(
+            (s) => merge(s.imports, true),
+            () => undefined,
+          )
+        : Promise.resolve(),
+    [store, merge],
+  );
 
   useEffect(() => {
     if (!store) return;
-    refresh();
+    void refresh();
     const unsubscribe = store.subscribe?.((job) => merge([job], false), refresh);
-    const onVisible = () => document.visibilityState === 'visible' && refresh();
+    const onVisible = () => document.visibilityState === 'visible' && void refresh();
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       unsubscribe?.();
@@ -84,7 +87,7 @@ export function useImports(store: ImportsStore | null) {
   const busy = jobs.some((j) => j.working) || Object.values(sending).some((s) => !s.error);
   useEffect(() => {
     if (!store || !busy || (store.subscribe && !waiting.current)) return;
-    const id = window.setInterval(refresh, POLL_MS);
+    const id = window.setInterval(() => void refresh(), POLL_MS);
     return () => window.clearInterval(id);
   }, [store, busy, refresh]);
 
@@ -120,7 +123,7 @@ export function useImports(store: ImportsStore | null) {
                 waiting.current = { pluginId, seen: new Set([...list, ...snapshot.imports].map((j) => j.id)) };
                 return list;
               });
-              refresh();
+              void refresh();
             }
           }
         } catch (e: unknown) {
@@ -165,5 +168,8 @@ export function useImports(store: ImportsStore | null) {
     [jobs, claims],
   );
 
-  return { jobs, sending, settled, jobFor, send, resume, allow, canAllow: Boolean(store?.consent), dismiss, refresh };
+  /** Every import that brought in plugin `pluginId`'s files (or was sent from its page), newest first. */
+  const jobsFor = useCallback((pluginId: string): ImportJob[] => jobs.filter((j) => (j.sources.length ? j.sources.includes(pluginId) : claims[j.id] === pluginId)), [jobs, claims]);
+
+  return { jobs, sending, settled, jobFor, jobsFor, send, resume, allow, canAllow: Boolean(store?.consent), dismiss, refresh };
 }

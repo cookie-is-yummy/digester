@@ -155,3 +155,19 @@
   color: var(--sd-text-secondary);
   font: var(--sd-type-small);
 }
+
+/* "Refresh", while an import moves: its arrow turns once per press. */
+.sd-import__refresh {
+  margin-top: calc(-1 * var(--sd-space-1));
+}
+
+.sd-import__refresh-icon {
+  display: grid;
+  transition: rotate 520ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-import__refresh-icon {
+    transition: none;
+  }
+}

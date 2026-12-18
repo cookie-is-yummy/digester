@@ -13,7 +13,7 @@
 .sd-projects__column {
   max-width: calc(909px + 2 * 68px);
   margin-inline: auto;
-  padding: 48px clamp(16px, 6.5%, 68px) 64px;
+  padding: var(--sd-page-pad-top) clamp(16px, 6.5%, 68px) 64px; /* the top as shown: a token is not scaled */
 }
 
 .sd-projects__head {

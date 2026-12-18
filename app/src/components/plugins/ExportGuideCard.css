@@ -63,7 +63,7 @@
 }
 
 .sd-export-guide__note {
-  margin-top: var(--sd-space-3);
+  margin-top: var(--sd-space-4);
   color: var(--sd-text-muted);
   font: var(--sd-type-small);
 }
@@ -72,6 +72,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sd-space-2);
-  margin: var(--sd-space-4) 0 var(--sd-space-1);
+  /* A step clear of the note above: it's an action, not a line of the note. */
+  margin: var(--sd-space-5) 0 0;
   text-decoration: none;
 }

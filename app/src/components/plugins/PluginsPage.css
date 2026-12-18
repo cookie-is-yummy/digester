@@ -25,7 +25,7 @@
 
 /* A page of its own: the back button takes the room above the heading. */
 .sd-plugins__column:has(.sd-plugins__back) {
-  padding-top: var(--sd-space-7);
+  padding-top: var(--sd-page-pad-top-sub);
 }
 
 .sd-plugins__back {

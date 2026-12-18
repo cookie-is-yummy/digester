@@ -6756,6 +6756,16 @@
    ]
   },
   {
+   "className": "sd-btn--ghost",
+   "file": "src/components/plugins/PluginDetail.css",
+   "usedIn": [
+    "src/components/plugins/ImportCard.tsx",
+    "src/components/plugins/OverrideDialog.tsx",
+    "src/components/plugins/PluginsToolbar.tsx",
+    "src/desktop/KeysForm.tsx"
+   ]
+  },
+  {
    "className": "sd-feed-end__button",
    "file": "src/components/selffeed/FeedEndPrompt.css",
    "usedIn": [

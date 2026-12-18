@@ -150,3 +150,28 @@ export function toImportCard(job: ImportJob | undefined, sending: Sending | unde
     folded: true,
   };
 }
+
+/**
+ * Every import of a plugin's files as its cards, newest first: the file being sent (or why it wasn't), then each job.
+ * Only the newest can be picked up or asked to run what waited (the server does both on its last import); a job
+ * still moving can be read again at once (`refreshable`).
+ */
+export function toImportCards(jobs: ImportJob[], sending: Sending | undefined, options: ImportCardOptions = {}): ImportCardData[] {
+  const cards: ImportCardData[] = [];
+  const sent = sending ? toImportCard(undefined, sending, options) : null;
+  if (sent) cards.push({ ...sent, id: 'sending' });
+  jobs.forEach((job, i) => {
+    const card = toImportCard(job, undefined, options);
+    if (!card) return;
+    const newest = i === 0 && !sent;
+    const { ask, action, ...rest } = card;
+    cards.push({
+      ...rest,
+      id: job.id,
+      ...(newest && ask ? { ask } : {}),
+      ...(action === 'send' || newest ? (action ? { action } : {}) : {}),
+      ...(job.status === 'running' || job.working ? { refreshable: true } : {}),
+    });
+  });
+  return cards;
+}

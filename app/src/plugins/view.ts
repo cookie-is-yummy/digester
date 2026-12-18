@@ -1,5 +1,11 @@
 import type {
-  CategoryGroupData, CategoryItemData, PermissionChoiceData, PluginActionGroupData, PluginCardData, PluginConnectionData, PluginPageData,
+  CategoryGroupData,
+  CategoryItemData,
+  PermissionChoiceData,
+  PluginActionGroupData,
+  PluginCardData,
+  PluginConnectionData,
+  PluginPageData,
 } from '../components/plugins/types';
 import type { PluginCatalog, PluginCategory, PluginConnection, PluginDetail, PluginKind, PluginRecord, PluginSection } from './types';
 
@@ -24,9 +30,7 @@ export function toPluginCard(p: PluginRecord): PluginCardData {
 
 /** Installed ones (on or off), by name: the ones included with the app first. */
 export function installedPlugins(list: PluginRecord[]): PluginRecord[] {
-  return list
-    .filter((p) => p.state !== 'available')
-    .sort((a, b) => Number(b.included) - Number(a.included) || a.name.localeCompare(b.name));
+  return list.filter((p) => p.state !== 'available').sort((a, b) => Number(b.included) - Number(a.included) || a.name.localeCompare(b.name));
 }
 
 /** Not installed (or, from `keep`, just added: they stay, with a tick), by name. */
@@ -42,9 +46,7 @@ export function sectionPlugins(section: PluginSection, list: PluginRecord[]): Pl
 
 /** A category's plugins: not installed first, then by name. */
 export function categoryPlugins(categoryId: string, list: PluginRecord[]): PluginRecord[] {
-  return list
-    .filter((p) => p.categories.includes(categoryId))
-    .sort((a, b) => Number(a.state !== 'available') - Number(b.state !== 'available') || a.name.localeCompare(b.name));
+  return list.filter((p) => p.categories.includes(categoryId)).sort((a, b) => Number(a.state !== 'available') - Number(b.state !== 'available') || a.name.localeCompare(b.name));
 }
 
 export function toCategoryItem(c: PluginCategory): CategoryItemData {
@@ -63,7 +65,10 @@ export function categoryGroups(catalog: PluginCatalog): CategoryGroupData[] {
 /** The categories shown on the page itself: the featured ones, in order. */
 export function featuredCategories(catalog: PluginCatalog): CategoryItemData[] {
   const byId = new Map(catalog.categories.map((c) => [c.id, c]));
-  return catalog.featured.map((id) => byId.get(id)).filter((c): c is PluginCategory => c !== undefined).map(toCategoryItem);
+  return catalog.featured
+    .map((id) => byId.get(id))
+    .filter((c): c is PluginCategory => c !== undefined)
+    .map(toCategoryItem);
 }
 
 /* ── A plugin's own page ─────────────────────────────────────────────────── */
@@ -118,8 +123,13 @@ export function toPluginPage(plugin: PluginRecord, detail: PluginDetail, catalog
       developer: plugin.publisher,
       verified: plugin.verified,
       access: detail.access,
-      authorization: AUTHORIZATION_LABELS[detail.authorization],
-      categories: plugin.categories.map((id) => byId.get(id)).filter((c): c is PluginCategory => c !== undefined).map(toCategoryItem),
+      // A file, with a sign-in offered beside it (Instagram's direct connection, 18 Dec): either way in.
+      authorization:
+        detail.authorization === 'export' && detail.connection.steps.some((s) => s.id === 'account') ? 'Sign in, or send a file' : AUTHORIZATION_LABELS[detail.authorization],
+      categories: plugin.categories
+        .map((id) => byId.get(id))
+        .filter((c): c is PluginCategory => c !== undefined)
+        .map(toCategoryItem),
       ...(detail.listedAt ? { listed: month(detail.listedAt) } : {}),
       links: detail.links,
     },

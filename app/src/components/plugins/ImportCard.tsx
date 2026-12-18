@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronDownGlyph, StepGlyph } from './glyphs';
+import { ChevronDownGlyph, RefreshGlyph, StepGlyph } from './glyphs';
 import type { ImportCardData, ImportStageData } from './types';
 import './ImportCard.css';
 
@@ -15,6 +15,8 @@ export type ImportCardProps = {
   /** Gives the OK the card asks for (`card.ask`), and runs the stages that waited on it. */
   onAllow?: () => void;
   allowing?: boolean;
+  /** While it moves (`card.refreshable`): reads where it is now, rather than at the next look. */
+  onRefresh?: () => Promise<void>;
 };
 
 const OPEN = { height: 'auto', opacity: 1 };
@@ -54,8 +56,17 @@ function Stage({ stage }: { stage: ImportStageData }) {
  * then its stages in order, each with its count, its time or why it didn't
  * run. A finished job's stages fold away behind "Show the steps".
  */
-export function ImportCard({ card, onResume, onSend, busy = false, onAllow, allowing = false }: ImportCardProps) {
+export function ImportCard({ card, onResume, onSend, busy = false, onAllow, allowing = false, onRefresh }: ImportCardProps) {
   const [open, setOpen] = useState(!card.folded);
+  // Turns once per press (a single small move); the button waits until the list is read.
+  const [turns, setTurns] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = () => {
+    if (!onRefresh || refreshing) return;
+    setTurns((n) => n + 1);
+    setRefreshing(true);
+    void onRefresh().finally(() => setRefreshing(false));
+  };
   const listId = useId();
   const shown = card.stages.length > 0 && (open || !card.folded);
   const action =
@@ -108,6 +119,14 @@ export function ImportCard({ card, onResume, onSend, busy = false, onAllow, allo
       {action && (
         <button type="button" className={`sd-btn${card.action === 'resume' ? ' sd-btn--primary' : ''}`} disabled={busy} onClick={action.run}>
           {action.label}
+        </button>
+      )}
+      {!action && card.refreshable && onRefresh && (
+        <button type="button" className="sd-btn sd-btn--ghost sd-btn--sm sd-import__refresh" aria-busy={refreshing || undefined} onClick={refresh}>
+          <span className="sd-import__refresh-icon" style={{ rotate: `${turns * 360}deg` }}>
+            <RefreshGlyph />
+          </span>
+          Refresh
         </button>
       )}
     </li>

@@ -372,3 +372,13 @@ export const ACTION_PERMISSION_GLYPHS: Record<string, () => ReactNode> = {
 export function ActionPermissionGlyph({ id }: { id: string }) {
   return <>{(ACTION_PERMISSION_GLYPHS[id] ?? ACTION_PERMISSION_GLYPHS.ask)()}</>;
 }
+
+/** Read it again: a circling arrow (after lucide's rotate-cw, ISC). */
+export function RefreshGlyph() {
+  return (
+    <Glyph size={12} stroke={1.9}>
+      <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+      <path d="M21 3v5h-5" />
+    </Glyph>
+  );
+}

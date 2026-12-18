@@ -135,6 +135,7 @@ export const SPACE = [
 export const LAYOUT = [
   { token: '--sd-page-width', use: 'A page’s column, padding included: Rules and Plugins' },
   { token: '--sd-page-pad-top', use: 'Above a page’s title' },
+  { token: '--sd-page-pad-top-sub', use: 'Above a page’s back button, or under its own top bar' },
   { token: '--sd-page-pad-x', use: 'A page’s sides (less in a narrow window)' },
   { token: '--sd-gap-title', use: 'A page’s title block to its toolbar or first content' },
   { token: '--sd-gap-section', use: 'Between a page’s sections' },
