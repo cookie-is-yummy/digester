@@ -41,23 +41,37 @@ function Stage({ stage }: { stage: ImportStageData }) {
         {stage.label}
       </span>
       {stage.meta && <span className="sd-import-stage__meta">{stage.meta}</span>}
-      {stage.progress !== undefined && (
-        <span className="sd-import-stage__bar" aria-hidden="true">
-          <span style={{ transform: `scaleX(${stage.progress})` }} />
-        </span>
-      )}
+      {stage.progress !== undefined && <Bar className="sd-import-stage__bar" progress={stage.progress} />}
     </li>
+  );
+}
+
+/** The stage to show while a job moves: the one under way, else the next to run, else the last. */
+function currentStage(stages: ImportStageData[]): number {
+  const running = stages.findIndex((s) => s.status === 'running');
+  if (running >= 0) return running;
+  const next = stages.findIndex((s) => s.status === 'pending');
+  return next >= 0 ? next : stages.length - 1;
+}
+
+function Bar({ progress, className }: { progress: number; className: string }) {
+  return (
+    <span className={className} aria-hidden="true">
+      <span style={{ transform: `scaleX(${progress})` }} />
+    </span>
   );
 }
 
 /**
  * An import on its plugin's page, as one of the connection's cards: what's
- * happening (sending the file, bringing it in, in, stopped, not brought in),
- * then its stages in order, each with its count, its time or why it didn't
- * run. A finished job's stages fold away behind "Show the steps".
+ * happening (sending the file, bringing it in, in, stopped, not brought in).
+ * While it moves, one line says which step it's on ("4/9", the step, its
+ * count) over that step's bar; "Show all steps" opens the whole list, each
+ * with its count, its time or why it didn't run, and folds it again. A
+ * finished job's steps stay folded behind "Show the steps".
  */
 export function ImportCard({ card, onResume, onSend, busy = false, onAllow, allowing = false, onRefresh }: ImportCardProps) {
-  const [open, setOpen] = useState(!card.folded);
+  const [open, setOpen] = useState(false);
   // Turns once per press (a single small move); the button waits until the list is read.
   const [turns, setTurns] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -68,7 +82,10 @@ export function ImportCard({ card, onResume, onSend, busy = false, onAllow, allo
     void onRefresh().finally(() => setRefreshing(false));
   };
   const listId = useId();
-  const shown = card.stages.length > 0 && (open || !card.folded);
+  const shown = card.stages.length > 0 && open;
+  const moving = card.status === 'working' && !card.folded && card.stages.length > 0;
+  const at = moving ? currentStage(card.stages) : -1;
+  const now = at >= 0 ? card.stages[at] : undefined;
   const action =
     card.action === 'resume'
       ? onResume && { label: busy ? 'Picking up…' : 'Pick up', run: onResume }
@@ -98,15 +115,27 @@ export function ImportCard({ card, onResume, onSend, busy = false, onAllow, allo
             <span style={{ transform: `scaleX(${card.progress})` }} />
           </span>
         )}
-        {card.stages.length > 0 && card.folded && (
+        {now && !open && (
+          <span className="sd-import-now" data-status={now.status}>
+            <span className="sd-import-now__row">
+              <span className="sd-import-now__count" aria-label={`Step ${at + 1} of ${card.stages.length}:`}>
+                {at + 1}/{card.stages.length}
+              </span>
+              <span className="sd-import-now__label">{now.label}</span>
+              {now.meta && <span className="sd-import-now__meta">{now.meta}</span>}
+            </span>
+            {now.progress !== undefined && <Bar className="sd-import-now__bar" progress={now.progress} />}
+          </span>
+        )}
+        {card.stages.length > 0 && (
           <button type="button" className="sd-import__toggle" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((o) => !o)} data-open={open || undefined}>
-            {open ? 'Hide the steps' : 'Show the steps'}
+            {open ? 'Hide the steps' : moving ? 'Show all steps' : 'Show the steps'}
             <ChevronDownGlyph size={9} />
           </button>
         )}
         <AnimatePresence initial={false}>
           {shown && (
-            <motion.span key="stages" className="sd-import__clip" initial={card.folded ? SHUT : false} animate={OPEN} exit={SHUT} transition={EASE}>
+            <motion.span key="stages" className="sd-import__clip" initial={SHUT} animate={OPEN} exit={SHUT} transition={EASE}>
               <ol id={listId} className="sd-import__stages" aria-label="Steps">
                 {card.stages.map((s) => (
                   <Stage key={s.id} stage={s} />

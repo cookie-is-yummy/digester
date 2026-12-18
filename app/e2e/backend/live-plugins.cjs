@@ -50,8 +50,10 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await (await chooser).setFiles(file('takeout-live.zip'));
   await p.waitForSelector('.sd-import', { timeout: 5000 });
   ok(reqs.slice(before).some((r) => r === 'POST /app/imports'), 'the file went to POST /app/imports');
-  await p.waitForSelector('.sd-import-stage', { timeout: 8000 });
+  await p.waitForSelector('.sd-import-now', { timeout: 8000 });
   ok(await p.getByText('Bringing in your export').count() + await p.getByText('Your export is in').count() === 1, 'the job is on the page');
+  ok(/^\d\/9$/.test(await p.locator('.sd-import-now__count').first().innerText()), 'one line says which step it is on, of nine ("n/9")');
+  await p.locator('.sd-import').first().getByRole('button', { name: 'Show all steps' }).click();
   await p.waitForFunction(() => document.querySelector('.sd-import')?.querySelectorAll('.sd-import-stage').length === 9, null, { timeout: 15000 }).catch(() => {});
   ok(await p.locator('.sd-import').first().locator('.sd-import-stage').count() === 9, 'all nine stages listed, in order');
   ok(await p.getByRole('button', { name: /Send a new export|Add another import/ }).isDisabled(), 'another file waits until this one is in');

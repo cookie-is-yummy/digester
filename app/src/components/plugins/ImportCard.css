@@ -83,7 +83,8 @@
 
 /* A counted stage under way: a hairline under its name, filling left to right. */
 .sd-import-stage__bar,
-.sd-import__bar {
+.sd-import__bar,
+.sd-import-now__bar {
   display: block;
   height: 1.7px;
   overflow: hidden;
@@ -93,15 +94,62 @@
 
 .sd-import-stage__bar {
   grid-column: 2 / 4;
-  margin: 1px 0 var(--sd-space-1);
+  /* Clear of the step's name, as asked on 18 Dec (it sat 1px under it). */
+  margin: var(--sd-space-2) 0 var(--sd-space-3);
 }
 
 .sd-import__bar {
+  margin-top: var(--sd-space-4);
+}
+
+/* While a job moves: the step it's on in one line ("4/9", the step, its count), then that step's bar. */
+.sd-import-now {
+  display: flex;
+  flex-direction: column;
   margin-top: var(--sd-space-3);
 }
 
+.sd-import-now__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--sd-space-4);
+  font: var(--sd-type-small);
+}
+
+.sd-import-now__count {
+  color: var(--sd-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sd-import-now__label {
+  overflow: hidden;
+  color: var(--sd-text-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sd-import-now[data-status='pending'] .sd-import-now__label {
+  color: var(--sd-text-secondary);
+}
+
+.sd-import-now__meta {
+  max-width: 221px;
+  overflow: hidden;
+  color: var(--sd-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sd-import-now__bar {
+  margin-top: var(--sd-space-4);
+}
+
 .sd-import-stage__bar > span,
-.sd-import__bar > span {
+.sd-import__bar > span,
+.sd-import-now__bar > span {
   display: block;
   height: 100%;
   background: var(--sd-strong);

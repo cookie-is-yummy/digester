@@ -112,8 +112,8 @@ export function toImportCard(job: ImportJob | undefined, sending: Sending | unde
   const cut = job.stages.some((s) => s.status === 'interrupted');
   const later = job.stages.filter((s) => s.status === 'skipped' || s.status === 'failed');
   if (job.status === 'running') {
-    const now = job.stages.find((s) => s.status === 'running');
-    return { status: 'working', title: 'Bringing in your export', text: now ? `${now.label}…` : 'It has started.', stages };
+    // The step it's on has its own line under the title (ImportCard).
+    return { status: 'working', title: 'Bringing in your export', ...(stages.length ? {} : { text: 'It has started.' }), stages };
   }
   if (job.status === 'done' && cut && !job.working) {
     return {
@@ -127,8 +127,7 @@ export function toImportCard(job: ImportJob | undefined, sending: Sending | unde
   if (job.status === 'done') {
     const items = job.newItems !== undefined ? `${job.newItems.toLocaleString('en-US')} new item${job.newItems === 1 ? '' : 's'}` : 'It’s in';
     if (job.working) {
-      const now = job.stages.find((s) => s.status === 'running' || s.status === 'pending');
-      return { status: 'working', title: 'Your export is in', text: `${items}, searchable now. ${now ? `Still: ${now.label.toLowerCase()}.` : ''}`.trim(), stages };
+      return { status: 'working', title: 'Your export is in', text: `${items}, searchable now. The last steps are still running.`, stages };
     }
     return {
       status: 'done',

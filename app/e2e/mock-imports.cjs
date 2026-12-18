@@ -91,7 +91,16 @@ const ok = (c, m) => {
     () => ok(true, 'Refresh while it brings things in'),
     () => ok(false, 'Refresh while it brings things in'),
   );
+  ok(/^\d\/\d+$/.test(await p.locator('.sd-import-now__count').first().innerText()), 'a running import shows the step it is on ("n/m")');
+  ok((await p.locator('.sd-import').first().locator('.sd-import-stage').count()) === 0, 'its steps folded while it runs');
   await p.screenshot({ path: `${S}/mock-refresh.png` });
+  await p.locator('.sd-import').first().getByRole('button', { name: 'Show all steps' }).click();
+  await p.waitForTimeout(300);
+  ok((await p.locator('.sd-import').first().locator('.sd-import-stage').count()) > 3, '"Show all steps" opens the list');
+  await p.screenshot({ path: `${S}/mock-running-open.png` });
+  await p.locator('.sd-import').first().getByRole('button', { name: 'Hide the steps' }).click();
+  await p.waitForTimeout(500);
+  ok((await p.locator('.sd-import').first().locator('.sd-import-stage').count()) === 0, 'and folds it again');
   if (await p.locator('.sd-import__refresh').count())
     await p
       .locator('.sd-import__refresh')
