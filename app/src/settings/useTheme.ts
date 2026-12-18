@@ -11,22 +11,23 @@ export type Theme = 'light' | 'dark' | 'system';
 
 const DARK = '(prefers-color-scheme: dark)';
 
-function resolve(theme: string): 'light' | 'dark' {
+export function resolveTheme(theme: string): 'light' | 'dark' {
   if (theme === 'dark') return 'dark';
   if (theme === 'system') return typeof window.matchMedia === 'function' && window.matchMedia(DARK).matches ? 'dark' : 'light';
   return 'light';
 }
 
-function apply(theme: string) {
-  document.documentElement.dataset.theme = resolve(theme);
+/** Puts a theme on the page now (useTheme does the same once React has the setting). */
+export function applyTheme(theme: string) {
+  document.documentElement.dataset.theme = resolveTheme(theme);
 }
 
 /** Puts the kept theme on the page before the first paint, so a dark page doesn't open light. */
 export function applyStoredTheme() {
   try {
-    apply(window.localStorage.getItem(TEXT_SETTINGS.theme.key) ?? TEXT_SETTINGS.theme.fallback);
+    applyTheme(window.localStorage.getItem(TEXT_SETTINGS.theme.key) ?? TEXT_SETTINGS.theme.fallback);
   } catch {
-    apply(TEXT_SETTINGS.theme.fallback);
+    applyTheme(TEXT_SETTINGS.theme.fallback);
   }
 }
 
@@ -34,10 +35,10 @@ export function applyStoredTheme() {
 export function useTheme() {
   const [theme] = useStoredText('theme');
   useEffect(() => {
-    apply(theme);
+    applyTheme(theme);
     if (theme !== 'system' || typeof window.matchMedia !== 'function') return;
     const query = window.matchMedia(DARK);
-    const onChange = () => apply(theme);
+    const onChange = () => applyTheme(theme);
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   }, [theme]);

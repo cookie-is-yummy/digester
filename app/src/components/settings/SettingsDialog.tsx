@@ -25,6 +25,8 @@ import { ACCOUNT, ALL_SECTIONS, SETTINGS_SECTIONS, findSettings, type SettingsAc
 import { SHORTCUTS } from '../../settings/shortcuts';
 import { useStoredSetting } from '../../settings/useStoredSetting';
 import { useStoredText } from '../../settings/useStoredText';
+import { revealTheme } from '../../settings/themeReveal';
+import { thisDevice } from '../../settings/thisDevice';
 import { PluginsIcon } from '../icons/PluginsIcon';
 import './SettingsDialog.css';
 
@@ -100,7 +102,7 @@ export function SettingsDialog({ open, onClose, section, onSection, onAction, ac
   };
 
   return (
-    <Dialog open={open} onClose={onClose} title="Settings" width={800} className="sd-settings" closeIcon={<DialogCloseGlyph />} initialFocus=".sd-settings__find input">
+    <Dialog open={open} onClose={onClose} title="Settings" width={960} className="sd-settings" closeIcon={<DialogCloseGlyph />} initialFocus=".sd-settings__find input">
       <div className="sd-settings__layout">
         <nav className="sd-settings__nav" aria-label="Settings">
           <label className="sd-settings__find">
@@ -177,15 +179,26 @@ export function SettingsDialog({ open, onClose, section, onSection, onAction, ac
               {shown.intro && <p className="sd-settings__intro sd-type--small">{shown.intro}</p>}
               {shown.groups.map((g) => (
                 <section key={g.id} className="sd-settings__group" aria-label={g.title}>
-                  {g.title && <h4 className="sd-settings__group-title sd-type--heading">{g.title}</h4>}
-                  {g.rows.map((row) => (
-                    <Row
-                      key={row.id}
-                      row={row.kind === 'value' && values?.[row.id] ? { ...row, value: values[row.id] } : waiting?.has(row.id) ? { ...row, soon: true } : row}
-                      onAction={onAction}
-                      accounts={accounts}
-                    />
-                  ))}
+                  {g.title && (
+                    <div className="sd-settings__group-head">
+                      <h4 className="sd-settings__group-title sd-type--heading">{g.title}</h4>
+                      {g.rows
+                        .filter((row) => row.kind === 'button' && row.inHeading)
+                        .map((row) => (
+                          <HeadingButton key={row.id} row={waiting?.has(row.id) ? { ...row, soon: true } : row} onAction={onAction} />
+                        ))}
+                    </div>
+                  )}
+                  {g.rows
+                    .filter((row) => !(g.title && row.kind === 'button' && row.inHeading))
+                    .map((row) => (
+                      <Row
+                        key={row.id}
+                        row={row.kind === 'value' && values?.[row.id] ? { ...row, value: values[row.id] } : waiting?.has(row.id) ? { ...row, soon: true } : row}
+                        onAction={onAction}
+                        accounts={accounts}
+                      />
+                    ))}
                 </section>
               ))}
             </>
@@ -193,6 +206,22 @@ export function SettingsDialog({ open, onClose, section, onSection, onAction, ac
         </div>
       </div>
     </Dialog>
+  );
+}
+
+/** A group's one action, beside its title ("Log out of all devices" by "Where you're logged in"). */
+function HeadingButton({ row, onAction }: { row: SettingsRow; onAction: (action: SettingsAction) => void }) {
+  if (row.kind !== 'button') return null;
+  return (
+    <button
+      type="button"
+      className={`sd-btn sd-btn--sm${row.danger ? ' sd-btn--danger' : ''}`}
+      disabled={row.soon}
+      title={row.soon ? 'Soon' : undefined}
+      onClick={() => row.action && onAction(row.action)}
+    >
+      {row.button}
+    </button>
   );
 }
 
@@ -295,7 +324,12 @@ function StoredChoice({ row, labelId }: { row: Extract<SettingsRow, { kind: 'sel
             disabled={o.soon}
             title={o.soon ? 'Soon' : undefined}
             className="sd-settings__segment"
-            onClick={() => setValue(o.value)}
+            onClick={(e) => {
+              if (row.setting !== 'theme' || o.value === value) return setValue(o.value);
+              // A new theme spreads out in a circle from the choice.
+              const r = e.currentTarget.getBoundingClientRect();
+              revealTheme(o.value, setValue, r.left + r.width / 2, r.top + r.height / 2);
+            }}
           >
             {o.label}
           </button>
@@ -324,20 +358,25 @@ function Photo() {
   );
 }
 
+/** The devices the account is signed in on: this one, until the backend lists them all (C-B15). */
 function Devices() {
+  const [device] = useState(thisDevice);
   return (
     <div className="sd-settings__table sd-type--body" role="table" aria-label="Where you’re logged in">
       <div className="sd-settings__tr sd-settings__tr--head sd-type--small" role="row">
         <span role="columnheader">Device</span>
+        <span role="columnheader">Location</span>
+        <span role="columnheader">Signed in</span>
         <span role="columnheader">Last active</span>
       </div>
       <div className="sd-settings__tr" role="row">
         <span role="cell">
-          This browser <span className="sd-settings__current sd-badge sd-badge--info">Current</span>
+          {device.name} <span className="sd-settings__current sd-badge sd-badge--info">Current</span>
         </span>
+        <span role="cell">{device.place}</span>
+        <span role="cell">{device.since}</span>
         <span role="cell">Now</span>
       </div>
-      <p className="sd-settings__note sd-type--small">Your other devices are listed here once you sign in.</p>
     </div>
   );
 }

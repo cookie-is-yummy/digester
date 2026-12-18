@@ -10,13 +10,32 @@
  * rows are words on the left and what sets them on the right.
  */
 .sd-settings {
-  height: min(544px, calc(100vh - 40px));
+  height: min(680px, calc(100vh - 40px));
 }
 
 .sd-settings .sd-dialog__head {
   /* The title over the sections' icons: the nav's padding plus a row's. */
-  padding: var(--sd-space-5) var(--sd-space-5) var(--sd-space-5) calc(2 * var(--sd-space-4));
+  padding: var(--sd-space-3) var(--sd-space-4) var(--sd-space-3) calc(2 * var(--sd-space-4));
   border-bottom: 1px solid var(--sd-guide);
+}
+
+/* The close button: a ghost icon button at the large size. */
+.sd-settings .sd-dialog__close {
+  width: var(--sd-control-lg);
+  height: var(--sd-control-lg);
+  border-radius: var(--sd-radius-md);
+  color: var(--sd-text-secondary);
+}
+
+.sd-settings .sd-dialog__close:hover {
+  background: var(--sd-state-hover);
+  color: var(--sd-text-strong);
+}
+
+/* The cross is half its glyph's box. */
+.sd-settings .sd-dialog__close svg {
+  width: 18px;
+  height: 18px;
 }
 
 .sd-settings .sd-dialog__body {
@@ -28,7 +47,7 @@
 .sd-settings__layout {
   display: grid;
   flex: 1;
-  grid-template-columns: 186px minmax(0, 1fr);
+  grid-template-columns: 200px minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -153,6 +172,19 @@
 .sd-settings__group-title {
   margin: 0 0 var(--sd-space-2);
   color: var(--sd-text-strong);
+}
+
+/* A group's title with its one action at the end ("Log out of all devices"). */
+.sd-settings__group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sd-space-6);
+  margin-bottom: var(--sd-space-2);
+}
+
+.sd-settings__group-head .sd-settings__group-title {
+  margin: 0;
 }
 
 /* In the search's results: the section a setting is in, which opens it. */
@@ -306,7 +338,8 @@
 /* ── Where you're logged in ── */
 .sd-settings__tr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: var(--sd-space-6);
   align-items: center;
   min-height: calc(var(--sd-control-md) + 2 * var(--sd-pad-row));
   border-bottom: 1px solid var(--sd-guide);
@@ -317,6 +350,10 @@
   display: flex;
   align-items: center;
   gap: var(--sd-space-3);
+}
+
+.sd-settings__tr:last-child {
+  border-bottom: 0;
 }
 
 .sd-settings__tr--head {
@@ -358,9 +395,10 @@
   background: var(--sd-state-hover);
 }
 
+/* Chosen: a lighter tint than a selected row's, with its edge a step darker, so it reads as chosen without the weight. */
 .sd-settings__account[aria-checked='true'] {
-  background: var(--sd-state-selected);
-  box-shadow: inset 0 0 0 1px transparent;
+  background: color-mix(in srgb, var(--sd-ink) 3.5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sd-text-strong) 16%, transparent);
   cursor: default;
 }
 

@@ -48,7 +48,13 @@ export type SettingsRow = Base &
     | { kind: 'switch'; setting?: SettingName }
     | { kind: 'text'; setting: TextSettingName; placeholder?: string; maxLength?: number }
     | { kind: 'select'; setting: TextSettingName; options: readonly { value: string; label: string; soon?: boolean }[]; look?: 'menu' | 'segments' }
-    | { kind: 'button'; button: string; action?: SettingsAction; danger?: boolean }
+    | {
+        kind: 'button';
+        button: string;
+        action?: SettingsAction;
+        danger?: boolean;
+        /** Beside its group's title rather than a row of its own (the search still lists it as a row). */ inHeading?: boolean;
+      }
     | { kind: 'value'; value: string }
     | { kind: 'custom'; render: 'photo' | 'devices' | 'shortcuts' | 'accounts' | 'keys' }
   );
@@ -109,8 +115,8 @@ export const SETTINGS_SECTIONS: readonly (readonly SettingsSection[])[] = [
           id: 'sessions',
           title: 'Where you’re logged in',
           rows: [
-            { id: 'devices', kind: 'custom', render: 'devices', label: 'Devices', keywords: 'sessions browsers logged in', waits: 'sign-in' },
-            { id: 'log-out-all', kind: 'button', button: 'Log out of all devices', label: 'Log out everywhere', soon: true, waits: 'sign-in' },
+            { id: 'devices', kind: 'custom', render: 'devices', label: 'Devices', keywords: 'sessions browsers logged in location signed', waits: 'sign-in, C-B15' },
+            { id: 'log-out-all', kind: 'button', button: 'Log out of all devices', label: 'Log out everywhere', inHeading: true, soon: true, waits: 'sign-in, C-B15' },
           ],
         },
         {

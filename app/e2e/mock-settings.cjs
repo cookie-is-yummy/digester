@@ -60,6 +60,12 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   const tint = await dialog.locator('.sd-settings__nav-item[aria-current]').evaluate((e) => getComputedStyle(e).backgroundColor);
   ok(/0\.09\)$/.test(tint), `the chosen section takes the one selected tint (${tint})`);
 
+  // Where you're logged in: this device's row with its location and sign-in date, and "Log out of all devices" by the title
+  const heads = await dialog.locator('.sd-settings__tr--head [role=columnheader]').allInnerTexts();
+  ok(heads.join() === 'Device,Location,Signed in,Last active', `the devices list has a location and when it signed in (${heads.join(', ')})`);
+  ok((await dialog.locator('.sd-settings__group-head', { hasText: 'Where you’re logged in' }).getByRole('button', { name: 'Log out of all devices' }).count()) === 1, '“Log out of all devices” sits by its title');
+  ok(!/listed here once you sign in/.test(await dialog.innerText()), 'and no line about other devices');
+
   // The search
   await dialog.getByRole('searchbox', { name: 'Search settings' }).fill('autoplay');
   const auto = dialog.getByRole('switch', { name: /Autoplay videos and audio/ });
@@ -79,7 +85,13 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
 
   // The theme: dark, then the system's
   await dialog.locator('.sd-settings__nav-item', { hasText: 'Appearance' }).click();
+  await p.evaluate(() => {
+    window.__reveals = 0;
+    new MutationObserver(() => 'themeReveal' in document.documentElement.dataset && window.__reveals++).observe(document.documentElement, { attributes: true });
+  });
   await dialog.getByRole('radio', { name: 'Dark' }).click();
+  await p.waitForTimeout(700);
+  ok((await p.evaluate(() => window.__reveals)) > 0 && !(await p.evaluate(() => 'themeReveal' in document.documentElement.dataset)), 'a new theme spreads out from the choice, and the reveal ends');
   const theme = () => p.evaluate(() => document.documentElement.dataset.theme);
   const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
   ok((await theme()) === 'dark' && (await bg()) === 'rgb(27, 23, 21)', 'Dark turns the page dark');
@@ -87,6 +99,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await p.screenshot({ path: `${S}/mock-settings-dark.png` });
   await p.emulateMedia({ colorScheme: 'light' });
   await dialog.getByRole('radio', { name: 'Match system' }).click();
+  await p.waitForTimeout(700); // the new theme is put on once the reveal has caught the page
   ok((await theme()) === 'light', 'Match system, with the system light, is light');
   await p.emulateMedia({ colorScheme: 'dark' });
   await p.waitForTimeout(100);
@@ -99,6 +112,7 @@ const ok = (c, m) => { if (!c) { console.log('FAIL', m); process.exitCode = 1; }
   await dialog.waitFor();
   await dialog.locator('.sd-settings__nav-item', { hasText: 'Appearance' }).click();
   await dialog.getByRole('radio', { name: 'Light' }).click();
+  await p.waitForTimeout(700);
   ok((await theme()) === 'light' && (await bg()) === 'rgb(252, 251, 249)', 'Light turns it back');
 
   // A setting that isn't built yet is shown, and can't be used

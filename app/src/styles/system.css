@@ -54,7 +54,9 @@
   font-weight: var(--sd-weight-medium);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--sd-fade), color var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
 }
 .sd-btn:hover {
   background: var(--sd-fill-hover);
@@ -145,7 +147,9 @@
   color: var(--sd-text-strong);
   font: var(--sd-type-body);
   outline: none;
-  transition: background-color var(--sd-fade), box-shadow var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    box-shadow var(--sd-fade);
 }
 textarea.sd-input {
   height: auto;
@@ -194,7 +198,9 @@ textarea.sd-input {
   font-weight: var(--sd-weight-medium);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--sd-fade), color var(--sd-fade);
+  transition:
+    background-color var(--sd-fade),
+    color var(--sd-fade);
 }
 .sd-select:hover:not(:disabled),
 .sd-select[aria-expanded='true'] {
@@ -311,4 +317,12 @@ textarea.sd-input {
   display: flex;
   gap: var(--sd-space-4);
   margin-top: var(--sd-space-4);
+}
+
+/* ── A new theme spreads out in a circle (settings/themeReveal.ts): the old
+ * page stays still underneath, the new one is uncovered over it ── */
+:root[data-theme-reveal]::view-transition-old(root),
+:root[data-theme-reveal]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }

@@ -6569,8 +6569,12 @@
   },
   {
    "value": "var(--sd-text-secondary)",
-   "count": 11,
+   "count": 12,
    "uses": [
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings .sd-dialog__close"
+    },
     {
      "file": "src/components/settings/SettingsDialog.css",
      "selector": ".sd-settings__nav-icon"
@@ -6618,6 +6622,48 @@
    ]
   },
   {
+   "value": "var(--sd-text-strong)",
+   "count": 9,
+   "uses": [
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings .sd-dialog__close:hover"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__nav-item[aria-current='page']"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__title"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__group-title"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__found-in:hover"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__segment:hover:not(:disabled)"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__segment[aria-checked='true']"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__account[aria-checked='true'] .sd-settings__label"
+    },
+    {
+     "file": "src/components/settings/SettingsDialog.css",
+     "selector": ".sd-settings__account-mark"
+    }
+   ]
+  },
+  {
    "value": "var(--sd-on-strong)",
    "count": 8,
    "uses": [
@@ -6660,44 +6706,6 @@
      "file": "src/components/tracker/TrackerScreen.css",
      "selector": ".sd-segment[aria-pressed='true']",
      "scaled": 0.85
-    }
-   ]
-  },
-  {
-   "value": "var(--sd-text-strong)",
-   "count": 8,
-   "uses": [
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__nav-item[aria-current='page']"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__title"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__group-title"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__found-in:hover"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__segment:hover:not(:disabled)"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__segment[aria-checked='true']"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__account[aria-checked='true'] .sd-settings__label"
-    },
-    {
-     "file": "src/components/settings/SettingsDialog.css",
-     "selector": ".sd-settings__account-mark"
     }
    ]
   },
